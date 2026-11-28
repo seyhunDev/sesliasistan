@@ -231,6 +231,21 @@ export default function EnglishPage() {
     setFromStart(again);
     setInStudy(true);
   };
+  // Ana sayfa İngilizce kartı "Başla": /english?k=kalıp kimliği doğrudan o kalıbı açar (Seyhun 2026-11-28)
+  useEffect(() => {
+    const k = new URLSearchParams(window.location.search).get("k");
+    const c = k && chunkById(k);
+    if (k) window.history.replaceState(null, "", window.location.pathname);
+    if (!c) return;
+    Promise.resolve().then(() => {
+      setPath(c.path);
+      setCTopic("");
+      setCSkip([]);
+      setCPin(c.id);
+      setFromStart(false);
+      setInStudy(true);
+    });
+  }, []);
   const nextC = () => {
     if (chunk) setCSkip((s) => [...s, chunk.id]);
     setCPin("");

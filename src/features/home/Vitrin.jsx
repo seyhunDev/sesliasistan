@@ -6,12 +6,13 @@ import { useBilgi, useTekneler } from "@/features/bilgi/bilgiStore";
 import { membersOf } from "@/lib/bilgi";
 import { bilgiOrg } from "@/lib/kinds";
 import { useNow } from "@/hooks/useNow";
+import { SailDay } from "./SailDay";
 
 // VİTRİN KARTLARI (Seyhun 2026-11-28 "Velora Sailing'i sadece bir buton olarak değil, güzel bir tasarımla, telefonda yatayda full göstermek istiyorum;
 // Yönet de aynı şekilde; arka fonları, solukluk, yazı güzel alanlar olmalı"; örnek yonetim-paneli/ornek.html v2).
 // Ana hesap ve normal kullanıcının ana sayfasında (SahneHome.jsx, pano.css .vt). v3 (2026-11-28 örnek yonetim-paneli/vitrin2): solda yazı ve Başlat,
-// sağda animasyon (Sailing'in gerçek senaryosu, Yönet'te parkur haritası). Hareket azaltılmışsa (iOS ayarı) durağan kare.
-function useStill() {
+// sağda animasyon (Yönet'te parkur haritası). Velora Sailing kartı 2026-11-28 v4: günün senaryosu (SailDay.jsx). Hareket azaltılmışsa (iOS ayarı) durağan kare.
+export function useStill() {
   const [still, setStill] = useState(false);
   useEffect(() => {
     const m = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -22,14 +23,6 @@ function useStill() {
     return () => m.removeEventListener?.("change", f);
   }, []);
   return still;
-}
-
-// Velora Sailing: Velora Sailing'in kendi "A1 · Start çizgisi avantajı" senaryosu, Sailing kodu (engine, rules, boat-draw, thumbs) ile
-// kare kare çizilip 8 sn'lik döngü videosu yapıldı (public/vitrin/sailing-a1.mp4, 130 KB; Seyhun 2026-11-28 "gerçek animasyonlardan, bizim senaryolardan").
-// Hareket azaltılmışsa yalnız durağan kare (poster).
-function SailArt({ still }) {
-  if (still) return <img className="vt-art" src="/vitrin/sailing-a1.jpg" alt="" aria-hidden="true" />;
-  return <video className="vt-art vt-vid" src="/vitrin/sailing-a1.mp4" poster="/vitrin/sailing-a1.jpg" autoPlay muted loop playsInline preload="auto" aria-hidden="true" />;
 }
 
 // Yönet: Yönet haritasındaki gibi parkur (start hattı, hakem botu, orsa şamandırası, layline) ve yön üçgeniyle tramola atarak orsaya çıkan tekneler
@@ -110,7 +103,7 @@ export function Vitrin({ yonet, profile }) {
   const still = useStill();
   return (
     <div className="vt-row">
-      <Card href="/sailing" cls="vt-sail" art={<SailArt still={still} />} top="Simülatör" title="Velora Sailing" line="Taktik ve kural senaryoları." />
+      <SailDay />
       {yonet && <YonetCard profile={profile} still={still} />}
     </div>
   );

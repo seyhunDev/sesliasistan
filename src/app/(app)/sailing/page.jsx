@@ -22,7 +22,9 @@ export default function Sailing() {
   useEffect(() => {
     if (user === undefined) return; // oturum henüz bilinmiyor: çerçeve iki kez yüklenmesin
     let on = true;
-    sailingToken().then((t) => on && setSrc(t ? `${SIMULATOR_URL}#t=${encodeURIComponent(t)}` : SIMULATOR_URL));
+    // ?s=senaryo kimliği (ana sayfadaki senaryo kartı "İzle"): Sailing o senaryoyu doğrudan açar (#kimlik; anahtarla #t=…&h=kimlik)
+    const s = (new URLSearchParams(window.location.search).get("s") || "").replace(/[^\w-]/g, "");
+    sailingToken().then((t) => on && setSrc(t ? `${SIMULATOR_URL}#t=${encodeURIComponent(t)}${s ? `&h=${s}` : ""}` : `${SIMULATOR_URL}${s ? `#${s}` : ""}`));
     return () => {
       on = false;
     };
