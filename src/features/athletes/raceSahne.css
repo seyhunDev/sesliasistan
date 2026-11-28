@@ -60,7 +60,7 @@ body:has(main.rsh) .atabbar { --card: #0b0b0c; --line: #1f1f22; background: rgba
 body:has(main.rsh) .atabbar a { color: #71717a; }
 body:has(main.rsh) .atabbar a[aria-current="page"] { color: #d4ff3a; }
 body:has(main.rsh) .acenter { background: #0b0b0c; box-shadow: 0 -1px 0 #1f1f22; }
-body:has(main.rsh) .sidenav.navy { background: #0f0f11; --sn-line: #1f1f22; --sn-on-bg: rgba(212, 255, 58, .12); --sn-bar: #d4ff3a; --sn-logo: #d4ff3a; --sn-logo-v: transparent; }
+body:has(main.rsh) .sidenav.navy { background: #0f0f11; --sn-line: #1f1f22; --sn-on-bg: rgba(212, 255, 58, .12); --sn-bar: #d4ff3a; --sn-logo: #3d8bff; --sn-logo-v: transparent; }
 
 /* iPad / geniş ekran: solda yarış kartı, hava ve harita sabit; sağda sekmeler ve içi */
 @media (min-width: 48rem) {
