@@ -127,19 +127,19 @@ function readPush(e) {
 
 async function onPush(e) {
   const d = readPush(e);
-  // Tek satır: başlık ve ayrıntı birleşir ("Yeni görev: Motor yağı · Son gün yarın · Ali verdi",
-  // "Ali Kaya · Motor yağı: Yağ bitmiş"). Telefon üstte yalnız uygulama adını ekler.
+  // İki satır (Seyhun 2026-11-29): kalın başlıkta ne olduğu ("Yeni antrenman"), altında ayrıntı ("Yarın 16:00 · Liman").
+  // Telefon üstte yalnız uygulama adını ekler. Android uygulaması (FCM) da aynı biçimde gösterir (lib/fcmMessage.js).
   const flat = (x) => String(x || "").replace(/\s*\n+\s*/g, " · ").replace(/\s+/g, " ").trim();
   const head = flat(d.title);
   const rest = flat(d.body);
-  const title = head && rest ? `${head}${head.includes(":") || rest.includes(":") ? " · " : ": "}${rest}` : head || rest || FALLBACK.body;
+  const title = head || rest || FALLBACK.body;
   const opts = {
-    body: "",
+    body: head ? rest : "",
     lang: "tr",
     tag: d.tag || undefined, // aynı kayıt için tek bildirim (yenisi öncekinin yerine geçer, yığılmaz)
     renotify: !!d.tag, // yerine geçerken de sesle/titreşimle haber ver
     icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    badge: "/icons/badge-96.png", // Android'in durum çubuğundaki küçük simge: tek renk, saydam zemin (renkli simge beyaz kare görünüyordu)
     data: { url: d.url || "/" },
     // "Aç" düğmesi: bilgisayarda ve Android tarayıcısında görünür; iPhone web uygulaması düğme göstermez (dokununca yine açılır)
     actions: [{ action: "open", title: "Aç" }],

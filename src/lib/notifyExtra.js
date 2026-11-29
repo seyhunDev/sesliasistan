@@ -24,8 +24,8 @@ export function birthdayText(list, date) {
     const age = Number(b.year) > 1900 && Number(b.year) < y ? y - Number(b.year) : 0;
     return `${String(b.name).trim()}${age ? ` (${age} yaşında)` : ""}`;
   };
-  // Tek satır: "Bugün doğum günü: Ayşe Yılmaz (40 yaşında)" / "Bugün 2 doğum günü: Ayşe Yılmaz, Ali Kaya"
-  return hits.length === 1 ? { title: `Bugün doğum günü: ${one(hits[0])}`, body: "" } : { title: `Bugün ${hits.length} doğum günü`, body: hits.map(one).join(", ") };
+  // "Doğum günü" · "Bugün: Ayşe Yılmaz (40 yaşında)" / "Bugün 2 doğum günü" · "Ayşe Yılmaz, Ali Kaya"
+  return hits.length === 1 ? { title: "Doğum günü", body: `Bugün: ${one(hits[0])}` } : { title: `Bugün ${hits.length} doğum günü`, body: hits.map(one).join(", ") };
 }
 
 // ---- Rüzgâr uyarısı ----
@@ -65,7 +65,7 @@ export function windAlert({ rows = [], plans = [], today, kn = WIND_KN }) {
   const one = hits.length === 1 && hits[0].p.id;
   if (one) {
     const h = hits[0];
-    return { title: `${h.p.title} saatinde rüzgâr ${h.wind} kn, sağanak ${h.gust} kn olacak. Denize çıkmadan kontrol et.`, body: "", url: `/?open=plan:${h.p.id}` };
+    return { title: "Sert rüzgâr", body: `${[h.p.title, h.p.time].filter(Boolean).join(" ")} · ${h.wind} kn, sağanak ${h.gust} kn. Denize çıkmadan kontrol et.`, url: `/?open=plan:${h.p.id}` };
   }
   return {
     title: `Bugün ${hits.length} planda rüzgâr sert olacak`,

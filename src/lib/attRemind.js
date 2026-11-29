@@ -53,9 +53,9 @@ export function attRemindDue({ plans, today, nowHM, sunset, sent, taken }) {
 export function attRemindText(plans, today) {
   const list = trainingsOn(plans, today);
   const p = list[0];
-  // "Bugünkü antrenmanın yoklamasını almadın (Optimist antrenmanı 16:00)"
-  const what = list.length > 1 ? `Bugünkü ${list.length} antrenmanın yoklamasını almadın` : `Bugünkü antrenmanın yoklamasını almadın${p?.title && !/^antre?nman$/i.test(p.title) ? ` (${[p.title, p.time].filter(Boolean).join(" ")})` : ""}`;
-  return { title: what, body: "", tag: `att-remind-${today}`, url: `/athletes/attendance?gun=${today}` };
+  // "Yoklama alınmadı" · "Optimist antrenmanı · 16:00" / "Bugünkü 2 antrenman"
+  const what = list.length > 1 ? `Bugünkü ${list.length} antrenman` : [p?.title && !/^antre?nman$/i.test(p.title) ? p.title : "Bugünkü antrenman", p?.time].filter(Boolean).join(" · ");
+  return { title: "Yoklama alınmadı", body: what, tag: `att-remind-${today}`, url: `/athletes/attendance?gun=${today}` };
 }
 
 // Kulüp sitesinden girilen yoklama: sporcular okununca o güne yoklama yazılmışsa alındı sayılır (athletes/data.js)
