@@ -600,7 +600,11 @@ try {
         }
         // Kapalı pencereler DOM'da kalır (inert, ekran dışında): yalnız görünen açık pencere sayılır
         const acik = await p.locator('[role="dialog"][aria-modal="true"]:not([inert])').evaluateAll((els) => els.some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; }));
-        if (!acik && (await p.getByRole("button", { name: "Menü" }).first().isVisible().catch(() => false))) return true;
+        if (!acik && (await p.getByRole("button", { name: "Menü" }).first().isVisible().catch(() => false))) {
+          // Kulüp sorusu tanıtımdan birkaç saniye sonra gelebilir: sakin kalana kadar bekle
+          if (p.sakin && Date.now() - p.sakin > 3000) return true;
+          p.sakin ||= Date.now();
+        } else p.sakin = 0;
         await bekle(p, 700);
       }
       return false;
@@ -694,6 +698,118 @@ try {
       }
       await p3.context().close();
     }
+  }
+
+  // 18. Günlük (kontrol listesi 2026-11-29): görev, not, plan, arşiv, doğum günü; ekle, düzenle, bitir, sil, Geri al
+  console.log("\n  18. Günlük");
+  {
+    const g = await yeni("gunluk");
+    await girisYap(g, ANTRENOR.email, "Yeni5678");
+    const gt = () => gorunen(g);
+    const vis = (s) => g.getByText(s).filter({ visible: true }).first();
+    // Görev
+    await g.goto(`${U}/tasks`, { waitUntil: "domcontentloaded" });
+    await g.getByRole("button", { name: "Görev", exact: true }).first().click({ timeout: 60000 });
+    const yg = g.getByRole("dialog", { name: "Yeni görev" });
+    await yg.getByPlaceholder(/Ne yapılmalı/).fill("Yelkenleri kontrol et");
+    await yg.getByRole("button", { name: "Bugün", exact: true }).click();
+    await yg.getByRole("button", { name: "Kaydet", exact: true }).click();
+    await bekle(g, 2000);
+    ok("Görevler: görev eklenir (Bugün)", /BUGÜN ?1 Yelkenleri kontrol et/.test(await gt()), (await gt()).slice(0, 200));
+    await g.getByRole("button", { name: "Yapıldı olarak işaretle" }).first().click();
+    await bekle(g, 1500);
+    ok("Görevler: bitirilir ('1 yapıldı')", /1 yapıldı/.test(await gt()) && /Açık görev yok/.test(await gt()));
+    await g.getByRole("button", { name: /Geri al/ }).first().click({ timeout: 5000 }).catch(() => {});
+    await bekle(g, 1500);
+    ok("Görevler: bitirme Geri al ile döner", /Yelkenleri kontrol et/.test(await gt()) && /1 açık/.test(await gt()));
+    await g.getByRole("button", { name: /Yelkenleri kontrol et/ }).first().click();
+    await g.getByRole("button", { name: "Sil", exact: true }).last().click({ timeout: 10000 });
+    await bekle(g, 1200);
+    ok("Görevler: silinir, 'Geri al' çıkar", /Görev silindi/.test(await gt()) && /Görev yok/.test(await gt()));
+    await g.getByRole("button", { name: /Geri al/ }).first().click({ timeout: 5000 }).catch(() => {});
+    await bekle(g, 1500);
+    ok("Görevler: silme Geri al ile döner", /Yelkenleri kontrol et/.test(await gt()));
+
+    // Not
+    await g.goto(`${U}/notes/new`, { waitUntil: "domcontentloaded" });
+    await g.getByPlaceholder("Başlık", { exact: true }).fill("Tekne bakımı", { timeout: 60000 });
+    await g.getByPlaceholder("Yaz", { exact: true }).fill("Dümen pimi");
+    await bekle(g, 1500);
+    await g.getByRole("link", { name: "Geri" }).first().click();
+    await bekle(g, 2500);
+    ok("Notlar: not yazılır, Geri ile kaydedilir", /Tekne bakımı/.test(await gt()));
+    await vis("Tekne bakımı").click();
+    await g.getByPlaceholder("Yaz", { exact: true }).fill("Dümen pimi, halat", { timeout: 20000 });
+    await bekle(g, 1500);
+    await g.getByRole("link", { name: "Geri" }).first().click();
+    await bekle(g, 2500);
+    await vis("Dümen pimi, halat").waitFor({ timeout: 15000 }).catch(() => {});
+    ok("Notlar: düzenleme listede görünür", /Dümen pimi, halat/.test(await gt()), (await gt()).slice(0, 200));
+    await g.reload({ waitUntil: "domcontentloaded" });
+    await vis("Tekne bakımı").waitFor({ timeout: 30000 }).catch(() => {});
+    await bekle(g, 1500);
+    await g.shot("not-duzenleme");
+    ok("Notlar: düzenleme yenileyince de kalır (kaydedildi)", /Dümen pimi, halat/.test(await gt()), (await gt()).slice(0, 200));
+    await vis("Tekne bakımı").click();
+    await g.getByRole("button", { name: "Tamamla" }).click({ timeout: 20000 });
+    await bekle(g, 2500);
+    ok("Notlar: Tamamla ile listeden çıkar", !/Tekne bakımı/.test(await gt()));
+    await g.goto(`${U}/archive`, { waitUntil: "domcontentloaded" });
+    await vis("Tekne bakımı").waitFor({ timeout: 30000 }).catch(() => {});
+    ok("Arşiv: tamamlanan not arşivde (Notlar 1)", /Tekne bakımı/.test(await gt()) && /Notlar 1/.test(await gt()), (await gt()).slice(0, 200));
+    await g.getByPlaceholder("Arşivde ara").fill("bakım");
+    await bekle(g, 1000);
+    ok("Arşiv: arama bulur", /Tekne bakımı/.test(await gt()));
+    await g.getByPlaceholder("Arşivde ara").fill("olmayan kelime");
+    await bekle(g, 1000);
+    ok("Arşiv: olmayanı bulmaz", !/Tekne bakımı/.test(await gt()));
+
+    // Plan: saatle ekle, Planlar'da görün, aç, sil, Geri al
+    await g.goto(`${U}/calendar`, { waitUntil: "domcontentloaded" });
+    await g.getByRole("button", { name: "+ Plan" }).click({ timeout: 60000 });
+    const yp = g.getByRole("dialog", { name: "Yeni plan" });
+    await yp.locator("input, textarea").first().fill("Sabah antrenmanı");
+    await yp.getByRole("button", { name: "10:00", exact: true }).click();
+    await yp.getByRole("button", { name: "Kaydet", exact: true }).click();
+    await bekle(g, 2500);
+    ok("Takvim: plan saatle eklenir (10:00)", /10:00 Sabah antrenmanı/.test(await gt()));
+    await g.goto(`${U}/plans`, { waitUntil: "domcontentloaded" });
+    await vis("Sabah antrenmanı").waitFor({ timeout: 30000 }).catch(() => {});
+    ok("Planlar: plan görünür", /Sabah antrenmanı/.test(await gt()));
+    await vis("Sabah antrenmanı").click();
+    const pl = g.locator('[role="dialog"][aria-label="Plan"]:not([inert])').first();
+    await pl.waitFor({ timeout: 20000 }).catch(() => {});
+    const plAd = await pl.locator("input, textarea").first().inputValue().catch(() => "");
+    ok("Plan açılır (ad, bugün, saat 10:00)", /Sabah antrenmanı/.test(plAd) && /Bugün/.test(await pl.innerText().catch(() => "")) && /10:00/.test(await pl.innerText().catch(() => "")), plAd);
+    await g.shot("plan");
+    await pl.getByRole("button", { name: "Planı sil" }).click({ timeout: 20000 });
+    await bekle(g, 1500);
+    ok("Plan silinir, 'Geri al' çıkar", !/Sabah antrenmanı/.test((await gt()).replace(/Geri al.*$/, "")) && /Geri al/.test(await gt()), (await gt()).slice(0, 200));
+    await g.getByRole("button", { name: /Geri al/ }).first().click({ timeout: 5000 }).catch(() => {});
+    await bekle(g, 2000);
+    ok("Plan: silme Geri al ile döner", /Sabah antrenmanı/.test(await gt()));
+
+    // Doğum günü
+    await g.goto(`${U}/birthdays`, { waitUntil: "domcontentloaded" });
+    await bekle(g, 2000);
+    ok("Doğum günleri: boşken 'Doğum günü eklenmedi'", /Doğum günü eklenmedi/.test(await gt()));
+    await g.goto(`${U}/calendar`, { waitUntil: "domcontentloaded" });
+    await g.getByRole("button", { name: "Doğum günü ekle" }).click({ timeout: 60000 });
+    const dg = g.getByRole("dialog", { name: "Doğum günü ekle" });
+    await dg.getByPlaceholder(/Ayşe Teyze/).fill("Ayşe Teyze");
+    await dg.getByRole("button", { name: "Kaydet", exact: true }).click();
+    await bekle(g, 2000);
+    await g.goto(`${U}/birthdays`, { waitUntil: "domcontentloaded" });
+    await vis("Ayşe Teyze").waitFor({ timeout: 30000 }).catch(() => {});
+    await g.shot("dogum-gunu");
+    ok("Doğum günü eklenir, listede görünür", /Ayşe Teyze/.test(await gt()), (await gt()).slice(0, 200));
+    for (const y of ["/calendar", "/plans", "/tasks", "/notes", "/archive", "/birthdays"]) {
+      await g.goto(`${U}${y}`, { waitUntil: "domcontentloaded" });
+      await bekle(g, 1500);
+      if (await g.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) ok(`${y} yana kaymaz`, false);
+    }
+    ok("Günlük sayfaları yana kaymaz", true);
+    await g.context().close();
   }
 
   ok("Sayfa hatası yok", !hatalar.length, hatalar.map((h) => h.slice(0, 200)).slice(0, 5).join(" | "));
