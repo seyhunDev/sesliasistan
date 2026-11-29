@@ -30,6 +30,7 @@ import { PaketKart } from "@/features/paket/PaketKart";
 import { ClubRow } from "@/features/clubs/ClubRow";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { KullanimRow } from "@/features/kullanim/KullanimKaydi";
+import { TanitimLinkRow } from "@/features/settings/TanitimLink";
 
 // Sahne üst (2026-11-26, uygulamanın koyu dili): geri, dar büyük AYARLAR, altında ad · hesap türü, sağda fotoğraf
 function Top({ profile, label }) {
@@ -184,6 +185,7 @@ export default function SettingsPage() {
         {/* Üç hesap görünümü (Seyhun 2026-11-25 "ben her şeye hakim olmalıyım"): ötekilerin ana sayfası, alt çubuğu, menüsü; veri yine senin */}
         <Sec title="Kişiler ve hesaplar">
           {admin && <AdminRow org={profile.orgId} />}
+          {admin && <TanitimLinkRow />}
           <Row title="Kişiler" sub={members.length ? `${members.length} kişi` : ""} href="/staff" />
           <Row title="Normal kullanıcı gibi gör" onClick={() => (setGibiGor("normal"), router.push("/"))} chevron />
           <Row title="Sporcu gibi gör" onClick={() => (setGibiGor("sporcu"), router.push("/"))} chevron />
