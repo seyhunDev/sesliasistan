@@ -2,8 +2,9 @@
 // Her kalıp bir cümle iskeleti: baş (head) + boşluk + son (tail). Boşluğa giren parçalar (fills) kelimeleri kalıbın içinde öğretir.
 // fills satırı: [boşluğa giren İngilizce, onun Türkçesi (cümledeki hâli), bütün cümlenin Türkçesi]
 // tr: kalıbın Türkçe karşılığı ("…" boşluk). rule: kısa kullanım notu. near: Kur adımında karıştırılabilecek yanlış baş (çeldirici).
+// Çocuklar da kullanır (Seyhun 2026-11-29): örnekler çocuğa uygun olmalı; sigara, alkol, şiddet yok.
 // Kimlik (id) değişmez: ilerleme destede bu kimlikle tutulur (englishChunkStudy.js).
-export const CHUNK_TOPICS = ["Günlük konuşma", "Fikir ve duygu", "İş ve plan", "Yolculuk ve dışarıda", "Spor ve kulüp"];
+export const CHUNK_TOPICS = ["Günlük konuşma", "Okul ve aile", "Fikir ve duygu", "İş ve plan", "Yolculuk ve dışarıda", "Spor ve kulüp"];
 
 const C = (id, topic, head, tail, tr, rule, near, fills) => ({ id, topic, head, tail, tr, rule, near, fills });
 
@@ -15,6 +16,9 @@ export const CHUNKS = [
     ["working with you", "seninle çalışmayı", "Seninle çalışmayı dört gözle bekliyorum."],
     ["hearing from you", "senden haber almayı", "Senden haber almayı dört gözle bekliyorum."],
     ["the race", "yarışı", "Yarışı dört gözle bekliyorum."],
+    ["my birthday", "doğum günümü", "Doğum günümü dört gözle bekliyorum."],
+    ["the summer holiday", "yaz tatilini", "Yaz tatilini dört gözle bekliyorum."],
+    ["meeting your family", "aileni tanımayı", "Aileni tanımayı dört gözle bekliyorum."],
   ]),
   C("do-you-mind", "Günlük konuşma", "Do you mind if I", "?", "…sam sorun olur mu?", "Do you mind if I + fiil (kibar izin)", "Would you like to", [
     ["sit here", "buraya otursam", "Buraya otursam sorun olur mu?"],
@@ -22,6 +26,9 @@ export const CHUNKS = [
     ["join you", "size katılsam", "Size katılsam sorun olur mu?"],
     ["borrow your pen", "kalemini ödünç alsam", "Kalemini ödünç alsam sorun olur mu?"],
     ["call you later", "seni sonra arasam", "Seni sonra arasam sorun olur mu?"],
+    ["turn on the light", "ışığı açsam", "Işığı açsam sorun olur mu?"],
+    ["ask a question", "bir soru sorsam", "Bir soru sorsam sorun olur mu?"],
+    ["take a photo", "bir fotoğraf çeksem", "Bir fotoğraf çeksem sorun olur mu?"],
   ]),
   C("used-to", "Günlük konuşma", "I'm used to", "", "…e alışkınım", "be used to + isim / -ing", "I used to", [
     ["getting up early", "erken kalkmaya", "Erken kalkmaya alışkınım."],
@@ -29,13 +36,19 @@ export const CHUNKS = [
     ["working at night", "gece çalışmaya", "Gece çalışmaya alışkınım."],
     ["strong winds", "sert rüzgâra", "Sert rüzgâra alışkınım."],
     ["the noise", "gürültüye", "Gürültüye alışkınım."],
+    ["hot weather", "sıcak havaya", "Sıcak havaya alışkınım."],
+    ["walking to school", "okula yürümeye", "Okula yürümeye alışkınım."],
+    ["long trips", "uzun yolculuklara", "Uzun yolculuklara alışkınım."],
   ]),
   C("i-used-to", "Günlük konuşma", "I used to", "", "eskiden …rdım", "used to + fiil (eskiden yapardım, artık değil)", "I'm used to", [
     ["live in Istanbul", "İstanbul'da yaşa", "Eskiden İstanbul'da yaşardım."],
     ["play football", "futbol oyna", "Eskiden futbol oynardım."],
-    ["smoke", "sigara iç", "Eskiden sigara içerdim."],
+    ["ride my bike to school", "okula bisikletle git", "Eskiden okula bisikletle giderdim."],
     ["sail every day", "her gün yelken yap", "Eskiden her gün yelken yapardım."],
     ["hate coffee", "kahveden nefret et", "Eskiden kahveden nefret ederdim."],
+    ["watch cartoons every morning", "her sabah çizgi film izle", "Eskiden her sabah çizgi film izlerdim."],
+    ["be afraid of the dark", "karanlıktan kork", "Eskiden karanlıktan korkardım."],
+    ["play the piano", "piyano çal", "Eskiden piyano çalardım."],
   ]),
   C("how-about", "Günlük konuşma", "How about", "?", "…ya ne dersin?", "How about + isim / -ing (öneri)", "What if", [
     ["a coffee", "bir kahve", "Bir kahveye ne dersin?"],
@@ -43,6 +56,9 @@ export const CHUNKS = [
     ["Friday", "cuma", "Cumaya ne dersin?"],
     ["meeting at the club", "kulüpte buluşmak", "Kulüpte buluşmaya ne dersin?"],
     ["ordering pizza", "pizza söylemek", "Pizza söylemeye ne dersin?"],
+    ["playing a game", "bir oyun oynamak", "Bir oyun oynamaya ne dersin?"],
+    ["some ice cream", "biraz dondurma", "Biraz dondurmaya ne dersin?"],
+    ["watching a film", "film izlemek", "Film izlemeye ne dersin?"],
   ]),
   C("can-you-help", "Günlük konuşma", "Could you help me", "?", "…mde bana yardım eder misin?", "help me + fiil / with + isim", "Could you tell me", [
     ["carry this", "bunu taşıma", "Bunu taşımama yardım eder misin?"],
@@ -50,6 +66,9 @@ export const CHUNKS = [
     ["find my phone", "telefonumu bulma", "Telefonumu bulmama yardım eder misin?"],
     ["fix the sail", "yelkeni onarma", "Yelkeni onarmama yardım eder misin?"],
     ["with this form", "bu formda", "Bu formda bana yardım eder misin?"],
+    ["with my homework", "ödevimde", "Ödevimde bana yardım eder misin?"],
+    ["clean the room", "odayı temizleme", "Odayı temizlememe yardım eder misin?"],
+    ["open this jar", "bu kavanozu açma", "Bu kavanozu açmama yardım eder misin?"],
   ]),
   C("on-my-way", "Günlük konuşma", "I'm on my way to", "", "…e gidiyorum, yoldayım", "on my way to + yer (on my way home: eve)", "I'm going to", [
     ["the club", "kulübe", "Kulübe gidiyorum."],
@@ -57,6 +76,9 @@ export const CHUNKS = [
     ["the airport", "havalimanına", "Havalimanına gidiyorum."],
     ["the harbour", "limana", "Limana gidiyorum."],
     ["the meeting", "toplantıya", "Toplantıya gidiyorum."],
+    ["school", "okula", "Okula gidiyorum."],
+    ["the park", "parka", "Parka gidiyorum."],
+    ["my grandmother's house", "anneannemin evine", "Anneannemin evine gidiyorum."],
   ]),
   C("dont-forget", "Günlük konuşma", "Don't forget to", "", "…mayı unutma", "Don't forget to + fiil", "Don't worry about", [
     ["call me", "beni ara", "Beni aramayı unutma."],
@@ -64,6 +86,9 @@ export const CHUNKS = [
     ["bring your life jacket", "can yeleğini getir", "Can yeleğini getirmeyi unutma."],
     ["drink water", "su iç", "Su içmeyi unutma."],
     ["send the photos", "fotoğrafları gönder", "Fotoğrafları göndermeyi unutma."],
+    ["brush your teeth", "dişlerini fırçala", "Dişlerini fırçalamayı unutma."],
+    ["do your homework", "ödevini yap", "Ödevini yapmayı unutma."],
+    ["feed the cat", "kediyi besle", "Kediyi beslemeyi unutma."],
   ]),
 
   // ---- Fikir ve duygu ----
@@ -73,6 +98,9 @@ export const CHUNKS = [
     ["how I feel", "nasıl hissettiğime", "Nasıl hissettiğime bağlı."],
     ["the wind", "rüzgâra", "Rüzgâra bağlı."],
     ["what you want", "ne istediğine", "Ne istediğine bağlı."],
+    ["my homework", "ödevime", "Ödevime bağlı."],
+    ["the time", "saate", "Saate bağlı."],
+    ["my mum", "anneme", "Anneme bağlı."],
   ]),
   C("im-not-sure", "Fikir ve duygu", "I'm not sure if", "", "…mı emin değilim", "not sure if + cümle", "I'm sure that", [
     ["I can come", "gelebilir miyim", "Gelebilir miyim emin değilim."],
@@ -80,6 +108,9 @@ export const CHUNKS = [
     ["they are open", "açıklar mı", "Açıklar mı emin değilim."],
     ["the race will start on time", "yarış zamanında başlar mı", "Yarış zamanında başlar mı emin değilim."],
     ["he understood", "anladı mı", "Anladı mı emin değilim."],
+    ["this is right", "bu doğru mu", "Bu doğru mu emin değilim."],
+    ["she is at home", "evde mi", "Evde mi emin değilim."],
+    ["we have school tomorrow", "yarın okul var mı", "Yarın okul var mı emin değilim."],
   ]),
   C("i-feel-like", "Fikir ve duygu", "I feel like", "", "canım … istiyor", "feel like + -ing / isim", "I look like", [
     ["going out", "dışarı çıkmak", "Canım dışarı çıkmak istiyor."],
@@ -87,6 +118,9 @@ export const CHUNKS = [
     ["staying home", "evde kalmak", "Canım evde kalmak istiyor."],
     ["swimming", "yüzmek", "Canım yüzmek istiyor."],
     ["doing nothing", "hiçbir şey yapmamak", "Canım hiçbir şey yapmamak istiyor."],
+    ["ice cream", "dondurma", "Canım dondurma istiyor."],
+    ["playing outside", "dışarıda oynamak", "Canım dışarıda oynamak istiyor."],
+    ["reading a book", "kitap okumak", "Canım kitap okumak istiyor."],
   ]),
   C("worried-about", "Fikir ve duygu", "I'm worried about", "", "… için endişeleniyorum", "worried about + isim / -ing", "I'm excited about", [
     ["the exam", "sınav", "Sınav için endişeleniyorum."],
@@ -94,6 +128,9 @@ export const CHUNKS = [
     ["being late", "geç kalmak", "Geç kalmaktan endişeleniyorum."],
     ["the storm", "fırtına", "Fırtına için endişeleniyorum."],
     ["money", "para", "Para konusunda endişeleniyorum."],
+    ["my dog", "köpeğim", "Köpeğim için endişeleniyorum."],
+    ["the test tomorrow", "yarınki test", "Yarınki test için endişeleniyorum."],
+    ["my friend", "arkadaşım", "Arkadaşım için endişeleniyorum."],
   ]),
   C("its-worth", "Fikir ve duygu", "It's worth", "", "…meye değer", "worth + -ing / isim", "It's time to", [
     ["trying", "denemeye", "Denemeye değer."],
@@ -101,6 +138,9 @@ export const CHUNKS = [
     ["waiting for", "beklemeye", "Beklemeye değer."],
     ["visiting", "gezmeye", "Gezmeye değer."],
     ["the effort", "emeğe", "Emeğe değer."],
+    ["seeing", "görmeye", "Görmeye değer."],
+    ["reading", "okumaya", "Okumaya değer."],
+    ["the long walk", "uzun yürüyüşe", "Uzun yürüyüşe değer."],
   ]),
   C("no-point", "Fikir ve duygu", "There's no point in", "", "…menin anlamı yok", "no point in + -ing", "There's no need to", [
     ["waiting", "beklemenin", "Beklemenin anlamı yok."],
@@ -108,6 +148,9 @@ export const CHUNKS = [
     ["going out in this wind", "bu rüzgârda çıkmanın", "Bu rüzgârda çıkmanın anlamı yok."],
     ["worrying about it", "buna kafa yormanın", "Buna kafa yormanın anlamı yok."],
     ["calling him now", "onu şimdi aramanın", "Onu şimdi aramanın anlamı yok."],
+    ["crying", "ağlamanın", "Ağlamanın anlamı yok."],
+    ["running now", "şimdi koşmanın", "Şimdi koşmanın anlamı yok."],
+    ["asking again", "tekrar sormanın", "Tekrar sormanın anlamı yok."],
   ]),
   C("i-wish", "Fikir ve duygu", "I wish I could", "", "keşke …bilsem", "I wish I could + fiil", "I hope I can", [
     ["stay longer", "daha uzun kal", "Keşke daha uzun kalabilsem."],
@@ -115,6 +158,9 @@ export const CHUNKS = [
     ["help you", "sana yardım ed", "Keşke sana yardım edebilsem."],
     ["come with you", "seninle gel", "Keşke seninle gelebilsem."],
     ["sleep more", "daha çok uyu", "Keşke daha çok uyuyabilsem."],
+    ["fly", "uç", "Keşke uçabilsem."],
+    ["play all day", "bütün gün oyna", "Keşke bütün gün oynayabilsem."],
+    ["see my grandparents more", "dedemleri daha sık gör", "Keşke dedemleri daha sık görebilsem."],
   ]),
   C("its-up-to", "Fikir ve duygu", "It's up to", "", "… kalmış, karar …in", "up to + kişi", "It depends on", [
     ["you", "sana", "Sana kalmış."],
@@ -122,6 +168,9 @@ export const CHUNKS = [
     ["the committee", "komiteye", "Komiteye kalmış."],
     ["us", "bize", "Bize kalmış."],
     ["your parents", "annenle babana", "Annenle babana kalmış."],
+    ["the teacher", "öğretmene", "Öğretmene kalmış."],
+    ["them", "onlara", "Onlara kalmış."],
+    ["the captain", "kaptana", "Kaptana kalmış."],
   ]),
 
   // ---- İş ve plan ----
@@ -131,6 +180,9 @@ export const CHUNKS = [
     ["save money", "para biriktir", "Para biriktirmeye çalışıyorum."],
     ["find a solution", "bir çözüm bul", "Bir çözüm bulmaya çalışıyorum."],
     ["improve my English", "İngilizcemi geliştir", "İngilizcemi geliştirmeye çalışıyorum."],
+    ["learn new words", "yeni kelimeler öğren", "Yeni kelimeler öğrenmeye çalışıyorum."],
+    ["be kind", "nazik ol", "Nazik olmaya çalışıyorum."],
+    ["sleep early", "erken uyu", "Erken uyumaya çalışıyorum."],
   ]),
   C("im-in-charge", "İş ve plan", "I'm in charge of", "", "…den ben sorumluyum", "in charge of + isim / -ing", "I'm interested in", [
     ["the budget", "bütçe", "Bütçeden ben sorumluyum."],
@@ -138,6 +190,9 @@ export const CHUNKS = [
     ["booking the hotel", "oteli ayarlamak", "Oteli ayarlamaktan ben sorumluyum."],
     ["the new team", "yeni ekip", "Yeni ekipten ben sorumluyum."],
     ["safety", "güvenlik", "Güvenlikten ben sorumluyum."],
+    ["the music", "müzik", "Müzikten ben sorumluyum."],
+    ["feeding the fish", "balıkları beslemek", "Balıkları beslemekten ben sorumluyum."],
+    ["the plants in our class", "sınıfımızdaki bitkiler", "Sınıfımızdaki bitkilerden ben sorumluyum."],
   ]),
   C("lets-make-sure", "İş ve plan", "Let's make sure", "", "…den emin olalım", "make sure + cümle", "Let's find out", [
     ["everyone knows", "herkesin bildiği", "Herkesin bildiğinden emin olalım."],
@@ -145,6 +200,9 @@ export const CHUNKS = [
     ["the boats are ready", "teknelerin hazır olduğu", "Teknelerin hazır olduğundan emin olalım."],
     ["nothing is missing", "hiçbir şeyin eksik olmadığı", "Hiçbir şeyin eksik olmadığından emin olalım."],
     ["the door is locked", "kapının kilitli olduğu", "Kapının kilitli olduğundan emin olalım."],
+    ["the lights are off", "ışıkların kapalı olduğu", "Işıkların kapalı olduğundan emin olalım."],
+    ["we have our tickets", "biletlerimizin yanımızda olduğu", "Biletlerimizin yanımızda olduğundan emin olalım."],
+    ["the dog has water", "köpeğin suyu olduğu", "Köpeğin suyu olduğundan emin olalım."],
   ]),
   C("ill-get-back", "İş ve plan", "I'll get back to you", "", "sana … dönerim", "get back to someone (dönüş yapmak)", "I'll call you back", [
     ["tomorrow", "yarın", "Sana yarın dönerim."],
@@ -152,6 +210,9 @@ export const CHUNKS = [
     ["after the meeting", "toplantıdan sonra", "Sana toplantıdan sonra dönerim."],
     ["on that", "o konuda", "O konuda sana dönerim."],
     ["by Friday", "cumaya kadar", "Sana cumaya kadar dönerim."],
+    ["tonight", "bu akşam", "Sana bu akşam dönerim."],
+    ["in an hour", "bir saat içinde", "Sana bir saat içinde dönerim."],
+    ["after lunch", "öğle yemeğinden sonra", "Sana öğle yemeğinden sonra dönerim."],
   ]),
   C("were-running-out", "İş ve plan", "We're running out of", "", "…imiz bitiyor", "run out of + isim", "We're running late for", [
     ["time", "zaman", "Zamanımız bitiyor."],
@@ -159,6 +220,9 @@ export const CHUNKS = [
     ["fuel", "yakıt", "Yakıtımız bitiyor."],
     ["ideas", "fikir", "Fikirlerimiz tükeniyor."],
     ["water", "su", "Suyumuz bitiyor."],
+    ["milk", "süt", "Sütümüz bitiyor."],
+    ["paper", "kâğıt", "Kâğıdımız bitiyor."],
+    ["bread", "ekmek", "Ekmeğimiz bitiyor."],
   ]),
   C("it-takes", "İş ve plan", "It takes about", "", "yaklaşık … sürer", "It takes + süre (to + fiil)", "It costs about", [
     ["ten minutes", "on dakika", "Yaklaşık on dakika sürer."],
@@ -166,6 +230,9 @@ export const CHUNKS = [
     ["a week", "bir hafta", "Yaklaşık bir hafta sürer."],
     ["half an hour to rig the boat", "tekneyi donatmak yarım saat", "Tekneyi donatmak yaklaşık yarım saat sürer."],
     ["a year to learn it well", "iyi öğrenmek bir yıl", "İyi öğrenmek yaklaşık bir yıl sürer."],
+    ["five minutes to walk to school", "okula yürümek beş dakika", "Okula yürümek yaklaşık beş dakika sürer."],
+    ["an hour", "bir saat", "Yaklaşık bir saat sürer."],
+    ["three days", "üç gün", "Yaklaşık üç gün sürer."],
   ]),
   C("id-rather", "İş ve plan", "I'd rather", "", "…mayı tercih ederim", "I'd rather + fiil (than …)", "I'd like to", [
     ["stay here", "burada kal", "Burada kalmayı tercih ederim."],
@@ -173,6 +240,9 @@ export const CHUNKS = [
     ["start early", "erken başla", "Erken başlamayı tercih ederim."],
     ["walk than drive", "araba yerine yürü", "Araba kullanmak yerine yürümeyi tercih ederim."],
     ["not say", "söyleme", "Söylememeyi tercih ederim."],
+    ["play outside", "dışarıda oyna", "Dışarıda oynamayı tercih ederim."],
+    ["read a book", "kitap oku", "Kitap okumayı tercih ederim."],
+    ["go by bike", "bisikletle git", "Bisikletle gitmeyi tercih ederim."],
   ]),
   C("as-soon-as", "İş ve plan", "Let me know as soon as", "", "… hemen bana haber ver", "as soon as + cümle (geniş zaman)", "Let me know if", [
     ["you arrive", "varınca", "Varınca hemen bana haber ver."],
@@ -180,6 +250,9 @@ export const CHUNKS = [
     ["you hear anything", "bir şey duyunca", "Bir şey duyunca hemen bana haber ver."],
     ["the wind drops", "rüzgâr düşünce", "Rüzgâr düşünce hemen bana haber ver."],
     ["they call", "onlar arayınca", "Onlar arayınca hemen bana haber ver."],
+    ["you get home", "eve gelince", "Eve gelince hemen bana haber ver."],
+    ["you finish", "bitirince", "Bitirince hemen bana haber ver."],
+    ["the bus comes", "otobüs gelince", "Otobüs gelince hemen bana haber ver."],
   ]),
 
   // ---- Yolculuk ve dışarıda ----
@@ -189,6 +262,9 @@ export const CHUNKS = [
     ["pay by card", "kartla öde", "Kartla ödemek istiyorum."],
     ["change my seat", "koltuğumu değiştir", "Koltuğumu değiştirmek istiyorum."],
     ["rent a car", "araba kirala", "Araba kiralamak istiyorum."],
+    ["order a pizza", "pizza sipariş et", "Pizza sipariş etmek istiyorum."],
+    ["buy a ticket", "bilet al", "Bilet almak istiyorum."],
+    ["visit the museum", "müzeyi gez", "Müzeyi gezmek istiyorum."],
   ]),
   C("is-there", "Yolculuk ve dışarıda", "Is there", "near here?", "buralarda … var mı?", "Is there a / an + isim + near here?", "Are there any", [
     ["a pharmacy", "eczane", "Buralarda eczane var mı?"],
@@ -196,6 +272,9 @@ export const CHUNKS = [
     ["a good restaurant", "iyi bir restoran", "Buralarda iyi bir restoran var mı?"],
     ["a bus stop", "otobüs durağı", "Buralarda otobüs durağı var mı?"],
     ["a petrol station", "benzinlik", "Buralarda benzinlik var mı?"],
+    ["a park", "park", "Buralarda park var mı?"],
+    ["a toilet", "tuvalet", "Buralarda tuvalet var mı?"],
+    ["a supermarket", "süpermarket", "Buralarda süpermarket var mı?"],
   ]),
   C("how-long-does", "Yolculuk ve dışarıda", "How long does it take to", "?", "…mak ne kadar sürer?", "How long does it take to + fiil", "How much does it cost to", [
     ["get to the airport", "havalimanına gitmek", "Havalimanına gitmek ne kadar sürer?"],
@@ -203,6 +282,9 @@ export const CHUNKS = [
     ["get a visa", "vize almak", "Vize almak ne kadar sürer?"],
     ["cook this", "bunu pişirmek", "Bunu pişirmek ne kadar sürer?"],
     ["fix it", "onu tamir etmek", "Onu tamir etmek ne kadar sürer?"],
+    ["get to the beach", "plaja gitmek", "Plaja gitmek ne kadar sürer?"],
+    ["learn to swim", "yüzmeyi öğrenmek", "Yüzmeyi öğrenmek ne kadar sürer?"],
+    ["make a cake", "kek yapmak", "Kek yapmak ne kadar sürer?"],
   ]),
   C("can-i-have", "Yolculuk ve dışarıda", "Can I have", ", please?", "… alabilir miyim, lütfen?", "Can I have + isim (sipariş, istek)", "Can I take", [
     ["the bill", "hesabı", "Hesabı alabilir miyim, lütfen?"],
@@ -210,13 +292,19 @@ export const CHUNKS = [
     ["the menu", "menüyü", "Menüyü alabilir miyim, lütfen?"],
     ["a receipt", "fiş", "Fiş alabilir miyim, lütfen?"],
     ["another key", "bir anahtar daha", "Bir anahtar daha alabilir miyim, lütfen?"],
+    ["an orange juice", "bir portakal suyu", "Bir portakal suyu alabilir miyim, lütfen?"],
+    ["some more bread", "biraz daha ekmek", "Biraz daha ekmek alabilir miyim, lütfen?"],
+    ["a map", "bir harita", "Bir harita alabilir miyim, lütfen?"],
   ]),
   C("im-looking-for", "Yolculuk ve dışarıda", "I'm looking for", "", "… arıyorum", "look for + isim (aramak)", "I'm looking at", [
     ["the station", "istasyonu", "İstasyonu arıyorum."],
     ["a cheap hotel", "ucuz bir otel", "Ucuz bir otel arıyorum."],
     ["my keys", "anahtarlarımı", "Anahtarlarımı arıyorum."],
     ["the marina office", "marina ofisini", "Marina ofisini arıyorum."],
-    ["a gift for my wife", "eşime bir hediye", "Eşime bir hediye arıyorum."],
+    ["a gift for my mum", "anneme bir hediye", "Anneme bir hediye arıyorum."],
+    ["my brother", "kardeşimi", "Kardeşimi arıyorum."],
+    ["the toilets", "tuvaleti", "Tuvaleti arıyorum."],
+    ["a book about animals", "hayvanlarla ilgili bir kitap", "Hayvanlarla ilgili bir kitap arıyorum."],
   ]),
   C("whats-the-best-way", "Yolculuk ve dışarıda", "What's the best way to", "?", "…menin en iyi yolu ne?", "the best way to + fiil", "What's the reason to", [
     ["get to the old town", "eski şehre gitme", "Eski şehre gitmenin en iyi yolu ne?"],
@@ -224,6 +312,9 @@ export const CHUNKS = [
     ["save time", "zaman kazan", "Zaman kazanmanın en iyi yolu ne?"],
     ["contact you", "sana ulaş", "Sana ulaşmanın en iyi yolu ne?"],
     ["get there by bus", "oraya otobüsle git", "Oraya otobüsle gitmenin en iyi yolu ne?"],
+    ["remember new words", "yeni kelimeleri hatırla", "Yeni kelimeleri hatırlamanın en iyi yolu ne?"],
+    ["make friends", "arkadaş edin", "Arkadaş edinmenin en iyi yolu ne?"],
+    ["get to the beach", "plaja git", "Plaja gitmenin en iyi yolu ne?"],
   ]),
   C("my-flight", "Yolculuk ve dışarıda", "My flight has been", "", "uçuşum …", "has been + 3. hâl (edilgen)", "My flight is going", [
     ["delayed", "ertelendi", "Uçuşum ertelendi."],
@@ -231,6 +322,9 @@ export const CHUNKS = [
     ["moved to tomorrow", "yarına alındı", "Uçuşum yarına alındı."],
     ["changed", "değiştirildi", "Uçuşum değiştirildi."],
     ["confirmed", "onaylandı", "Uçuşum onaylandı."],
+    ["called", "anons edildi", "Uçuşum anons edildi."],
+    ["moved to another gate", "başka bir kapıya alındı", "Uçuşum başka bir kapıya alındı."],
+    ["booked", "ayırtıldı", "Uçuşum ayırtıldı."],
   ]),
 
   // ---- Spor ve kulüp ----
@@ -240,6 +334,9 @@ export const CHUNKS = [
     ["the time", "saati", "Saati takip et."],
     ["the other boats", "diğer tekneleri", "Diğer tekneleri takip et."],
     ["my bag", "çantama", "Çantama göz kulak ol."],
+    ["your little brother", "küçük kardeşine", "Küçük kardeşine göz kulak ol."],
+    ["the soup", "çorbaya", "Çorbaya göz kulak ol."],
+    ["the clouds", "bulutları", "Bulutları takip et."],
   ]),
   C("get-better", "Spor ve kulüp", "You're getting better at", "", "…de giderek iyileşiyorsun", "get better at + isim / -ing", "You're getting used to", [
     ["starts", "startlarda", "Startlarda giderek iyileşiyorsun."],
@@ -247,6 +344,9 @@ export const CHUNKS = [
     ["reading the wind", "rüzgârı okumada", "Rüzgârı okumada giderek iyileşiyorsun."],
     ["English", "İngilizcede", "İngilizcede giderek iyileşiyorsun."],
     ["staying calm", "sakin kalmada", "Sakin kalmada giderek iyileşiyorsun."],
+    ["swimming", "yüzmede", "Yüzmede giderek iyileşiyorsun."],
+    ["maths", "matematikte", "Matematikte giderek iyileşiyorsun."],
+    ["working as a team", "takım olarak çalışmada", "Takım olarak çalışmada giderek iyileşiyorsun."],
   ]),
   C("make-sure-you", "Spor ve kulüp", "Make sure you", "", "…diğinden emin ol", "make sure you + fiil", "Make sure not to", [
     ["wear a life jacket", "can yeleği giy", "Can yeleği giydiğinden emin ol."],
@@ -254,6 +354,9 @@ export const CHUNKS = [
     ["warm up first", "önce ısın", "Önce ısındığından emin ol."],
     ["drink enough water", "yeterince su iç", "Yeterince su içtiğinden emin ol."],
     ["tie the boat", "tekneyi bağla", "Tekneyi bağladığından emin ol."],
+    ["wear sunscreen", "güneş kremi sür", "Güneş kremi sürdüğünden emin ol."],
+    ["wash your hands", "ellerini yıka", "Ellerini yıkadığından emin ol."],
+    ["listen to the coach", "antrenörü dinle", "Antrenörü dinlediğinden emin ol."],
   ]),
   C("its-time-to", "Spor ve kulüp", "It's time to", "", "…me vakti", "It's time to + fiil", "It's worth", [
     ["go", "gitme", "Gitme vakti."],
@@ -261,6 +364,9 @@ export const CHUNKS = [
     ["head back", "geri dönme", "Geri dönme vakti."],
     ["warm up", "ısınma", "Isınma vakti."],
     ["take a break", "mola verme", "Mola verme vakti."],
+    ["go to bed", "yatma", "Yatma vakti."],
+    ["eat", "yemek yeme", "Yemek yeme vakti."],
+    ["wake up", "uyanma", "Uyanma vakti."],
   ]),
   C("good-job-on", "Spor ve kulüp", "Well done on", "", "… için tebrikler", "well done on + isim / -ing", "Thank you for", [
     ["your start", "startın", "Startın için tebrikler."],
@@ -268,6 +374,9 @@ export const CHUNKS = [
     ["the new record", "yeni rekor", "Yeni rekor için tebrikler."],
     ["finishing first", "birinci bitirmen", "Birinci bitirmen için tebrikler."],
     ["your hard work", "sıkı çalışman", "Sıkı çalışman için tebrikler."],
+    ["your homework", "ödevin", "Ödevin için tebrikler."],
+    ["your first race", "ilk yarışın", "İlk yarışın için tebrikler."],
+    ["helping your friend", "arkadaşına yardım etmen", "Arkadaşına yardım etmen için tebrikler."],
   ]),
   C("were-short-of", "Spor ve kulüp", "We need someone to", "", "…cak birine ihtiyacımız var", "need someone to + fiil", "We want something to", [
     ["drive the coach boat", "refakat botunu kullanacak", "Refakat botunu kullanacak birine ihtiyacımız var."],
@@ -275,5 +384,140 @@ export const CHUNKS = [
     ["help with the kids", "çocuklara yardım edecek", "Çocuklara yardım edecek birine ihtiyacımız var."],
     ["keep the time", "süreyi tutacak", "Süreyi tutacak birine ihtiyacımız var."],
     ["open the club", "kulübü açacak", "Kulübü açacak birine ihtiyacımız var."],
+    ["carry the sails", "yelkenleri taşıyacak", "Yelkenleri taşıyacak birine ihtiyacımız var."],
+    ["read the story", "hikâyeyi okuyacak", "Hikâyeyi okuyacak birine ihtiyacımız var."],
+    ["clean the boats", "tekneleri temizleyecek", "Tekneleri temizleyecek birine ihtiyacımız var."],
+  ]),
+
+  // ---- Yeni kalıplar (Seyhun 2026-11-29: çocuklar da kullanacak, kalıp ve örnekleri artır) ----
+  C("can-i", "Okul ve aile", "Can I", "?", "…bilir miyim?", "Can I + fiil (izin isteme)", "Do I have to", [
+    ["go to the toilet", "tuvalete gidebilir", "Tuvalete gidebilir miyim?"],
+    ["play outside", "dışarıda oynayabilir", "Dışarıda oynayabilir miyim?"],
+    ["watch TV", "televizyon izleyebilir", "Televizyon izleyebilir miyim?"],
+    ["have some water", "biraz su içebilir", "Biraz su içebilir miyim?"],
+    ["sit next to Ali", "Ali'nin yanına oturabilir", "Ali'nin yanına oturabilir miyim?"],
+    ["use your pencil", "kalemini kullanabilir", "Kalemini kullanabilir miyim?"],
+    ["come with you", "seninle gelebilir", "Seninle gelebilir miyim?"],
+    ["ask something", "bir şey sorabilir", "Bir şey sorabilir miyim?"],
+  ]),
+  C("have-to", "Okul ve aile", "I have to", "", "…mam lazım", "have to + fiil (zorunluluk)", "I want to", [
+    ["do my homework", "ödevimi yap", "Ödevimi yapmam lazım."],
+    ["go to bed early", "erken yat", "Erken yatmam lazım."],
+    ["tidy my room", "odamı topla", "Odamı toplamam lazım."],
+    ["study for the test", "test için çalış", "Test için çalışmam lazım."],
+    ["wake up at seven", "yedide kalk", "Yedide kalkmam lazım."],
+    ["help my mum", "anneme yardım et", "Anneme yardım etmem lazım."],
+    ["finish my lunch", "öğle yemeğimi bitir", "Öğle yemeğimi bitirmem lazım."],
+    ["practise the piano", "piyano çalış", "Piyano çalışmam lazım."],
+  ]),
+  C("whats-your-favourite", "Okul ve aile", "What's your favourite", "?", "en sevdiğin … ne?", "What's your favourite + isim", "What's the matter", [
+    ["colour", "renk", "En sevdiğin renk ne?"],
+    ["animal", "hayvan", "En sevdiğin hayvan ne?"],
+    ["food", "yemek", "En sevdiğin yemek ne?"],
+    ["game", "oyun", "En sevdiğin oyun ne?"],
+    ["subject at school", "okulda ders", "Okulda en sevdiğin ders ne?"],
+    ["song", "şarkı", "En sevdiğin şarkı ne?"],
+    ["book", "kitap", "En sevdiğin kitap ne?"],
+    ["sport", "spor", "En sevdiğin spor ne?"],
+  ]),
+  C("im-good-at", "Okul ve aile", "I'm good at", "", "…de iyiyim", "good at + isim / -ing", "I'm interested in", [
+    ["drawing", "resim yapmada", "Resim yapmada iyiyim."],
+    ["maths", "matematikte", "Matematikte iyiyim."],
+    ["running", "koşmada", "Koşmada iyiyim."],
+    ["swimming", "yüzmede", "Yüzmede iyiyim."],
+    ["puzzles", "yapbozda", "Yapbozda iyiyim."],
+    ["telling stories", "hikâye anlatmada", "Hikâye anlatmada iyiyim."],
+    ["English", "İngilizcede", "İngilizcede iyiyim."],
+    ["sailing", "yelkende", "Yelkende iyiyim."],
+  ]),
+  C("i-cant-find", "Okul ve aile", "I can't find", "", "…bulamıyorum", "I can't find + isim", "I can't see", [
+    ["my shoes", "ayakkabılarımı", "Ayakkabılarımı bulamıyorum."],
+    ["my homework", "ödevimi", "Ödevimi bulamıyorum."],
+    ["the remote", "kumandayı", "Kumandayı bulamıyorum."],
+    ["my pencil case", "kalem kutumu", "Kalem kutumu bulamıyorum."],
+    ["the answer", "cevabı", "Cevabı bulamıyorum."],
+    ["my other sock", "öbür çorabımı", "Öbür çorabımı bulamıyorum."],
+    ["the cat", "kediyi", "Kediyi bulamıyorum."],
+    ["my water bottle", "su şişemi", "Su şişemi bulamıyorum."],
+  ]),
+  C("lets-play", "Okul ve aile", "Let's play", "", "…oynayalım", "Let's play + oyun / yer", "Let's go", [
+    ["football", "futbol", "Futbol oynayalım."],
+    ["hide and seek", "saklambaç", "Saklambaç oynayalım."],
+    ["a board game", "bir kutu oyunu", "Bir kutu oyunu oynayalım."],
+    ["tag", "kovalamaca", "Kovalamaca oynayalım."],
+    ["in the garden", "bahçede", "Bahçede oynayalım."],
+    ["together", "birlikte", "Birlikte oynayalım."],
+    ["with the ball", "topla", "Topla oynayalım."],
+    ["basketball", "basketbol", "Basketbol oynayalım."],
+  ]),
+  C("thank-you-for", "Okul ve aile", "Thank you for", "", "… için teşekkür ederim", "Thank you for + isim / -ing", "I'm sorry for", [
+    ["the gift", "hediye", "Hediye için teşekkür ederim."],
+    ["helping me", "bana yardım ettiğin", "Bana yardım ettiğin için teşekkür ederim."],
+    ["the lovely dinner", "güzel akşam yemeği", "Güzel akşam yemeği için teşekkür ederim."],
+    ["waiting", "beklediğin", "Beklediğin için teşekkür ederim."],
+    ["coming", "geldiğin", "Geldiğin için teşekkür ederim."],
+    ["your help", "yardımın", "Yardımın için teşekkür ederim."],
+    ["listening", "dinlediğin", "Dinlediğin için teşekkür ederim."],
+    ["the book", "kitap", "Kitap için teşekkür ederim."],
+  ]),
+  C("sorry-for", "Okul ve aile", "I'm sorry for", "", "… için özür dilerim", "sorry for + isim / -ing", "Thank you for", [
+    ["being late", "geç kaldığım", "Geç kaldığım için özür dilerim."],
+    ["the mess", "dağınıklık", "Dağınıklık için özür dilerim."],
+    ["shouting", "bağırdığım", "Bağırdığım için özür dilerim."],
+    ["forgetting", "unuttuğum", "Unuttuğum için özür dilerim."],
+    ["breaking your toy", "oyuncağını kırdığım", "Oyuncağını kırdığım için özür dilerim."],
+    ["the noise", "gürültü", "Gürültü için özür dilerim."],
+    ["not calling", "aramadığım", "Aramadığım için özür dilerim."],
+    ["interrupting", "sözünü kestiğim", "Sözünü kestiğim için özür dilerim."],
+  ]),
+  C("what-time", "Günlük konuşma", "What time do you", "?", "saat kaçta …sın?", "What time do you + fiil", "What do you", [
+    ["wake up", "uyanır", "Saat kaçta uyanırsın?"],
+    ["go to school", "okula gider", "Saat kaçta okula gidersin?"],
+    ["have lunch", "öğle yemeği yer", "Saat kaçta öğle yemeği yersin?"],
+    ["go to bed", "yatar", "Saat kaçta yatarsın?"],
+    ["finish school", "okuldan çıkar", "Saat kaçta okuldan çıkarsın?"],
+    ["have breakfast", "kahvaltı eder", "Saat kaçta kahvaltı edersin?"],
+    ["get home", "eve gelir", "Saat kaçta eve gelirsin?"],
+    ["start training", "antrenmana başlar", "Saat kaçta antrenmana başlarsın?"],
+  ]),
+  C("afraid-of", "Fikir ve duygu", "I'm afraid of", "", "…den korkuyorum", "afraid of + isim / -ing", "I'm tired of", [
+    ["spiders", "örümceklerden", "Örümceklerden korkuyorum."],
+    ["the dark", "karanlıktan", "Karanlıktan korkuyorum."],
+    ["big dogs", "büyük köpeklerden", "Büyük köpeklerden korkuyorum."],
+    ["thunder", "gök gürültüsünden", "Gök gürültüsünden korkuyorum."],
+    ["deep water", "derin sudan", "Derin sudan korkuyorum."],
+    ["making mistakes", "hata yapmaktan", "Hata yapmaktan korkuyorum."],
+    ["heights", "yükseklikten", "Yükseklikten korkuyorum."],
+    ["the doctor", "doktordan", "Doktordan korkuyorum."],
+  ]),
+  C("im-going-to", "İş ve plan", "I'm going to", "", "…ceğim", "be going to + fiil (plan)", "I'm trying to", [
+    ["visit my aunt", "teyzemi ziyaret ede", "Teyzemi ziyaret edeceğim."],
+    ["clean my room", "odamı temizle", "Odamı temizleyeceğim."],
+    ["learn to sail", "yelken yapmayı öğren", "Yelken yapmayı öğreneceğim."],
+    ["call you tonight", "seni bu akşam ara", "Seni bu akşam arayacağım."],
+    ["read this book", "bu kitabı oku", "Bu kitabı okuyacağım."],
+    ["make a cake", "kek yap", "Kek yapacağım."],
+    ["try again", "tekrar dene", "Tekrar deneyeceğim."],
+    ["stay at home", "evde kal", "Evde kalacağım."],
+  ]),
+  C("where-can-i", "Yolculuk ve dışarıda", "Where can I", "?", "nerede / nereden …bilirim?", "Where can I + fiil", "When can I", [
+    ["buy a ticket", "bilet alabilirim", "Nereden bilet alabilirim?"],
+    ["find a taxi", "taksi bulabilirim", "Nerede taksi bulabilirim?"],
+    ["wash my hands", "ellerimi yıkayabilirim", "Ellerimi nerede yıkayabilirim?"],
+    ["leave my bag", "çantamı bırakabilirim", "Çantamı nereye bırakabilirim?"],
+    ["sit", "oturabilirim", "Nereye oturabilirim?"],
+    ["get a map", "harita bulabilirim", "Nerede harita bulabilirim?"],
+    ["catch the bus", "otobüse binebilirim", "Otobüse nereden binebilirim?"],
+    ["park the car", "arabayı park edebilirim", "Arabayı nereye park edebilirim?"],
+  ]),
+  C("lets-practise", "Spor ve kulüp", "Let's practise", "", "…çalışalım", "practise + isim / -ing", "Let's play", [
+    ["our starts", "startlarımızı", "Startlarımızı çalışalım."],
+    ["tacking", "tramolayı", "Tramolayı çalışalım."],
+    ["the new words", "yeni kelimeleri", "Yeni kelimeleri çalışalım."],
+    ["passing the ball", "pas vermeyi", "Pas vermeyi çalışalım."],
+    ["together", "birlikte", "Birlikte çalışalım."],
+    ["the song", "şarkıyı", "Şarkıyı çalışalım."],
+    ["knots", "düğümleri", "Düğümleri çalışalım."],
+    ["after school", "okuldan sonra", "Okuldan sonra çalışalım."],
   ]),
 ];
