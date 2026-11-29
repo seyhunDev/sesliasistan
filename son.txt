@@ -1,8 +1,8 @@
-Commit: 410fa3a · Kulüp kontrolü: yoklama, sporcu, aidat, envanter test adımları; çift envanter ve veli yoklaması düzeltildi (#1712)
-Zaman: 2026-11-29-1152 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46242762551
+Commit: 2fd0d06 · Grafik: süren bloğun etiketi ölçülen + kalan tahmin; ortak ölçek bugünden itibaren (#1714)
+Zaman: 2026-11-29-1328 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46250432323
 
-TAM TEST · 29.11.2026 11:28:52
+TAM TEST · 29.11.2026 13:04:27
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1284/1315 geçti · 31 kalan · 1433 sn
+SONUÇ: 1284/1315 geçti · 31 kalan · 1430 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
