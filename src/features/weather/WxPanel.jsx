@@ -199,9 +199,17 @@ export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 
   }
   // Ölçülen (istasyon): beyaz çizgi, sağanak beyaz kesik; bloğun saatleri ölçülmüşse rakamlar ve yön ölçülenden, beyaz
   const ob = (obs || []).filter((o) => o.wind != null && +o.hh >= H0).map((o) => ({ x: +o.hh, wind: o.wind, gust: o.gust ?? null, dir: o.dir }));
+  // Şimdi içinde bulunulan blok (ör. 12–15, saat 12:00 ölçüldü, 13–14 henüz yok): ölçülen + kalan saatlerin tahmini birlikte, tahmin renginde. Yoksa etiket "5–12" (ölçülen)
+  // gösterirken çizgi 13'te tahmin tepesini (18–39) çiziyor, tablo ile grafik uyuşmuyor gibi görünüyordu (Seyhun 2026-11-29)
   blocks.forEach((b) => {
     const m = ob.filter((o) => o.x >= b.h && o.x < b.h + 3);
-    if (m.length) Object.assign(b, { obs: true, wind: Math.max(...m.map((o) => o.wind)), gust: Math.max(...m.map((o) => o.gust ?? o.wind)), dir: m.at(-1).dir ?? b.dir });
+    if (!m.length) return;
+    const fut = nowH != null ? pts.filter((p) => p.x >= b.h && p.x < b.h + 3 && p.x > nowH) : [];
+    if (fut.length) {
+      Object.assign(b, { wind: Math.max(...m.map((o) => o.wind), ...fut.map((p) => p.wind)), gust: Math.max(...m.map((o) => o.gust ?? o.wind), ...fut.map((p) => p.gust ?? p.wind)) });
+      return;
+    }
+    Object.assign(b, { obs: true, wind: Math.max(...m.map((o) => o.wind)), gust: Math.max(...m.map((o) => o.gust ?? o.wind)), dir: m.at(-1).dir ?? b.dir });
   });
   // Kenardan kenara: ilk ve son değer kutunun iki ucuna uzar
   const edge = (p) => (p.length ? [[0, p[0][1]], ...p, [W, p.at(-1)[1]]] : p);
