@@ -119,7 +119,7 @@ try {
   // Kayıt ol: giriş › Kayıt ol › Sailing › form
   async function kaydol(p, ad, email) {
     await p.goto(`${U}/login`, { waitUntil: "domcontentloaded", timeout: 180000 });
-    await p.getByRole("link", { name: "Kayıt ol" }).click({ timeout: 60000 });
+    await p.getByRole("link", { name: "Kayıt ol" }).click({ timeout: 180000 }); // ilk derleme uzun sürebilir
     await p.getByRole("button", { name: /Sailing/ }).click({ timeout: 30000 });
     await p.getByLabel("Ad soyad").fill(ad, { timeout: 30000 });
     await p.getByLabel("E-posta").fill(email);
@@ -574,6 +574,125 @@ try {
         ok("Kurallar: veli antrenörün sporcu listesini okuyamaz", (await oku(vk, `orgs/${ta.uid}/athletes`)) === 403);
         await v.context().close();
       }
+    }
+  }
+
+  // 17. Ana sayfa (kontrol listesi 2026-11-29): her hesap türünde ana sayfa, alt çubuk, Menü (Tümü), yana kayma; iPad; "… gibi gör"
+  console.log("\n  17. Ana sayfa");
+  {
+    // İlk açılış pencerelerini geç (tanıtım, "Velora'da ayrıca", kulüp sorusu), ana sayfa hazır olana kadar
+    const hazir = async (p) => {
+      const son = Date.now() + 60000;
+      while (Date.now() < son) {
+        if (await p.locator('iframe[title="Velora tanıtımı"]').count()) {
+          const f = p.frameLocator('iframe[title="Velora tanıtımı"]');
+          await f.locator("#k-sessiz").click({ timeout: 5000 }).catch(() => {});
+          await f.locator("#skip").click({ timeout: 5000 }).catch(() => {});
+        }
+        const ay = p.getByRole("dialog", { name: "Velora'da ayrıca" });
+        if (await ay.count()) await ay.getByRole("button", { name: "Başla", exact: true }).click({ timeout: 5000 }).catch(() => {});
+        const kg = p.getByRole("dialog", { name: "Kulüp seçimi" });
+        if (await kg.count()) await kg.getByRole("button", { name: "Kulüpsüz devam et" }).click({ timeout: 5000 }).catch(() => {});
+        const hg = p.getByRole("dialog", { name: "Hoş geldin" });
+        if (await hg.count()) {
+          p.hosgeldin = (await hg.innerText().catch(() => "")).replace(/\s+/g, " ");
+          await hg.getByRole("button", { name: /Şimdi değil|Başla/ }).first().click({ timeout: 5000 }).catch(() => {});
+        }
+        // Kapalı pencereler DOM'da kalır (inert, ekran dışında): yalnız görünen açık pencere sayılır
+        const acik = await p.locator('[role="dialog"][aria-modal="true"]:not([inert])').evaluateAll((els) => els.some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; }));
+        if (!acik && (await p.getByRole("button", { name: "Menü" }).first().isVisible().catch(() => false))) return true;
+        await bekle(p, 700);
+      }
+      return false;
+    };
+    const sekmeler = async (p) => (await p.locator('nav[aria-label="Sekmeler"] a').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    const yana = (p) => p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    const menuMetni = async (p) => {
+      await p.getByRole("button", { name: "Menü" }).first().click({ timeout: 20000 });
+      const m = p.getByRole("dialog", { name: "Menü" });
+      await m.waitFor({ timeout: 20000 }).catch(() => {});
+      await bekle(p, 800); // açılış geçişi bitsin
+      await p.shot("menu");
+      const t = (await m.innerText().catch(() => "")).replace(/\s+/g, " ");
+      await m.getByRole("button", { name: "Kapat" }).click().catch(() => {});
+      await m.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+      return t;
+    };
+    const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+    // Hesaplar: ana hesap (Velora sahibi), yeni antrenör (kendi ana hesabı), çalışan (normal), sporcu, veli
+    const ta3 = await idToken(ANTRENOR.email, "Yeni5678");
+    const cr = await fetch(`${U}/api/staff`, { method: "POST", headers: { authorization: `Bearer ${ta3.token}`, "content-type": "application/json" }, body: JSON.stringify({ name: "Can Çalışan", kind: "staff", login: "can.calisan", password: SIFRE, auto: true }) });
+    const cj = await cr.json().catch(() => ({}));
+    ok("Antrenör çalışana hesap açar", cr.ok && !!cj.member?.login, `${cr.status} ${JSON.stringify(cj).slice(0, 200)}`);
+    const HESAP = [
+      { ad: "ana", kim: VELORA_ADMIN, sifre: SIFRE, tabs: ["Ana sayfa", "Takvim", "Mesajlar", "Görevler"], para: true },
+      { ad: "antrenor3", kim: ANTRENOR.email, sifre: "Yeni5678", tabs: ["Ana sayfa", "Takvim", "Mesajlar", "Görevler"], para: false },
+      cj.member?.login && { ad: "calisan", kim: cj.member.login, sifre: SIFRE, tabs: ["Ana sayfa", "Takvim", "Mesajlar", "İngilizce"], para: false },
+      kul && sif && { ad: "sporcu3", kim: kul, sifre: sif, tabs: ["Ana sayfa", "Takvim", "Fitness", "İngilizce"], para: false, sporcu: true },
+      kul && sif && { ad: "veli2", kim: "leyla.deniz", sifre: SIFRE, tabs: ["Ana sayfa", "Takvim", "İngilizce"], para: false, sporcu: true },
+    ].filter(Boolean);
+    for (const H of HESAP) {
+      const p3 = await yeni(H.ad);
+      try {
+        await girisYap(p3, H.kim, H.sifre);
+      } catch {}
+      const hz = await hazir(p3);
+      await bekle(p3, 2500);
+      await p3.shot("ana-sayfa");
+      ok(`${H.ad}: ana sayfa açılır`, hz && new URL(p3.url()).pathname === "/", p3.url());
+      ok(`${H.ad}: ana sayfa yana kaymaz`, !(await yana(p3)));
+      const sk = await sekmeler(p3);
+      ok(`${H.ad}: alt çubuk ${H.tabs.join(", ")}`, esit(sk, H.tabs), sk.join(", "));
+      const asistan = (await p3.getByRole("button", { name: "Asistan" }).count()) > 0;
+      if (H.ad === "sporcu3") ok(`${H.ad}: asistan düğmesi yok`, !asistan);
+      else if (!H.sporcu) ok(`${H.ad}: asistan düğmesi var`, asistan);
+      const mt = await menuMetni(p3);
+      ok(`${H.ad}: Menü açılır, gruplar var`, /GÜNLÜK|Günlük/.test(mt) && /Fitness|KİŞİSEL|Kişisel/.test(mt), mt.slice(0, 200));
+      // Hesaplar (banka, Gmail) yalnız Velora sahibinde; Fiş / Fatura her ana hesapta (kendi fişleri)
+      const hesaplar = /Hesaplar/.test(mt);
+      ok(`${H.ad}: Menü'de Hesaplar ${H.para ? "var" : "yok"}`, hesaplar === H.para, mt.slice(0, 300));
+      if (H.ad === "calisan" || H.sporcu) ok(`${H.ad}: Menü'de Fiş / Fatura yok`, !/Fiş \/ Fatura/.test(mt), mt.slice(0, 300));
+      if (H.ad === "sporcu3") ok("sporcu3: karşılama ekranında Mesajlar yok", !!p3.hosgeldin && !/Mesajlar/.test(p3.hosgeldin), p3.hosgeldin || "karşılama görülmedi");
+      if (H.sporcu) ok(`${H.ad}: Menü'de Yönet, Admin, Mesajlar yok`, !/Yönet|Admin|Mesajlar/.test(mt), mt.slice(0, 300));
+      if (H.ad === "ana") {
+        const at = await gorunen(p3);
+        ok("ana: Hava ve gün şeridi görünür", /BUGÜN/.test(at) && /Hava|°/.test(at), at.slice(0, 200));
+        // "… gibi gör": Normal kullanıcı düzeni, şerit, Geri dön
+        await p3.goto(`${U}/settings`, { waitUntil: "domcontentloaded" });
+        await p3.getByText("Normal kullanıcı gibi gör").click({ timeout: 60000 });
+        await p3.waitForURL((u) => u.pathname === "/", { timeout: 30000 }).catch(() => {});
+        await p3.getByText("Normal kullanıcı gibi görüyorsun").waitFor({ timeout: 30000 }).catch(() => {});
+        await bekle(p3, 1500);
+        await p3.shot("gibi-gor-normal");
+        const gs = await sekmeler(p3);
+        ok("ana: 'Normal kullanıcı gibi gör' şerit ve normal alt çubuk", /Normal kullanıcı gibi görüyorsun/.test(await metin(p3)) && esit(gs, HESAP.find((x) => x.ad === "calisan")?.tabs || gs), gs.join(", "));
+        await p3.getByRole("button", { name: "Geri dön" }).click({ timeout: 20000 }).catch(() => {});
+        await bekle(p3, 1500);
+        ok("ana: Geri dön ile kendi düzeni", !/gibi görüyorsun/.test(await metin(p3)) && esit(await sekmeler(p3), H.tabs));
+        await p3.goto(`${U}/settings`, { waitUntil: "domcontentloaded" });
+        await p3.getByText("Sporcu gibi gör").click({ timeout: 60000 });
+        await p3.getByText("Sporcu gibi görüyorsun").waitFor({ timeout: 30000 }).catch(() => {});
+        await bekle(p3, 1500);
+        await p3.shot("gibi-gor-sporcu");
+        const ss = await sekmeler(p3);
+        ok("ana: 'Sporcu gibi gör' şerit ve sporcu alt çubuğu", /Sporcu gibi görüyorsun/.test(await metin(p3)) && esit(ss, ["Ana sayfa", "Takvim", "Fitness", "İngilizce"]), ss.join(", "));
+        await p3.getByRole("button", { name: "Geri dön" }).click({ timeout: 20000 }).catch(() => {});
+        await bekle(p3, 1000);
+        // iPad yatay: sol menü, alt çubuk yok; dikey: alt çubuk
+        await p3.setViewportSize({ width: 1180, height: 820 });
+        await p3.goto(`${U}/`, { waitUntil: "domcontentloaded" });
+        await hazir(p3).catch(() => {});
+        await bekle(p3, 2500);
+        await p3.shot("ipad-yatay");
+        const sol = await p3.locator("nav.sidenav").isVisible().catch(() => false);
+        ok("iPad yatay: sol menü görünür, yana kaymaz", sol && !(await yana(p3)));
+        await p3.setViewportSize({ width: 820, height: 1180 });
+        await bekle(p3, 1500);
+        await p3.shot("ipad-dikey");
+        ok("iPad dikey: alt çubuk görünür, yana kaymaz", (await p3.locator('nav[aria-label="Sekmeler"]').isVisible().catch(() => false)) && !(await yana(p3)));
+      }
+      await p3.context().close();
     }
   }
 
