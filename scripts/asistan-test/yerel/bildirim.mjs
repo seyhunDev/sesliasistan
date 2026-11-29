@@ -68,7 +68,7 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   plan("p1", { assignees: ["ali"], people: ["ali"] });
   let r = await call("own", { kind: "plan", id: "p1" });
   add(G, "Seyhun Ali'ye antrenman planı verdi", "Ali'nin telefonuna 1 bildirim, Seyhun'a gitmez", sentTo("e-ali") === 1 && sentTo("e-own") === 0 && r.sent === 1);
-  add(G, "bildirim metni", "\"Antrenman\" geçiyor, plana dokununca açılır", /Antrenman/.test(JSON.stringify(to("e-ali")[0]?.payload)) && to("e-ali")[0]?.payload.url === "/?open=plan:p1");
+  add(G, "bildirim metni", "\"Yeni antrenman\", plana dokununca açılır", /Yeni antrenman/.test(JSON.stringify(to("e-ali")[0]?.payload)) && to("e-ali")[0]?.payload.url === "/?open=plan:p1");
   add(G, "plan kaydı", "notified.ali ve ack.ali.s yazıldı (iletildi)", !!get("orgs/own/plans/p1").notified?.ali && !!get("orgs/own/plans/p1").ack?.ali?.s);
   add(G, "Ali'nin zili", "Ali'nin bildirim kutusunda görünür", (get("users/ali").inbox || []).length === 1);
   r = await call("own", { kind: "plan", id: "p1" });
@@ -151,14 +151,14 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   msg("dm1", "m1", "own", "Yarın 9'da iskelede ol");
   let r = await call("own", { event: "chat", chat: "dm1", mid: "m1" });
   const p = to("e-ali")[0]?.payload;
-  add(G, "Seyhun Ali'ye yazdı", "Ali'ye gider, \"Seyhun: …\"", r.sent === 1 && /^Seyhun: .*iskelede/.test(p?.title) && sentTo("e-own") === 0);
+  add(G, "Seyhun Ali'ye yazdı", "Ali'ye gider, başlık \"Seyhun\", altında mesaj", r.sent === 1 && p?.title === "Seyhun" && /iskelede/.test(p?.body) && sentTo("e-own") === 0);
 
   F.sent.length = 0;
   put("orgs/own/chats/athletes", { type: "group" });
   msg("athletes", "m2", "own", "Cumartesi antrenman 10:00");
   r = await call("own", { event: "chat", chat: "athletes", mid: "m2" });
   add(G, "Sporcular grubuna yazıldı", "Ali (antrenör) alır; sporcu Mete, veli Ayşe (Mesajlar sporcu tarafında gizli) ve aile Eda almaz", sentTo("e-ali") === 1 && !F.sent.some((x) => x.to === "t-mete") && sentTo("e-veli") === 0 && sentTo("e-es") === 0);
-  add(G, "grup bildirim metni", "\"Seyhun (Sporcular): …\"", /^Seyhun \(Sporcular\): /.test(to("e-ali")[0]?.payload.title));
+  add(G, "grup bildirim metni", "başlık \"Seyhun · Sporcular\"", to("e-ali")[0]?.payload.title === "Seyhun · Sporcular" && /10:00/.test(to("e-ali")[0]?.payload.body));
 
   F.sent.length = 0;
   put("orgs/own/chats/team", { type: "group" });
@@ -389,7 +389,7 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   plan("t1", { title: "Antrenman", cat: "Antrenman", date: day(1), time: "16:00", place: "Liman" });
   let r = await call("own", { kind: "plan", id: "t1" });
   add(G, "Seyhun yarına antrenman ekledi", "sporcu Mete ve öğrenci Deniz'e gider; veli, çalışan, aile, ayrılan sporcu almaz", mete().length === 1 && sentTo("e-deniz") === 1 && sentTo("e-veli") === 0 && sentTo("e-ali") === 0 && sentTo("e-es") === 0 && sentTo("e-gitti") === 0 && sentTo("e-own") === 0);
-  add(G, "antrenman bildirimi metni", "\"Yarın 16:00'da Antrenman var (Liman)\"", to("e-deniz")[0]?.payload.title === "Yarın 16:00'da Antrenman var (Liman)" && to("e-deniz")[0]?.payload.url === "/?open=plan:t1" && !("cat" in (to("e-deniz")[0]?.payload || {})));
+  add(G, "antrenman bildirimi metni", "\"Yeni antrenman\" · \"Yarın 16:00 · Liman\"", to("e-deniz")[0]?.payload.title === "Yeni antrenman" && to("e-deniz")[0]?.payload.body === "Yarın 16:00 · Liman" && to("e-deniz")[0]?.payload.url === "/?open=plan:t1" && !("cat" in (to("e-deniz")[0]?.payload || {})));
   add(G, "sporcunun zili", "Deniz'in bildirim kutusuna yazılır, sorumlu yapılmaz", (get("users/deniz").inbox || []).length === 1 && !get("orgs/own/plans/t1").assignees && !!get("orgs/own/plans/t1").notified?.deniz);
   r = await call("own", { kind: "plan", id: "t1" });
   add(G, "aynı antrenman yeniden kaydedildi", "sporculara ikinci kez gitmez", mete().length === 1 && sentTo("e-deniz") === 1);
@@ -521,6 +521,26 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   add(G, "haber aldığı ama antrenman olmayan plan", "sporcuya hatırlatılmaz", !mete().some((x) => JSON.stringify(x.payload).includes("remind-w3")));
 }
 
+// ---------------- Telefonda görünüm: başlık + ayrıntı (Seyhun 2026-11-29 "daha profesyonel") ----------------
+{
+  const G = "Telefonda iki satır";
+  const fs = await import("node:fs");
+  const sw = fs.readFileSync("public/sw.js", "utf8");
+  const { fcmMessage } = await import("@/lib/fcmMessage");
+  const NT = await import("@/lib/notifyText");
+  const m = fcmMessage("t", { title: "Yeni antrenman", body: "Yarın 16:00 · Liman" });
+  add(G, "iPhone/web bildirimi", "başlık ve ayrıntı ayrı satır (birleştirilmez)", /const title = head \|\| rest \|\| FALLBACK\.body/.test(sw) && /body: head \? rest : ""/.test(sw));
+  add(G, "Android/iPhone uygulaması (FCM)", "başlık ve ayrıntı ayrı", m.notification.title === "Yeni antrenman" && m.notification.body === "Yarın 16:00 · Liman");
+  add(G, "Android küçük simge", "tek renk saydam simge (badge-96.png)", /badge: "\/icons\/badge-96\.png"/.test(sw) && fs.existsSync("public/icons/badge-96.png"));
+  const t = "2026-11-29";
+  add(G, "metin örnekleri", "iptal, değişti, hatırlatma, görev, mesaj", NT.cancelledText({ title: "Antrenman", date: t, time: "16:00", reason: "rüzgâr" }, t).body === "Bugün 16:00 · Neden: rüzgâr" &&
+    NT.changedText({ kind: "plan", title: "Antrenman", date: "2026-11-30", time: "11:00", place: "İskele" }, t).title === "Antrenman değişti" &&
+    NT.reminderTextOf({ title: "Antrenman", time: "16:00", place: "Liman" }, 60).title === "Antrenman 1 saat sonra" &&
+    NT.assignedText({ kind: "plan", title: "Toplantı", date: "2026-11-30", time: "10:00" }, t).title === "Yeni plan" &&
+    NT.assignedText({ kind: "plan", title: "Optimist", cat: "Antrenman", date: "2026-11-30", time: "10:00" }, t).body === "Optimist · Yarın 10:00" &&
+    NT.chatText({ from: "Ali Kaya", group: "Ekip", text: "Tamam" }).title === "Ali · Ekip");
+}
+
 // ---------------- Türü yazılı olmayan bildirim kalmasın ----------------
 {
   const G = "Her bildirimin türü var";
@@ -544,7 +564,7 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   const id = (await r).id;
   const t = own().pushTests?.[id];
   add(G, "\"Yeni görev\" 30 sn düğmesine basıldı", "deneme kaydı yalnız kişinin belgesinde, 30 sn sonrası için", !!t && Math.abs(Date.parse(t.due) - Date.parse(t.at) - 30e3) < 2000 && own().pushTestAt === t.due);
-  add(G, "deneme metni", "gerçek görev metni", /^Yeni görevin var: Motor yağını al/.test(t?.title));
+  add(G, "deneme metni", "gerçek görev metni", t?.title === "Yeni görev" && /^Motor yağını al/.test(t?.body));
   await run();
   add(G, "zaman gelmeden zamanlayıcı çalıştı", "henüz gitmez", !F.sent.some((x) => /^test-/.test(x.payload?.tag || "")));
   put("users/own", { ...own(), pushTests: { [id]: { ...t, due: new Date(Date.now() - 1000).toISOString() } } });
@@ -571,7 +591,7 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   add(G, "hatırlatma zamanından önce", "gitmez", pt.testDue(fresh) === false);
   await run();
   const rs = F.sent.find((x) => x.payload?.tag === "test-r1");
-  add(G, "hatırlatma zamanı geldi, zamanlayıcı çalıştı", "\"1 saat sonra Antrenman var (Liman)\" gider", !!rs && rs.payload.title === "1 saat sonra Antrenman var (Liman)" && own().pushTests.r1.via === "zamanlayıcı");
+  add(G, "hatırlatma zamanı geldi, zamanlayıcı çalıştı", "\"Antrenman 1 saat sonra\" · saat · Liman gider", !!rs && rs.payload.title === "Antrenman 1 saat sonra" && /Liman$/.test(rs.payload.body) && own().pushTests.r1.via === "zamanlayıcı");
   const gone = pt.newTest("remind", { id: "r3", now: new Date(Date.now() - 2 * 3600e3) });
   put("users/own", { ...own(), pushTests: { ...own().pushTests, r3: gone }, pushTestAt: gone.due });
   await run();

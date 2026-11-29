@@ -181,9 +181,9 @@ export async function runAutoInvoices(io, uid, movements) {
 export function invoiceText(res) {
   if (!res?.paid?.length) return null;
   const p = res.paid;
-  // "Fatura ödendi: Turkcell 1.250 TL", "2 fatura ödendi: Turkcell, Enerjisa"
-  if (p.length === 1) return { title: `Fatura ödendi: ${[p[0].seller || "Fatura", amountText(p[0])].filter(Boolean).join(" ")}`, body: "" };
-  return { title: `${p.length} fatura ödendi: ${p.slice(0, 2).map((x) => x.seller).filter(Boolean).join(", ")}${p.length > 2 ? "…" : ""}`, body: "" };
+  // "Fatura ödendi" · "Turkcell · 1.250 TL"; "2 fatura ödendi" · "Turkcell, Enerjisa"
+  if (p.length === 1) return { title: "Fatura ödendi", body: [p[0].seller || "Fatura", amountText(p[0])].filter(Boolean).join(" · ") };
+  return { title: `${p.length} fatura ödendi`, body: `${p.slice(0, 2).map((x) => x.seller).filter(Boolean).join(", ")}${p.length > 2 ? "…" : ""}` };
 }
 
 // ---- Ana sayfa ----

@@ -66,11 +66,11 @@ export function autoDues(movements, cfg = {}, months = {}, now = new Date().toIS
 export function duesText(res) {
   if (!res || (!res.paid.length && !res.open)) return null;
   const wait = res.open ? `${res.open} ödeme onayını bekliyor` : "";
-  if (!res.paid.length) return { title: `${res.open} aidat ödemesi onayını bekliyor`, body: "" };
-  // "Aidat geldi: Deniz 500 ₺, Ege 500 ₺. 1 ödeme onayını bekliyor"
+  if (!res.paid.length) return { title: "Aidat onay bekliyor", body: `${res.open} ödeme onayını bekliyor` };
+  // "Aidat geldi" · "Deniz 500 ₺, Ege 500 ₺ · 1 ödeme onayını bekliyor"
   const parts = res.paid.map((p) => `${p.names.join(" ve ")} ${TL(p.amount)}`);
   const list = (parts.length > 3 ? [...parts.slice(0, 2), `${parts.length - 2} ödeme daha`] : parts).join(", ");
-  return { title: `Aidat geldi: ${list}${wait ? `. ${wait}` : ""}`, body: "" };
+  return { title: "Aidat geldi", body: [list, wait].filter(Boolean).join(" · ") };
 }
 
 // io: { get(path) → veri | null, set(path, alanlar) (yalnız verilen alanlar, belge yoksa oluşturur) }
