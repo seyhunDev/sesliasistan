@@ -32,7 +32,7 @@ function YonetArt({ still }) {
   return (
     <svg className="vt-art" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="200" height="200" fill="#0b1530" />
-      <g stroke="#3d8bff" strokeOpacity=".07">
+      <g stroke="#d4ff3a" strokeOpacity=".07">
         {GRID.map((x) => (
           <path key={x} d={`M${x} 0V200M0 ${x}H200`} />
         ))}
@@ -45,7 +45,7 @@ function YonetArt({ still }) {
       <path d="M186 10 v14 m-4 -5 l4 5 l4 -5" stroke="#9cc2ff" strokeWidth="1.5" fill="none" opacity=".7" />
       {LEGS.map((p, i) => (
         <g key={p} transform={still ? `translate(${p.match(/L(\d+) (\d+)/).slice(1).join(" ")}) rotate(-60)` : undefined}>
-          <path d="M5 0 L-4 -3.5 L-2 0 L-4 3.5Z" fill={i ? "#3d8bff" : "#fff"} />
+          <path d="M5 0 L-4 -3.5 L-2 0 L-4 3.5Z" fill={i ? "#d4ff3a" : "#fff"} />
           {!still && <animateMotion dur={`${9 + i}s`} begin={`-${i * 2}s`} repeatCount="indefinite" rotate="auto" path={p} />}
         </g>
       ))}
