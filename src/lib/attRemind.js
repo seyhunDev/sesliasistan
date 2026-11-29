@@ -65,3 +65,11 @@ export function attTakenIn(athletes, date) {
   const md = String(date || "").slice(5);
   return !!date && (athletes || []).some((a) => a?.att?.[y]?.[md]);
 }
+
+// Ekrandaki "Yoklama alınmadı" uyarısı (2026-11-29: bildirim yerine ekranda bir kez; features/athletes/AttNote.jsx).
+// Gösterilsin mi: bugün antrenman var, bitti (bitiş yoksa gün batımı), yoklama girilmedi, bugün gösterilmedi.
+export const ATT_PLACE = { lat: 39.0717, lon: 26.8886 }; // Dikili (Ayarlar'da hava konumu yoksa)
+export function attNoteDue({ plans, today, nowHM, place, tz = "Europe/Istanbul", shown, taken }) {
+  const at = place && Number.isFinite(+place.lat) ? { lat: +place.lat, lon: +place.lon } : ATT_PLACE;
+  return attRemindDue({ plans, today, nowHM, sunset: sunsetHM(today, at, tz), sent: shown, taken });
+}

@@ -102,6 +102,12 @@ export function AntrenmanSheets({ org, view, onView, k, boats, ant = "", onEnd =
             <Row title="Start" right={o.starts} />
           </RowList>
         )}
+        {/* Yoklama alınmadıysa ve kanalda kimse yoksa (kaydedince katılanlar zaten "geldi" yazılır): bildirim yerine burada (2026-11-29) */}
+        {active.length > 0 && !came && !o?.crew.length && (
+          <RowList className="mt-3">
+            <Row title="Yoklama alınmadı" right="Al" warn onClick={() => setInner("roll")} />
+          </RowList>
+        )}
       </Sheet>
       <Sheet open={view === "ant"} onClose={() => onView("")} title="Antrenman" footer={<Button full onClick={() => onView("kaydet")} disabled={!k}>Antrenman olarak kaydet</Button>}>
         <p className="-mt-1 mb-2 text-[0.8125rem] text-mut">

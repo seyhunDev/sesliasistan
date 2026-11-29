@@ -9,7 +9,7 @@ import { Sheet, SheetTone } from "@/components/ui/Sheet";
 import { SwipeRow } from "@/components/ui/SwipeRow";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { listTime } from "@/features/chat/bits";
-import { inboxDrop, inboxLink, isUnread } from "@/lib/inbox";
+import { inboxDrop, inboxLink, inboxPrune, isUnread } from "@/lib/inbox";
 import { IconDot, useForYou } from "./ForYou";
 import { CARD, SectionHead } from "./ui";
 
@@ -46,8 +46,9 @@ export function useInbox() {
   const router = useRouter();
   const { list: todo, hide: hideTodo } = useForYou();
   const uid = profile?.uid;
-  const all = Array.isArray(profile?.inbox) ? profile.inbox : [];
   const seen = profile?.inboxSeen || "";
+  // Süresi geçen hatırlatma, geçmiş günün özeti, 3 günden eski okunmuşlar listede görünmez (lib/inbox inboxPrune)
+  const all = inboxPrune(profile?.inbox, { seen });
   const [gone, setGone] = useState(() => new Set()); // silinen bildirimler (sunucu yazana kadar gizli)
   const [wide, setWide] = useState(""); // gidilecek yeri olmayan, tam metni açılan bildirim
   const [open, setOpenState] = useState(false);
