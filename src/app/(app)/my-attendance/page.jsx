@@ -11,10 +11,11 @@ import { useKind } from "@/features/auth/useKind";
 import { monthOf, useMyAttendance } from "@/features/athletes/myAttendance";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { isAthleteSide } from "@/lib/kinds";
+import { attPeriod } from "@/lib/attendancePeriod";
 import { todayStr } from "@/lib/utils/format";
 
 const LABEL = { present: "Geldi", absent: "Gelmedi", excused: "İzinli" };
-const MONTH = new Intl.DateTimeFormat("tr-TR", { month: "long" });
+const MONTH = new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric" });
 const MON = new Intl.DateTimeFormat("tr-TR", { month: "short" });
 const WDAY = new Intl.DateTimeFormat("tr-TR", { weekday: "long" });
 // İlk açılışta son 6 antrenman, "Daha fazla göster" her basışta 10 tane daha (Seyhun 2026-11-25).
@@ -23,7 +24,7 @@ const FIRST = 6;
 const STEP = 10;
 const dayOf = (d) => new Date(`${d}T12:00:00`);
 
-// Bu ayın halkası: geldi / gelmedi / izinli dilimleri, ortada geldiği gün sayısı (Seyhun 2026-11-25: büyük yüzde yok, motivasyon düşürmesin).
+// Dönemin halkası: geldi / gelmedi / izinli dilimleri, ortada geldiği gün sayısı (Seyhun 2026-11-25: büyük yüzde yok, motivasyon düşürmesin).
 // Kayıt yoksa boş gri halka; hepsi geldi ise tek parça limon halka. Dilimler pathLength=100 ile yüzde olarak çizilir.
 function Ring({ m }) {
   const total = m.present + m.absent + m.excused;
@@ -52,27 +53,86 @@ function Ring({ m }) {
   );
 }
 
-// Bir sporcunun yoklaması (Sahne): üstte bu ayın halkası ve geldi / gelmedi / izinli, altında son antrenmanlar.
+const PERIODS = [
+  ["m", "Ay", 1],
+  ["y1", "1 yıl", 12],
+  ["y2", "2 yıl", 24],
+];
+
+// Aylık sütunlar: her ay bir sütun, geldi / gelmedi / izinli üst üste (gün sayısı, yüzde değil). Bu ayın sütunu çizgili.
+// 12 ayda ay adı, 24 ayda yalnız Ocak'ın altında yıl.
+function Bars({ p, wide }) {
+  const h = (v) => (p.max ? `${(v / p.max) * 100}%` : "0%");
+  const last = p.months.length - 1;
+  return (
+    <div className="ya-chart" data-wide={wide ? "" : undefined}>
+      <div className="ya-bars">
+        {p.months.map((m, i) => (
+          <div key={m.ym} className="ya-bar" data-now={i === last ? "" : undefined} title={`${MONTH.format(dayOf(`${m.ym}-15`))}: ${m.present} geldi, ${m.absent} gelmedi, ${m.excused} izinli`}>
+            {["present", "absent", "excused"].map((s) => (
+              <span key={s} data-s={s} style={{ height: h(m[s]) }} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="ya-ax">
+        {p.months.map((m) => (
+          <span key={m.ym}>{wide ? (m.ym.endsWith("-01") ? m.ym.slice(0, 4) : "") : MON.format(dayOf(`${m.ym}-15`))}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Bir sporcunun yoklaması (Sahne): üstte Ay · 1 yıl · 2 yıl, halka (dönemin toplamı) ve grafik; altında son antrenmanlar.
 function Card({ rec }) {
   const [n, setN] = useState(FIRST);
+  const [per, setPer] = useState("m");
   const days = Object.entries(rec.att || {}).sort((a, b) => b[0].localeCompare(a[0]));
   const ym = todayStr().slice(0, 7);
-  const m = monthOf(rec, ym);
+  const count = PERIODS.find((x) => x[0] === per)[2];
+  const p = attPeriod(rec.att, ym, count);
+  const m = p.total;
+  const month = per === "m" ? days.filter(([d]) => d.startsWith(ym)).reverse() : [];
   return (
     <div className="ya-two">
       <div className="ya-col">
+        <div className="ya-seg" role="group" aria-label="Dönem">
+          {PERIODS.map(([k, t]) => (
+            <button key={k} type="button" data-press aria-pressed={per === k} onClick={() => setPer(k)}>
+              {t}
+            </button>
+          ))}
+        </div>
         <section className="ya-hero">
-          <Ring m={m} />
-          <div className="ya-leg">
-            <span className="ya-k">{MONTH.format(dayOf(`${ym}-15`))}</span>
-            {["present", "absent", "excused"].map((s) => (
-              <span key={s} className="ya-lr" data-s={s}>
-                <i />
-                <small>{LABEL[s]}</small>
-                <b className="num">{m[s]}</b>
-              </span>
-            ))}
+          <div className="ya-sum">
+            <Ring m={m} />
+            <div className="ya-leg">
+              <span className="ya-k">{per === "m" ? MONTH.format(dayOf(`${ym}-15`)) : `Son ${count} ay`}</span>
+              {["present", "absent", "excused"].map((s) => (
+                <span key={s} className="ya-lr" data-s={s}>
+                  <i />
+                  <small>{LABEL[s]}</small>
+                  <b className="num">{m[s]}</b>
+                </span>
+              ))}
+            </div>
           </div>
+          {per === "m" ? (
+            month.length > 0 && (
+              <div className="ya-chart">
+                <div className="ya-days">
+                  {month.map(([d, v]) => (
+                    <span key={d} data-s={v} title={LABEL[v] || v} className="num">
+                      {dayOf(d).getDate()}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )
+          ) : (
+            <Bars p={p} wide={count > 12} />
+          )}
         </section>
       </div>
       <div className="ya-col">
