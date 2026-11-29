@@ -1,8 +1,8 @@
-Commit: f844085 · Ana sayfa kontrolü: beş hesap türü için test adımları; sporcu karşılamasında Mesajlar yerine Takvim (#1710)
-Zaman: 2026-11-29-1027 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46236210110
+Commit: af30458 · Günlük kontrolü: görev, not, plan, arşiv, doğum günü test adımları; kapalı pencereler inert (#1711)
+Zaman: 2026-11-29-1118 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46240100380
 
-TAM TEST · 29.11.2026 10:03:48
+TAM TEST · 29.11.2026 10:54:42
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1284/1315 geçti · 31 kalan · 1424 sn
+SONUÇ: 1284/1315 geçti · 31 kalan · 1433 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -220,7 +220,7 @@ SONUÇ: 1284/1315 geçti · 31 kalan · 1424 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×10200
+          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: değişen: g×10268
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
           olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×10200
