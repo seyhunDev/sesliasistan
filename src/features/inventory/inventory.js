@@ -22,14 +22,38 @@ const put = (orgId, inv) => {
 // Sayfa ve asistan birbirinin değişikliğini görsün
 const told = (id) => window.dispatchEvent(new CustomEvent("sa-inv-saved", { detail: { id } }));
 
-export async function loadInventories(orgId, { force = false } = {}) {
-  if (!force && cache.org === orgId && cache.list && Date.now() - cache.at < TTL) return cache.list;
+// Aynı anda gelen okumalar (sayfa, asistan) tek işi paylaşır
+let pending = { org: "", p: null };
+export function loadInventories(orgId, { force = false } = {}) {
+  if (!force && cache.org === orgId && cache.list && Date.now() - cache.at < TTL) return Promise.resolve(cache.list);
+  if (pending.org === orgId && pending.p) return pending.p;
+  const p = readAll(orgId).finally(() => {
+    if (pending.p === p) pending = { org: "", p: null };
+  });
+  pending = { org: orgId, p };
+  return p;
+}
+
+async function readAll(orgId) {
   const snap = await getDocs(col(orgId));
   let list = snap.docs.map((d) => ({ id: d.id, ...cleanInv(d.data()) }));
-  // İlk açılış: "Yelken Kulübü" ve "Normal" hazır gelir
-  if (!list.length) list = await Promise.all(STARTERS.map((s, i) => createInventory(orgId, s.name, s.kind, i, false)));
+  // İlk açılış: "Yelken Kulübü" ve "Normal" hazır gelir. Sabit belge adı + "yoksa yaz": iki sekme ya da iki cihaz
+  // aynı anda açsa da çift envanter olmaz (kontrol listesi 2026-11-29: yeni hesapta ikişer tane çıkıyordu).
+  if (!list.length) list = await Promise.all(STARTERS.map((s, i) => starter(orgId, s, i)));
   cache = { org: orgId, at: Date.now(), list: sorted(list) };
   return cache.list;
+}
+
+async function starter(orgId, s, order) {
+  const ref = doc(col(orgId), `hazir-${s.kind}`);
+  const inv = freshInv(s.name, s.kind, order);
+  const out = await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists()) return cleanInv(snap.data());
+    tx.set(ref, { ...inv, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    return inv;
+  });
+  return { id: ref.id, ...out };
 }
 
 export async function createInventory(orgId, name, kind, order = 0, notify = true) {

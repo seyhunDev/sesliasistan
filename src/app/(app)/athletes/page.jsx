@@ -65,7 +65,9 @@ function AthleteList() {
     repairLinks(myUid, members, data.athletes).catch(() => {});
     for (const a of data.athletes) {
       const m = members.find((x) => x.athleteId === a.id && x.status !== "left" && x.account !== false);
-      if (m) syncAthleteAtt(myUid, m.uid, a).catch(() => {});
+      // Veliler kişilerden (children) yeniden bulunur: veli hesabı başka yoldan açılmışsa da yoklamayı görür (kontrol listesi 2026-11-29)
+      const parents = m && members.filter((x) => x.kind === "parent" && x.status !== "left" && (x.children || []).includes(m.uid)).map((x) => x.uid);
+      if (m) syncAthleteAtt(myUid, m.uid, a, parents?.length ? parents : undefined).catch(() => {});
     }
   }, [data, members, myUid]);
   const toggle = (id) =>
