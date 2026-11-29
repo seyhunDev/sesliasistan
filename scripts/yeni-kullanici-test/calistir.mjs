@@ -106,6 +106,15 @@ try {
   };
   const metin = async (p) => (await p.locator("body").innerText()).replace(/\s+/g, " ");
   const bekle = (p, ms) => p.waitForTimeout(ms);
+  // Yalnız ekranda görünen yazı: kapalı pencereler (inert, ekran dışında) sayılmaz
+  const gorunen = (p) => p.evaluate(() => {
+    const st = document.createElement("style");
+    st.textContent = "[inert],[aria-hidden=true]{display:none!important}";
+    document.head.append(st);
+    const t = document.body.innerText.replace(/\s+/g, " ");
+    st.remove();
+    return t;
+  });
 
   // Kayıt ol: giriş › Kayıt ol › Sailing › form
   async function kaydol(p, ad, email) {
@@ -195,7 +204,8 @@ try {
   const ana = await metin(p);
   ok("Ana sayfada Hesaplar para kutusu yok", !/Hesaplar · toplam/.test(ana), ana.slice(0, 200));
   ok("Ana sayfada güncelleme notu yok", !/Güncellendi ·/.test(ana));
-  ok("Ana sayfada Yönet ve Velora Sailing var", /YÖNET/i.test(ana) && /Velora Sailing/.test(ana));
+  // Velora Sailing kartı 2026-11-28'den beri yalnız günün senaryosunu yazar (SailDay.jsx); kart /sailing'e gider
+  ok("Ana sayfada Yönet ve Velora Sailing kartı var", /YÖNET/i.test(ana) && (await p.locator('a[href^="/sailing"]').count()) > 0, ana.slice(0, 300));
 
   // 3. Ayarlar
   console.log("\n  3. Ayarlar");
@@ -463,6 +473,108 @@ try {
     await bekle(s, 4000);
     ok("Sporcu Admin sayfasını göremez", !/Başvurular|Selin Rüzgar/.test(await metin(s)));
     await s.context().close();
+  }
+
+  // 16. Giriş kontrolleri (kontrol listesi 2026-11-29: ekran telefona sığar, yanlış şifre, şifre sıfırlama bağlantısı, veli, çıkış)
+  console.log("\n  16. Giriş kontrolleri");
+  {
+    const g = await yeni("giris");
+    const sigar = async (yol, dugme) => {
+      await g.goto(`${U}${yol}`, { waitUntil: "domcontentloaded", timeout: 120000 });
+      const d = g.getByRole("button", { name: dugme }).first();
+      await d.waitFor({ timeout: 60000 }).catch(() => {});
+      const yana = await g.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      const kutu = await d.boundingBox().catch(() => null);
+      return { yana, gorunur: !!kutu && kutu.y + kutu.height <= 844 };
+    };
+    const gs = await sigar("/login", "Devam");
+    await g.shot("giris-ekrani");
+    ok("Giriş ekranı telefona sığar (yana kaymaz, Devam görünür)", !gs.yana && gs.gorunur, JSON.stringify(gs));
+    await g.getByRole("link", { name: "Kayıt ol" }).click({ timeout: 30000 });
+    await g.getByRole("button", { name: /Sailing/ }).click({ timeout: 30000 });
+    const kb = await g.getByRole("button", { name: "Hesap oluştur" }).boundingBox({ timeout: 30000 }).catch(() => null);
+    const kyana = await g.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    await g.shot("kayit-ekrani");
+    ok("Kayıt ekranı telefona sığar (yana kaymaz, Hesap oluştur görünür)", !kyana && !!kb && kb.y + kb.height <= 844, JSON.stringify({ kyana, kb }));
+
+    // Yanlış şifre: anlaşılır hata, girişte kalır, düğme yeniden basılabilir
+    await g.goto(`${U}/login`, { waitUntil: "domcontentloaded" });
+    await g.getByLabel("E-posta ya da kullanıcı adı").fill(ANTRENOR.email, { timeout: 60000 });
+    await g.getByRole("button", { name: "Devam" }).click();
+    await g.locator("input[name=password]").fill("Yanlis9999");
+    await g.locator('button[type="submit"]').click();
+    await g.getByText("E-posta veya şifre hatalı.").waitFor({ timeout: 20000 }).catch(() => {});
+    await g.shot("yanlis-sifre");
+    ok("Yanlış şifrede 'E-posta veya şifre hatalı.', girişte kalır", /E-posta veya şifre hatalı\./.test(await metin(g)) && new URL(g.url()).pathname === "/login" && (await g.locator('button[type="submit"]').isEnabled()));
+    // Bilinmeyen kullanıcı adı da aynı hatayı verir (hesap var mı belli edilmez)
+    await g.goto(`${U}/login`, { waitUntil: "domcontentloaded" });
+    await g.getByLabel("E-posta ya da kullanıcı adı").fill("olmayan.kisi", { timeout: 60000 });
+    await g.getByRole("button", { name: "Devam" }).click();
+    await g.locator("input[name=password]").fill("Yanlis9999");
+    await g.locator('button[type="submit"]').click();
+    await g.getByText("E-posta veya şifre hatalı.").waitFor({ timeout: 20000 }).catch(() => {});
+    ok("Olmayan kullanıcı adında da aynı hata (hesap belli edilmez)", /E-posta veya şifre hatalı\./.test(await metin(g)));
+
+    // Şifre sıfırlama bağlantısı: e-postadaki kodla yeni şifre konur (Firebase'in sayfası), yeni şifreyle girilir, eskisi geçmez
+    const YENI = "Yeni5678";
+    const kodR = (await oobKodlar()).filter((c) => c.email === ANTRENOR.email && c.requestType === "PASSWORD_RESET").pop();
+    const rs = kodR ? await fetch(`http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=demo`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ oobCode: kodR.oobCode, newPassword: YENI }) }) : { status: 0 };
+    ok("Sıfırlama bağlantısıyla yeni şifre konur", rs.status === 200, rs.status);
+    const eski = await idToken(ANTRENOR.email, SIFRE);
+    ok("Eski şifre artık geçmez", !eski.token);
+    let girdi = false;
+    try {
+      await girisYap(g, ANTRENOR.email, YENI);
+      girdi = new URL(g.url()).pathname === "/";
+    } catch {}
+    await g.shot("yeni-sifreyle-giris");
+    ok("Yeni şifreyle giriş yapılır, ana sayfa açılır", girdi, g.url());
+
+    // Çıkış: Ayarlar › Çıkış yap → giriş ekranı; geri tuşu uygulamaya sokmaz
+    await g.goto(`${U}/settings`, { waitUntil: "domcontentloaded" });
+    await g.getByText("Çıkış yap", { exact: true }).last().click({ timeout: 60000 });
+    await g.waitForURL((u) => u.pathname.startsWith("/login"), { timeout: 30000 }).catch(() => {});
+    ok("Ayarlar › Çıkış yap giriş ekranına döner", new URL(g.url()).pathname.startsWith("/login"), g.url());
+    await g.goBack().catch(() => {});
+    await bekle(g, 4000);
+    ok("Çıkıştan sonra geri tuşu uygulamayı açmaz", new URL(g.url()).pathname.startsWith("/login") || /Devam/.test(await metin(g)), g.url());
+    await g.goto(`${U}/athletes`, { waitUntil: "domcontentloaded" });
+    await g.waitForURL((u) => u.pathname.startsWith("/login"), { timeout: 30000 }).catch(() => {});
+    ok("Çıkıştan sonra iç sayfa adresi girişe yönlenir", new URL(g.url()).pathname.startsWith("/login"), g.url());
+    await g.context().close();
+
+    // Veli: antrenör sporcunun velisine hesap açar; veli girer, kendi ekranını görür
+    if (kul && sif) {
+      const { loginEmail } = await import("../../src/lib/kinds.js");
+      const sp = await idToken(loginEmail(kul), sif);
+      const ta2 = await idToken(ANTRENOR.email, YENI);
+      const vr = await fetch(`${U}/api/staff`, { method: "POST", headers: { authorization: `Bearer ${ta2.token}`, "content-type": "application/json" }, body: JSON.stringify({ children: [sp.uid], name: "Leyla Deniz", kind: "parent", login: "leyla.deniz", password: SIFRE, auto: true }) });
+      const vj = await vr.json().catch(() => ({}));
+      ok("Antrenör veliye hesap açar", vr.ok && !!vj.member?.login, `${vr.status} ${JSON.stringify(vj).slice(0, 200)}`);
+      if (vj.member?.login) {
+        const v = await yeni("veli");
+        let vg = false;
+        try {
+          await girisYap(v, vj.member.login, SIFRE);
+          vg = true;
+        } catch {}
+        ok("Veli kendi kullanıcı adıyla girer", vg, v.url());
+        // İlk girişte "Velora'da ayrıca" tanıtımı: Başla
+        const tan = v.getByRole("dialog", { name: "Velora'da ayrıca" });
+        await tan.waitFor({ timeout: 20000 }).catch(() => {});
+        if (await tan.count()) await tan.getByRole("button", { name: "Başla", exact: true }).click({ timeout: 20000 }).catch(() => {});
+        await v.getByText("Yoklama", { exact: true }).first().waitFor({ timeout: 45000 }).catch(() => {});
+        await bekle(v, 2000);
+        await v.shot("veli-ana");
+        const vm = await gorunen(v);
+        ok("Veli ana sayfasında Yoklama kutusu var (Yoklamam değil)", /Yoklama/.test(vm) && !/Yoklamam/.test(vm), vm.slice(0, 200));
+        const yasak = vm.replace(/Velora/g, "").match(/YÖNET|Hesaplar · toplam|Admin|Mesajlar/i);
+        ok("Veli ana sayfasında Yönet, Hesaplar, Admin, Mesajlar yok", !yasak, yasak && vm.slice(Math.max(0, yasak.index - 150), yasak.index + 100));
+        const vk = await idToken(loginEmail(vj.member.login), SIFRE);
+        ok("Kurallar: veli antrenörün sporcu listesini okuyamaz", (await oku(vk, `orgs/${ta.uid}/athletes`)) === 403);
+        await v.context().close();
+      }
+    }
   }
 
   ok("Sayfa hatası yok", !hatalar.length, hatalar.map((h) => h.slice(0, 200)).slice(0, 5).join(" | "));
