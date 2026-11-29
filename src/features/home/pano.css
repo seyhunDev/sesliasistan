@@ -1,37 +1,38 @@
 /* YÖNETİM PANELİ · ana hesap ve normal kullanıcı ana sayfası (SahneHome.jsx main.sh.pro; Seyhun 2026-11-28 "profesyonel bir yönetim sayfası gibi",
    örnek /mnt/project-files/yonetim-paneli/ornek.html v2). Sporcu Sahne'si (sporcu.css) değişmez; buradaki her kural .pro altında.
-   Lacivert zemin, tek vurgu elektrik mavisi (sporcudaki limonun yerine --sh-lime), her blok aynı lacivert panel.
+   2026-11-29 (Seyhun "Sailing'deki tasarımı Velora'da uygulayacağız"): renkler Velora Sailing'in diline döndü: siyah zemin #0b0b0c,
+   kutu #17171a, çizgi #26262b, tek vurgu limon #d4ff3a (üstünde yazı siyah), kart başlıkları dar büyük harf (Barlow Condensed).
    Sıra: telefonda özet, hava, günler, bugün, vitrin (Velora Sailing + Yönet), kulüp; iPad'de özet ve vitrin üstte. */
-body.sh-pro { background: #070b16; }
+body.sh-pro { background: #0b0b0c; }
 .sh.pro {
-  --sh-lime: #3d8bff; --sh-line: #1d2943; --sh-tile: #101829; --sh-mut: #8792ab;
-  --pn: #101829; --pn-line: #1d2943; --pn-soft: rgba(61, 139, 255, .14);
-  background: #070b16;
+  --sh-lime: #d4ff3a; --sh-line: #26262b; --sh-tile: #17171a; --sh-mut: #a1a1aa;
+  --pn: #17171a; --pn-line: #26262b; --pn-soft: rgba(212, 255, 58, .14);
+  background: #0b0b0c;
 }
-/* Mavi üstünde yazı beyaz (sporcuda limon üstünde siyahtı) */
-.pro .sh-me, .pro .sh-badge, .pro .sh-mini-on, .pro .sh-go { color: #fff; }
+/* Limon üstünde yazı siyah */
+.pro .sh-me, .pro .sh-badge, .pro .sh-mini-on, .pro .sh-go { color: #111; }
 .pro .sh-rb { background: var(--pn); border-color: var(--pn-line); }
 /* Üst satır: tarih solda, okunur */
-.pro .sh-date { text-align: left; text-transform: none; letter-spacing: 0; font-size: 1.05rem; color: #e9edf7; padding-left: .2rem; }
+.pro .sh-date { text-align: left; text-transform: none; letter-spacing: 0; font-size: 1.05rem; color: #f4f4f5; padding-left: .2rem; }
 @media (min-width: 64rem) { body[data-side] .pro .sh-date { padding-left: 0; } }
 
 /* Paneller */
-.pro .sh-wxp { background: linear-gradient(180deg, #0f1a30, #0b1222); border-color: var(--pn-line); --wx-obs: #6aa6ff; --wx-line: #1d2943; --wx-grid: #1d2943; }
+.pro .sh-wxp { background: linear-gradient(180deg, #1a1a1d, #141416); border-color: var(--pn-line); --wx-obs: #d4ff3a; --wx-line: #26262b; --wx-grid: #26262b; }
 .pro .sh-wx-rain { border-top-color: var(--pn-line); }
 .pro .sh-plans, .pro .sh-day, .pro .sh-tile, .pro .sh-race { background: var(--pn); border-color: var(--pn-line); }
 .pro .sh-pl { border-top-color: var(--pn-line); }
 .pro .sh-pl-now { background: var(--pn-soft); }
-.pro .sh-day-w i { background: #33415e; }
+.pro .sh-day-w i { background: #3f3f46; }
 .pro .sh-tiles:not(:has(> .sh-tile, > .sh-span > *)), .pro .sh-sec:has(+ .sh-tiles:not(:has(> .sh-tile, > .sh-span > *))) { display: none; }
 /* Boş gün: tek "+ Plan" */
 .pro .sh-noplan { display: flex; align-items: center; justify-content: space-between; gap: .6rem; background: var(--pn); border: 1px solid var(--pn-line); border-radius: 1.2rem; padding: .6rem .6rem .6rem 1rem; }
-.sh-noplan-add { background: var(--sh-lime); color: #fff; border-radius: .7rem; padding: .45rem .9rem; font-size: .82rem; font-weight: 700; }
+.sh-noplan-add { background: var(--sh-lime); color: #111; border-radius: .7rem; padding: .45rem .9rem; font-size: .82rem; font-weight: 700; }
 
 /* Özet kutuları */
 .sh-o, .sh-f { min-width: 0; }
 .sh-o:not(:has(.sh-ozk)) { display: none; }
 .sh-oz { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .6rem; }
-.sh-ozk { background: var(--pn); border: 1px solid var(--pn-line); border-radius: .9rem; padding: .65rem .85rem; display: flex; flex-direction: column; gap: .15rem; min-width: 0; color: #e9edf7; }
+.sh-ozk { background: var(--pn); border: 1px solid var(--pn-line); border-radius: .9rem; padding: .65rem .85rem; display: flex; flex-direction: column; gap: .15rem; min-width: 0; color: #f4f4f5; }
 .sh-ozk small { font-size: .72rem; color: var(--sh-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sh-ozk b { font-size: 1.3rem; font-weight: 600; white-space: nowrap; }
 .sh-ozk em { font-style: normal; font-size: .78rem; color: var(--sh-mut); font-weight: 500; }
@@ -55,13 +56,13 @@ body.sh-pro { background: #070b16; }
 .vt-sail::before { background: linear-gradient(90deg, #0a2a44 54%, rgba(10, 42, 68, 0) 64%); }
 .vt-yon::before { background: linear-gradient(90deg, #0b1530 54%, rgba(11, 21, 48, 0) 64%); }
 .vt-in { grid-column: 1; grid-row: 1; position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: .3rem; padding: 1rem 0 1rem 1.1rem; min-width: 0; }
-.vt-top { font-size: .66rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9cc2ff; }
-.vt-t { font-size: 1.55rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; }
-.vt-l { font-size: .8rem; color: #c3cbe0; line-height: 1.35; }
-.vt-go { margin-top: .45rem; display: inline-flex; align-items: center; gap: .4rem; height: 2.25rem; padding: 0 .95rem 0 .8rem; border-radius: 999px; background: var(--sh-lime); color: #fff; font-weight: 700; font-size: .85rem; box-shadow: 0 6px 18px rgba(61, 139, 255, .35); }
+.vt-top { font-size: .66rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #d4ff3a; }
+.vt-t { font-family: var(--lv-font-c), var(--font-num), system-ui, sans-serif; font-size: 1.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .01em; line-height: 1; }
+.vt-l { font-size: .8rem; color: #d4d4d8; line-height: 1.35; }
+.vt-go { margin-top: .45rem; display: inline-flex; align-items: center; gap: .4rem; height: 2.25rem; padding: 0 .95rem 0 .8rem; border-radius: 999px; background: var(--sh-lime); color: #111; font-weight: 700; font-size: .85rem; box-shadow: 0 6px 18px rgba(212, 255, 58, .35); }
 .vt-go svg { width: .8rem; height: .8rem; }
-.vt-live { position: absolute; z-index: 2; top: .7rem; right: .7rem; display: inline-flex; align-items: center; gap: .35rem; font-style: normal; font-size: .7rem; font-weight: 600; color: #cfe0ff;
-  background: rgba(7, 11, 22, .6); border: 1px solid rgba(156, 194, 255, .25); border-radius: 999px; padding: .2rem .55rem; }
+.vt-live { position: absolute; z-index: 2; top: .7rem; right: .7rem; display: inline-flex; align-items: center; gap: .35rem; font-style: normal; font-size: .7rem; font-weight: 600; color: #e4e4e7;
+  background: rgba(11, 11, 12, .6); border: 1px solid rgba(212, 255, 58, .25); border-radius: 999px; padding: .2rem .55rem; }
 .vt-live::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: #22c55e; }
 
 /* Yerleşim */
@@ -98,8 +99,8 @@ body.sh-pro { background: #070b16; }
 .vt-sk { width: 60%; height: 1.3rem; border-radius: .4rem; background: rgba(255, 255, 255, .08); }
 .vt-acts { display: flex; align-items: center; gap: .55rem; }
 .vt-day .vt-go { margin-top: 0; }
-.vt-more { font-size: .82rem; font-weight: 600; color: #cfe0ff; padding: .45rem .3rem; }
-.vt-other { position: absolute; z-index: 3; top: .6rem; right: .6rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; background: rgba(7, 11, 22, .55); border: 1px solid rgba(156, 194, 255, .25); color: #cfe0ff; }
+.vt-more { font-size: .82rem; font-weight: 600; color: #e4e4e7; padding: .45rem .3rem; }
+.vt-other { position: absolute; z-index: 3; top: .6rem; right: .6rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; background: rgba(11, 11, 12, .55); border: 1px solid rgba(212, 255, 58, .25); color: #e4e4e7; }
 .vt-other svg { width: 1rem; height: 1rem; }
 .vt-other:active { transform: scale(.92); }
 @media (min-width: 48rem) { .vt-day .vt-t { font-size: 1.5rem; } }
@@ -114,8 +115,8 @@ body.sh-pro { background: #070b16; }
 .sp-race { order: 5; }
 .sp .sh-tiles { order: 6; }
 .sp .sh-ipwx { order: 7; }
-.sp .sh-hi { font-family: inherit; text-transform: none; font-weight: 700; letter-spacing: -.02em; font-size: clamp(1.6rem, 7vw, 2.2rem); margin: .8rem 0 .3rem; }
-.sp .sh-hi em { color: #9cc2ff; }
+.sp .sh-hi { font-size: clamp(1.9rem, 8vw, 2.6rem); margin: .8rem 0 .3rem; }
+.sp .sh-hi em { color: #d4ff3a; }
 @media (min-width: 48rem) {
   .sp-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
   .sp-a, .sp-b { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
@@ -123,26 +124,26 @@ body.sh-pro { background: #070b16; }
 }
 
 /* Katıl: yazı yok; arkada sakin tekne videosu, ortada tek düğme (yavaş nabız) */
-.sp-kat { position: relative; overflow: hidden; isolation: isolate; border-radius: 1.2rem; border: 1px solid #23407a; background: #0b1a3a; min-height: 9.5rem; display: grid; place-items: center; }
+.sp-kat { position: relative; overflow: hidden; isolation: isolate; border-radius: 1.2rem; border: 1px solid #2d2d33; background: #0b1a3a; min-height: 9.5rem; display: grid; place-items: center; }
 .sp-kat-v { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .sp-kat::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(closest-side, rgba(11, 26, 58, .55), rgba(11, 26, 58, 0)); }
-.sp-kat-go { position: relative; display: inline-flex; align-items: center; gap: .55rem; height: 3.4rem; padding: 0 2rem; border-radius: 999px; background: #3d8bff; color: #fff; font-weight: 800; font-size: 1.3rem; letter-spacing: -.01em;
-  box-shadow: 0 10px 30px rgba(61, 139, 255, .5), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.sp-kat-go { position: relative; display: inline-flex; align-items: center; gap: .55rem; height: 3.4rem; padding: 0 2rem; border-radius: 999px; background: #d4ff3a; color: #111; font-weight: 800; font-size: 1.3rem; letter-spacing: -.01em;
+  box-shadow: 0 10px 30px rgba(212, 255, 58, .5), inset 0 1px 0 rgba(255, 255, 255, .25); }
 .sp-kat-go[data-live] { padding-left: 1.6rem; }
-.sp-kat-go[data-live]::before { content: ""; position: absolute; inset: -6px; border-radius: 999px; border: 2px solid rgba(61, 139, 255, .6); animation: sp-nab 3.2s ease-out infinite; }
+.sp-kat-go[data-live]::before { content: ""; position: absolute; inset: -6px; border-radius: 999px; border: 2px solid rgba(212, 255, 58, .6); animation: sp-nab 3.2s ease-out infinite; }
 .sp-kat-go i { width: .6rem; height: .6rem; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .25); }
 @keyframes sp-nab { from { transform: scale(1); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 @media (min-width: 48rem) { .sp-kat { min-height: 15rem; } .sp-kat-go { height: 4rem; font-size: 1.5rem; padding: 0 2.4rem; } .sp-kat-go[data-live] { padding-left: 2rem; } }
 
 /* İngilizce: sıradaki kalıp; boşluk 3 örnekle 9 sn'de bir döner (Türkçesi birlikte) */
-.sp-en { position: relative; overflow: hidden; border-radius: 1.1rem; border: 1px solid var(--pn-line); background: linear-gradient(160deg, #121d36, #0d1526); padding: .95rem 1rem; display: grid; gap: .5rem; color: #e9edf7; text-align: left; }
-.sp-en-k { display: flex; align-items: center; gap: .5rem; font-size: .64rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9cc2ff; }
+.sp-en { position: relative; overflow: hidden; border-radius: 1.1rem; border: 1px solid var(--pn-line); background: linear-gradient(160deg, #1a1a1d, #141416); padding: .95rem 1rem; display: grid; gap: .5rem; color: #f4f4f5; text-align: left; }
+.sp-en-k { display: flex; align-items: center; gap: .5rem; font-size: .64rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #d4ff3a; }
 .sp-en-k span { flex: 1; }
 .sp-en-k em { font-style: normal; letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--sh-mut); font-size: .72rem; }
 .sp-en-s { font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
-.sp-sl { display: inline-grid; vertical-align: bottom; color: #6aa6ff; }
-.sp-sl > span { border-bottom: 2px solid rgba(106, 166, 255, .5); }
-.sp-tr { display: grid; font-size: .82rem; color: #c3cbe0; }
+.sp-sl { display: inline-grid; vertical-align: bottom; color: #d4ff3a; }
+.sp-sl > span { border-bottom: 2px solid rgba(212, 255, 58, .5); }
+.sp-tr { display: grid; font-size: .82rem; color: #d4d4d8; }
 .sp-sl > span, .sp-tr > span { grid-area: 1 / 1; }
 .sp-sl[data-n="2"] > span, .sp-sl[data-n="3"] > span, .sp-tr[data-n="2"] > span, .sp-tr[data-n="3"] > span { opacity: 0; animation: sp-dn 9s infinite; }
 .sp-sl > span:nth-child(2), .sp-tr > span:nth-child(2) { animation-delay: 3s; }
@@ -151,14 +152,14 @@ body.sh-pro { background: #070b16; }
 @keyframes sp-dn { 0% { opacity: 0; transform: translateY(.3em); } 5%, 30% { opacity: 1; transform: none; } 36%, 100% { opacity: 0; transform: translateY(-.3em); } }
 .sp-en-f { display: flex; align-items: center; gap: .7rem; margin-top: .15rem; }
 .sp-dots { display: flex; gap: .25rem; flex: 1; }
-.sp-dots i { width: .9rem; height: .28rem; border-radius: 2px; background: #24314f; }
-.sp-dots i[data-on] { background: #3d8bff; }
+.sp-dots i { width: .9rem; height: .28rem; border-radius: 2px; background: #2a2a30; }
+.sp-dots i[data-on] { background: #d4ff3a; }
 .sp-en .vt-go { margin-top: 0; }
 @media (min-width: 48rem) { .sp-en-s { font-size: 1.6rem; } }
 
 /* Yarışım: kalan gün kutusu + ad */
-.sp-race { display: flex; align-items: center; gap: .8rem; background: var(--pn); border: 1px solid var(--pn-line); border-radius: 1.1rem; padding: .8rem 1rem; color: #e9edf7; }
-.sp-cd { flex: none; min-width: 3.4rem; height: 3.4rem; padding: 0 .4rem; border-radius: .9rem; background: var(--pn-soft); color: #3d8bff; display: grid; place-items: center; align-content: center; font-size: 1.35rem; font-weight: 700; line-height: 1; }
+.sp-race { display: flex; align-items: center; gap: .8rem; background: var(--pn); border: 1px solid var(--pn-line); border-radius: 1.1rem; padding: .8rem 1rem; color: #f4f4f5; }
+.sp-cd { flex: none; min-width: 3.4rem; height: 3.4rem; padding: 0 .4rem; border-radius: .9rem; background: var(--pn-soft); color: #d4ff3a; display: grid; place-items: center; align-content: center; font-size: 1.35rem; font-weight: 700; line-height: 1; }
 .sp-cd small { font-size: .6rem; font-weight: 600; margin-top: .15rem; }
 .sp-race small { display: block; font-size: .72rem; color: var(--sh-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-race b { display: block; font-size: 1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

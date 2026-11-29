@@ -588,12 +588,12 @@ html[data-warm] .boot:not([data-phase="out"]) { animation: bootwarm .3s ease-out
   animation: bootin .7s cubic-bezier(.2, .9, .3, 1) .75s both; }
 .boot-sub { margin-top: .7rem; font-size: .75rem; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: rgba(230, 240, 250, .5);
   animation: bootin .7s cubic-bezier(.2, .9, .3, 1) .9s both, bootpulse 1.8s ease-in-out 1.6s infinite; }
-/* Açılış (Seyhun 2026-11-28 logo "A · Mavi disk"): yönetim paneli laciverti zemin, elektrik mavisi daire içinde oyulmuş V, beyaz yazı */
+/* Koyu Sahne açılış (Seyhun 2026-11-26 "eski Velora kalmasın, şu anki uygulama arka planı"): Sahne siyahı zemin, limon daire içinde oyulmuş V, beyaz yazı */
 .boot { color: #f4f4f5; }
-.boot-bg { background: #070b16; }
+.boot-bg { background: #0b0b0c; }
 .boot::before { display: none; }
-.boot-disc { fill: #3d8bff; }
-.boot-disc.boot-under { fill: #070b16; }
+.boot-disc { fill: #d4ff3a; }
+.boot-disc.boot-under { fill: #0b0b0c; }
 .boot-disc-glow { display: none; }
 .boot-word { color: #f4f4f5; }
 .boot-sub { color: #a1a1aa; }
@@ -1063,7 +1063,7 @@ html .acik .tone-gen { --tbg: #eceae5; --tfg: #8a8e94; }
 .atabbar a { color: #71717a; }
 .atabbar a[aria-current="page"] { color: #d4ff3a; }
 .acenter { background: #0b0b0c; box-shadow: 0 -1px 0 #1f1f22; }
-.sidenav { --sn-fg: #d4d4d8; --sn-on: #d4ff3a; --sn-on-bg: rgba(212, 255, 58, .12); --sn-bar: #d4ff3a; --sn-hover: rgba(255, 255, 255, .04); --sn-line: #1f1f22; --sn-logo: #3d8bff; }
+.sidenav { --sn-fg: #d4d4d8; --sn-on: #d4ff3a; --sn-on-bg: rgba(212, 255, 58, .12); --sn-bar: #d4ff3a; --sn-hover: rgba(255, 255, 255, .04); --sn-line: #1f1f22; --sn-logo: #d4ff3a; }
 body:has(main.acik) .atabbar { --card: #fbfbfd; --line: #e5e5ea; background: rgba(251, 251, 253, .94); box-shadow: 0 -1px 0 #e5e5ea; }
 body:has(main.acik) .atabbar a { color: #6e6e73; }
 body:has(main.acik) .atabbar a[aria-current="page"] { color: #1d1d1f; }

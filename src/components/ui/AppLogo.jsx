@@ -4,8 +4,6 @@
  *  zemin saydam, V boşluğundan arkası görünür). Koyu zeminlerde (canlı ekran, widget) işaret beyaz kalır.
  *  Canlı logo (Seyhun 2026-11-25 "A", ana sayfanın Sahne renkleri): simge Sahne siyahı (#0f0f11) kare, limon (#d4ff3a) daire, V oyuk;
  *  koyu zeminde limon işaret, açık zeminde siyah daire içinde limon V (VeloraGlyph v="#d4ff3a").
- *  Mavi disk (Seyhun 2026-11-28 "A", yönetim paneli renkleri): simge lacivert (#070b16) kare, elektrik mavisi (#3d8bff) daire, V oyuk;
- *  açık zeminde lacivert daire içinde mavi V.
  *  variant "mark": yalnız simge, "full": simge + Velora yazısı (geniş yerler). size simgenin genişliğidir. */
 
 // İşaretin çizimi (100 birimlik kutu): daire ve içinden oyulan V. Açılış ekranı, iPhone widget'ı ve saat aynı ölçüleri kullanır.
@@ -25,7 +23,7 @@ export function AppLogo({ size = 56, variant = "mark", className = "" }) {
 
 // Zeminsiz işaret (koyu zeminde beyaz): giriş ekranında açılış logosu buraya uçar ve yerine geçer
 // v: V'nin içi (verilmezse saydam, arkası görünür); açık zeminde siyah daire + limon V için
-export function VeloraGlyph({ size = 84, color = "#3d8bff", v, ...p }) {
+export function VeloraGlyph({ size = 84, color = "#d4ff3a", v, ...p }) {
   const id = "vg-cut";
   return (
     <svg viewBox="18 18 64 68" width={size} height={size * (68 / 64)} aria-hidden="true" {...p}>
