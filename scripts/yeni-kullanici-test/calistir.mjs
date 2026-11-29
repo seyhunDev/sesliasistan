@@ -812,6 +812,92 @@ try {
     await g.context().close();
   }
 
+  // 19. Kulüp ve sporcular (kontrol listesi 2026-11-29): sayfalar, yoklama, sporcu ayrıntısı ve düzenleme, aidat, envanter;
+  // sporcu Yoklamam ve veli yoklaması aynı kaydı görür
+  console.log("\n  19. Kulüp ve sporcular");
+  {
+    const k = await yeni("kulup");
+    await girisYap(k, ANTRENOR.email, "Yeni5678");
+    const kt = () => gorunen(k);
+    const kay = () => k.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    const bozuk = [];
+    for (const y of ["/athletes", "/athletes/attendance", "/bilgi/yonet", "/training", "/athletes/races", "/races", "/media", "/dues", "/inventory", "/bilgi"]) {
+      const r = await k.goto(`${U}${y}`, { waitUntil: "domcontentloaded" });
+      await bekle(k, 2500);
+      const t = await kt();
+      if (!r || r.status() >= 400 || /Bir şeyler ters gitti|Application error|404/.test(t) || (await kay())) bozuk.push(y);
+    }
+    ok("Kulüp sayfaları açılır, yana kaymaz (10 sayfa)", !bozuk.length, bozuk.join(", "));
+
+    // Yoklama: Ayşe geldi, Mert yok; yenileyince durur
+    await k.goto(`${U}/athletes/attendance`, { waitUntil: "domcontentloaded" });
+    const sat = (n) => k.getByRole("listitem").filter({ hasText: n });
+    await sat("Ayşe Deniz").getByRole("button", { name: "Geldi" }).click({ timeout: 60000 });
+    await sat("Mert Rüzgar").getByRole("button", { name: "Yok" }).click();
+    await bekle(k, 2000);
+    ok("Yoklama: işaretlenir ('2 / … işaretli', 1 sporcu gelmedi)", /2 \/ \d+ işaretli/.test(await kt()) && /1 sporcu gelmedi/.test(await kt()), (await kt()).slice(0, 200));
+    await k.reload({ waitUntil: "domcontentloaded" });
+    await bekle(k, 4000);
+    const basili = await sat("Ayşe Deniz").getByRole("button", { name: "Geldi" }).getAttribute("aria-pressed").catch(() => "");
+    ok("Yoklama: yenileyince işaretler durur", basili === "true" && /2 \/ \d+ işaretli/.test(await kt()), basili);
+    await k.shot("yoklama");
+
+    // Sporcu ayrıntısı: devam, düzenle-kaydet
+    await k.goto(`${U}/athletes`, { waitUntil: "domcontentloaded" });
+    await k.getByRole("link", { name: /Ayşe Deniz/ }).first().click({ timeout: 60000 });
+    await k.waitForURL(/\/athletes\/[^/]+$/, { timeout: 30000 }).catch(() => {});
+    await bekle(k, 3000);
+    ok("Sporcu ayrıntısı: bugünkü yoklama görünür (DEVAM, 1 Geldi)", /DEVAM/i.test(await kt()) && /1 Geldi/.test(await kt()), ((await kt()).match(/DEVAM.{0,80}/i) || [""])[0]);
+    await k.getByRole("button", { name: "Düzenle" }).click({ timeout: 30000 });
+    const ed = k.locator('[role="dialog"][aria-label="Sporcuyu düzenle"]:not([inert])');
+    await ed.getByPlaceholder("Veli ad soyad").fill("Zeynep Deniz", { timeout: 20000 });
+    await ed.getByRole("button", { name: "Kaydet", exact: true }).click();
+    await bekle(k, 2000);
+    await k.reload({ waitUntil: "domcontentloaded" });
+    await k.getByText("Zeynep Deniz").filter({ visible: true }).first().waitFor({ timeout: 30000 }).catch(() => {});
+    ok("Sporcu düzenlenir, yenileyince kalır (veli adı)", /Zeynep Deniz/.test(await kt()));
+
+    // Aidat: ödeme yaz, listede ve sporcuda görünür
+    await k.goto(`${U}/dues`, { waitUntil: "domcontentloaded" });
+    await k.getByRole("button", { name: "Ödeme" }).first().click({ timeout: 60000 });
+    await k.locator('[role="dialog"][aria-label="Sporcu seç"]:not([inert])').getByText("Ayşe Deniz").click({ timeout: 20000 });
+    const od = k.locator('[role="dialog"][aria-label="Ayşe Deniz · ödeme ekle"]:not([inert])');
+    await od.getByLabel(/Tutar/).fill("500", { timeout: 20000 });
+    await od.getByRole("button", { name: "Kaydet", exact: true }).click();
+    await bekle(k, 2500);
+    await k.reload({ waitUntil: "domcontentloaded" });
+    await bekle(k, 4000);
+    ok("Aidat: ödeme yazılır, yenileyince 'Son ödeme' görünür", /Ayşe Deniz Son ödeme/.test(await kt()), (await kt()).slice(0, 200));
+
+    // Envanter: ilk açılışta iki hazır envanter, çift değil (kontrol listesi: yeni hesapta ikişer çıkıyordu)
+    await k.goto(`${U}/inventory`, { waitUntil: "domcontentloaded" });
+    await k.getByText(/\d+ envanter/).first().waitFor({ timeout: 30000 }).catch(() => {});
+    await bekle(k, 2000);
+    await k.reload({ waitUntil: "domcontentloaded" });
+    await k.getByText(/\d+ envanter/).first().waitFor({ timeout: 30000 }).catch(() => {});
+    ok("Envanter: 2 hazır envanter, çift değil", /(^| )2 envanter/.test(await kt()), ((await kt()).match(/\d+ envanter/) || [""])[0]);
+    await k.context().close();
+
+    // Sporcu Yoklamam ve veli: aynı kayıt
+    if (kul && sif) {
+      const s = await yeni("sporcu-yoklama");
+      await girisYap(s, kul, sif);
+      await s.goto(`${U}/my-attendance`, { waitUntil: "domcontentloaded" });
+      await s.getByText(/SON ANTRENMANLAR/i).first().waitFor({ timeout: 30000 }).catch(() => {});
+      await bekle(s, 1500);
+      ok("Sporcu › Yoklamam: bugün 'Geldi'", /1 geldi/i.test(await gorunen(s)) && /Geldi 1/.test(await gorunen(s)), (await gorunen(s)).slice(0, 200));
+      await s.context().close();
+      const v = await yeni("veli-yoklama");
+      await girisYap(v, "leyla.deniz", SIFRE);
+      await v.goto(`${U}/my-attendance`, { waitUntil: "domcontentloaded" });
+      await v.getByText(/SON ANTRENMANLAR/i).first().waitFor({ timeout: 30000 }).catch(() => {});
+      await bekle(v, 1500);
+      await v.shot("veli-yoklama");
+      ok("Veli: çocuğun yoklaması görünür (1 geldi)", /1 geldi/i.test(await gorunen(v)), (await gorunen(v)).slice(0, 200));
+      await v.context().close();
+    }
+  }
+
   ok("Sayfa hatası yok", !hatalar.length, hatalar.map((h) => h.slice(0, 200)).slice(0, 5).join(" | "));
   if (hatalar.length) (await import("node:fs")).writeFileSync(`${OUT}hatalar.txt`, hatalar.join("\n\n"));
 } catch (e) {
