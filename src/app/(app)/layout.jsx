@@ -30,6 +30,7 @@ import { MeetingProvider } from "@/features/meeting/MeetingProvider";
 import { logout } from "@/lib/auth";
 import { OfflineBanner, PushSync } from "@/features/pwa/Pwa";
 import { UpdateNote } from "@/features/pwa/UpdateNote";
+import { AttNote } from "@/features/athletes/AttNote";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { NewVersionBar } from "@/features/pwa/NewVersionBar";
 import { Onboarding } from "@/features/onboarding/Onboarding";
@@ -109,6 +110,7 @@ export default function AppLayout({ children }) {
                   {children}
                   {!live && !study && <TabBarHost />}
                   {!live && <TimerChip />}
+                  {!live && <AttNote />}
                   {!live && <GibiGorBar />}
                   <BrainSync />
                   <OpenFromUrl />

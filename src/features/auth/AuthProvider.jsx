@@ -117,6 +117,9 @@ export function AuthProvider({ children }) {
             weeklyAt: doc_?.weeklyAt || "", // ayarlar: pazartesi haftalık özet saati
             duesAt: typeof doc_?.duesAt === "string" ? doc_.duesAt : null, // aidat: ödemeyenler bildirimi saati ("" kapalı, null henüz yazılmadı; duesRemind.js)
             attAt: typeof doc_?.attAt === "string" ? doc_.attAt : null, // yoklama hatırlatması ("on" açık, "" kapalı, null henüz yazılmadı; lib/attRemind.js)
+            attLast: doc_?.attLast || "", // bugünün yoklaması alındı mı (YYYY-MM-DD; athletes/mirror.js, /api/notify attTaken)
+            attShown: doc_?.attShown || "", // "Yoklama alınmadı" uyarısı bu gün gösterildi (YYYY-MM-DD; athletes/AttNote.jsx)
+            mailMute: doc_?.mailMute === true, // banka hesap özeti bildirimi kapalı (Ayarlar › Günlük özetler)
             homeLinks: Array.isArray(doc_?.homeLinks) ? doc_.homeLinks : null, // ana sayfa kısayolları (Tümü › Kısayolları düzenle; homeTiles.js shortcutsOf)
             inbox: Array.isArray(doc_?.inbox) ? doc_.inbox : [], // bildirim kutusu (sunucu yazar, lib/inbox; ana sayfa zili ve Senin için)
             inboxSeen: doc_?.inboxSeen || "", // bildirim kutusunun okunduğu an (ISO; ana sayfa yazar)

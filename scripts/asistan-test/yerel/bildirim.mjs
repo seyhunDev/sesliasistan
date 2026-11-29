@@ -550,6 +550,46 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   add(G, "sunucudan giden her bildirim", "payload.cat yazılı (sporcuya yanlış gitmesin)", bad.length === 0 || bad, (x) => x === true);
 }
 
+// ---------------- Zil listesi sade (2026-11-29): gereksizler kendiliğinden düşer, yoklama uyarısı bildirim değil ----------------
+{
+  const G = "Zil listesi sade";
+  const NB = await import("@/lib/inbox");
+  const AR = await import("@/lib/attRemind");
+  const RM = await import("@/lib/reminders");
+  const now = "2026-11-29T18:00:00.000Z"; // İstanbul 21:00
+  const old = (h) => new Date(Date.parse(now) - h * 3600e3).toISOString();
+  const list = [
+    { id: "a", tag: "summary-2026-11-28", title: "Günün özeti", at: old(30) },
+    { id: "b", tag: "summary-2026-11-29", title: "Günün özeti", at: old(10) },
+    { id: "c", tag: "remind-p1", title: "Antrenman 1 saat sonra", at: old(12), exp: old(11) },
+    { id: "d", tag: "remind-p2", title: "Toplantı 1 saat sonra", at: old(0.5), exp: new Date(Date.parse(now) + 1800e3).toISOString() },
+    { id: "e", tag: "att-remind-2026-11-29", title: "Yoklama alınmadı", at: old(7) },
+    { id: "f", tag: "plan-x", title: "Yeni plan", at: old(24 * 4) },
+    { id: "g", tag: "chat-dm", title: "Ali: merhaba", at: old(24 * 4), read: old(24 * 4) },
+    { id: "h", tag: "plan-y", title: "Okunmamış eski", at: old(24 * 4) },
+  ];
+  const seen = old(24 * 3.5); // zil 3,5 gün önce açıldı: f, g, h okunmuş ve 3 günden eski
+  const kept = NB.inboxPrune(list, { seen, now }).map((x) => x.id).join("");
+  add(G, "dünün özeti, saati geçen hatırlatma, eski yoklama bildirimi, 3 günden eski okunmuşlar", "listeden düşer; bugünün özeti ve saati gelmemiş hatırlatma kalır", kept === "bd", (x) => x === true);
+  add(G, "simgedeki sayı (zil hiç açılmadı)", "düşenler sayılmaz, okunmamış eskiler sayılır", NB.inboxBadge(list, "", now) === 4);
+  const r = RM.reminderText({ id: "p9", title: "Antrenman", date: "2026-11-30", time: "10:00" }, 60, { now: new Date("2026-11-30T06:00:00Z") });
+  add(G, "plan hatırlatmasının süresi", "planın saatinde listeden düşer", r.exp === "2026-11-30T07:00:00.000Z");
+  let l = NB.inboxAdd([], { tag: "mail-ozet", title: "İş Bankası: 3 hesap özeti", body: "1" }, old(48));
+  l = NB.inboxAdd(l, { tag: "mail-ozet", title: "İş Bankası: 3 hesap özeti", body: "2" }, now);
+  add(G, "hesap özeti iki kez geldi", "tek satır, yenisi", l.length === 1 && l[0].body === "2");
+
+  reset();
+  put("users/own", { ...get("users/own"), attAt: "on", attLast: "" });
+  const nowHM = new Date().toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", hour12: false });
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+  put("orgs/own/plans/aA", { title: "Antrenman", cat: "Antrenman", date: today, time: "00:00", durationMin: 1, allDay: false });
+  await run();
+  add(G, "zamanlayıcı, yoklama alınmamış antrenman bitti (" + nowHM + ")", "\"Yoklama alınmadı\" bildirimi gitmez, zile yazılmaz", !F.sent.some((x) => /att-remind/.test(JSON.stringify(x.payload))) && !(get("users/own").inbox || []).some((x) => /^att-remind/.test(x.tag)));
+  const plans = [{ title: "Antrenman", cat: "Antrenman", date: "2026-11-29", time: "10:00", durationMin: 90 }];
+  const due = (o) => AR.attNoteDue({ plans, today: "2026-11-29", nowHM: "12:00", ...o });
+  add(G, "ekrandaki uyarı", "antrenman bitti, yoklama yok: bir kez; gösterildiyse ya da yoklama alındıysa yok; bitmeden yok", !!due({}) && !due({ shown: "2026-11-29" }) && !due({ taken: "2026-11-29" }) && !AR.attNoteDue({ plans, today: "2026-11-29", nowHM: "11:00" }));
+}
+
 // ---------------- Bildirim testi (Ayarlar › Testler › Bildirim testi) ----------------
 {
   const G = "Bildirim testi (deneme kayıtları)";

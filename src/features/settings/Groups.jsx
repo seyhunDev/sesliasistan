@@ -317,8 +317,10 @@ export function SummaryRow() {
     windAt: profile?.windAt || "",
     windKn: profile?.windKn || WIND_KN,
     attAt: profile?.attAt ?? "",
+    mailOn: !profile?.mailMute,
   });
   const canAtt = profile?.role === "owner" && canSeeAthletes(profile?.email);
+  const canMail = profile?.role === "owner";
   const put = (patch) => {
     const prev = sum;
     setSum((x) => ({ ...x, ...patch }));
@@ -328,7 +330,7 @@ export function SummaryRow() {
     });
   };
   const status =
-    [sum.summaryAt && `Sabah ${sum.summaryAt}`, sum.eveningAt && `Akşam ${sum.eveningAt}`, sum.weeklyAt && "Haftalık", sum.birthdayAt && "Doğum günü", sum.windAt && "Rüzgâr", canAtt && sum.attAt && "Yoklama"]
+    [sum.summaryAt && `Sabah ${sum.summaryAt}`, sum.eveningAt && `Akşam ${sum.eveningAt}`, sum.weeklyAt && "Haftalık", sum.birthdayAt && "Doğum günü", sum.windAt && "Rüzgâr", canAtt && sum.attAt && "Yoklama", canMail && sum.mailOn && "Hesap özeti"]
       .filter(Boolean)
       .join(" · ") || "Kapalı";
   // Satırda kısa: ilk özet + kaç tane daha
@@ -386,9 +388,18 @@ export function SummaryRow() {
           <div className="flex h-[3.75rem] items-center gap-3 px-3">
             <span className="min-w-0 flex-1 leading-tight">
               <b className="block truncate text-[0.9375rem] font-semibold">Yoklama hatırlatması</b>
-              <small className="block truncate text-[0.75rem] text-mut">Antrenman bitince yoklama girilmediyse (bitiş yoksa gün batımında)</small>
+              <small className="block truncate text-[0.75rem] text-mut">Antrenman bitince yoklama girilmediyse ekranda bir kez</small>
             </span>
             <Switch on={!!sum.attAt} onChange={(v) => put({ attAt: v ? "on" : "" })} label="Yoklama hatırlatması" />
+          </div>
+        )}
+        {canMail && (
+          <div className="flex h-[3.75rem] items-center gap-3 px-3">
+            <span className="min-w-0 flex-1 leading-tight">
+              <b className="block truncate text-[0.9375rem] font-semibold">Hesap özeti</b>
+              <small className="block truncate text-[0.75rem] text-mut">Banka maili gelince bildirim</small>
+            </span>
+            <Switch on={sum.mailOn} onChange={(v) => (setSum((x) => ({ ...x, mailOn: v })), put({ mailMute: !v }))} label="Hesap özeti" />
           </div>
         )}
       </div>

@@ -63,7 +63,9 @@ export function reminderText(plan, lead, { tz = DEFAULT_TZ, now = new Date() } =
   }
   // Etiket atama/değişiklik bildiriminden ("plan-<id>") ayrı: aynı etiket zilde okunmamış atama bildiriminin yerine geçiyor,
   // simgedeki sayı artmıyordu. Aynı planın sonraki hatırlatması yine öncekinin yerine geçer.
-  return { ...reminderTextOf(plan, use), tag: `remind-${plan.id}`, url: `/?open=plan:${plan.id}` }; // dokununca o plan açılır
+  // exp: planın saati gelince (saatsiz planda 12 saat sonra) zil listesinden kendiliğinden düşer (lib/inbox inboxPrune)
+  const exp = new Date(now.getTime() + (plan.time ? Math.max(use, 15) : 720) * 60e3).toISOString();
+  return { ...reminderTextOf(plan, use), tag: `remind-${plan.id}`, url: `/?open=plan:${plan.id}`, exp }; // dokununca o plan açılır
 }
 
 // Plana özel hatırlatma (plan formundaki "Hatırlat"): dakika. Yoksa null (kişinin kendi ayarı geçerli), 0 = bu plan hatırlatılmaz.
