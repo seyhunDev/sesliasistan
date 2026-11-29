@@ -7,7 +7,7 @@
 // Bütün resimlerde aynı tarz: kalıbın şekli ve rengi hep aynı kalır, göz tanır
 export const PIC_STYLE =
   "Flat vector illustration, simple bold geometric shapes, few warm saturated colors, soft plain light background, one clear subject in the center, " +
-  "friendly adult cartoon characters without detailed faces, square composition, lots of empty space, no shadows, no gradients. " +
+  "friendly cartoon characters (children and adults) without detailed faces, square composition, lots of empty space, no shadows, no gradients. " +
   "Absolutely no text, letters, numbers, signs with writing, speech bubbles with words or logos anywhere in the image.";
 
 export const PICS = {
@@ -48,6 +48,19 @@ export const PICS = {
   "its-time-to": "A person at the door putting on a jacket, a wall clock above the door, keys in hand, the door open toward the street.",
   "good-job-on": "A coach giving a high five to a smiling young sailor who has just come ashore from a small sailboat, the start buoys visible behind on the sea.",
   "were-short-of": "A small inflatable coach boat with an empty driver's seat at a pier, three people on the pier looking around for someone, one person raising a hand to volunteer.",
+  "can-i": "A child at a school classroom desk raising one hand politely toward a smiling teacher at the board, the classroom door slightly open beside them. Asking permission.",
+  "have-to": "A child sitting at a small desk at home with an open notebook and a pencil, a stack of school books beside them, looking out the window at friends playing, but staying to finish the work.",
+  "whats-your-favourite": "Two children sitting on a carpet facing each other, between them a row of things to choose from: a ball, a paint palette, a red apple, a small toy dog, one child pointing at one of them with a big smile.",
+  "im-good-at": "A proud child holding up a big colorful drawing of a sun and a house, a small golden star sticker on the paper, crayons scattered on the table.",
+  "i-cant-find": "A child on hands and knees looking under a bed with a flashlight, one shoe on and one sock foot, a messy room with toys around.",
+  "lets-play": "Three children running happily on green grass in a park chasing a bright football, trees and a slide in the background.",
+  "thank-you-for": "A child receiving a wrapped gift box with a big ribbon from a grandparent, the child hugging the grandparent warmly, small hearts floating.",
+  "sorry-for": "A child holding two pieces of a broken toy car out toward a friend with an apologetic look and a hand on their own chest, the friend about to forgive.",
+  "what-time": "A big friendly round wall clock in the center with a sunrise on one side and a child yawning and stretching in bed on the other side.",
+  "afraid-of": "A child hiding behind a parent's leg, peeking at a small cute spider hanging from a thread, the parent smiling calmly.",
+  "im-going-to": "A child holding a simple wall calendar with a circled day and a drawn arrow pointing forward toward a house of a smiling aunt waving from the door. A plan for later.",
+  "where-can-i": "A traveler with a backpack at a busy small station looking left and right, several simple arrow shapes (no writing) pointing in different directions, a ticket booth far away.",
+  "lets-practise": "A coach on a beach with three young sailors in life jackets practising tying rope knots together, small sailboats waiting at the water's edge.",
 };
 
 export const picScene = (id) => PICS[id] || "";

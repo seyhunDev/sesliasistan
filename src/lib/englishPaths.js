@@ -138,7 +138,7 @@ export const VERB_CHUNKS = [
   V("go", 5, "Does this go with", "?", "bu …uyar mı?", "uymak (go with)", "Does this come with", [
     ["my shoes", "ayakkabılarımla", "Bu ayakkabılarımla uyar mı?"],
     ["the blue shirt", "mavi gömlekle", "Bu mavi gömlekle uyar mı?"],
-    ["red wine", "kırmızı şarapla", "Bu kırmızı şarapla uyar mı?"],
+    ["white trousers", "beyaz pantolonla", "Bu beyaz pantolonla uyar mı?"],
   ]),
 
   V("come", 1, "Can you come", "?", "…gelebilir misin?", "gelmek", "Can you go", [
@@ -225,7 +225,7 @@ export const VERB_CHUNKS = [
     ["a minute", "bir dakika", "Bana bir dakika verir misin?"],
   ]),
   V("give", 2, "I gave up", "", "…bıraktım", "bırakmak (give up)", "I gave out", [
-    ["smoking", "sigarayı", "Sigarayı bıraktım."],
+    ["fast food", "abur cuburu", "Abur cuburu bıraktım."],
     ["sugar", "şekeri", "Şekeri bıraktım."],
     ["coffee", "kahveyi", "Kahveyi bıraktım."],
   ]),
