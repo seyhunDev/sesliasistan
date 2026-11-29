@@ -1106,7 +1106,7 @@ export function TabBar({ cfg, bar, slim = false, rec = false, sideNav = false })
     <>
       <Dome
         noAi={noAi}
-        tabs={tabsOf(h.view)}
+        tabs={tabsOf(h.view, h.kind)}
         bar={bar}
         slim={slim}
         rec={rec && !noAi}
