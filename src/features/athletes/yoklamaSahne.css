@@ -6,7 +6,24 @@ main.ya-sh { max-width: 30rem; }
 .ya-two { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
 .ya-col { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
 .ya-kid { font-size: 2.1rem; margin: .4rem 0 -.2rem; overflow-wrap: anywhere; }
-.ya-hero { background: #141416; border: 1px solid #26262b; border-radius: 1.4rem; padding: 1rem; display: flex; align-items: center; gap: 1.1rem; min-width: 0; }
+.ya-hero { background: #141416; border: 1px solid #26262b; border-radius: 1.4rem; padding: 1rem; display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+.ya-sum { display: flex; align-items: center; gap: 1.1rem; min-width: 0; }
+/* Dönem seçimi: Ay · 1 yıl · 2 yıl */
+.ya-seg { display: flex; background: #141416; border: 1px solid #26262b; border-radius: 999px; padding: .2rem; }
+.ya-seg button { flex: 1; min-height: 2.4rem; border-radius: 999px; color: #a1a1aa; font-size: .8125rem; font-weight: 700; }
+.ya-seg button[aria-pressed="true"] { background: var(--sh-lime); color: #111; }
+/* Grafik: aylık sütunlar (geldi altta) ya da ayın günleri */
+.ya-chart { border-top: 1px solid #1f1f22; padding-top: .8rem; --ya-gap: .3rem; }
+.ya-chart[data-wide] { --ya-gap: .15rem; }
+.ya-bars { display: flex; align-items: flex-end; gap: var(--ya-gap); height: 6.5rem; }
+.ya-bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column-reverse; gap: 1px; }
+.ya-bar span { display: block; border-radius: .2rem; background: var(--ya-c); }
+.ya-bar[data-now] span[data-s="present"] { box-shadow: inset 0 0 0 1.5px #fff; }
+.ya-ax { display: flex; gap: var(--ya-gap); margin-top: .35rem; }
+.ya-ax span { flex: 1; min-width: 0; text-align: center; font-size: .6rem; font-weight: 700; text-transform: uppercase; color: #71717a; white-space: nowrap; overflow: hidden; }
+.ya-chart[data-wide] .ya-ax span { overflow: visible; text-align: left; }
+.ya-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.1rem, 1fr)); gap: .3rem; }
+.ya-days span { aspect-ratio: 1; border-radius: .45rem; display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: #111; background: var(--ya-c); }
 .ya-k { font-size: .6875rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #a1a1aa; }
 /* Halka: arka gri, dilimler saat 12'den başlar */
 .ya-ring { position: relative; width: 7.5rem; height: 7.5rem; flex-shrink: 0; }
@@ -41,8 +58,13 @@ main.ya-sh { max-width: 30rem; }
 @media (min-width: 48rem) {
   main.ya-sh { max-width: 46rem; }
   .ya-ring { width: 8.5rem; height: 8.5rem; }
+  .ya-bars { height: 9rem; }
 }
 @media (min-width: 64rem) {
   main.ya-sh { max-width: 64rem; }
-  .ya-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.2rem; align-items: start; }
+  .ya-two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+}
+/* Dar telefonda 12 ayın adları sığmaz: bu aydan geriye bir atlayarak yazılır */
+@media (max-width: 26rem) {
+  .ya-chart:not([data-wide]) .ya-ax span:nth-last-child(even) { visibility: hidden; }
 }
