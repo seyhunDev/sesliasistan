@@ -7,9 +7,32 @@ const F = (desc, fn) => ({ desc, fn, ok: (r) => r === true });
 const NX = await import("@/lib/notifyExtra");
 const W = await import("@/lib/waTemplates");
 const WROWS = Array.from({ length: 24 }, (_, i) => ({ hh: String(i).padStart(2, "0"), wind: i >= 14 && i <= 18 ? 23 : 10, gust: i >= 14 && i <= 18 ? 30 : 14 }));
+// Sporcu paketleri ve havale (lib/paket.js; Seyhun 2026-11-27): 3 ücretsiz, 10/15/20, süre, onay
+const PK = await import("@/lib/paket");
+group("Sporcu paketleri")([
+  ["sınır", F("paketsiz 3; geçerli 15'lik 15; süresi biten 3; sınırsız (0) ve ana hesap sonsuz", () => PK.limitOf(null) === 3 && PK.limitOf({ size: 15, until: "2026-12-27" }, { gun: "2026-11-27" }) === 15 && PK.limitOf({ size: 15, until: "2026-11-26" }, { gun: "2026-11-27" }) === 3 && PK.limitOf({ size: 0 }) === Infinity && PK.limitOf(null, { admin: true }) === Infinity)],
+  ["geçersiz paket", F("bilinmeyen boy (12) ve bozuk istek kabul edilmez; ücretsiz paket istenmez", () => PK.cleanPaket({ size: 12 }) === null && PK.cleanIstek({ size: 3 }) === null && PK.cleanIstek({ size: 20, period: "yil" })?.period === "yil")],
+  ["fiyat", F("15 sporcu aylık 199 ₺, yıllık 1.990 ₺ (10 ay)", () => PK.fiyatOf(15) === 199 && PK.fiyatOf(15, "yil") === 1990 && PK.fiyatYazi(10, "yil") === "1.490 ₺ / yıl" && PK.fiyatYazi(3) === "Ücretsiz")],
+  ["bitiş günü", F("bir ay sonra aynı gün, ay sonu taşmaz, yıllık bir yıl", () => PK.bitisOf("2026-11-27", "ay") === "2026-12-27" && PK.bitisOf("2026-01-31", "ay") === "2026-02-28" && PK.bitisOf("2026-11-27", "yil") === "2027-11-27")],
+  ["onay", F("yeni paket bugünden; aynı paket sürerken yenilenirse bitişin üstüne eklenir; farklı pakete geçiş bugünden", () => PK.onayla({ size: 10, period: "ay" }, null, "2026-11-27").until === "2026-12-27" && PK.onayla({ size: 15, period: "ay" }, { size: 15, until: "2026-12-10" }, "2026-11-27").until === "2027-01-10" && PK.onayla({ size: 20, period: "ay" }, { size: 15, until: "2026-12-10" }, "2026-11-27").until === "2026-12-27" && PK.onayla({ size: 3 }, null) === null)],
+  ["havale", F("açıklama kodu hesaba göre sabit; IBAN boşluksuz saklanır, dörtlü gösterilir, TR + 24 rakam", () => PK.kodOf("tUs6nxsvn9") === "VLR-TUS6NX" && PK.ibanTemiz("tr12 0001 0000 0000 0000 0000 01") === "TR120001000000000000000001" && PK.ibanYazi("TR120001000000000000000001") === "TR12 0001 0000 0000 0000 0000 01" && PK.ibanGecerli("TR12 0001 0000 0000 0000 0000 01") && !PK.ibanGecerli("DE12 3456"))],
+  ["kalan hak", F("11/15 → 4; dolu → 0; sınırsız → sonsuz", () => PK.kalanOf(11, 15) === 4 && PK.kalanOf(16, 15) === 0 && PK.kalanOf(5, Infinity) === Infinity)],
+]);
+// Yönet sporcu kareleri (lib/bilgi kareSpans; Seyhun 2026-11-28)
+const BLK = await import("@/lib/bilgi");
+group("Yönet kareleri")([
+  ["sayıya göre", F("2 → iki yarım; 3 → iki yarım + tam; 4 → 2×2; 5 → üçlü + iki yarım; 6 → üçlü iki satır; 7 → son tam", () => {
+    const j = (n) => BLK.kareSpans(n).join(",");
+    return j(1) === "6" && j(2) === "3,3" && j(3) === "3,3,6" && j(4) === "3,3,3,3" && j(5) === "2,2,2,3,3" && j(6) === "2,2,2,2,2,2" && j(7) === "2,2,2,2,2,2,6";
+  })],
+  ["son 1 dk bip", F("60, 30, 10 sn'de tek bip; 59'da yok", () => BLK.beepOf(61, 60) === "one" && BLK.beepOf(31, 30) === "one" && BLK.beepOf(60, 59) === null)],
+  ["mesaj süresi", F("15 sn", () => BLK.MSG_SHOW_MS === 15e3)],
+  ["kendiliğinden kapanma", F("1 sa sonra kapanır, kapalıda süre yok, süresi geçen kanal kapalı sayılır", () => BLK.kapanAt(1000, 1) === 1000 + 3600e3 && BLK.kapanAt(1000, 0) === null && BLK.kanalLive({ open: true, until: 5 }, 4) && !BLK.kanalLive({ open: true, until: 5 }, 5) && BLK.kanalLeft({ open: true, until: 10 }, 4) === 6 && BLK.cleanBilgi({ kanal: { id: "a", open: true, until: 9 } }).kanal.until === 9)],
+  ["sarı bayrak", F("ceza türü, 720°, sesli", () => BLK.PEN.sb?.name === "Sarı bayrak" && BLK.PEN.sb.deg === "720°" && /İki ceza dönüşü/.test(BLK.PEN.sb.say))],
+]);
 const WPLANS = [{ title: "Optimist antrenmanı", date: "2026-10-05", time: "16:00", cat: "Antrenman" }, { title: "Toplantı", date: "2026-10-05", time: "16:00", cat: "Toplantı" }];
 group("Ek bildirimler")([
-  ["doğum günü bugün", F("Ali Kaya, 12 yaş", () => /Ali Kaya \(12 yaşında\)/.test(NX.birthdayText([{ name: "Ali Kaya", month: 10, day: 5, year: 2014 }, { name: "Veli", month: 11, day: 5 }], "2026-10-05")?.title || ""))],
+  ["doğum günü bugün", F("\"Doğum günü\" · Bugün: Ali Kaya (12 yaşında)", () => { const m = NX.birthdayText([{ name: "Ali Kaya", month: 10, day: 5, year: 2014 }, { name: "Veli", month: 11, day: 5 }], "2026-10-05"); return m?.title === "Doğum günü" && m.body === "Bugün: Ali Kaya (12 yaşında)"; })],
   ["doğum günü yok", F("bildirim yok", () => NX.birthdayText([{ name: "Veli", month: 11, day: 5 }], "2026-10-05") === null)],
   ["rüzgâr eşik üstü", F("antrenman için uyarı", () => /Optimist antrenmanı: rüzgâr 23 kn/.test(NX.windAlert({ rows: WROWS, plans: WPLANS, today: "2026-10-05", kn: 20 })?.body || ""))],
   ["rüzgâr eşik altı", F("uyarı yok (eşik 25)", () => NX.windAlert({ rows: WROWS, plans: WPLANS, today: "2026-10-05", kn: 25 }) === null)],
@@ -165,7 +188,7 @@ group("Plana özel hatırlatma")([
   ["30 dk önce zamanı", { desc: "09:31'de gider, 09:05'te gitmez", fn: () => [due(RP, 30, "2026-10-05T06:31:00Z", "ali"), due(RP, 30, "2026-10-05T06:05:00Z", "ali")].join(), ok: (r) => r === "1,0" }],
   ["cümleden", { desc: "yarım saat / 1 saat kala / bir gün önceden / hatırlatma olmasın", fn: () => ["yarın 10'da antrenman, Ali'ye ver, yarım saat önce hatırlat", "toplantıyı 1 saat kala hatırlat", "bir gün önceden hatırlat", "hatırlatma olmasın", "tekneleri hazırlamayı hatırlat"].map(RM.remindOf).join(), ok: (r) => r === "30,60,1440,0," }],
   ["taslağa yazılır", { desc: "plan taslağı remind 30 alır, görev almaz", fn: () => AP.applyRepeat([{ type: "plan", title: "A", date: "2026-10-05", time: "10:00" }, { type: "task", title: "B" }], "yarın 10'da antrenman yarım saat önce hatırlat", "2026-10-04").map((x) => x.remind ?? "-").join(), ok: (r) => r === "30,-" }],
-  ["simge sayısı", { desc: "hatırlatma okunmamış atama bildiriminin yerine geçmez, sayı artar", fn: async () => { const NB = await import("@/lib/inbox"); let l = NB.inboxAdd([], { title: "Yeni plan: A", tag: "plan-p1" }, "2026-10-05T05:00:00.000Z"); const n0 = NB.inboxBadge(l, ""); l = NB.inboxAdd(l, RM.reminderText({ ...RP, id: "p1" }, 60, { now: new Date("2026-10-05T06:02:00Z") }), "2026-10-05T06:02:00.000Z"); return `${n0},${NB.inboxBadge(l, "")}`; }, ok: (r) => r === "1,2" }],
+  ["simge sayısı", { desc: "hatırlatma okunmamış atama bildiriminin yerine geçmez, sayı artar", fn: async () => { const NB = await import("@/lib/inbox"); let l = NB.inboxAdd([], { title: "Yeni plan: A", tag: "plan-p1" }, "2026-10-05T05:00:00.000Z"); const n0 = NB.inboxBadge(l, ""); l = NB.inboxAdd(l, RM.reminderText({ ...RP, id: "p1" }, 60, { now: new Date("2026-10-05T06:02:00Z") }), "2026-10-05T06:02:00.000Z"); return `${n0},${NB.inboxBadge(l, "", "2026-10-05T06:03:00.000Z")}`; }, ok: (r) => r === "1,2" }],
   ["var olan plan", { desc: "değişiklik remind'i yazar ve söyler", fn: () => [AL.buildPatch("plan", { remind: 30 }).remind, AL.describeAction({ op: "update", kind: "plan", patch: { remind: 30 } }, { title: "Antrenman" })].join("|"), ok: (r) => r === "30|Güncelle: Antrenman → 30 dk önce hatırlat" }],
 ]);
 
@@ -299,7 +322,7 @@ group("İptal ve veliye haber")([
   ["telefon biçimi", F("0532… → 90532…", () => AB.waPhone("0532 123 45 67") === "905321234567" && AB.waPhone("+90 (532) 123-4567") === "905321234567" && AB.waPhone("5321234567") === "905321234567" && AB.waPhone("123") === "")],
   ["veli metni", F("Ali bugünkü antrenmana gelmedi", () => /^Merhaba, Ali bugünkü antrenmana gelmedi\./.test(AB.absentText("Ali Kaya", "2026-10-05", "2026-10-05")))],
   ["geçmiş gün", F("4 Ekim günkü", () => /Ali 4 Ekim günkü antrenmana/.test(AB.absentText("Ali Kaya", "2026-10-04", "2026-10-05")))],
-  ["veli bildirimi", F("Ali bugünkü antrenmana gelmedi", () => AB.absentPush("Ali Kaya", "2026-10-05", "2026-10-05").title === "Ali bugünkü antrenmana gelmedi")],
+  ["veli bildirimi", F("\"Devamsızlık\" · Ali bugünkü antrenmana katılmadı.", () => { const m = AB.absentPush("Ali Kaya", "2026-10-05", "2026-10-05"); return m.title === "Devamsızlık" && m.body === "Ali bugünkü antrenmana katılmadı."; })],
 ]);
 
 // Belge bitiş takibi (expiry.js): lisans vizesi, sağlık raporu, sigorta
@@ -1014,7 +1037,7 @@ group("Aidat otomatik")([
     const a = DAU.duesText({ paid: [{ names: ["Deniz Şahin"], amount: 1500 }], open: 0 });
     const b = DAU.duesText({ paid: [{ names: ["Ege Yılmaz", "Ada Yılmaz"], amount: 2500 }], open: 1 });
     const c = DAU.duesText({ paid: [], open: 2 });
-    return a.title === "Aidat geldi: Deniz Şahin 1.500 TL" && b.title === "Aidat geldi: Ege Yılmaz ve Ada Yılmaz 2.500 TL. 1 ödeme onayını bekliyor" && c.title === "2 aidat ödemesi onayını bekliyor";
+    return a.title === "Aidat geldi" && a.body === "Deniz Şahin 1.500 TL" && b.body === "Ege Yılmaz ve Ada Yılmaz 2.500 TL · 1 ödeme onayını bekliyor" && c.title === "Aidat onay bekliyor" && c.body === "2 ödeme onayını bekliyor";
   })],
   ["maildeki hesap özetinden yazma", F("runAutoDues ayar + ay okur, ayı ve gönderenleri yazar", async () => {
     const store = { "orgs/u1/dues/settings": { ...DCFG, roster: DAU.rosterOf(DAR) } };
@@ -1048,7 +1071,7 @@ group("Aidat hatırlatması")([
     const l = DR.unpaidRoster({ ...DCFG, roster: DA }, DRM);
     const p = DR.remindPush(l[0], "2026-10");
     const o = DR.ownerText(l, "2026-10");
-    return / için Ekim aidatı.* henüz görünmüyor\. Ödediyseniz dikkate almayın\.$/.test(p.title) && /^4 sporcu Ekim aidatını ödemedi: .+/.test(o.title) && DR.ownerText([], "2026-10") === null;
+    return p.title === "Ekim aidatı" && / için Ekim aidatı.* henüz görünmüyor\. Ödediyseniz bu mesajı dikkate almayın\.$/.test(p.body) && o.title === "Ekim aidatı: 4 sporcu ödemedi" && o.body.length > 0 && DR.ownerText([], "2026-10") === null;
   })],
 ]);
 
@@ -1074,7 +1097,7 @@ group("Yoklama hatırlatması")([
   ["plan hatırlatması bağlantısı", F("dokununca o plan açılır", () => YR.reminderText({ id: "p1", title: "A", date: AT, time: "10:00" }, 60).url === "/?open=plan:p1")],
   ["metin ve bağlantı", F("o günün yoklaması açılır", () => {
     const m = YH.attRemindText(APL, AT);
-    return m.title === "Bugünkü antrenmanın yoklamasını almadın (Optimist antrenmanı 16:00)" && m.url === `/athletes/attendance?gun=${AT}` && m.tag === `att-remind-${AT}`;
+    return m.title === "Yoklama alınmadı" && m.body === "Optimist antrenmanı · 16:00" && m.url === `/athletes/attendance?gun=${AT}` && m.tag === `att-remind-${AT}`;
   })],
 ]);
 
@@ -1311,7 +1334,7 @@ group("Faturalar")([
   ["durum", F("ödendi / gecikti / ödenmedi", () => IV.stateOf(INV[2], "2026-10-05") === "paid" && IV.stateOf(INV[0], "2026-10-16") === "late" && IV.stateOf(INV[0], "2026-10-05") === "open")],
   ["özet", F("2 açık, 2.150,50 TL", () => { const s = IV.summaryOf(INV, "2026-10-05"); return s.open === 2 && s.sum === 2150.5 && s.late === 0; })],
   ["görev", F("başlık ve ödeme bilgisi", () => IV.taskTitle(INV[0]) === "Fatura öde: Turkcell İletişim Hizmetleri A.Ş." && IV.taskInvoice(INV[0]).amount === 1250.5 && /Son ödeme: 15 Eki/.test(IV.payText(INV[0])))],
-  ["görevliye bildirim", F("metinde tutar ve son gün", () => NTX.assignedText({ kind: "task", title: "Fatura öde: Turkcell", due: "2026-10-15", pay: IV.payLine(IV.taskInvoice(INV[0])), from: "Seyhun" }, "2026-10-05").title === "Yeni görevin var: Fatura öde: Turkcell (1.250,50 TL, 15 eki kadar)")],
+  ["görevliye bildirim", F("metinde tutar ve son gün", () => NTX.assignedText({ kind: "task", title: "Fatura öde: Turkcell", due: "2026-10-15", pay: IV.payLine(IV.taskInvoice(INV[0])), from: "Seyhun" }, "2026-10-05").body === "Fatura öde: Turkcell · 1.250,50 TL · Son gün 15 Eki")],
   ["görev tamamlandı", F("görevli tamamlayınca da", () => IV.taskDone({ done: false, doneBy: { u2: true } }) && !IV.taskDone({ done: false }) && !IV.taskDone(null))],
   ["IBAN", F("boşluklu yazılır, hatalısı boş", () => IV.cleanIban("tr12 0006 4000 0011 2345 6789 01") === "TR12 0006 4000 0011 2345 6789 01" && IV.cleanIban("TR12") === "")],
   ["asistan: ödendi", F("Turkcell faturası ödendi → Turkcell", () => { const c = IV.invoiceCommand("Turkcell faturası ödendi"); return c?.op === "paid" && IV.pickInvoice(c.t, INV).pick?.id === "i1"; })],
@@ -1326,7 +1349,7 @@ group("Faturalar")([
     const r = await IV.runAutoInvoices(io, "u1", [out("EFT TURKCELL ILETISIM HIZ", 1250.5), out("HAVALE", 900)]);
     const t = IV.invoiceText(r);
     return r.paid.length === 1 && r.guess === 1 && store["orgs/u1/invoices/i1"].status === "paid" && store["orgs/u1/invoices/i1"].paidAt === "2026-10-06" && store["orgs/u1/tasks/t1"].done === true
-      && store["orgs/u1/invoiceIndex/open"].list.length === 1 && t.title === "Fatura ödendi: Turkcell İletişim Hizmetleri A.Ş. 1.250,50 TL";
+      && store["orgs/u1/invoiceIndex/open"].list.length === 1 && t.title === "Fatura ödendi" && t.body === "Turkcell İletişim Hizmetleri A.Ş. · 1.250,50 TL";
   })],
   ["silinmiş görev", F("yeniden oluşmaz", async () => {
     const store = { "orgs/u1/invoiceIndex/open": { list: IV.openIndex(INV) } };
@@ -1391,7 +1414,7 @@ group("Garanti kart harcaması (fiş)")([
   ["mail tarihi", F("metinde tarih yoksa mailin İstanbul saati", () => { const r = GA.garantiReceipt({ merchant: "X", amount: 100, currency: "TL" }, GM1, "u1"); return r.date === "2026-10-13" && r.time === "14:30"; })],
   ["çalıştırıcı", F("yalnız Garanti mailleri, aynı mail iki kez fiş olmaz", async () => { const io = gio(); const a = await GA.runGaranti(io, "u1", [GM1, GM2, GM3, { ...GM2, id: "x", from: "bilgilendirme@ileti.isbank.com.tr" }]); const b = await GA.runGaranti(io, "u1", [GM1]); return a.added.length === 2 && Object.keys(io.db).length === 2 && !!io.db["orgs/u1/receipts/g-m1"] && b === null; })],
   ["yapay zeka yolu", F("okunamayan mail yapay zekayla fiş olur", async () => { const m = { id: "m5", from: "a@garantibbva.com.tr", subject: "Kartınızla harcama yapıldı", text: "Kartınızla 320,00 TL harcama yapıldı.\nMAVI JEANS IZMIR" }; const io = { ...gio(), ai: async () => ({ spend: true, merchant: "Mavi Jeans", amount: 320 }) }; const r = await GA.runGaranti(io, "u1", [m]); return r?.added[0]?.amount === 32000 && GA.spendOf(m).ai === true; })],
-  ["bildirim", F("tek harcama ve çok harcama", () => { const one = GA.garantiText({ added: [{ merchant: "MIGROS DIKILI", amount: 124590 }] }); const two = GA.garantiText({ added: [{ merchant: "A", amount: 100 }, { merchant: "B", amount: 200 }] }); return one.title === "Kart harcaması fişe eklendi: MIGROS DIKILI 1.245,90 TL" && /2 kart harcaması/.test(two.title) && GA.garantiText(null) === null; })],
+  ["bildirim", F("tek harcama ve çok harcama", () => { const one = GA.garantiText({ added: [{ merchant: "MIGROS DIKILI", amount: 124590 }] }); const two = GA.garantiText({ added: [{ merchant: "A", amount: 100 }, { merchant: "B", amount: 200 }] }); return one.title === "Kart harcaması fişe eklendi" && one.body === "MIGROS DIKILI 1.245,90 TL" && /2 kart harcaması/.test(two.title) && GA.garantiText(null) === null; })],
   ["Hesaplar › Kişisel", F("bu ayın kişisel fişleri ve bekleyenler", () => { const r = RCx.personalReceipts([{ scope: "personal", date: "2026-10-13", totals: { gross: 1000 }, payStatus: "pending" }, { scope: "personal", date: "2026-10-01", totals: { gross: 500 }, payStatus: "paid" }, { date: "2026-10-02", totals: { gross: 900 } }, { scope: "personal", date: "2026-09-30", totals: { gross: 50 } }], "2026-10"); return r.n === 2 && r.sum === 1500 && r.wait === 1 && r.waitSum === 1000; })],
   ["kategori", F("Opet yakıt, Starbucks yemek", () => GA.catGuess("OPET DIKILI") === "Yakıt" && GA.catGuess("STARBUCKS IZMIR") === "Yemek" && GA.catGuess("XYZ LTD") === "Diğer")],
 ]);
@@ -2752,6 +2775,25 @@ group("Fitness: program ayrıntıları ve şablon")([
       a.items.every((x) => !x.ex) && split.repsTo === 12 && split.side && split.rest === 75 && split.note.includes("çantaya 1–2 kg") && !/gitar|17\.45/.test(a.note) && !p.forAge &&
       p.phases.length === 6 && p.rules.includes("Trafik ışığı") && FMI.planDrafts(p).length === 84;
   })],
+  ["açıklamada talimat yok", F("Kopyala metni açıklamaya yapıştırılınca ad ve İngilizce video talimatı atılır; kütüphane ve program kaydında da", async () => {
+    const AP = await import("@/lib/fitness/animPrompt");
+    const HT = await import("@/lib/fitness/howText");
+    const LB = await import("@/lib/fitness/library");
+    const pasted = AP.animShareText({ name: "Glute bridge", how: "Sırtüstü yat, kalçanı kaldır." });
+    const lib = LB.cleanLib({ items: { "c:glute bridge": { no: 1, name: "Glute bridge", how: pasted } } });
+    const it = FMK.cleanItem({ ex: "", name: "Glute bridge", how: pasted });
+    return HT.cleanHow(pasted, "Glute bridge") === "Sırtüstü yat, kalçanı kaldır." && HT.hasPrompt(pasted) && !HT.hasPrompt("Sırtüstü yat") &&
+      Object.values(lib.items)[0].how === "Sırtüstü yat, kalçanı kaldır." && it.how === "Sırtüstü yat, kalçanı kaldır." && HT.cleanHow("Dizleri bük, yavaş in.") === "Dizleri bük, yavaş in.";
+  })],
+  ["ortak hazır programlar", F("yayınlanan programda kişiye ait alan kalmaz; liste: koddakiler önce, yeniler sonra, aynı kimlik bir kez; şablon listeden açılır", async () => {
+    const OR = await import("@/lib/fitness/ortak");
+    const prog = { title: "Ada · Kuvvet", for: "u1", forName: "Ada", forAge: 12, start: "2026-12-01", weeks: 6, days: [{ dow: 2, time: "18:00", name: "A", items: [{ ex: "", name: "Glute bridge", sets: 3, reps: 10 }] }] };
+    const h = OR.cleanHazir({ title: "Kuvvet", prog, at: 5 }, "p-1");
+    const list = OR.hazirList([h, { ...h, at: 9, id: "p-2" }, { ...h, id: "yelken-ev-12" }, { id: "bos", prog: { days: [] } }]);
+    const p = FTPL.fromTemplate("p-1", "2026-12-07", {}, list);
+    return !("for" in h.prog) && !("forName" in h.prog) && !h.prog.start && h.prog.title === "Kuvvet" && OR.cleanHazir({ prog: { days: [] } }) === null &&
+      list.map((t) => t.id).join() === "yelken-ev-12,p-2,p-1" && p.start === "2026-12-07" && p.days[0].time === "" && p.template === "p-1" && OR.hazirOzet(h).weeks === 6;
+  })],
   ["hazır şablon saati", F("varsayılan tam gün (saat boş); eklerken seçilen saat yalnız o güne", () => {
     const p = FTPL.fromTemplate("yelken-ev-12", "2026-10-19", { 2: "18:30", 4: "bozuk" });
     const at = (n) => p.days.find((d) => d.dow === n);
@@ -3657,6 +3699,30 @@ group("Gün kaydı")([
 const SC = await import("@/lib/serverClock");
 group("Anlık ses geçerliliği")([
   ["20 sn", F("az önceki çalar, 25 sn önceki ve boş çalmaz", () => SC.isLive(SC.serverNow() - 3000) && !SC.isLive(SC.serverNow() - 25e3) && !SC.isLive(0) && SC.isLive(SC.serverNow() - 25e3, 30e3))],
+]);
+
+// Bas konuş parçaları susmada kesilir (Seyhun 2026-11-28 "2-3 saniye değil de o susma şeylerini hesaplayarak gönderelim")
+const PC = await import("@/lib/pttCut");
+// seviye dizisi (80 ms'de bir) verilir; parçaların ne zaman kesildiği ya da atıldığı döner
+const pttRun = (lv) => {
+  const s = PC.pttStart({}, 0);
+  const out = [];
+  lv.forEach((v, i) => {
+    const t = (i + 1) * 80;
+    const a = PC.pttTick(s, v, t);
+    if (a) { out.push(`${a}@${t}`); PC.pttStart(s, t); }
+  });
+  return out;
+};
+const sec = (ms, v) => Array(Math.round(ms / 80)).fill(v);
+group("Bas konuş: susmada kesme")([
+  ["kısa cümle", F("\"Hadi git\" + susma: konuşmadan ~0,65 sn sonra gider", () => { const o = pttRun([...sec(400, 0.02), ...sec(1200, 0.4), ...sec(1000, 0.02)]); return o.length === 1 && o[0].startsWith("cut@") && +o[0].slice(4) <= 2400; })],
+  ["iki cümle", F("arada susma: iki ayrı parça, cümle ortasında kesilmez", () => { const o = pttRun([...sec(2000, 0.4), ...sec(160, 0.03), ...sec(1500, 0.4), ...sec(800, 0.02), ...sec(1800, 0.4), ...sec(800, 0.02)]); return o.length === 2 && o.every((x) => x.startsWith("cut")) && +o[0].slice(4) > 3600; })],
+  ["susmadan uzun", F("9 sn'den sonra ilk kısa duraksamada kesilir", () => { const o = pttRun([...sec(9600, 0.4), ...sec(320, 0.03), ...sec(2000, 0.4)]); return o[0] && +o[0].slice(4) >= 9600 && +o[0].slice(4) <= 10000; })],
+  ["hiç durmadan", F("en geç 10,5 sn'de kesilir", () => { const o = pttRun(sec(12000, 0.4)); return o[0] === "cut@10560" || (o[0] && +o[0].slice(4) <= 10560); })],
+  ["ölçer çalışmıyor", F("seviye hep 0: hiçbir parça atılmaz, eskisi gibi 2,5 sn'de bir gider", () => { const o = pttRun(sec(8000, 0)); return o.length === 3 && o.every((x) => x.startsWith("cut")) && o[0] === "cut@2560"; })],
+  ["uğultu", F("sürekli rüzgâr sesi bir süre sonra susma sayılır, üstündeki cümle ayrı gider", () => { const o = pttRun([...sec(6000, 0.1), ...sec(1500, 0.4), ...sec(900, 0.1)]); const l = o.at(-1); return l.startsWith("cut") && +l.slice(4) > 7500 && +l.slice(4) < 8400; })],
+  ["hiç atma yok", F("hangi seviye olursa olsun parça atılmaz", () => ![0, 0.02, 0.1, 0.4].some((v) => pttRun(sec(12000, v)).some((x) => !x.startsWith("cut"))))],
 ]);
 
 // Admin (Seyhun 2026-11-26): tanıtım başvurusu kontrolleri (lib/basvuru) ve kullanım kaydı (lib/kullanim)

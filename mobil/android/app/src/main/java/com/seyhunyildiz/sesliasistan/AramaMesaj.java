@@ -59,7 +59,7 @@ public class AramaMesaj extends MessagingService {
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_asistan)
-            .setColor(ContextCompat.getColor(c, R.color.ic_launcher_background))
+            .setColor(ContextCompat.getColor(c, R.color.bildirim_rengi))
             .setContentTitle(name + " arıyor")
             .setContentText("Sesli arama")
             .setCategory(NotificationCompat.CATEGORY_CALL)

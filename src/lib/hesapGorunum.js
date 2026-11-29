@@ -29,9 +29,13 @@ export const TABS = {
   ana: [["/", "Ana sayfa", "home"], ["/calendar", "Takvim", "cal"], ["/messages", "Mesajlar", "chat", "msg"], ["/tasks", "Görevler", "task"]],
   normal: [["/", "Ana sayfa", "home"], ["/calendar", "Takvim", "cal"], ["/messages", "Mesajlar", "chat", "msg"], ["/english", "İngilizce", "lang"]],
   // Sporcu tarafında Mesajlar yok (Seyhun 2026-11-25 "mesajları şimdilik sporculara göstermeyelim"; /messages ana sayfaya döner)
-  sporcu: [["/", "Ana sayfa", "home"], ["/calendar", "Takvim", "cal"], ["/english", "İngilizce", "lang"]], // Görevler yerine İngilizce (Seyhun 2026-11-25)
+  // Görevler yerine İngilizce (Seyhun 2026-11-25). Fitness sekmesi (Seyhun 2026-11-29): sporcunun kendi programı; veli görmez (fitness'ı yok).
+  sporcu: [["/", "Ana sayfa", "home"], ["/calendar", "Takvim", "cal"], ["/fitness", "Fitness", "dumbbell"], ["/english", "İngilizce", "lang"]],
 };
-export const tabsOf = (view) => TABS[view] || TABS.ana;
+export const tabsOf = (view, kind) => {
+  const t = TABS[view] || TABS.ana;
+  return view === "sporcu" && kind === "parent" ? t.filter(([href]) => href !== "/fitness") : t;
+};
 
 // Para bilgisi (Hesaplar, fiş/fatura listesi, banka ve Gmail bağlantısı, "fişin ödendi" bildirimi) yalnız ana hesapta
 // (Seyhun 2026-11-27 "normal kullanıcılar, sporcular… o bilgileri onlar görmeyecek; ana sayfasında da gösterilmesin").

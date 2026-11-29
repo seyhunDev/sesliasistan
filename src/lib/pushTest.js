@@ -17,7 +17,7 @@ const hm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${Str
 export const TEST_KINDS = [
   { kind: "task", label: "Yeni görev", text: (today) => assignedText({ kind: "task", title: "Motor yağını al", due: today, from: "Seyhun" }, today) },
   { kind: "plan", label: "Yeni plan", text: (today) => assignedText({ kind: "plan", title: "Antrenman", date: today, time: "16:00", place: "Liman", from: "Seyhun" }, today) },
-  { kind: "chat", label: "Mesaj", text: () => ({ title: "Ali: Yarın 9'da limandayız", body: "" }) },
+  { kind: "chat", label: "Mesaj", text: () => ({ title: "Ali", body: "Yarın 9'da limandayız" }) },
   { kind: "receipt", label: "Fiş ödeme bekliyor", text: () => receiptNewText({ merchant: "Marin Yedek Parça", amount: "250 ₺", from: "Ali" }) },
   { kind: "att", label: "Yoklama alınmadı", text: (today) => attRemindText([{ title: "Antrenman", time: "16:00", date: today, cat: "Antrenman" }], today) },
   { kind: "summary", label: "Sabah özeti", text: (today) => morningText({ plans: [], tasks: [], today, name: "Seyhun" }) },

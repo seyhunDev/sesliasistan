@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { sunsetHM } from "@/lib/attRemind";
 import { isLive, syncClock } from "@/lib/serverClock";
-import { FRESH_MS, PEN, PEN_BIG_MS, SHOW_DEF, isFor, beepOf, buildCourse, dirName, normDeg, pFlag, screenMode, seqMarks, startView, declination, quatHeading, tiltHeading, windRel } from "@/lib/bilgi";
+import { FRESH_MS, MSG_SHOW_MS, PEN, kanalLive, PEN_BIG_MS, SHOW_DEF, isFor, beepOf, buildCourse, dirName, normDeg, pFlag, screenMode, seqMarks, startView, declination, quatHeading, tiltHeading, windRel } from "@/lib/bilgi";
 import { CourseMap } from "./CourseMap";
 import { deviceId, kalipSes, notSes, useNotlar, offPos, readWho, savePusula, saveTekneKim, saveWho, sendGelen, sendIz, sendPos, useBilgi, useBilgiDoc, usePublic, useTekneKim } from "./bilgiStore";
 import { usePtt } from "./usePtt";
@@ -755,24 +755,34 @@ function TalkTile({ ptt, now }) {
   );
 }
 
+const PEN_SAID = "sa-bilgi-pen-said";
+function penSaid(at) {
+  try {
+    if (sessionStorage.getItem(PEN_SAID) === String(at)) return true;
+    sessionStorage.setItem(PEN_SAID, String(at));
+  } catch {}
+  return false;
+}
 function PenAlert({ pen, now }) {
   const [seen, setSeen] = useState(null);
   if (pen?.at && seen?.at !== pen.at) setSeen({ at: pen.at, k: pen.k, until: now + PEN_BIG_MS });
   // Antrenör cezayı 5 sn sonra kaldırır (2026-11-26); tam ekran yine de 10 sn'sini bitirir, sonra şerit çıkmaz
   const big = seen && now < seen.until ? seen : null;
   const p = PEN[pen?.k] || (big && PEN[big.k]);
+  // Ceza gelince yalnız sesli söylenir, bip yok (Seyhun 2026-11-28 "o sesi kaldır, bir ceza dönüşü demesi yeter"); aynı ceza bir kez okunur
   useEffect(() => {
-    if (!pen?.at || !PEN[pen.k] || Date.now() - pen.at > 120e3) return;
+    if (!pen?.at || !PEN[pen.k] || Date.now() - pen.at > 120e3 || penSaid(pen.at)) return;
+    const text = PEN[pen.k].say;
     const opts = { style: "asistan", timeoutMs: 5000 };
-    if (AUDIO) sayWith(AUDIO, PEN[pen.k].say, opts);
-    else sayDevice(PEN[pen.k].say, opts);
+    if (AUDIO) sayWith(AUDIO, text, opts);
+    else sayDevice(text, opts);
   }, [pen?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return null;
   const left = big ? Math.ceil((big.until - now) / 1000) : 0;
   if (left > 0)
     return (
       <button type="button" className="bz-penb" data-k={big.k} onClick={() => setSeen((x) => x && { ...x, until: 0 })} aria-live="assertive">
-        <small>Antrenör · ceza</small>
+        <small>Antrenör</small>
         {/* "1 ceza dönüşü" büyük, derece yanında soluk (Seyhun 2026-11-27); faux départ'ta büyük FD ve ne yapılacağı */}
         {big.k === "fd" ? (
           <>
@@ -1033,7 +1043,9 @@ export function BilgiScreen({ pub = "" }) {
   useWake(on);
   useLock();
   // Kanal: yalnız açık kanala katılınca çalışır; kanal kapanır ya da yenisi açılırsa ekran yeniden katılma kartına döner
-  const kanal = b === undefined ? undefined : b?.kanal || null;
+  // Süresi dolan kanal (kendiliğinden kapanma) Yönet kapatmasa da kapalı sayılır
+  const kanal0 = b === undefined ? undefined : b?.kanal || null;
+  const kanal = kanal0?.open && !kanalLive(kanal0, now) ? { ...kanal0, open: false } : kanal0;
   const [joined, setJoined] = useState("");
   // Bir kez katılan ekran (Seyhun 2026-11-25 "kanal hep aynı, günler ayrı") Yönet yeni günü başlatınca kendiliğinden o güne geçer
   const active = on && !!kanal?.open && !!joined;
@@ -1112,9 +1124,8 @@ export function BilgiScreen({ pub = "" }) {
   const sv = startView(b?.timer, now);
   const dur = b?.timer?.dur ?? 300;
   const seq = sv.phase === "down" && dur === 300 ? seqMarks(sv.left) : null;
-  // Sabit mesaj (Seyhun 2026-11-23): Yönet kaldırana kadar durur; yeni mesaj gelince 1 dk o görünür, sonra sabit geri gelir
-  const myPin = forMe(b?.pin) ? b.pin : null;
-  const msg = (myMsg && now - myMsg.at < FRESH_MS && myMsg.id !== myPin?.id ? myMsg : null) || myPin;
+  // Mesaj (kalıp dahil) 15 sn görünür, sonra kaybolur; sabitlenen de ekranda kalmaz (Seyhun 2026-11-28 "her zaman bir süre sonra kaybolmalı")
+  const msg = myMsg && now - myMsg.at < MSG_SHOW_MS ? myMsg : null;
   const mode = screenMode(sv);
   const show = b?.show || SHOW_DEF;
   useBeeps(on, sv.phase === "down" || sv.phase === "up" ? sv.left : null, sv.phase === "down" ? dur : 0);
@@ -1258,7 +1269,7 @@ export function BilgiScreen({ pub = "" }) {
             {pad(new Date(msg.at).getHours())}:{pad(new Date(msg.at).getMinutes())}
           </time>
           <p>
-            {(msg === myPin || msg.to) && <em>{[msg === myPin ? "Sabit" : "", msg.to ? "Sana" : ""].filter(Boolean).join(" · ")}</em>}
+            {msg.to && <em>Sana</em>}
             {msg.text}
           </p>
         </div>

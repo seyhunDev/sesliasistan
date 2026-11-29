@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { arrayUnion, collection, deleteField, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, waitForPendingWrites, where } from "firebase/firestore";
 import { addDoc, deleteDoc, setDoc, updateDoc } from "@/lib/firebase/write";
 import { db } from "@/lib/firebase/clientApp";
+import { authFetch } from "@/lib/authFetch";
 import { serverNow } from "@/lib/serverClock";
-import { LIVE_MS, cleanBilgi, MSG_MAX } from "@/lib/bilgi";
+import { KAPAN_SAAT, LIVE_MS, cleanBilgi, MSG_MAX, kapanAt } from "@/lib/bilgi";
 
 // Bilgi ekranı verisi: orgs/{org}/bilgi/ekran (sayaç, parkur, mesaj) ve orgs/{org}/bilgi/ses (son bas-konuş kaydı).
 // Ekranlar belgeyi dinler (onSnapshot): okuma yalnız belge değişince olur, kaç sporcu açarsa açsın sürekli sorma yok.
@@ -59,7 +60,7 @@ export const saveBilgi = (org, patch) => {
   return setDoc(ref(org, "ekran"), p, { merge: true });
 };
 
-// Ceza ver / kaldır (k: "1" | "2" | "fd" | ""): tek yazma, sporcu ekranı ekran belgesinden görür
+// Ceza ver / kaldır (k: "1" | "2" | "sb" | "fd" | ""): tek yazma, sporcu ekranı ekran belgesinden görür
 // keep: Geri al ile geri gelen ceza kendiliğinden kalkmaz (antrenör elle kaldırır)
 export const setCeza = (org, dev, k, keep = false) => saveBilgi(org, { ceza: { [dev]: k ? { k, at: Date.now(), ...(keep ? { keep: true } : {}) } : deleteField() } });
 
@@ -341,6 +342,25 @@ export async function offScreen(org, b, mid) {
 export const hideMsg = (org, b, r, hid = true) => Promise.all([hid ? offScreen(org, b, r.id) : null, markLog(org, r.logId, { hid })]);
 export const delLog = (org, id) => deleteDoc(doc(db, "orgs", org, "bilgiLog", id));
 
+// Sesin yazısı (Seyhun 2026-11-28 "yazıyı şimdilik sadece yönetimde ben göreceğim"): giden bas-konuş sesi gönderildikten sonra bir kez
+// yazıya çevrilir (/api/transcribe, yelken sözleri + sporcu adları ipucu); günlükte `yazi`. Sporcuya gitmez.
+export async function sesYazi(blob, names = []) {
+  const fd = new FormData();
+  fd.append("audio", blob, (blob.type || "").includes("webm") ? "ses.webm" : "ses.m4a");
+  if (names.length) fd.append("names", names.join(","));
+  const res = await authFetch("/api/transcribe", { method: "POST", body: fd, timeout: 20000 });
+  const d = await res.json().catch(() => ({}));
+  return String(d.text || "").trim();
+}
+// "Yanlış" bildirimi: ses + çeviri birlikte saklanır (sonra yapay zekâyla düzeltip çeviriyi geliştirmek için). Günlükte ayrı belge
+// { kind: "yazi-hata", ref: günlük belgesi, yazi, data (ses), type, dur, to, durum: "yeni" }; ilgili günlük satırına hata: true.
+// Gönderilenler ve gün kaydı bu türü göstermez. Kural değişmez (bilgiLog).
+export async function yaziHata(org, { logId, yazi, blob, dur, to }, ctx = {}) {
+  const data = blob ? await b64(blob) : "";
+  await logSent(org, { kind: "yazi-hata", ref: logId || "", yazi: yazi || "", data: data.length < 900000 ? data : "", type: (blob?.type || "audio/mp4").split(";")[0], dur: Math.round(dur || 0), to: to?.name || to || "", durum: "yeni" }, ctx);
+  if (logId) await markLog(org, logId, { hata: true });
+}
+
 // Kanal aç: aynı link (yalnız ilk kez yeni link) + kanal adı; ekranlar yalnız açık kanala katılarak başlar. Kapat: ekranlar durur.
 // Her kanalın kaydı orgs/{org}/bilgiKanal/{id} { name, at (açılış), end (kapanış, açıksa null) } (Seyhun 2026-11-17 "Kanallar":
 // eski kanallar listede durur, tekrar açılır, adı değişir, verisiyle silinir). Aynı anda tek kanal açık.
@@ -349,29 +369,45 @@ const kanalName = (name) =>
   String(name || "")
     .trim()
     .slice(0, 30) || "Antrenman";
-async function startKanal(org, id, name, prev) {
+// Kendiliğinden kapanma saati (Seyhun 2026-11-28): bu telefonda saklı, varsayılan 1 saat; 0 = kapalı
+const SAAT_KEY = "sa-kanal-saat";
+export function readSaat() {
+  try {
+    const v = localStorage.getItem(SAAT_KEY);
+    if (v != null && KAPAN_SAAT.includes(+v)) return +v;
+  } catch {}
+  return 1;
+}
+export const saveSaat = (v) => {
+  try {
+    localStorage.setItem(SAAT_KEY, String(v));
+  } catch {}
+};
+async function startKanal(org, id, name, prev, saat = 0) {
   if (prev?.open && prev.id && prev.id !== id) await updateDoc(kanalRef(org, prev.id), { end: Date.now() }).catch(() => {});
   // Link her kanalda aynı kalır (Seyhun 2026-11-23 "her açtığım kanal için link kopyalamam gerekiyor"): yalnız hiç link yoksa yenisi açılır.
   // Sporcu ekranı yeni kanalı görünce katılma kartına döner.
   if (!(await linkOf(org))) await newLink(org);
   const at = Date.now();
-  await saveBilgi(org, { kanal: { id, name, open: true, at } });
+  await saveBilgi(org, { kanal: { id, name, open: true, at, until: kapanAt(at, saat) } });
   await syncLink(org);
   return at;
 }
 // day: "YYYY-AA-GG" (Seyhun 2026-11-25 "kanal hep aynı, o günün verisi o tarihte"): Yönet "Günü başlat" gün başına bir kayıt açar;
 // aynı tarih zaten varsa reopenKanal ile o gün sürer
-export async function openKanal(org, name, prev = null, day = "") {
+export async function openKanal(org, name, prev = null, day = "", saat = readSaat()) {
   const id = newId();
   const n = kanalName(name);
-  const at = await startKanal(org, id, n, prev);
+  const at = await startKanal(org, id, n, prev, saat);
   await setDoc(kanalRef(org, id), { name: n, at, end: null, ...(day ? { day } : {}) });
 }
 // Eski kanalı tekrar aç (aynı link; izler ve kayıtlar aynı kanalda birikir)
-export async function reopenKanal(org, k, prev = null) {
-  await startKanal(org, k.id, kanalName(k.name), prev);
+export async function reopenKanal(org, k, prev = null, saat = readSaat()) {
+  await startKanal(org, k.id, kanalName(k.name), prev, saat);
   await setDoc(kanalRef(org, k.id), { name: kanalName(k.name), at: k.at || Date.now(), end: null }, { merge: true });
 }
+// Kapanmayı uzat (until + ms) ya da kapat (until null)
+export const kanalUntil = (org, until) => saveBilgi(org, { kanal: { until } });
 export async function closeKanal(org, id = "") {
   await saveBilgi(org, { kanal: { open: false } });
   if (id) await updateDoc(kanalRef(org, id), { end: Date.now() }).catch(() => {});

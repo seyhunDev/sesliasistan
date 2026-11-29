@@ -30,10 +30,13 @@ import { MeetingProvider } from "@/features/meeting/MeetingProvider";
 import { logout } from "@/lib/auth";
 import { OfflineBanner, PushSync } from "@/features/pwa/Pwa";
 import { UpdateNote } from "@/features/pwa/UpdateNote";
+import { AttNote } from "@/features/athletes/AttNote";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { NewVersionBar } from "@/features/pwa/NewVersionBar";
 import { Onboarding } from "@/features/onboarding/Onboarding";
 import { TryAssistant } from "@/features/onboarding/TryAssistant";
 import { SportGate } from "@/sports/SportGate";
+import { DogrulaGate } from "@/features/auth/DogrulaGate";
 import { ClubGate } from "@/features/clubs/ClubGate";
 import { installTrail } from "@/lib/navTrail";
 import { NavProgress } from "@/components/ui/NavProgress";
@@ -101,12 +104,13 @@ export default function AppLayout({ children }) {
                   <SyncLine />
                   <SwipeBack />
                   <OfflineBanner />
-                  {!live && <UpdateNote />}
+                  {!live && isVeloraAdmin(user?.email || profile?.email) && <UpdateNote />}
                   {!live && <NewVersionBar />}
                   <PushSync profile={profile} />
                   {children}
                   {!live && !study && <TabBarHost />}
                   {!live && <TimerChip />}
+                  {!live && <AttNote />}
                   {!live && <GibiGorBar />}
                   <BrainSync />
                   <OpenFromUrl />
@@ -115,6 +119,7 @@ export default function AppLayout({ children }) {
                   {!live && <TryAssistant />}
                   {!live && <SportGate />}
                   {!live && <ClubGate />}
+                  {!live && <DogrulaGate />}
                   <TimerSound />
                   <BilgiSync />
                   <AntTemizle />

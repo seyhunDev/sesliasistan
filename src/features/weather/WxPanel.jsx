@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useWindObs } from "./useWindObs";
 import { fmtRainMm, rainSpan } from "./WindRibbon";
-import { dayHours, dirDeg, getPlace, nowOf, sky, windName } from "./weather";
+import { dayHours, dirDeg, getPlace, nowOf, sky, windName, windTop } from "./weather";
 import { dayPlans, dayWeather, planTone } from "@/lib/homeTiles";
 
 // Ortak Hava kutusu (Seyhun 2026-11-12 "hava durumu sayfasını da ana sayfa hava durumuna göre yap… gerçekleşen değerleri de göster… birleştir";
@@ -155,7 +155,7 @@ export function HavaPanel({ w, err, refresh, date, today, rows, nowH, title = "H
           sağanak
         </span>
       </span>
-      <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} radar={isToday ? radar : null} />
+      <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} radar={isToday ? radar : null} maxKn={windTop(w)} />
       {rain && (
         <p className="iph-rain" aria-label="Yağış">
           <em>Yağış</em>
@@ -181,14 +181,14 @@ function curve(p) {
 // Seçili günün rüzgâr eğrisi (06–24), kutunun bir kenarından öbürüne, eksensiz: dolgu rüzgâr (tahmin), kesik çizgi sağanak, beyaz çizgi ölçülen (istasyon);
 // yağış saatleri mavi bantta (WindRibbon.rainSpan, #1210, üstünde mm); bugünse kırmızı çizgi şimdi. Gök + sıcaklık grafiğin arkasında soluk (.iph-sky);
 // altında 3 saatlik bloklar: ok + rüzgâr aralığı, derece
-export function WindChart({ rows, nowH, onOpen, obs = [], radar = null }) {
+export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 0 }) {
   const [ref, W] = useWidth();
   const H = 208;
   const pts = (rows || []).filter((h) => +h.hh >= H0).map((h) => ({ ...h, x: +h.hh }));
   const X = (h) => ((h - H0) / (H1 - H0)) * W;
   const wy0 = 24;
   const wy1 = H - 70;
-  const top = Math.max(20, ...pts.map((p) => p.gust ?? p.wind ?? 0), ...(obs || []).map((o) => o.gust ?? o.wind ?? 0)) + 3;
+  const top = Math.max(20, maxKn, ...pts.map((p) => p.gust ?? p.wind ?? 0), ...(obs || []).map((o) => o.gust ?? o.wind ?? 0)) + 3;
   const Y = (k) => wy1 - (k / top) * (wy1 - wy0);
   const blocks = [];
   for (let h = H0; h < H1; h += 3) {
@@ -199,9 +199,17 @@ export function WindChart({ rows, nowH, onOpen, obs = [], radar = null }) {
   }
   // Ölçülen (istasyon): beyaz çizgi, sağanak beyaz kesik; bloğun saatleri ölçülmüşse rakamlar ve yön ölçülenden, beyaz
   const ob = (obs || []).filter((o) => o.wind != null && +o.hh >= H0).map((o) => ({ x: +o.hh, wind: o.wind, gust: o.gust ?? null, dir: o.dir }));
+  // Şimdi içinde bulunulan blok (ör. 12–15, saat 12:00 ölçüldü, 13–14 henüz yok): ölçülen + kalan saatlerin tahmini birlikte, tahmin renginde. Yoksa etiket "5–12" (ölçülen)
+  // gösterirken çizgi 13'te tahmin tepesini (18–39) çiziyor, tablo ile grafik uyuşmuyor gibi görünüyordu (Seyhun 2026-11-29)
   blocks.forEach((b) => {
     const m = ob.filter((o) => o.x >= b.h && o.x < b.h + 3);
-    if (m.length) Object.assign(b, { obs: true, wind: Math.max(...m.map((o) => o.wind)), gust: Math.max(...m.map((o) => o.gust ?? o.wind)), dir: m.at(-1).dir ?? b.dir });
+    if (!m.length) return;
+    const fut = nowH != null ? pts.filter((p) => p.x >= b.h && p.x < b.h + 3 && p.x > nowH) : [];
+    if (fut.length) {
+      Object.assign(b, { wind: Math.max(...m.map((o) => o.wind), ...fut.map((p) => p.wind)), gust: Math.max(...m.map((o) => o.gust ?? o.wind), ...fut.map((p) => p.gust ?? p.wind)) });
+      return;
+    }
+    Object.assign(b, { obs: true, wind: Math.max(...m.map((o) => o.wind)), gust: Math.max(...m.map((o) => o.gust ?? o.wind)), dir: m.at(-1).dir ?? b.dir });
   });
   // Kenardan kenara: ilk ve son değer kutunun iki ucuna uzar
   const edge = (p) => (p.length ? [[0, p[0][1]], ...p, [W, p.at(-1)[1]]] : p);
@@ -323,7 +331,7 @@ export function DayCell({ date, today, w, plans = null, on, nowH, onSel, at = nu
               {dw.min}/{dw.max}°
             </span>
           </span>
-          <Spark rows={rows} nowH={nowH} color={col} obs={date <= today ? ob : []} dim={real} />
+          <Spark rows={rows} nowH={nowH} color={col} obs={date <= today ? ob : []} dim={real} maxKn={windTop(w)} />
           <span className="flex items-center justify-between">
             <span className="num text-[0.75rem] font-semibold" style={{ color: col }}>
               {lo}–{hi}
@@ -362,12 +370,12 @@ export function DayCell({ date, today, w, plans = null, on, nowH, onSel, at = nu
   );
 }
 
-function Spark({ rows, nowH, color, obs = [], dim = false }) {
+function Spark({ rows, nowH, color, obs = [], dim = false, maxKn = 0 }) {
   const pts = (rows || []).filter((h) => +h.hh >= H0);
   if (pts.length < 2) return <span className="h-[2.125rem]" />;
   const W = 100;
   const H = 34;
-  const top = Math.max(20, ...pts.map((p) => p.gust ?? p.wind), ...obs.map((o) => o.gust ?? o.wind)) + 2;
+  const top = Math.max(20, maxKn, ...pts.map((p) => p.gust ?? p.wind), ...obs.map((o) => o.gust ?? o.wind)) + 2;
   const X = (h) => ((h - H0) / (H1 - H0)) * W;
   const Y = (k) => H - 2 - (k / top) * (H - 4);
   const l = (k) => pts.map((p, i) => `${i ? "L" : "M"}${X(+p.hh).toFixed(1)} ${Y(p[k] ?? p.wind).toFixed(1)}`).join(" ");

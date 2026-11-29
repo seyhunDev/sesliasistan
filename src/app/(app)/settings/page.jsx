@@ -26,9 +26,11 @@ import { useRouter } from "next/navigation";
 import { ProfilePhoto } from "@/features/people/ProfilePhoto";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { AdminRow } from "@/features/admin/AdminPage";
+import { PaketKart } from "@/features/paket/PaketKart";
 import { ClubRow } from "@/features/clubs/ClubRow";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { KullanimRow } from "@/features/kullanim/KullanimKaydi";
+import { TanitimLinkRow } from "@/features/settings/TanitimLink";
 
 // Sahne üst (2026-11-26, uygulamanın koyu dili): geri, dar büyük AYARLAR, altında ad · hesap türü, sağda fotoğraf
 function Top({ profile, label }) {
@@ -59,17 +61,10 @@ function Sec({ title, children }) {
   );
 }
 
-// Sürüm: satırda tarih ve PR, dokununca değişikliğin kendisi
-function VersionRow() {
-  const [date, pr, ...rest] = buildLine().split(" · ");
-  const short = pr?.startsWith("#") ? `${date} · ${pr}` : date;
-  const more = (pr?.startsWith("#") ? rest : [pr, ...rest]).filter(Boolean).join(" · ");
-  if (!more) return <Row title="Sürüm" sub={short} />;
-  return (
-    <Fold title="Sürüm" sub={short}>
-      <p className="px-4 pb-3.5 text-[0.875rem] leading-snug text-mut">{more}</p>
-    </Fold>
-  );
+// Sürüm: her hesapta sayfanın sonunda tek satır (tarih · PR); ayrı satır değil
+function VersionLine() {
+  const ver = buildLine().split(" · ").slice(0, 2).join(" · ");
+  return ver ? <p className="pb-2 text-center text-[0.75rem] text-mut [column-span:all]">Sürüm {ver}</p> : null;
 }
 
 // Ana hesap dışındaki kişiler (çalışan, aile, sporcu…): yalnız kişinin kendisine gereken ayarlar (Seyhun, 2026-10-19).
@@ -84,7 +79,7 @@ function PersonSettings({ profile, n }) {
       <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
         <Top profile={profile} label={isCoach(profile) ? "Antrenör" : KIND_LABEL[kind] || "Kişi"} />
         <Body>
-          <Sec title="Ayarlar">
+          <Sec title="Genel">
             <SizeRow />
             <ThemeRow />
             <NotifyRow n={n} />
@@ -104,7 +99,7 @@ function PersonSettings({ profile, n }) {
     <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label={KIND_LABEL[kind] || "Kişi"} />
       <Body>
-        <Sec title="Ayarlar">
+        <Sec title="Genel">
           <SizeRow />
           <ThemeRow />
           <NotifyRow n={n} />
@@ -119,10 +114,10 @@ function PersonSettings({ profile, n }) {
           <PasswordRow />
           <FaceIdRow />
           <KullanimRow />
-          <VersionRow />
           <AndroidApkRow />
           <Row title="Çıkış yap" danger onClick={() => logout()} />
         </Sec>
+        <VersionLine />
       </Body>
     </main>
   );
@@ -154,16 +149,17 @@ export default function SettingsPage() {
   if (h.preview) return <PersonSettings profile={{ ...profile, role: "staff", kind: h.kind, coach: false }} n={n} />;
   if (profile.role !== "owner") return <PersonSettings profile={profile} n={n} />;
 
+  // Herkese açık uygulama (2026-11-27): Durum (uygulamanın Gemini/Firebase/Netlify harcaması) ve Geliştirici yalnız Velora ana hesabında.
   // Yeni düzen (örnek velora-tarama/ayarlar.html, Seyhun 2026-11-25 "yap"; 2026-11-26 grafikli Durum, dik iPad 52rem + 2 sütun): en üstte Durum kartları; Kişiler ve hesaplar ayrı grup;
   // Geliştirici en altta, sürüm sayfanın sonunda tek satır. Kalkanlar (gizli, silinmedi): Ana sayfada yarışlar / yarış kısayolu
   // (yarışlar artık hep görünür), ayrı Yapay zeka kullanımı, Açılış süresi, Telefondaki veriler ve Yayın satırları (kartlara taşındı).
-  const ver = buildLine().split(" · ").slice(0, 2).join(" · ");
   const admin = isVeloraAdmin(profile.email);
   return (
     <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 md:max-w-[52rem] md:px-8 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label="Ana hesap" />
       <Body>
-        <Durum />
+        <PaketKart />
+        {admin && <Durum />}
 
         <Sec title="Görünüm">
           <SizeRow />
@@ -189,6 +185,7 @@ export default function SettingsPage() {
         {/* Üç hesap görünümü (Seyhun 2026-11-25 "ben her şeye hakim olmalıyım"): ötekilerin ana sayfası, alt çubuğu, menüsü; veri yine senin */}
         <Sec title="Kişiler ve hesaplar">
           {admin && <AdminRow org={profile.orgId} />}
+          {admin && <TanitimLinkRow />}
           <Row title="Kişiler" sub={members.length ? `${members.length} kişi` : ""} href="/staff" />
           <Row title="Normal kullanıcı gibi gör" onClick={() => (setGibiGor("normal"), router.push("/"))} chevron />
           <Row title="Sporcu gibi gör" onClick={() => (setGibiGor("sporcu"), router.push("/"))} chevron />
@@ -209,6 +206,7 @@ export default function SettingsPage() {
           <Row title="Çıkış yap" danger onClick={() => logout()} />
         </Sec>
 
+        {admin && (
         <Sec title="Geliştirici">
           <Row title="Testler" href="/settings/tests" />
           <AndroidApkRow />
@@ -224,8 +222,9 @@ export default function SettingsPage() {
             </Group>
           </SheetRow>
         </Sec>
+        )}
 
-        {ver && <p className="pb-2 text-center text-[0.75rem] text-mut">Sürüm {ver}</p>}
+        <VersionLine />
       </Body>
     </main>
   );

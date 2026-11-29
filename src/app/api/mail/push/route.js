@@ -71,16 +71,18 @@ export async function POST(request) {
   let sent = 0;
   const errors = [];
   const msg = dues
-    ? { title: [dues.title, inv?.title, card?.title].filter(Boolean).join(". "), body: "", tag: `dues-${list[0].id}`, url: "/dues" }
+    ? { ...dues, ...(inv || card ? { body: [dues.body, inv?.title, card?.title].filter(Boolean).join(" · ") } : {}), tag: `dues-${list[0].id}`, url: "/dues" }
     : inv
-      ? { title: [inv.title, card?.title].filter(Boolean).join(". "), body: "", tag: `inv-${list[0].id}`, url: "/invoices" }
+      ? { ...inv, ...(card ? { body: `${inv.body} · ${card.title}` } : {}), tag: `inv-${list[0].id}`, url: "/invoices" }
       : card
         ? { ...card, tag: `card-${list[0].id}`, url: "/receipts" }
-        : { ...mailDigestText(mails), tag: `mail-${list[0].id}`, url: "/mail" };
+        : { ...mailDigestText(mails), tag: "mail-ozet", url: "/mail" }; // hesap özeti tek satır: yenisi eskisinin yerine
+  // Yalnız hesap özeti ve Ayarlar'dan kapatıldıysa (mailMute): bildirim ve zil satırı yok
+  const mute = !dues && !inv && !card && user.data.mailMute === true;
   // Bildirim kutusuna (ana sayfadaki "Bildirimler"); simgedeki sayı oradaki okunmamışlar (lib/inbox)
-  const inbox = inboxAdd(user.data.inbox, msg);
-  const badge = (await db.patch(`users/${uid}`, { inbox }).catch(() => 0)) === 200 ? inboxBadge(inbox, user.data.inboxSeen) : undefined;
-  if (subs.length) {
+  const inbox = inboxAdd(user.data.inbox, msg, undefined, user.data.inboxSeen);
+  const badge = mute ? undefined : (await db.patch(`users/${uid}`, { inbox }).catch(() => 0)) === 200 ? inboxBadge(inbox, user.data.inboxSeen) : undefined;
+  if (subs.length && !mute) {
     webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:bildirim@sesliasistan.app", pub, priv);
     const payload = JSON.stringify({ ...msg, badge });
     await Promise.all(

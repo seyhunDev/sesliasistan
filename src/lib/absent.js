@@ -22,6 +22,7 @@ export function absentText(name, date, today, club = clubSign()) {
 }
 
 // Bildirim (uygulamada hesabı olan veliye): başlık + kısa metin
-export const absentPush = (name, date, today) => ({ title: `${first(name)} ${dayWord(date, today)} antrenmana gelmedi`, body: "" });
+// "Devamsızlık" · "Mete bugünkü antrenmana katılmadı."
+export const absentPush = (name, date, today) => ({ title: "Devamsızlık", body: `${first(name)} ${dayWord(date, today)} antrenmana katılmadı.` });
 
 export const waTo = (phone, text) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;

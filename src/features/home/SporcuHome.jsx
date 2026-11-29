@@ -1,6 +1,7 @@
 "use client";
 
 import "./sporcu.css";
+import "./pano.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -8,17 +9,18 @@ import { useHesap } from "@/features/auth/useHesap";
 import { useBilgiDoc } from "@/features/bilgi/bilgiStore";
 import { useAdd } from "@/features/add/AddProvider";
 import { useData } from "@/features/data/DataProvider";
-import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { monthOf, useMyAttendance } from "@/features/athletes/myAttendance";
 import { daysTo, upcoming, useMyRaces } from "@/features/athletes/myRaces";
 import { markStart } from "@/features/fitness/guideVoice";
+import { Pic } from "@/features/fitness/FitWorkout";
+import "@/features/fitness/athleteFit.css";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { useWeather } from "@/features/weather/useWeather";
 import { dayHours, nowOf, windName } from "@/features/weather/weather";
 import { WindArrow } from "@/features/weather/WxPanel";
 import { useNow } from "@/hooks/useNow";
 import { athleteNext, statusOf } from "@/lib/fitness/model";
-import { chunkStats, dueChunks } from "@/lib/englishChunkStudy";
+import { nextChunk, pathStats } from "@/lib/englishChunkStudy";
 import { DECK_KEY, cachedDeck } from "@/lib/englishWords";
 import { dayPlans } from "@/lib/homeTiles";
 import { isTraining } from "@/lib/trainingLog";
@@ -27,6 +29,9 @@ import { InboxSheet, useInbox } from "./Inbox";
 import { DersCard } from "./DersCard";
 import { SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
 import { SporcuHava } from "./SahneHome";
+import { SailDay } from "./SailDay";
+import { useStill } from "./Vitrin";
+import { lastChunk } from "@/features/words/EnHome";
 
 // SPORCU ANA SAYFASI · "Sahne" (Seyhun 2026-11-25 "tamamen farklı, profesyonel, modern"; A seçti; örnek velora-tarama/sporcu-ana-yeni.html):
 // Fitness Sahne ile aynı dil: koyu zemin, dar dev başlıklar (Barlow Condensed), tek vurgu limon sarısı. Telefon önce; iPad'de iki sütun (sporcu.css).
@@ -36,6 +41,12 @@ import { SporcuHava } from "./SahneHome";
 // · ikisi de yoksa (serbest gün) dev kart ve Tekne ekranı hiç yok; yarış/İngilizce/kutular yukarı çıkar
 // Sonra kayıtlı yarış kendi kartında (kaç gün kaldı büyük; /api/my-races), İngilizce yatay kart, kutular. Bekleyen yok (Seyhun 2026-11-25 "zaten takvim var").
 // Üst çubuk: ☰ menü · tarih · ＋ · zil · profil, hepsi aynı yuvarlak düğme; menü ve + Ekle koyu (SporcuMenu.jsx). Asistan yok.
+// 2026-11-28 YENİ TASARIM (Seyhun "sporcu ana ekranın da tasarımını yenileyelim"; örnek https://claude.ai/artifact/UuzwkxoGUEy1Q6uabvLj61 v4 onaylandı):
+// yönetim paneliyle aynı lacivert ve tek mavi (pano.css .pro; sporcuya özel sp-* kuralları pano.css sonunda).
+// Telefonda sıra: fitness (varsa) · Katıl · Velora Sailing senaryosu · İngilizce sıradaki kalıp · Yarışım · kutular.
+// iPad'de sol sütun Katıl + kutular + hava, sağ sütun Sailing + İngilizce + Yarışım.
+// Katıl kartında yazı yok (Seyhun "her yerde antrenman yazıyor… sadece katıl, güzel bir butonla"): arkada sakin tekne videosu
+// (public/vitrin/katil.mp4, Sailing'in tekne çizimleriyle 20 sn döngü), ortada tek düğme. Yönet günü başlattıysa "Katıl", yalnız antrenman varsa "Tekne ekranı".
 const pad = (n) => String(n).padStart(2, "0");
 const noSub = () => () => {};
 const readDeck = () => {
@@ -68,25 +79,25 @@ export function SporcuHome() {
     window.history.replaceState(null, "", "/");
   }, [setSheet]);
   useEffect(() => {
-    document.body.classList.add("sh-body");
-    return () => document.body.classList.remove("sh-body");
+    document.body.classList.add("sh-body", "sh-pro");
+    return () => document.body.classList.remove("sh-body", "sh-pro");
   }, []);
   return (
     <>
-      <main data-theme="dark" className={`sh ${liveHead.variable}`} data-home-sporcu>
+      <main data-theme="dark" className={`sh pro sp ${liveHead.variable}`} data-home-sporcu>
         <SahneTop inbox={inbox} onInbox={() => setSheet(true)} onMenu={() => setMenu(true)} onAdd={() => setAdd(true)} />
         <Hello tr={tr} now={now} />
-        <div className="sh-grid">
-          <SporcuHava />
-          <div className="sh-col">
-            {live && !tr && <LiveHero kanal={live} />}
+        <div className="sp-grid">
+          <div className="sp-a">
             {fit && <FitHero fit={fit} />}
-            {tr && <Today tr={tr} live={!!live} />}
-            <RaceCard />
-          </div>
-          <div className="sh-col">
-            <EnCard />
+            {(live || tr) && <Katil live={!!live} />}
             <Tiles />
+            <SporcuHava />
+          </div>
+          <div className="sp-b">
+            <SailDay />
+            <EnCard />
+            <RaceCard />
           </div>
         </div>
       </main>
@@ -170,102 +181,49 @@ export function useTodayFit() {
 }
 const fitKey = (f) => (f.fin ? (f.st === "done" ? "YAPILDI" : "ATLANDI") : `BUGÜN${f.p.time ? ` · ${f.p.time.slice(0, 5)}` : ""}`);
 
-// Antrenman dev kartı: adı, saati, rüzgârı, süresi, yeri. Sağ altta Tekne ekranı (/bilgi).
-function Today({ tr, live }) {
-  const { w } = useWeather();
-  const { open } = usePlanOpen();
-  const at = tr.time && dayHours(w, todayStr())?.find((r) => r.hh === tr.time.slice(0, 2));
+// Katıl kartı: yazı yok, arkada sakin tekne videosu, ortada tek düğme; bütün kart Tekne ekranını (/bilgi) açar
+function Katil({ live }) {
+  const still = useStill();
   return (
-    <section className="sh-hero" aria-label="Bugün">
-      <svg className="sh-sail" viewBox="0 0 60 80" aria-hidden="true">
-        <path d="M30 4 L30 62 L6 62 Z" fill="#ffffff22" />
-        <path d="M33 10 L33 62 L54 62 Z" fill="#d4ff3a55" />
-        <path d="M4 66 H56 L48 74 H12 Z" fill="#ffffff33" />
-      </svg>
-      <button type="button" onClick={() => open(tr)} className="sh-hero-in">
-        <span className="sh-k sh-lime">BUGÜN{tr.time ? ` · ${tr.time.slice(0, 5)}` : ""} · ANTRENMAN</span>
-        <span className="sh-c sh-hero-t">{tr.title || "Antrenman"}</span>
-        <span className="sh-meta">
-          {at && (
-            <span>
-              Rüzgâr<b className="num">{Math.round(at.wind ?? 0)} kn</b>
-            </span>
-          )}
-          {/* Süre yazılmaz, yalnız başlama saati (Seyhun 2026-11-25 "süreyi yazmayalım, 15:00 kalsın sadece") */}
-          {tr.time && (
-            <span>
-              Saat<b className="num">{tr.time.slice(0, 5)}</b>
-            </span>
-          )}
-          {tr.place && (
-            <span>
-              Yer<b>{tr.place}</b>
-            </span>
-          )}
-        </span>
-      </button>
-      <Link href="/bilgi" data-press className="sh-go" data-live={live ? "1" : undefined}>
+    <Link href="/bilgi" data-press className="sp-kat" aria-label={live ? "Katıl" : "Tekne ekranı"}>
+      {still ? (
+        <img className="sp-kat-v" src="/vitrin/katil.jpg" alt="" aria-hidden="true" />
+      ) : (
+        <video className="sp-kat-v" src="/vitrin/katil.mp4" poster="/vitrin/katil.jpg" autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+      )}
+      <span className="sp-kat-go" data-live={live ? "1" : undefined}>
+        {live && <i />}
         {live ? "Katıl" : "Tekne ekranı"}
-      </Link>
-    </section>
+      </span>
+    </Link>
   );
 }
 
-// Antrenman planı olmayan günde Yönet günü başlattıysa: en üstte Katıl kartı (Tekne ekranı)
-function LiveHero({ kanal }) {
-  return (
-    <section className="sh-hero sh-live" aria-label="Tekne ekranı açık">
-      <Link href="/bilgi" className="sh-hero-in">
-        <span className="sh-k sh-lime">ŞİMDİ · TEKNE EKRANI</span>
-        <span className="sh-c sh-hero-t">{kanal.name || "Antrenman"}</span>
-      </Link>
-      <Link href="/bilgi" data-press className="sh-go" data-live="1">
-        Katıl
-      </Link>
-    </section>
-  );
-}
-
-// Bugün fitness varsa en üstte: fitness dev kartı (turuncu), hareket şeridi, Başla
+// Bugün fitness varsa en üstte: "A · Enerji" kartı (Fitness sayfasıyla aynı): turuncu-pembe, ad, kısa satır, ilk hareketlerin fotoğrafları, beyaz büyük Başla
 function FitHero({ fit }) {
-  const dur = durText(fit.p.durationMin);
+  const items = (fit.p.fit?.items || []).filter((it) => !["warmup", "stretch"].includes(it.ex));
+  const sub = [fit.n && `${fit.n} hareket`, fit.sets && `${fit.sets} set`, durText(fit.p.durationMin)].filter(Boolean).join(" · ");
   return (
-    <section className="sh-hero sh-fhero" aria-label="Bugünün fitness antrenmanı">
-      <svg className="sh-dumb" viewBox="0 0 60 30" aria-hidden="true">
-        <rect x="4" y="6" width="8" height="18" rx="2" fill="#ff7a1a66" />
-        <rect x="48" y="6" width="8" height="18" rx="2" fill="#ff7a1a66" />
-        <rect x="12" y="13" width="36" height="4" rx="2" fill="#ffffff44" />
-      </svg>
-      <button type="button" onClick={fit.go} className="sh-hero-in">
-        <span className="sh-k sh-orange">{fitKey(fit)} · FITNESS</span>
-        <span className="sh-c sh-hero-t">{fit.p.fit?.name || fit.p.title}</span>
-        <span className="sh-meta">
-          {fit.n > 0 && (
-            <span>
-              Hareket<b className="num">{fit.n}</b>
-            </span>
-          )}
-          {dur && (
-            <span>
-              Süre<b className="num">{dur}</b>
-            </span>
-          )}
-          {fit.sets > 0 && (
-            <span>
-              Set<b className="num">{fit.sets}</b>
-            </span>
-          )}
-        </span>
-        {fit.n > 0 && (
-          <span className="sh-strip" aria-hidden="true">
-            {Array.from({ length: Math.min(fit.n, 8) }, (_, i) => (
-              <span key={i}>{i + 1}</span>
+    <section className="af-hero sp-fit" aria-label="Bugünün fitness antrenmanı">
+      <button type="button" onClick={fit.go} className="block w-full text-left">
+        <small className="af-k">{fitKey(fit)} · FITNESS</small>
+        <b className="af-c af-nm">{fit.p.fit?.name || fit.p.title}</b>
+        {sub && <p className="af-sb">{sub}</p>}
+        {!fit.fin && items.length > 0 && (
+          <span className="sp-fit-ph" aria-hidden="true">
+            {items.slice(0, 4).map((it, i) => (
+              <span key={i}>
+                {i + 1}
+                <Pic it={it} className="absolute inset-0 size-full" />
+              </span>
             ))}
+            {items.length > 4 && <span className="sp-fit-more">+{items.length - 4}</span>}
           </span>
         )}
       </button>
-      <button type="button" data-press onClick={fit.go} className="sh-go sh-go-fit">
-        {fit.fin ? "Sonuç" : "Başla"}
+      <button type="button" data-press onClick={fit.go} className="af-go">
+        {!fit.fin && <i aria-hidden="true" />}
+        {fit.fin ? "Sonucu aç" : "Başla"}
       </button>
     </section>
   );
@@ -285,25 +243,49 @@ export function FitWide({ fit }) {
   );
 }
 
-// İngilizce yatay kart (Seyhun 2026-11-25 "sporcu da İngilizce'ye gidebilsin, kartı olsun"): seri, bugün tekrar edilecek kalıp; dokununca İngilizce.
+// İngilizce: sıradaki kalıp büyük, boşluğu birkaç saniyede bir kendiliğinden dolar (ilk üç örnek), altında Türkçesi; sağ üstte bölüm ilerlemesi,
+// altta on çizgi ve Başla (doğrudan o kalıp: /english?k=kimlik). Sıradaki = kaldığın kalıp (öğrenilmediyse), yoksa Kalıplar'ın sıradakisi.
 // Sporcunun destesi kendi cihazında (wordData: ana hesap dışındakiler localStorage), ana hesabın destesine karışmaz.
+const tailOf = (c) => (c.tail ? (/^[?.!,]/.test(c.tail) ? c.tail : ` ${c.tail}`) : ".");
 function EnCard() {
   const raw = useSyncExternalStore(noSub, readDeck, () => null); // sunucuda yok; cihazda deste metni
-  const s = useMemo(() => {
+  const v = useMemo(() => {
     if (raw === null) return null;
     const deck = cachedDeck();
-    const today = todayStr();
-    return { ...chunkStats(deck, today), due: dueChunks(deck, today).length };
+    const last = lastChunk();
+    const c = last && deck?.chunks?.[last.id]?.st !== "known" ? last : nextChunk(deck, { today: todayStr(), path: "kalip" });
+    if (!c) return null;
+    return { c, fills: (c.fills || []).slice(0, 3), st: pathStats(deck, c.path || "kalip") };
   }, [raw]);
-  const started = s && s.known + s.study > 0;
+  if (!v) return null;
+  const { c, fills, st } = v;
+  const on = st.total ? Math.round((st.done / st.total) * 10) : 0;
   return (
-    <Link href="/english" data-press className="sh-wide sh-en">
-      <span className="min-w-0 flex-1">
-        <span className="sh-k">İNGİLİZCE{s?.days ? ` · ${s.days} GÜN SERİ` : ""}</span>
-        <b className="sh-wide-l">{started ? (s.due ? `Bugün ${s.due} kalıp` : "Yeni kalıp") : "Kalıplarla başla"}</b>
-        <small>{started ? `${s.known} öğrenildi · konuşarak çalış` : "Konuşarak çalış"}</small>
+    <Link href={`/english?k=${c.id}`} data-press className="sp-en">
+      <span className="sp-en-k">
+        <span>İngilizce · sıradaki kalıp</span>
+        <em className="num">
+          {st.done} / {st.total}
+        </em>
       </span>
-      <span className="sh-wide-b">Çalış</span>
+      <span className="sp-en-s" lang="en">
+        {c.head}{" "}
+        <span className="sp-sl" data-n={fills.length}>
+          {fills.length ? fills.map((f) => <span key={f[0]}>{f[0]}</span>) : <span>…</span>}
+        </span>
+        {tailOf(c)}
+      </span>
+      <span className="sp-tr" data-n={fills.length}>
+        {fills.length ? fills.map((f) => <span key={f[0]}>{f[2]}</span>) : <span>{c.tr}</span>}
+      </span>
+      <span className="sp-en-f">
+        <span className="sp-dots" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, i) => (
+            <i key={i} data-on={i < on ? "1" : undefined} />
+          ))}
+        </span>
+        <span className="vt-go">Başla</span>
+      </span>
     </Link>
   );
 }
@@ -319,29 +301,16 @@ function RaceCard() {
   const b = new Date(`${r.endDate || r.startDate}T12:00`);
   const dates = r.endDate && r.endDate !== r.startDate ? (a.getMonth() === b.getMonth() ? `${a.getDate()}–${DAY.format(b)}` : `${DAY.format(a)} – ${DAY.format(b)}`) : DAY.format(a);
   return (
-    <Link href="/my-races" data-press className="sh-race">
-      <svg className="sh-flag" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M5 21V4h11l-1.5 4L16 12H7v9" fill="#d4ff3a" />
-      </svg>
-      <span className="sh-c sh-race-n">
+    <Link href="/my-races" data-press className="sp-race">
+      <span className="sp-cd num">
         {n < 0 ? "ŞİMDİ" : n === 0 ? "BUGÜN" : n}
-        {n > 0 && <small>GÜN KALDI</small>}
+        {n > 0 && <small>gün</small>}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="sh-k sh-lime">{n < 0 ? "YARIŞ SÜRÜYOR" : "YARIŞA KAYITLISIN"}</span>
-        <span className="sh-c sh-race-t">{r.name}</span>
+        <small>{n < 0 ? "Yarış sürüyor" : "Yarışım"}</small>
+        <b>{r.name}</b>
         <small>{[dates, r.place, r.who?.length ? r.who.join(", ") : ""].filter(Boolean).join(" · ")}</small>
       </span>
-    </Link>
-  );
-}
-
-export function SailingTile() {
-  return (
-    <Link href="/sailing" data-press className="sh-tile sh-sailing">
-      <span className="sh-k">Velora Sailing</span>
-      <b className="sh-t">Aç</b>
-      <small className="sh-s">Taktik · kural senaryoları</small>
     </Link>
   );
 }
@@ -354,7 +323,6 @@ function Tiles() {
   const open = (tasks || []).filter((t) => !t.done && !t.doneBy?.[myUid]).length;
   return (
     <div className="sh-tiles">
-      <SailingTile />
       <DersCard tile />
       <Link href="/my-attendance" data-press className="sh-tile">
         <span className="sh-k">{h.kind === "parent" ? "Yoklama" : "Yoklamam"}</span>

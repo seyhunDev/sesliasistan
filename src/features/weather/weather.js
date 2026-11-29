@@ -151,6 +151,15 @@ export function shape(j, now = new Date()) {
 }
 
 // Bir günün saatleri (gün detayı ve grafik için); eski önbellekte yoksa null
+// Rüzgâr grafiklerinin ortak üst sınırı (Seyhun 2026-11-29 "rüzgâr azken grafik yukarıda, artınca aşağı düşüyor"): ölçek her gün kendi sağanağına göre değişiyordu,
+// 15 kn sakin günde yüksek, fırtınalı günde alçak görünüyordu. Şimdi bugünden itibaren tüm günlerin (06–24) en sert sağanağına göre tek ölçek (geçmiş günler ölçeği şişirmesin); günler ve iki grafik karşılaştırılabilir.
+export function windTop(w) {
+  const n = new Date();
+  const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+  const g = (w?.hourly || []).filter(([t]) => t.slice(0, 10) >= today && +t.slice(11, 13) >= 6).map((r) => r[5] ?? r[4] ?? 0);
+  return Math.max(20, ...g);
+}
+
 export function dayHours(w, date) {
   if (!w?.hourly) return null;
   return w.hourly
