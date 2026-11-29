@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation";
 import { doc, runTransaction } from "firebase/firestore";
 import { updateDoc } from "@/lib/firebase/write";
 import { db } from "@/lib/firebase/clientApp";
-import { Icon } from "@/components/ui/Icon";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetTone } from "@/components/ui/Sheet";
 import { SwipeRow } from "@/components/ui/SwipeRow";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { listTime } from "@/features/chat/bits";
-import { inboxDrop, inboxLink, isUnread } from "@/lib/inbox";
+import { inboxDrop, inboxLink, inboxPrune, isUnread } from "@/lib/inbox";
 import { IconDot, useForYou } from "./ForYou";
 import { CARD, SectionHead } from "./ui";
 
@@ -47,8 +46,9 @@ export function useInbox() {
   const router = useRouter();
   const { list: todo, hide: hideTodo } = useForYou();
   const uid = profile?.uid;
-  const all = Array.isArray(profile?.inbox) ? profile.inbox : [];
   const seen = profile?.inboxSeen || "";
+  // Süresi geçen hatırlatma, geçmiş günün özeti, 3 günden eski okunmuşlar listede görünmez (lib/inbox inboxPrune)
+  const all = inboxPrune(profile?.inbox, { seen });
   const [gone, setGone] = useState(() => new Set()); // silinen bildirimler (sunucu yazana kadar gizli)
   const [wide, setWide] = useState(""); // gidilecek yeri olmayan, tam metni açılan bildirim
   const [open, setOpenState] = useState(false);
@@ -124,7 +124,7 @@ function Row({ x, first, onHide, hideLabel = "Gizle" }) {
           <span className="mt-0.5 flex items-center gap-2">
             <span className={`min-w-0 flex-1 text-[0.8125rem] leading-snug ${x.wrap ? "whitespace-pre-line break-words" : "truncate"} ${x.subTone || "text-mut"}`}>{x.sub}</span>
             {x.badge > 0 && (
-              <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-acc px-1.5 text-[0.6875rem] font-bold tabular-nums text-white">{x.badge > 99 ? "99+" : x.badge}</span>
+              <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-acc px-1.5 text-[0.6875rem] font-bold tabular-nums text-[var(--on-acc,#fff)]">{x.badge > 99 ? "99+" : x.badge}</span>
             )}
             {x.dot && <span className="size-2.5 shrink-0 rounded-full bg-acc" aria-label="yeni" />}
           </span>
@@ -146,32 +146,14 @@ function List({ rows, onHide, hideLabel }) {
   );
 }
 
-// Başlıktaki zil: sayı = görülmemiş bildirimler; dokununca pencere (açılınca sayı düşer)
-export function InboxBell({ inbox, onOpen }) {
-  const n = inbox.count;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={n ? `Senin için, ${n} yeni` : "Senin için"}
-      data-press className="btn btn-round size-10 relative mt-0.5 shrink-0 text-fg"
-    >
-      <Icon name="bell" className="size-5" />
-      {n > 0 && (
-        <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rec px-1 text-[0.6875rem] font-bold tabular-nums text-white ring-2 ring-bg">
-          {n > 99 ? "99+" : n}
-        </span>
-      )}
-    </button>
-  );
-}
-
 // Pencere: önce son bildirimler, altında yapılacakların hepsi (okunanlar soluk; sola kaydır › Sil, ya da Tümünü temizle)
 export function InboxSheet({ inbox, open, onClose }) {
   const { actions, history, hide, clearAll } = inbox;
   const go = (x) => (x.stay ? x : { ...x, onOpen: () => (onClose(), x.onOpen()) });
   return (
-    <Sheet open={open} onClose={onClose} title="Senin için">
+    // Zil penceresi koyu Sahne (örnek menu-zil-sahne.html, 2026-11-25): yeni bildirim limon noktalı
+    <SheetTone.Provider value="sahne">
+      <Sheet open={open} onClose={onClose} title="Senin için">
       <div className="space-y-5">
         {!actions.length && !history.length && <p className="px-1 py-6 text-center text-[0.875rem] text-mut">Yeni bir şey yok.</p>}
         {history.length > 0 && (
@@ -191,6 +173,7 @@ export function InboxSheet({ inbox, open, onClose }) {
           </section>
         )}
       </div>
-    </Sheet>
+      </Sheet>
+    </SheetTone.Provider>
   );
 }

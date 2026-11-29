@@ -13,6 +13,11 @@ import { STATUS, itemLine, monthStats, myFit, records, statusOf, weekStats } fro
 import { HistoryCard, MonthCard, ProgressCard } from "./FitDashboard";
 import { FitPhoto, WeekBoxes } from "./FitDark";
 import { markStart } from "./guideVoice";
+import { Sheet } from "@/components/ui/Sheet";
+import { UzmanIstek } from "./UzmanIstek";
+import { uzmanSurer } from "@/lib/fitness/uzmanIstek";
+
+const kisaGun = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 
 // Sporcunun Fitness sayfası (salt okunur; Seyhun 2026-10-25 "bizim fitness sayfası gibi"): ana hesabın Sporcular sekmesi gibi baştan sona koyu,
 // üstte salon fotoğrafı. Bugünün antrenmanı büyük yazılır, altında bu hafta (çubuk + Pzt–Paz kutuları) ve tek ana düğme;
@@ -27,6 +32,7 @@ export function AthleteFitness() {
   const { plans } = useData();
   const { openAdd } = useAdd();
   const [more, setMore] = useState(false);
+  const [uzman, setUzman] = useState(false);
   const today = todayStr();
   const mine = myFit(plans, profile.uid);
   const open = (p) => openAdd({ edit: { kind: "plan", id: p.id } });
@@ -57,13 +63,15 @@ export function AthleteFitness() {
 
       {!mine.length ? (
         <section className="relative mt-4">
-          <b className="block text-[1.625rem] font-bold leading-tight tracking-[-.02em]">Programın hazırlanıyor</b>
+          {/* Program yoksa yalnız bu yazı (Seyhun 2026-11-29); antrenör/uzman program atayınca aşağıdaki görünüm gelir */}
+          <b className="block text-[1.625rem] font-bold leading-tight tracking-[-.02em]">Henüz bir program eklenmemiş</b>
         </section>
       ) : (
         <div className="relative">
           <section className="mt-4">
             <small className="text-[0.75rem] font-bold tracking-[.06em] text-white/60">{`BUGÜN · ${shortDay(today).toLocaleUpperCase("tr-TR")}${plan?.time ? ` · ${plan.time}` : ""}`}</small>
             <b className="mt-0.5 block truncate text-[1.625rem] font-bold leading-tight tracking-[-.02em]">{plan ? plan.fit?.name || plan.title : "Dinlenme günü"}</b>
+            {plan?.fit?.by && <p className="mt-0.5 text-[0.8125rem] text-white/60">Hazırlayan: {plan.fit.by}</p>}
             {sub && (
               <p className="mt-1 text-[0.875rem] text-white/75">
                 {sub.filter(Boolean).map(([t, cl], i) => (
@@ -142,6 +150,20 @@ export function AthleteFitness() {
           )}
         </div>
       )}
+      {/* Uzmanla çalış (Seyhun 2026-11-27): sporcu bir uzman antrenörden program ister, planlarını paylaşıp paylaşmamayı kendisi seçer */}
+      {/* Uzmanı varsa (users/{uid}.fitUzman, Admin atayınca sunucu yazar) "Uzmanla çalış" yerine "Uzmanın" (2026-11-27) */}
+      <section className="relative mt-7">
+        <RowList>
+          {uzmanSurer(profile.fitUzman, today) ? (
+            <Row title={`Uzmanın: ${profile.fitUzman.ad}`} sub={`Programını o hazırlıyor${profile.fitUzman.bit ? ` · bitiş ${kisaGun(profile.fitUzman.bit)}` : ""}`} />
+          ) : (
+            <Row onClick={() => setUzman(true)} title="Uzmanla çalış" sub="Programını bir antrenör hazırlasın" />
+          )}
+        </RowList>
+      </section>
+      <Sheet open={uzman} onClose={() => setUzman(false)} title="Uzmanla çalış">
+        {uzman && <UzmanIstek orgId={profile.orgId} spor="yelken" />}
+      </Sheet>
     </main>
   );
 }

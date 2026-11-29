@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { Button } from "./Button";
@@ -31,7 +31,13 @@ const typing = () => {
 // footer: en altta sabit iş düğmeleri (SheetActions). Sayfanın en üst katmanına (body) çizilir: kaydırılan bir kutunun içinden açılsa da kırpılmaz.
 // top: başka pencerenin üstünde açılan soru (onay penceresi) her zaman en üstte durur
 // big: iPad ve geniş ekranda geniş pencere (Seyhun 2026-11-23 "iPad'de telefondaki gibi gösteriyor"; tablolar, hava): ekranın çoğunu kaplar
-export function Sheet({ open, onClose, title, navy, children, footer, dirty, anchor, top, big }) {
+// Koyu "Sahne" sayfaları (Yönet, Seyhun 2026-11-25 "araçlar beyaz, yazılar okunmuyor"): <SheetTone.Provider value="sahne"> içindeki
+// bütün pencereler koyu açılır (zemin #17171a, beyaz yazı, limon vurgu); her pencereye ayrı ayar gerekmez
+export const SheetTone = createContext("");
+// mid: iPad ve geniş ekranda orta boy pencere (yeni plan: solda tür, sağda bilgiler)
+export function Sheet({ open, onClose, title, navy: navyProp, children, footer, dirty, anchor, top, big, mid }) {
+  const sahne = useContext(SheetTone) === "sahne" && !navyProp;
+  const navy = navyProp || sahne;
   const zBack = top ? "z-[95]" : "z-40";
   const zFront = top ? "z-[96]" : "z-50";
   const wide = useWide();
@@ -139,7 +145,7 @@ export function Sheet({ open, onClose, title, navy, children, footer, dirty, anc
     </div>
   );
   const foot = footer && <div className="shrink-0 border-t border-line px-5 pt-3">{footer}</div>;
-  const panel = `flex flex-col ${navy ? "navy" : "bg-card"}`;
+  const panel = `flex flex-col ${navy ? (sahne ? "navy sahne" : "navy") : "bg-card"}`;
 
   let ui;
   if (wide) {
@@ -152,9 +158,10 @@ export function Sheet({ open, onClose, title, navy, children, footer, dirty, anc
             role="dialog"
             aria-modal="true"
             aria-label={title}
+            inert={!open}
             data-theme={navy ? "dark" : undefined}
             style={pop ? { position: "absolute", ...(pos || { left: "50%", top: "30%", width: 320 }) } : undefined}
-            className={`${panel} w-full overflow-hidden transition duration-200 ease-out ${pop ? "max-h-[28rem] rounded-[1.25rem] border border-line pb-3 shadow-[0_18px_44px_rgba(11,26,51,.22)]" : `${big ? "max-h-[90dvh] max-w-[min(64rem,100%)]" : "max-h-[85dvh] max-w-[28rem]"} rounded-3xl pb-5 shadow-[0_24px_60px_rgba(0,0,0,.25)]`} ${
+            className={`${panel} w-full overflow-hidden transition duration-200 ease-out ${pop ? "max-h-[28rem] rounded-[1.25rem] border border-line pb-3 shadow-[0_18px_44px_rgba(11,26,51,.22)]" : `${big ? "max-h-[90dvh] max-w-[min(64rem,100%)]" : mid ? "max-h-[90dvh] max-w-[min(46rem,100%)]" : "max-h-[85dvh] max-w-[28rem]"} rounded-3xl pb-5 shadow-[0_24px_60px_rgba(0,0,0,.25)]`} ${
               open ? "pointer-events-auto scale-100 opacity-100" : "scale-[.97] opacity-0"
             }`}
           >
@@ -180,6 +187,7 @@ export function Sheet({ open, onClose, title, navy, children, footer, dirty, anc
           role="dialog"
           aria-modal="true"
           aria-label={title}
+          inert={!open} // kapalıyken ekran dışında durur: Tab ve ekran okuyucu içine girmesin (kontrol listesi 2026-11-29)
           data-sheet=""
           data-full={full ? "" : undefined}
           style={open && dragging ? { transform: `translateY(${dy}px)`, transition: "none" } : undefined}

@@ -7,9 +7,32 @@ const F = (desc, fn) => ({ desc, fn, ok: (r) => r === true });
 const NX = await import("@/lib/notifyExtra");
 const W = await import("@/lib/waTemplates");
 const WROWS = Array.from({ length: 24 }, (_, i) => ({ hh: String(i).padStart(2, "0"), wind: i >= 14 && i <= 18 ? 23 : 10, gust: i >= 14 && i <= 18 ? 30 : 14 }));
+// Sporcu paketleri ve havale (lib/paket.js; Seyhun 2026-11-27): 3 ücretsiz, 10/15/20, süre, onay
+const PK = await import("@/lib/paket");
+group("Sporcu paketleri")([
+  ["sınır", F("paketsiz 3; geçerli 15'lik 15; süresi biten 3; sınırsız (0) ve ana hesap sonsuz", () => PK.limitOf(null) === 3 && PK.limitOf({ size: 15, until: "2026-12-27" }, { gun: "2026-11-27" }) === 15 && PK.limitOf({ size: 15, until: "2026-11-26" }, { gun: "2026-11-27" }) === 3 && PK.limitOf({ size: 0 }) === Infinity && PK.limitOf(null, { admin: true }) === Infinity)],
+  ["geçersiz paket", F("bilinmeyen boy (12) ve bozuk istek kabul edilmez; ücretsiz paket istenmez", () => PK.cleanPaket({ size: 12 }) === null && PK.cleanIstek({ size: 3 }) === null && PK.cleanIstek({ size: 20, period: "yil" })?.period === "yil")],
+  ["fiyat", F("15 sporcu aylık 199 ₺, yıllık 1.990 ₺ (10 ay)", () => PK.fiyatOf(15) === 199 && PK.fiyatOf(15, "yil") === 1990 && PK.fiyatYazi(10, "yil") === "1.490 ₺ / yıl" && PK.fiyatYazi(3) === "Ücretsiz")],
+  ["bitiş günü", F("bir ay sonra aynı gün, ay sonu taşmaz, yıllık bir yıl", () => PK.bitisOf("2026-11-27", "ay") === "2026-12-27" && PK.bitisOf("2026-01-31", "ay") === "2026-02-28" && PK.bitisOf("2026-11-27", "yil") === "2027-11-27")],
+  ["onay", F("yeni paket bugünden; aynı paket sürerken yenilenirse bitişin üstüne eklenir; farklı pakete geçiş bugünden", () => PK.onayla({ size: 10, period: "ay" }, null, "2026-11-27").until === "2026-12-27" && PK.onayla({ size: 15, period: "ay" }, { size: 15, until: "2026-12-10" }, "2026-11-27").until === "2027-01-10" && PK.onayla({ size: 20, period: "ay" }, { size: 15, until: "2026-12-10" }, "2026-11-27").until === "2026-12-27" && PK.onayla({ size: 3 }, null) === null)],
+  ["havale", F("açıklama kodu hesaba göre sabit; IBAN boşluksuz saklanır, dörtlü gösterilir, TR + 24 rakam", () => PK.kodOf("tUs6nxsvn9") === "VLR-TUS6NX" && PK.ibanTemiz("tr12 0001 0000 0000 0000 0000 01") === "TR120001000000000000000001" && PK.ibanYazi("TR120001000000000000000001") === "TR12 0001 0000 0000 0000 0000 01" && PK.ibanGecerli("TR12 0001 0000 0000 0000 0000 01") && !PK.ibanGecerli("DE12 3456"))],
+  ["kalan hak", F("11/15 → 4; dolu → 0; sınırsız → sonsuz", () => PK.kalanOf(11, 15) === 4 && PK.kalanOf(16, 15) === 0 && PK.kalanOf(5, Infinity) === Infinity)],
+]);
+// Yönet sporcu kareleri (lib/bilgi kareSpans; Seyhun 2026-11-28)
+const BLK = await import("@/lib/bilgi");
+group("Yönet kareleri")([
+  ["sayıya göre", F("2 → iki yarım; 3 → iki yarım + tam; 4 → 2×2; 5 → üçlü + iki yarım; 6 → üçlü iki satır; 7 → son tam", () => {
+    const j = (n) => BLK.kareSpans(n).join(",");
+    return j(1) === "6" && j(2) === "3,3" && j(3) === "3,3,6" && j(4) === "3,3,3,3" && j(5) === "2,2,2,3,3" && j(6) === "2,2,2,2,2,2" && j(7) === "2,2,2,2,2,2,6";
+  })],
+  ["son 1 dk bip", F("60, 30, 10 sn'de tek bip; 59'da yok", () => BLK.beepOf(61, 60) === "one" && BLK.beepOf(31, 30) === "one" && BLK.beepOf(60, 59) === null)],
+  ["mesaj süresi", F("15 sn", () => BLK.MSG_SHOW_MS === 15e3)],
+  ["kendiliğinden kapanma", F("1 sa sonra kapanır, kapalıda süre yok, süresi geçen kanal kapalı sayılır", () => BLK.kapanAt(1000, 1) === 1000 + 3600e3 && BLK.kapanAt(1000, 0) === null && BLK.kanalLive({ open: true, until: 5 }, 4) && !BLK.kanalLive({ open: true, until: 5 }, 5) && BLK.kanalLeft({ open: true, until: 10 }, 4) === 6 && BLK.cleanBilgi({ kanal: { id: "a", open: true, until: 9 } }).kanal.until === 9)],
+  ["sarı bayrak", F("ceza türü, 720°, sesli", () => BLK.PEN.sb?.name === "Sarı bayrak" && BLK.PEN.sb.deg === "720°" && /İki ceza dönüşü/.test(BLK.PEN.sb.say))],
+]);
 const WPLANS = [{ title: "Optimist antrenmanı", date: "2026-10-05", time: "16:00", cat: "Antrenman" }, { title: "Toplantı", date: "2026-10-05", time: "16:00", cat: "Toplantı" }];
 group("Ek bildirimler")([
-  ["doğum günü bugün", F("Ali Kaya, 12 yaş", () => /Ali Kaya \(12 yaşında\)/.test(NX.birthdayText([{ name: "Ali Kaya", month: 10, day: 5, year: 2014 }, { name: "Veli", month: 11, day: 5 }], "2026-10-05")?.title || ""))],
+  ["doğum günü bugün", F("\"Doğum günü\" · Bugün: Ali Kaya (12 yaşında)", () => { const m = NX.birthdayText([{ name: "Ali Kaya", month: 10, day: 5, year: 2014 }, { name: "Veli", month: 11, day: 5 }], "2026-10-05"); return m?.title === "Doğum günü" && m.body === "Bugün: Ali Kaya (12 yaşında)"; })],
   ["doğum günü yok", F("bildirim yok", () => NX.birthdayText([{ name: "Veli", month: 11, day: 5 }], "2026-10-05") === null)],
   ["rüzgâr eşik üstü", F("antrenman için uyarı", () => /Optimist antrenmanı: rüzgâr 23 kn/.test(NX.windAlert({ rows: WROWS, plans: WPLANS, today: "2026-10-05", kn: 20 })?.body || ""))],
   ["rüzgâr eşik altı", F("uyarı yok (eşik 25)", () => NX.windAlert({ rows: WROWS, plans: WPLANS, today: "2026-10-05", kn: 25 }) === null)],
@@ -165,7 +188,7 @@ group("Plana özel hatırlatma")([
   ["30 dk önce zamanı", { desc: "09:31'de gider, 09:05'te gitmez", fn: () => [due(RP, 30, "2026-10-05T06:31:00Z", "ali"), due(RP, 30, "2026-10-05T06:05:00Z", "ali")].join(), ok: (r) => r === "1,0" }],
   ["cümleden", { desc: "yarım saat / 1 saat kala / bir gün önceden / hatırlatma olmasın", fn: () => ["yarın 10'da antrenman, Ali'ye ver, yarım saat önce hatırlat", "toplantıyı 1 saat kala hatırlat", "bir gün önceden hatırlat", "hatırlatma olmasın", "tekneleri hazırlamayı hatırlat"].map(RM.remindOf).join(), ok: (r) => r === "30,60,1440,0," }],
   ["taslağa yazılır", { desc: "plan taslağı remind 30 alır, görev almaz", fn: () => AP.applyRepeat([{ type: "plan", title: "A", date: "2026-10-05", time: "10:00" }, { type: "task", title: "B" }], "yarın 10'da antrenman yarım saat önce hatırlat", "2026-10-04").map((x) => x.remind ?? "-").join(), ok: (r) => r === "30,-" }],
-  ["simge sayısı", { desc: "hatırlatma okunmamış atama bildiriminin yerine geçmez, sayı artar", fn: async () => { const NB = await import("@/lib/inbox"); let l = NB.inboxAdd([], { title: "Yeni plan: A", tag: "plan-p1" }, "2026-10-05T05:00:00.000Z"); const n0 = NB.inboxBadge(l, ""); l = NB.inboxAdd(l, RM.reminderText({ ...RP, id: "p1" }, 60, { now: new Date("2026-10-05T06:02:00Z") }), "2026-10-05T06:02:00.000Z"); return `${n0},${NB.inboxBadge(l, "")}`; }, ok: (r) => r === "1,2" }],
+  ["simge sayısı", { desc: "hatırlatma okunmamış atama bildiriminin yerine geçmez, sayı artar", fn: async () => { const NB = await import("@/lib/inbox"); let l = NB.inboxAdd([], { title: "Yeni plan: A", tag: "plan-p1" }, "2026-10-05T05:00:00.000Z"); const n0 = NB.inboxBadge(l, ""); l = NB.inboxAdd(l, RM.reminderText({ ...RP, id: "p1" }, 60, { now: new Date("2026-10-05T06:02:00Z") }), "2026-10-05T06:02:00.000Z"); return `${n0},${NB.inboxBadge(l, "", "2026-10-05T06:03:00.000Z")}`; }, ok: (r) => r === "1,2" }],
   ["var olan plan", { desc: "değişiklik remind'i yazar ve söyler", fn: () => [AL.buildPatch("plan", { remind: 30 }).remind, AL.describeAction({ op: "update", kind: "plan", patch: { remind: 30 } }, { title: "Antrenman" })].join("|"), ok: (r) => r === "30|Güncelle: Antrenman → 30 dk önce hatırlat" }],
 ]);
 
@@ -299,7 +322,7 @@ group("İptal ve veliye haber")([
   ["telefon biçimi", F("0532… → 90532…", () => AB.waPhone("0532 123 45 67") === "905321234567" && AB.waPhone("+90 (532) 123-4567") === "905321234567" && AB.waPhone("5321234567") === "905321234567" && AB.waPhone("123") === "")],
   ["veli metni", F("Ali bugünkü antrenmana gelmedi", () => /^Merhaba, Ali bugünkü antrenmana gelmedi\./.test(AB.absentText("Ali Kaya", "2026-10-05", "2026-10-05")))],
   ["geçmiş gün", F("4 Ekim günkü", () => /Ali 4 Ekim günkü antrenmana/.test(AB.absentText("Ali Kaya", "2026-10-04", "2026-10-05")))],
-  ["veli bildirimi", F("Ali bugünkü antrenmana gelmedi", () => AB.absentPush("Ali Kaya", "2026-10-05", "2026-10-05").title === "Ali bugünkü antrenmana gelmedi")],
+  ["veli bildirimi", F("\"Devamsızlık\" · Ali bugünkü antrenmana katılmadı.", () => { const m = AB.absentPush("Ali Kaya", "2026-10-05", "2026-10-05"); return m.title === "Devamsızlık" && m.body === "Ali bugünkü antrenmana katılmadı."; })],
 ]);
 
 // Belge bitiş takibi (expiry.js): lisans vizesi, sağlık raporu, sigorta
@@ -333,6 +356,9 @@ group("Kullanım ekranı")([
   ["satırlar", F("çoktan aza, bilinmeyen ve by atılır", () => { const u = AU.usageRows({ month: "2026-10", org: "o", by: { u: 9 }, receipt: 2, assistant: 7, xyz: 5 }); return u.total === 9 && u.rows[0][0] === "Asistan" && u.rows[1][0] === "Fiş okuma"; })],
   ["boş ay", F("0 istek", () => AU.usageRows(undefined).total === 0)],
   ["para", F("$0,55", () => AU.usd(0.546) === "$0,55")],
+  ["harcamalar", F("Gemini = token + görsel + animasyon, TL", () => { const s = AU.servicesOf({ rate: 40, ai: { month: { usd: 1 } }, imgs: { postimg: { month: 2, cost: 0.08 }, fitanim: { month: 1, cost: 0.5 } }, keys: {} }); const g = s.rows[0]; return g.id === "gemini" && Math.abs(g.tl - 63.2) < 1e-6 && g.sub.includes("1 animasyon") && Math.abs(s.total - 63.2) < 1e-6; })],
+  ["harcama düğmeleri", F("her satırda adres; anahtarsız servis yok", () => { const s = AU.servicesOf({ rate: 40, keys: { anthropic: true } }); const ids = s.rows.map((r) => r.id).join(","); return ids === "gemini,firebase,netlify,anthropic" && s.rows.every((r) => r.href.startsWith("https://")); })],
+  ["seslendirme kotası", F("kota aşılınca ücret", () => { const s = AU.servicesOf({ rate: 40, ai: { month: { "tts-chr": 2000000 } }, keys: { googleTts: true } }); const t = s.rows.find((r) => r.id === "tts"); return Math.abs(t.tl - 1200) < 1e-6 && t.sub.includes("%200"); })],
 ]);
 
 // iPhone takvimi (ics.js)
@@ -899,17 +925,20 @@ group("Ana sayfa kartları")([
     return t.big === "3 antrenman" && t.sub === "1 günlük yazılmadı" && t.warn;
   })],
   ["işlemler: ana hesap", F("6 grup + en sonda Gizli (Toplantı, Doğum günü, Gemiler, Kameralar, Instagram; Seyhun 2026-11-25), tek Yarışlar, Rüzgâr yerine Hava, Antrenman adı Yönet, tek tip", () => {
-    const g = HT.homeActions({ owner: true, athletes: true, races: true, training: true, receipts: true });
+    const g = HT.homeActions({ owner: true, admin: true, money: true, athletes: true, races: true, training: true, receipts: true });
     const a = g.flatMap((x) => x.items);
     const l = a.map((x) => x.label);
+    // Velora'yı kullanan başka ana hesapta (admin değil) Hesaplar ve Instagram yok (Seyhun 2026-11-27)
+    const o = HT.homeActions({ owner: true, money: true, athletes: true, receipts: true }).flatMap((x) => x.items).map((x) => x.label);
+    if (o.includes("Hesaplar") || o.includes("Instagram") || !o.includes("Sporcular") || !o.includes("Fiş / Fatura")) return false;
     return g.map((x) => x.title).join(",") === "Günlük,Kulüp,Para,Hava ve deniz,Kişisel,Kişiler ve sosyal,Gizli" && l[0] === "Planlar" && l.includes("Görevler") && l.includes("Envanter") && l.includes("Fiş / Fatura") && l.includes("Aidatlar") && l.includes("Hava") && a.find((x) => x.href === "/bilgi/yonet")?.label === "Yönet" && !a.some((x) => ["/training", "/races", "/wind"].includes(x.href)) && l.filter((x) => x === "Yarışlar").length === 1 && a.find((x) => x.id === "meeting") && g[6].items.map((x) => x.label).join(",") === "Toplantı,Doğum günü,Gemiler,Kameralar,Instagram" && HT.homeActions({}).flatMap((x) => x.items).find((x) => x.label === "Yarışlar")?.href === "/races" && a.every((x) => x.icon && x.label && x.label.length <= 12 && (x.href || x.id)) && new Set(a.map((x) => x.href || x.id)).size === a.length;
   })],
-  ["işlemler: çalışan ve veli", F("çalışana Envanter/Kişiler yok; veliye Toplantı yok, Yoklama var; boş grup yok", () => {
+  ["işlemler: çalışan ve veli", F("çalışana Envanter/Kişiler/Fiş/Hesaplar yok (para yalnız ana hesapta); veliye Toplantı yok, Yoklama var; boş grup yok", () => {
     const sg = HT.homeActions({ staff: true, receipts: true });
     const pg = HT.homeActions({ side: true, parent: true });
     const s = sg.flatMap((x) => x.items.map((i) => i.label));
     const p = pg.flatMap((x) => x.items.map((i) => i.label));
-    return !s.includes("Envanter") && !s.includes("Kişiler") && s.includes("Fiş / Fatura") && !s.includes("Instagram") && !p.includes("Toplantı") && p.includes("Yoklama") && !p.includes("Fiş / Fatura") && !p.includes("Antrenman") && [...sg, ...pg].every((x) => x.items.length);
+    return !s.includes("Envanter") && !s.includes("Kişiler") && !s.includes("Fiş / Fatura") && !s.includes("Hesaplar") && HT.seesMoney("ana") && !HT.seesMoney("normal") && !HT.seesMoney("sporcu") && !s.includes("Instagram") && !p.includes("Toplantı") && p.includes("Yoklama") && !p.includes("Fiş / Fatura") && !p.includes("Antrenman") && [...sg, ...pg].every((x) => x.items.length);
   })],
   ["işlemler: sporcu", F("Yarışlarım (yalnız kayıtlı yarışlar), genel Yarışlar yok; İngilizce ve Velora Sailing var (Seyhun 2026-11-25)", () => {
     const a = HT.homeActions({ staff: true, side: true }).flatMap((x) => x.items);
@@ -1008,7 +1037,7 @@ group("Aidat otomatik")([
     const a = DAU.duesText({ paid: [{ names: ["Deniz Şahin"], amount: 1500 }], open: 0 });
     const b = DAU.duesText({ paid: [{ names: ["Ege Yılmaz", "Ada Yılmaz"], amount: 2500 }], open: 1 });
     const c = DAU.duesText({ paid: [], open: 2 });
-    return a.title === "Aidat geldi: Deniz Şahin 1.500 TL" && b.title === "Aidat geldi: Ege Yılmaz ve Ada Yılmaz 2.500 TL. 1 ödeme onayını bekliyor" && c.title === "2 aidat ödemesi onayını bekliyor";
+    return a.title === "Aidat geldi" && a.body === "Deniz Şahin 1.500 TL" && b.body === "Ege Yılmaz ve Ada Yılmaz 2.500 TL · 1 ödeme onayını bekliyor" && c.title === "Aidat onay bekliyor" && c.body === "2 ödeme onayını bekliyor";
   })],
   ["maildeki hesap özetinden yazma", F("runAutoDues ayar + ay okur, ayı ve gönderenleri yazar", async () => {
     const store = { "orgs/u1/dues/settings": { ...DCFG, roster: DAU.rosterOf(DAR) } };
@@ -1042,7 +1071,7 @@ group("Aidat hatırlatması")([
     const l = DR.unpaidRoster({ ...DCFG, roster: DA }, DRM);
     const p = DR.remindPush(l[0], "2026-10");
     const o = DR.ownerText(l, "2026-10");
-    return / için Ekim aidatı.* henüz görünmüyor\. Ödediyseniz dikkate almayın\.$/.test(p.title) && /^4 sporcu Ekim aidatını ödemedi: .+/.test(o.title) && DR.ownerText([], "2026-10") === null;
+    return p.title === "Ekim aidatı" && / için Ekim aidatı.* henüz görünmüyor\. Ödediyseniz bu mesajı dikkate almayın\.$/.test(p.body) && o.title === "Ekim aidatı: 4 sporcu ödemedi" && o.body.length > 0 && DR.ownerText([], "2026-10") === null;
   })],
 ]);
 
@@ -1068,7 +1097,7 @@ group("Yoklama hatırlatması")([
   ["plan hatırlatması bağlantısı", F("dokununca o plan açılır", () => YR.reminderText({ id: "p1", title: "A", date: AT, time: "10:00" }, 60).url === "/?open=plan:p1")],
   ["metin ve bağlantı", F("o günün yoklaması açılır", () => {
     const m = YH.attRemindText(APL, AT);
-    return m.title === "Bugünkü antrenmanın yoklamasını almadın (Optimist antrenmanı 16:00)" && m.url === `/athletes/attendance?gun=${AT}` && m.tag === `att-remind-${AT}`;
+    return m.title === "Yoklama alınmadı" && m.body === "Optimist antrenmanı · 16:00" && m.url === `/athletes/attendance?gun=${AT}` && m.tag === `att-remind-${AT}`;
   })],
 ]);
 
@@ -1305,7 +1334,7 @@ group("Faturalar")([
   ["durum", F("ödendi / gecikti / ödenmedi", () => IV.stateOf(INV[2], "2026-10-05") === "paid" && IV.stateOf(INV[0], "2026-10-16") === "late" && IV.stateOf(INV[0], "2026-10-05") === "open")],
   ["özet", F("2 açık, 2.150,50 TL", () => { const s = IV.summaryOf(INV, "2026-10-05"); return s.open === 2 && s.sum === 2150.5 && s.late === 0; })],
   ["görev", F("başlık ve ödeme bilgisi", () => IV.taskTitle(INV[0]) === "Fatura öde: Turkcell İletişim Hizmetleri A.Ş." && IV.taskInvoice(INV[0]).amount === 1250.5 && /Son ödeme: 15 Eki/.test(IV.payText(INV[0])))],
-  ["görevliye bildirim", F("metinde tutar ve son gün", () => NTX.assignedText({ kind: "task", title: "Fatura öde: Turkcell", due: "2026-10-15", pay: IV.payLine(IV.taskInvoice(INV[0])), from: "Seyhun" }, "2026-10-05").title === "Yeni görevin var: Fatura öde: Turkcell (1.250,50 TL, 15 eki kadar)")],
+  ["görevliye bildirim", F("metinde tutar ve son gün", () => NTX.assignedText({ kind: "task", title: "Fatura öde: Turkcell", due: "2026-10-15", pay: IV.payLine(IV.taskInvoice(INV[0])), from: "Seyhun" }, "2026-10-05").body === "Fatura öde: Turkcell · 1.250,50 TL · Son gün 15 Eki")],
   ["görev tamamlandı", F("görevli tamamlayınca da", () => IV.taskDone({ done: false, doneBy: { u2: true } }) && !IV.taskDone({ done: false }) && !IV.taskDone(null))],
   ["IBAN", F("boşluklu yazılır, hatalısı boş", () => IV.cleanIban("tr12 0006 4000 0011 2345 6789 01") === "TR12 0006 4000 0011 2345 6789 01" && IV.cleanIban("TR12") === "")],
   ["asistan: ödendi", F("Turkcell faturası ödendi → Turkcell", () => { const c = IV.invoiceCommand("Turkcell faturası ödendi"); return c?.op === "paid" && IV.pickInvoice(c.t, INV).pick?.id === "i1"; })],
@@ -1320,7 +1349,7 @@ group("Faturalar")([
     const r = await IV.runAutoInvoices(io, "u1", [out("EFT TURKCELL ILETISIM HIZ", 1250.5), out("HAVALE", 900)]);
     const t = IV.invoiceText(r);
     return r.paid.length === 1 && r.guess === 1 && store["orgs/u1/invoices/i1"].status === "paid" && store["orgs/u1/invoices/i1"].paidAt === "2026-10-06" && store["orgs/u1/tasks/t1"].done === true
-      && store["orgs/u1/invoiceIndex/open"].list.length === 1 && t.title === "Fatura ödendi: Turkcell İletişim Hizmetleri A.Ş. 1.250,50 TL";
+      && store["orgs/u1/invoiceIndex/open"].list.length === 1 && t.title === "Fatura ödendi" && t.body === "Turkcell İletişim Hizmetleri A.Ş. · 1.250,50 TL";
   })],
   ["silinmiş görev", F("yeniden oluşmaz", async () => {
     const store = { "orgs/u1/invoiceIndex/open": { list: IV.openIndex(INV) } };
@@ -1385,7 +1414,7 @@ group("Garanti kart harcaması (fiş)")([
   ["mail tarihi", F("metinde tarih yoksa mailin İstanbul saati", () => { const r = GA.garantiReceipt({ merchant: "X", amount: 100, currency: "TL" }, GM1, "u1"); return r.date === "2026-10-13" && r.time === "14:30"; })],
   ["çalıştırıcı", F("yalnız Garanti mailleri, aynı mail iki kez fiş olmaz", async () => { const io = gio(); const a = await GA.runGaranti(io, "u1", [GM1, GM2, GM3, { ...GM2, id: "x", from: "bilgilendirme@ileti.isbank.com.tr" }]); const b = await GA.runGaranti(io, "u1", [GM1]); return a.added.length === 2 && Object.keys(io.db).length === 2 && !!io.db["orgs/u1/receipts/g-m1"] && b === null; })],
   ["yapay zeka yolu", F("okunamayan mail yapay zekayla fiş olur", async () => { const m = { id: "m5", from: "a@garantibbva.com.tr", subject: "Kartınızla harcama yapıldı", text: "Kartınızla 320,00 TL harcama yapıldı.\nMAVI JEANS IZMIR" }; const io = { ...gio(), ai: async () => ({ spend: true, merchant: "Mavi Jeans", amount: 320 }) }; const r = await GA.runGaranti(io, "u1", [m]); return r?.added[0]?.amount === 32000 && GA.spendOf(m).ai === true; })],
-  ["bildirim", F("tek harcama ve çok harcama", () => { const one = GA.garantiText({ added: [{ merchant: "MIGROS DIKILI", amount: 124590 }] }); const two = GA.garantiText({ added: [{ merchant: "A", amount: 100 }, { merchant: "B", amount: 200 }] }); return one.title === "Kart harcaması fişe eklendi: MIGROS DIKILI 1.245,90 TL" && /2 kart harcaması/.test(two.title) && GA.garantiText(null) === null; })],
+  ["bildirim", F("tek harcama ve çok harcama", () => { const one = GA.garantiText({ added: [{ merchant: "MIGROS DIKILI", amount: 124590 }] }); const two = GA.garantiText({ added: [{ merchant: "A", amount: 100 }, { merchant: "B", amount: 200 }] }); return one.title === "Kart harcaması fişe eklendi" && one.body === "MIGROS DIKILI 1.245,90 TL" && /2 kart harcaması/.test(two.title) && GA.garantiText(null) === null; })],
   ["Hesaplar › Kişisel", F("bu ayın kişisel fişleri ve bekleyenler", () => { const r = RCx.personalReceipts([{ scope: "personal", date: "2026-10-13", totals: { gross: 1000 }, payStatus: "pending" }, { scope: "personal", date: "2026-10-01", totals: { gross: 500 }, payStatus: "paid" }, { date: "2026-10-02", totals: { gross: 900 } }, { scope: "personal", date: "2026-09-30", totals: { gross: 50 } }], "2026-10"); return r.n === 2 && r.sum === 1500 && r.wait === 1 && r.waitSum === 1000; })],
   ["kategori", F("Opet yakıt, Starbucks yemek", () => GA.catGuess("OPET DIKILI") === "Yakıt" && GA.catGuess("STARBUCKS IZMIR") === "Yemek" && GA.catGuess("XYZ LTD") === "Diğer")],
 ]);
@@ -2539,6 +2568,24 @@ group("Fitness hareket kütüphanesi")([
     return !err && a.name === "Sırt çantalı split squat" && b.media?.[0]?.id === "a" && !added.length && LB.libNo(lib, b) === 1 &&
       LB.withLib({ ex: "plank", name: "Plank" }, p).name === "Kale" && !!busy.err;
   })],
+  ["hareketin açıklaması", F("Hareketler'de yazılan açıklama programdaki hareketin anlatımının yerine geçer; boşaltılınca programınki kalır", async () => {
+    const cur = LB.cleanLib({ next: 2, items: { plank: { no: 1, name: "Plank" } } });
+    const lib = LB.cleanLib(LB.libSetHow(cur, "plank", "Dirsekler omuz altında, karın sıkı."));
+    const it = LB.withLib({ ex: "plank", name: "Plank", how: "Eski anlatım" }, lib);
+    const back = LB.withLib({ ex: "plank", name: "Plank", how: "Eski anlatım" }, LB.cleanLib(LB.libSetHow(lib, "plank", "")));
+    const AP = await import("@/lib/fitness/animPrompt");
+    const txt = AP.animShareText({ name: "Plank", how: it.how });
+    return it.how === "Dirsekler omuz altında, karın sıkı." && back.how === "Eski anlatım" && !LB.sameMedia([{ name: "Plank", how: "Eski anlatım" }], [it]) &&
+      txt.startsWith("Plank\nDirsekler") && /"Plank"/.test(AP.animPrompt({ name: "Plank" }));
+  })],
+  ["hareketin animasyonu", F("animasyon (a) kütüphanede kalır, kız da erkek de görür, fotoğraflardan önce gelir", () => {
+    const M = (id, x = {}) => ({ id, kind: "photo", type: "image/jpeg", size: 1000, parts: 1, ...x });
+    const lib = LB.cleanLib({ next: 2, items: { plank: { no: 1, name: "Plank", m: true, media: [M("k"), M("e", { g: "m" }), M("v", { kind: "video", type: "video/mp4", a: true })] } } });
+    const media = lib.items.plank.media;
+    const f = LB.forSex(media, "k").map((m) => m.id).join();
+    const e = LB.forSex(media, "e").map((m) => m.id).join();
+    return media.find((m) => m.id === "v")?.a === true && f === "v,k" && e === "v,e" && LB.forSex([M("k")], "e")[0].id === "k";
+  })],
   ["hareket silinir", F("listeden çıkar, fotoğraf künyesi kütüphanede kalmaz (dosya Storage'da durur)", () => {
     const cur = LB.cleanLib({ next: 3, items: { plank: { no: 1, name: "Plank" }, dips: { no: 2, name: "Dips" } }, alias: { "c:dips": "dips" } });
     const lib = LB.cleanLib(LB.libDrop(cur, "dips"));
@@ -2574,6 +2621,29 @@ group("Fitness hareket kütüphanesi")([
   ["arama", F("numarayla ve adla", () => {
     const { lib } = LB.libAdd(LB.cleanLib(), [{ ex: "warmup" }, { ex: "wall-sit" }]);
     return LB.libList(lib, "2")[0]?.key === "wall-sit" && LB.libList(lib, "isinma")[0]?.key === "warmup";
+  })],
+]);
+
+// Hazır hareket animasyonları (animList.js, Higgsfield; 2026-11-27): bir kez alınır, eskisinin yerine geçer
+const HAN = await import("@/lib/fitness/animList");
+group("Fitness hazır animasyonlar")([
+  ["listede adres", F("her animasyonun izinli adresi ve adı var", () => HAN.ANIMS.length > 0 && HAN.ANIMS.every((a) => HAN.ANIM_HOST.test(a.url) && a.name && /^[\w-]+$/.test(a.id)))],
+  ["yalnız kütüphanedeki", F("kütüphanede olmayan harekete animasyon alınmaz", () => {
+    const lib = LB.libAdd(LB.cleanLib(), [{ name: "Sırt çantalı squat" }]).lib;
+    const t = HAN.animTodo(lib);
+    return t.length === 1 && t[0].anim.name === "Sırt çantalı squat";
+  })],
+  ["bir kez", F("alınan animasyon tekrar istenmez, künyesinde kimliği kalır", () => {
+    const a = HAN.ANIMS[0];
+    const P = { id: "p1", kind: "photo", type: "image/jpeg", size: 1, parts: 1 };
+    const V = { id: "v1", kind: "video", type: "video/mp4", size: 2, parts: 1, url: "https://firebasestorage.googleapis.com/v0/b/x/o/v1?alt=media&token=t", hf: a.id };
+    const lib = LB.cleanLib(LB.libSetMedia(LB.cleanLib(), { name: a.name }, { media: HAN.withAnim([P], V) }));
+    const e = LB.libEntry(lib, { name: a.name });
+    return HAN.animTodo(lib, [a]).length === 0 && e.media[0].a === true && e.media[0].hf === a.id && e.media[1].id === "p1";
+  })],
+  ["eskisinin yerine", F("yeni animasyon eskisini çıkarır, fotoğraflar kalır, en çok 3", () => {
+    const m = HAN.withAnim([{ id: "old", kind: "video", a: true }, { id: "p1", kind: "photo" }, { id: "p2", kind: "photo" }, { id: "p3", kind: "photo" }], { id: "new", kind: "video" });
+    return m.length === 3 && m[0].id === "new" && m[0].a && !m.some((x) => x.id === "old");
   })],
 ]);
 
@@ -2654,7 +2724,9 @@ group("Sporcu boy ve kilo")([
 // Fitness: PDF/metinden içe aktarılan program ayrıntıları ve hazır şablon (model.js, templates.js)
 const FMI = await import("@/lib/fitness/model");
 const FTPL = await import("@/lib/fitness/templates");
+const FUZ = await import("@/lib/fitness/uzmanIstek");
 const FRV = await import("@/lib/fitness/review");
+const CLB = await import("@/lib/club");
 group("Fitness: program ayrıntıları ve şablon")([
   ["aralık ve yan", F("8–12/yan, 20–30 sn/yan; üst sınır alttan küçükse atılır", () => {
     const a = FMI.cleanItem({ ex: "", name: "Split squat", sets: 3, reps: 8, repsTo: 12, side: true, rest: 75 });
@@ -2699,15 +2771,46 @@ group("Fitness: program ayrıntıları ve şablon")([
     const at = (n) => p.days.find((d) => d.dow === n);
     const [a, b, c] = [at(2), at(4), at(5)];
     const split = a.items.find((x) => x.name === "Sırt çantalı split squat");
-    return p.weeks === 12 && p.days.length === 7 && a.time === "17:45" && a.items.length === 15 && b.items.length === 15 && c.items.length === 12 &&
+    return p.weeks === 12 && p.days.length === 7 && a.time === "" && a.items.length === 15 && b.items.length === 15 && c.items.length === 12 &&
       a.items.every((x) => !x.ex) && split.repsTo === 12 && split.side && split.rest === 75 && split.note.includes("çantaya 1–2 kg") && !/gitar|17\.45/.test(a.note) && !p.forAge &&
       p.phases.length === 6 && p.rules.includes("Trafik ışığı") && FMI.planDrafts(p).length === 84;
   })],
-  ["hazır şablon rutin", F("Pzt 19:00 8 dk reset, Çrş 19:00 nefes ve mobilite, Cmt ve Paz 16:00 yelken sonrası 6 dk; Cuma 2 tur, hareketler arası 20 sn; hazırlıkta uzun dinlenme yok", () => {
+  ["açıklamada talimat yok", F("Kopyala metni açıklamaya yapıştırılınca ad ve İngilizce video talimatı atılır; kütüphane ve program kaydında da", async () => {
+    const AP = await import("@/lib/fitness/animPrompt");
+    const HT = await import("@/lib/fitness/howText");
+    const LB = await import("@/lib/fitness/library");
+    const pasted = AP.animShareText({ name: "Glute bridge", how: "Sırtüstü yat, kalçanı kaldır." });
+    const lib = LB.cleanLib({ items: { "c:glute bridge": { no: 1, name: "Glute bridge", how: pasted } } });
+    const it = FMK.cleanItem({ ex: "", name: "Glute bridge", how: pasted });
+    return HT.cleanHow(pasted, "Glute bridge") === "Sırtüstü yat, kalçanı kaldır." && HT.hasPrompt(pasted) && !HT.hasPrompt("Sırtüstü yat") &&
+      Object.values(lib.items)[0].how === "Sırtüstü yat, kalçanı kaldır." && it.how === "Sırtüstü yat, kalçanı kaldır." && HT.cleanHow("Dizleri bük, yavaş in.") === "Dizleri bük, yavaş in.";
+  })],
+  ["ortak hazır programlar", F("yayınlanan programda kişiye ait alan kalmaz; liste: koddakiler önce, yeniler sonra, aynı kimlik bir kez; şablon listeden açılır", async () => {
+    const OR = await import("@/lib/fitness/ortak");
+    const prog = { title: "Ada · Kuvvet", for: "u1", forName: "Ada", forAge: 12, start: "2026-12-01", weeks: 6, days: [{ dow: 2, time: "18:00", name: "A", items: [{ ex: "", name: "Glute bridge", sets: 3, reps: 10 }] }] };
+    const h = OR.cleanHazir({ title: "Kuvvet", prog, at: 5 }, "p-1");
+    const list = OR.hazirList([h, { ...h, at: 9, id: "p-2" }, { ...h, id: "yelken-ev-12" }, { id: "bos", prog: { days: [] } }]);
+    const p = FTPL.fromTemplate("p-1", "2026-12-07", {}, list);
+    return !("for" in h.prog) && !("forName" in h.prog) && !h.prog.start && h.prog.title === "Kuvvet" && OR.cleanHazir({ prog: { days: [] } }) === null &&
+      list.map((t) => t.id).join() === "yelken-ev-12,p-2,p-1" && p.start === "2026-12-07" && p.days[0].time === "" && p.template === "p-1" && OR.hazirOzet(h).weeks === 6;
+  })],
+  ["hazır şablon saati", F("varsayılan tam gün (saat boş); eklerken seçilen saat yalnız o güne", () => {
+    const p = FTPL.fromTemplate("yelken-ev-12", "2026-10-19", { 2: "18:30", 4: "bozuk" });
+    const at = (n) => p.days.find((d) => d.dow === n);
+    return at(2).time === "18:30" && at(4).time === "" && p.days.filter((d) => d.time).length === 1 && FTPL.fromTemplate("yelken-ev-12").days.every((d) => !d.time);
+  })],
+  ["uzman isteği", F("süre 1/3/6 (yoksa 3), hedef 300 harf, paylaşım yalnız açıkken ve bilinen türlerle", () => {
+    const a = FUZ.cleanIstek({ sure: 6, hedef: "x".repeat(400), paylas: { acik: true, turler: ["antrenman", "yemek", "sifre"] }, sporcuUid: "baskasi", durum: "kabul" });
+    const b = FUZ.cleanIstek({ sure: 2, paylas: { acik: false, turler: ["antrenman"] } });
+    const c = FUZ.cleanPaylas({ acik: true, turler: [] });
+    return a.sure === 6 && a.hedef.length === 300 && a.brans === "fitness" && a.paylas.acik && a.paylas.turler.join() === "antrenman,yemek" && !("sporcuUid" in a) && !("durum" in a) && !("yas" in a) && FUZ.cleanIstek({ yas: "12", sehir: " İzmir " }).yas === 12 && FUZ.cleanIstek({ sehir: " İzmir " }).sehir === "İzmir" && !("yas" in FUZ.cleanIstek({ yas: 200 })) &&
+      b.sure === 3 && !b.paylas.acik && !b.paylas.turler.length && !c.acik && FUZ.acikMi("bekliyor") && !FUZ.acikMi("iptal") && FUZ.durumYaz("") === "Uzman bekleniyor";
+  })],
+  ["hazır şablon rutin", F("Pzt 8 dk reset, Çrş nefes ve mobilite, Cmt ve Paz yelken sonrası 6 dk (saatler tam gün); Cuma 2 tur, hareketler arası 20 sn; hazırlıkta uzun dinlenme yok", () => {
     const p = FTPL.fromTemplate("yelken-ev-12", "2026-10-19");
     const at = (n) => p.days.find((d) => d.dow === n);
     const fri = at(5).items;
-    return at(1).time === "19:00" && at(1).items.length === 8 && /atletizm/i.test(at(1).note) && at(3).items.length === 5 && at(6).time === "16:00" && at(7).items.length === 6 &&
+    return !at(1).time && at(1).items.length === 8 && /atletizm/i.test(at(1).note) && at(3).items.length === 5 && !at(6).time && at(7).items.length === 6 &&
       fri[0].name === fri[6].name && fri[0].note.startsWith("1. tur") && fri[6].note.startsWith("2. tur") && fri.every((x) => x.sets === 1 && FMI.restAfter(x, true) === 20) &&
       !at(5).time && at(2).items.filter((x) => x.part === "isinma").every((x) => FMI.restAfter(x, true) === 10) && p.rules.includes("Her gün 8 dk reset:");
   })],
@@ -2747,6 +2850,7 @@ group("Fitness: program ayrıntıları ve şablon")([
     ];
     const s = FRV.planSummary(plans[1], "2026-10-17");
     const rev = FRV.cleanReview({ week: "2026-10-12", rows: [{ label: "Ev kuvveti", v: 1 }], note: "Not <b>" }, { rows: [{ label: "Ev kuvveti", goal: "2 seans", unit: "/ 2" }], ask: [] });
+    CLB.setClub({ id: CLB.DIKILI_ID, ...CLB.DIKILI });
     const week = FRV.reportHtml({ name: "İlay", prog: { title: "Ev" }, plans, review: rev, week: "2026-10-12", pick: { week: true }, today: "2026-10-17" });
     const all = FRV.reportHtml({ name: "İlay", prog: { title: "Ev" }, plans, review: rev, week: "2026-10-12", pick: { all: true, review: true }, today: "2026-10-17", coach: "Seyhun Yıldız", meta: "14 yaş · Yelken" });
     return FRV.weekPlans(plans, "2026-10-12").length === 2 && s.st === "done" && s.rows[0].line === "1 × 0:30" && s.rows[1].line === "Yapılmadı" &&
@@ -3257,7 +3361,7 @@ group("Ortak düğmeler")([
   const src = (p) => readFileSync(new URL(`../../../src/${p}`, import.meta.url), "utf8");
   const home = src("features/home/OwnerHome.jsx");
   group("Ana sayfa: Kulüp kutuları")([
-    ["ana sayfada kalır", F("Seyhun 2026-11-03: Kulüp ana sayfada kalır (HomeSummary; 2026-11-06 ikili kutu değil tek liste, renkli simgeli satırlar), Yemek · Market · Giyim yok", () => /<HomeSummary\b/.test(home) && !/<ShopCards/.test(home))],
+    ["ana sayfada kalır", F("Seyhun 2026-11-25: Kulüp ana sayfada Sahne kokpiti (SahneHome Kokpit; eski HomeSummary listesi silindi), Yemek · Market · Giyim yok", () => { const sh = src("features/home/SahneHome.jsx"); return /<OwnerSahne \/>/.test(home) && /<Kokpit \/>/.test(sh) && !/<ShopCards/.test(sh) && !/HomeSummary/.test(sh); })],
     ["kutu görünümü", F("Row, RowTiles içinde kutu çizer", () => /const tile = useContext\(TileCtx\);\n  if \(tile\) return <Tile/.test(src("components/ui/Row.jsx")))],
   ]);
 }
@@ -3276,7 +3380,7 @@ group("Ortak düğmeler")([
     ["yarış günü havası", F("awayRace (lib) çalışır; ana sayfada hava alanı yarış gününde değişmez (yarış yeri tablosu yok)", () => { const o = [{ id: "a", startDate: "2026-10-27", endDate: "2026-10-29", place: "Foça" }, { id: "b", startDate: "2026-11-02" }]; const rh = src("features/athletes/raceHome.js"); return HT.awayRace(o, "2026-10-28")?.id === "a" && HT.awayRace(o, "2026-10-30") === null && HT.awayRace(o, "2026-11-02")?.id === "b" && HT.awayRace([], "2026-10-28") === null && /spot: r\.spot/.test(rh) && !/awayRace\(/.test(src("features/home/OwnerHome.jsx")); /* 2026-11-04 Seyhun: yarış günü hava alanı değişmez, yarış yeri havası ana sayfada yok */ })],
     ["yarış satırı sayacı yazar", F("ana sayfa satırı sayaç göstermez ama bu yarışın sayacı 0 olunca start saatini yine yazar; Kayıt çekimi Medya sayfasına geçer", async () => { const rl = src("features/home/RaceLive.jsx"); const H = await import("@/features/raceMedia/handoff"); const f = { name: "v.mov" }; H.handShot("r1", f); const wrong = H.takeShot("r2"); const got = H.takeShot("r1"); return wrong === null && got === f && /useTimerRun\(\{ onZero \}\)/.test(rl) && /zeroRace\(l\.starts, t\.rid, end, l\.wind, rdays\)/.test(rl) && /saveStarts\(orgId, id, next\)/.test(rl) && /ownedBy\(t\.own, own\)/.test(rl) && /useState\(\(\) => takeShot\(id\)\)/.test(src("features/raceMedia/RaceMedia.jsx")); })],
     ["yarış satırı hemen", F("yarış özeti cihazda saklanır, ana sayfa açılınca satır beklemeden çizilir (grafik zıplamaz)", () => { const rh = src("features/athletes/raceHome.js"); return /useState\(\(\) => \(on \? readSaved\(profile\.orgId\) : null\)\)/.test(rh) && /if \(c\) save\(profile\.orgId, c\)/.test(rh); })],
-    ["ana sayfa özellik kartları", F("Özet (Mesajlar) yok; İngilizce, Görevler, Medya kartları; medya kartı en yeni bölümün son 4 karesi, 30 dk önbellek", async () => { const { latestMedia, mediaFresh, MEDIA_KEEP } = await import("@/lib/homeMedia"); const it = (n, at) => ({ id: "m" + n, kind: "photo", url: "https://x/" + n, at }); const secs = { ant: [{ title: "Antrenman", sub: "Dün · 5 kayıt", href: "/training/day?id=a&tab=media", items: [1, 2, 3, 4, 5].map((n) => it(n, "2026-10-27T10:0" + n)), last: "2026-10-27T10:05" }], race: [{ title: "Kupa", sub: "Foça", href: "/athletes/races/r/media?tab=media", items: [it(9, "2026-10-20T09:00")], last: "2026-10-20T09:00" }] }; const c = latestMedia(secs); const h = src("features/home/OwnerHome.jsx"); return c.title === "Antrenman" && c.items.length === 4 && c.items[0].id === "m5" && latestMedia({ ant: [], race: [] }) === null && mediaFresh({ at: 1000 }, 1000 + MEDIA_KEEP - 1) && !mediaFresh({ at: 1000 }, 1000 + MEDIA_KEEP) && !/<EnglishCard|<TasksCard|<MediaCard|<AthletesWidget|<FitWidget|<BirthdayStrip/.test(h) && /<NotesWidget notes=\{notes\} \/>/.test(h) && (h.match(/<HomeSummary/g) || []).length === 1; /* 2026-11-03 "A · İyice sade": kartlar kalktı, yalnız notlar; Kulüp kutuları kalır */ })],
+    ["ana sayfa özellik kartları", F("Özet (Mesajlar) yok; İngilizce, Görevler, Medya kartları; medya kartı en yeni bölümün son 4 karesi, 30 dk önbellek", async () => { const { latestMedia, mediaFresh, MEDIA_KEEP } = await import("@/lib/homeMedia"); const it = (n, at) => ({ id: "m" + n, kind: "photo", url: "https://x/" + n, at }); const secs = { ant: [{ title: "Antrenman", sub: "Dün · 5 kayıt", href: "/training/day?id=a&tab=media", items: [1, 2, 3, 4, 5].map((n) => it(n, "2026-10-27T10:0" + n)), last: "2026-10-27T10:05" }], race: [{ title: "Kupa", sub: "Foça", href: "/athletes/races/r/media?tab=media", items: [it(9, "2026-10-20T09:00")], last: "2026-10-20T09:00" }] }; const c = latestMedia(secs); const h = src("features/home/SahneHome.jsx"); return c.title === "Antrenman" && c.items.length === 4 && c.items[0].id === "m5" && latestMedia({ ant: [], race: [] }) === null && mediaFresh({ at: 1000 }, 1000 + MEDIA_KEEP - 1) && !mediaFresh({ at: 1000 }, 1000 + MEDIA_KEEP) && !/<EnglishCard|<TasksCard|<MediaCard|<AthletesWidget|<FitWidget|<BirthdayStrip|<NotesWidget|<HomeSummary/.test(h); /* 2026-11-25 Sahne: eski kartlar ve Kulüp listesi silindi, Kulüp kokpiti kalır */ })],
     ["yağmur özeti", F("grafiğin altındaki tek satır: \"8 mm yağdı · 16–20 arası kuvvetli, 12 mm bekleniyor\", başka gün bütün gün tahmin, yağmur yoksa \"sonra beklenmiyor\"", async () => { const { rainLine } = await import("@/features/weather/rainLine"); const rows = [...Array(24)].map((_, i) => ({ hh: String(i).padStart(2, "0") })); const fc = rows.map((_, i) => [0.6, 2, 5.5, 3.5][i - 16] ?? 0); const a = rainLine(rows, fc, 10.5, 8, {}); const b = rainLine(rows, fc, -1, 0, {}); const c = rainLine(rows, rows.map(() => 0), 10.5, 0, { 10: 2 }); return a.text === "8 mm yağdı · 16–20 arası kuvvetli, 12 mm bekleniyor" && a.hot && b.text === "16–20 arası kuvvetli, 12 mm bekleniyor" && c.text === "Şimdi yağıyor · sonra beklenmiyor" && !c.hot; })],
     ["ana sayfa hava önemli kart", F("insight.js: radar burada yağış → yağmur kartı; tahmin yağış (≥%50) → saatli kart; rüzgâr 9→22 kn → rüzgâr kartı; 19→25° → ısınıyor; sakin gün kart yok, sıcaklık grafiği; yedek cümle dolu", async () => { const { weatherInsight: wi } = await import("@/features/weather/insight"); const mk = (f) => [...Array(24)].map((_, i) => ({ hh: String(i).padStart(2, "0"), t: 19, wind: 8, gust: 10, rain: 0, mm: 0, ...f(i) })); const calm = wi({ rows: mk(() => ({})), nowH: 9 }); const wet = wi({ rows: mk((i) => (i === 14 ? { rain: 80, mm: 2 } : {})), nowH: 9 }); const wind = wi({ rows: mk((i) => ({ wind: i < 10 ? 9 : i < 15 ? 22 : 12 })), nowH: 9 }); const warm = wi({ rows: mk((i) => ({ t: i < 10 ? 19 : 26 })), nowH: 9 }); const here = wi({ rows: mk(() => ({})), nowH: 9, radar: { frames: [{ at: "2026-11-06T07:00:00Z", level: 2 }], near: null }, hm: () => "10:00" }); const near = wi({ rows: mk(() => ({})), nowH: 9, radar: { frames: [{ at: "2026-11-06T07:00:00Z", level: 0 }], near: { km: 9, dir: "batı", level: 2 } }, hm: () => "10:00" }); return calm.kind === "calm" && !calm.title && calm.line && wet.kind === "rain" && wet.title === "Yağmur bekleniyor · 14:00" && wind.kind === "wind" && wind.title === "Rüzgâr artışı · 9 → 22 kn" && warm.kind === "temp" && warm.title.startsWith("Isınıyor") && here.kind === "rain" && here.title === "Burada orta yağış var" && near.kind === "rain" && near.title === "Yağış yakında · 9 km" && wi({ rows: [], nowH: 9 }) === null && wi({ rows: mk(() => ({})), nowH: 22 })?.kind === "calm"; })],
     ["saat saat hava tablosu", F("ana sayfa hava üst alanı WindRibbon rüzgâr şeridi (2026-11-06; saat tablosu Hava sayfasında) ve ortak HourTable: 3 saatte bir sütun + ertesi gün, yağmur 3 saatin toplamı mm, sağanak colorOf, şimdi çerçevesi, CSS değişkenli renk", () => { const ht = src("features/weather/HourTable.jsx"); return /<HourTable/.test(src("features/weather/WeatherTop.jsx")) && /export const STEP = 1/.test(src("features/weather/hourCols.js")) && /reduce\(\(a, b\) => a \+ b, 0\)/.test(src("features/weather/hourCols.js")) && /colorOf\(c\.gust \?\? c\.wind\)/.test(ht) && /border-\[color:var\(--ht-now\)\]/.test(ht) && /"--ht-rain"/.test(ht) && /mmTone\(c\.mm\)/.test(ht); })],
@@ -3324,7 +3428,7 @@ group("Ortak düğmeler")([
     ["yarış tek satır", F("Seyhun 2026-10-30: ana sayfada sayaç ve düğme yok, tek satır dokununca yarış sayfası; alt yazı raceLine", () => { const rl = src("features/home/RaceLive.jsx"); return /<Link href=\{`\/athletes\/races\/\$\{id\}`\}/.test(rl) && /raceLine\(\{ r: race/.test(rl) && !/<button/.test(rl) && !/RecPick|raceStart|<Sheet/.test(rl); })],
     ["parkur anlık", F("asistanın yazdığı parkur ölçümü Parkur sekmesinde sayfa yenilenmeden görünür (bekleyen yazım atlanmaz); çoklu ölçüm tek yazımda", () => { const ct = src("features/raceMedia/CourseTab.jsx"); const ym = src("features/assistant/isler/yarisMedya.js"); return !/hasPendingWrites\) return/.test(ct) && /onSnapshot\(\s*courseRef/.test(ct) && /addCourseMany\(raceOrg/.test(ym); })],
     ["yarış satırı akşam kalkar", F("Seyhun 2026-10-31: günün yarışları bitince (18:00 ya da son yarıştan 90 dk) ana sayfa satırı kalkar, bu yarışın sayacı çalışıyorsa kalır", async () => { const RDx = await import("@/lib/raceDay"); const rl = src("features/home/RaceLive.jsx"); const r = { startDate: "2026-10-31", endDate: "2026-11-01" }; return RDx.racePhase({ r, today: "2026-10-31", now: new Date("2026-10-31T20:30:00") }) === "done" && RDx.racePhase({ r, today: "2026-10-31", now: new Date("2026-10-31T11:00:00") }) === "race" && /racePhase\(\{ r: race \|\| \{ startDate: today \}/.test(rl) && /=== "done" && !\(ours && \(running \|\| up\)\)/.test(rl) && /if \(over\) return null/.test(rl); })],
-    ["yarış kısayolu", F("Ayarlar'da kapatılır (users.raceLive off); açıkken Kulüp listesindeki yarış satırı tekrar yazılmaz", () => { const rl = src("features/home/RaceLive.jsx"); const hw = src("features/home/HomeWidgets.jsx"); const st = src("app/(app)/settings/page.jsx"); return /profile\?\.raceLive === "off"/.test(rl) && /profile\?\.raceLive !== "off" && liveRace\(open, today\) \? null : clubRaceRow/.test(hw) && /<RaceLiveRow \/>/.test(st) && /<RaceLive open=/.test(src("features/home/OwnerHome.jsx")); })],
+    ["yarış kısayolu", F("hep görünür (2026-11-25 Ayarlar satırı kalktı); süren yarışta Kulüp'te canlı satır, sıradaki yarış tekrar yazılmaz", () => { const rl = src("features/home/RaceLive.jsx"); const sh = src("features/home/SahneHome.jsx"); const st = src("app/(app)/settings/page.jsx"); return !/raceLive === "off"/.test(rl) && /const live = sport && liveRace\(race\.open, today\);/.test(sh) && !/<RaceLiveRow \/>/.test(st) && /<RaceLive open=/.test(sh); })],
     ["yarışın tek ⋯ menüsü", F("Seyhun 2026-10-30: yarış ve multimedya sayfasında aynı liste (lib/raceMenu.js), Denemeleri sıfırla ve Gün ekle yalnız ⋯ içinde, yarıştan önce yarışın alt çubuğu yok", () => { const rm = src("features/raceMedia/RaceMedia.jsx"); const re = src("features/athletes/RaceEditor.jsx"); const pg = src("app/(app)/athletes/races/[id]/page.jsx"); return /RACE_SECS\.map/.test(rm) && /MEDIA_MENU\.map/.test(rm) && /MEDIA_MENU\.map/.test(re) && /\?sec=/.test(rm) && /q\.get\("sec"\)/.test(pg) && /sec=\{sec\}/.test(pg) && !/Denemeleri sıfırla/.test(src("features/raceMedia/TimerTab.jsx")) && /onPick=\{\(d\) => \(setDay\(d\), setPickDay\(false\)\)\}\s*\/>/.test(rm) && !/TabDock/.test(pg) && /"sa-plain"/.test(pg) && /"sa-plain"/.test(src("features/home/TabBar.jsx")); })],
     ["yayın sayfası", F("Seyhun 2026-11-01: herkese açık ekran ayrı Yayın sayfasından yönetilir (/athletes/races/<id>/yayin, yalnız ana hesap): sayaç, Ekranda (canlı yayın / telefondan video, dikey-yatay), Parkur ve rüzgâr, Dönüşler; Yarışı yönet ve ⋯ › Yayın oraya gider, Canlı sekmesi yok", () => { const bp = src("features/broadcast/BroadcastPage.jsx"); const pg = src("app/(app)/athletes/races/[id]/yayin/page.jsx"); const re = src("features/athletes/RaceEditor.jsx"); const bs = src("features/broadcast/broadcastStore.js"); const ls = src("features/liveScreen/LiveScreen.jsx"); return /className="masa-mon pv"/.test(bp) && /Son ölçümler/.test(bp) && /title="Dönüşler"/.test(bp) && /\+ Video/.test(bp) && /const startRow = /.test(bp) && /useLiveSync\(/.test(bp) && /isOwner/.test(pg) && /\/yayin`\} replace/.test(re) && /k === "canli" \? `\/athletes\/races\/\$\{rid\}\/yayin`/.test(re) && /videoSize/.test(bs) && /lv-bg \$\{st\}\$\{tall \? " tall" : ""\}/.test(ls) && /\["canli", "Yayın"\]/.test(src("lib/raceMenu.js")); })],
     ["yarış günü Saha · Start · Sonuç", F("Seyhun 2026-10-30: yarış günlerinde alt çubukta Yarış yok, yarış sayfası multimedyaya geçer (⋯ bölümü hariç), sayfa evreye göre açılır, Sonuç'ta Özeti paylaş ve Yarın / Dönüş, bizimkilerde dünden fark", () => { const rm = src("features/raceMedia/RaceMedia.jsx"); const pg = src("app/(app)/athletes/races/[id]/page.jsx"); const rt = src("features/raceMedia/ResultsTab.jsx"); return /\["course", "Saha"\], \["sure", "Start"\], \["res", "Sonuç"\]/.test(rm) && /\.\.\.\(racing\(r\) \? \[\] : \[\["race", "Yarış"\]\]\)/.test(rm) && !/LIVE_TAB/.test(rm) && /goLive\(\)/.test(rm) && /p === "results" \|\| p === "done" \? "res" : "sure"/.test(rm) && /Özeti paylaş/.test(rm) && /<NextCard r=\{race\} \/>/.test(rm) && !/\/media`\)/.test(pg) && /move=\{placeMove\(res, a\.id\)\}/.test(rt) && !/"Gün özeti"/.test(src("lib/raceMenu.js")); })],
@@ -3478,3 +3582,233 @@ group("Ortak düğmeler")([
     ["özet", F("3 plan ve fazlası", () => CP.planSummary([...out.items, ...out.items], 2).endsWith("ve 4 plan daha"))],
   ]);
 }
+
+// Toplu antrenman ve veli takvimi (lib/topluAntrenman.js, lib/tatiller.js, lib/veliTakvimi.js; Seyhun 2026-11-26)
+const TBA = await import("@/lib/topluAntrenman");
+const TBT = await import("@/lib/tatiller");
+const TBV = await import("@/lib/veliTakvimi");
+const TBP = [{ date: "2026-12-05", time: "10:30", cat: "Antrenman", title: "Antrenman" }];
+group("Toplu antrenman")([
+  ["2027 bayramları", F("Ramazan 9–11 Mart, Kurban 16–19 Mayıs, arifeler yarım", () => TBT.isHoliday("2027-03-09") && TBT.isHoliday("2027-03-11") && TBT.holidayOn("2027-03-08")?.half && TBT.isHoliday("2027-05-16") && TBT.isHoliday("2027-05-19") && !TBT.isHoliday("2027-05-15"))],
+  ["aynı güne iki ad", F("19 Mayıs 2027: Gençlik ve Spor + Kurban tek gün", () => TBT.holidaysOf(2027).filter((h) => h.date === "2027-05-19").length === 1 && /Kurban/.test(TBT.holidayOn("2027-05-19").name))],
+  ["hafta sonları + tatil", F("Ara–Şub 26 gün, 1 Ocak dahil, var olan 5 Aralık atlanır", () => { const r = TBA.bulkPlan({ months: ["2026-12", "2027-01", "2027-02"], mode: "weekend", holidays: true, from: "2026-11-26", time: "10:30" }, TBP); return r.add.length === 26 && r.skip[0] === "2026-12-05" && r.add.includes("2027-01-01"); })],
+  ["hafta içi bayram tek", F("Mayıs 2027 hafta içi + bayramlar: aynı gün bir kez", () => { const r = TBA.bulkPlan({ months: ["2027-05"], mode: "weekday", holidays: true, from: "2026-11-26" }, []); return new Set(r.add).size === r.add.length && r.add.includes("2027-05-17") && r.add.includes("2027-05-16"); })],
+  ["tatil seçilmedi", F("Temmuz Pzt–Per: 15 Temmuz atlanır", () => { const r = TBA.bulkPlan({ months: ["2027-07"], mode: "days", days: [1, 2, 3, 4], from: "2026-11-26" }, []); return !r.add.includes("2027-07-15") && r.offHol.includes("2027-07-15") && r.add.length === 16; })],
+  ["geçmiş gün yok", F("Kasım'da bugünden öncesi eklenmez", () => TBA.bulkPlan({ months: ["2026-11"], mode: "weekend", from: "2026-11-26" }, []).add.every((d) => d >= "2026-11-26"))],
+  ["başka saatteki antrenman", F("aynı gün 16:00 varken 10:30 eklenir", () => !TBA.clashOf("2026-12-05", "16:00", TBP) && !!TBA.clashOf("2026-12-05", "", TBP))],
+  ["sesle: hafta sonları", F("Aralık ve Ocak, 10:30", () => { const c = TBA.bulkCommand("Aralık ve Ocak'ın hafta sonlarına 10:30'da antrenman ekle", "2026-11-26"); return c.mode === "weekend" && c.months.join() === "2026-12,2027-01" && c.time === "10:30"; })],
+  ["sesle: aralık", F("Kasım'dan Ocak'a perşembeler 16:00", () => { const c = TBA.bulkCommand("Kasım'dan Ocak'a kadar bütün perşembelere saat 16 antrenman ekle", "2026-11-26"); return c.months.length === 3 && c.days.join() === "4" && c.time === "16:00"; })],
+  ["sesle: tek antrenman değil", F("'yarın 10'da antrenman ekle' toplu değil", () => TBA.bulkCommand("yarın 10'da antrenman ekle", "2026-11-26") === null && TBA.bulkCommand("her salı 16:00 antrenman", "2026-11-26") === null)],
+  ["takvim PDF sesle", F("'Aralıktan mayısa takvimin PDF'ini hazırla' → 6 ay", () => TBA.parentsCommand("aralıktan mayısa kadar takvimin pdf'ini hazırla", "2026-11-26")?.months.length === 6 && !TBA.parentsCommand("yarın antrenman ekle", "2026-11-26"))],
+  ["veli takvimi sesle", F("Aralık–Mart", () => TBA.parentsCommand("velilere aralıktan marta kadar antrenman takvimi hazırla", "2026-11-26")?.months.length === 4)],
+  ["veli takvimi ay", F("Mart 2027: bayram tek satır, saatler", () => { const tr = ["2027-03-06", "2027-03-13", "2027-03-20"].map((date) => ({ date, time: "10:30", endTime: "13:00", cat: "Antrenman" })); const m = TBV.monthOf("2027-03", tr); return m.count === 3 && m.notes.some((n) => n.label === "9–11 Ramazan Bayramı") && TBV.hoursLines(tr)[0] === "Cumartesi 10:30–13:00"; })],
+]);
+
+// Kimler: takım ve sınıf (lib/kimler.js; Seyhun 2026-11-26)
+const KM = await import("@/lib/kimler");
+const KMM = [
+  { uid: "u1", kind: "athlete", athleteId: "a1" }, { uid: "u2", kind: "athlete", athleteId: "a2" }, { uid: "u3", kind: "student", athleteId: "a3" },
+  { uid: "v1", kind: "parent", children: ["u1"] }, { uid: "v2", kind: "parent", children: ["u2"] },
+];
+const KMA = [{ id: "a1", currentClassId: "opt" }, { id: "a2", currentClassId: "opt" }, { id: "a3", currentClassId: "ilca" }];
+const KMT = { a1: "A", a2: "B", a3: "A" };
+group("Kimler: takım ve sınıf")([
+  ["A takım", F("A takımdaki sporcular ve velisi", () => KM.audUids({ team: "A" }, { members: KMM, athletes: KMA, teams: KMT }).sort().join() === "u1,u3,v1")],
+  ["A takım · Optimist", F("yalnız u1 ve velisi", () => KM.audUids({ team: "A", cls: "opt" }, { members: KMM, athletes: KMA, teams: KMT }).sort().join() === "u1,v1")],
+  ["sporcu listesi yok", F("takım listesinden", () => KM.audUids({ team: "B" }, { members: KMM, athletes: [], teams: KMT }).sort().join() === "u2,v2")],
+  ["sporcu görür mü", F("kitlesiz herkese, kitleli yalnız listedekine", () => KM.seesPlan({}, "u2") && KM.seesPlan({ aud: { team: "A" }, audUids: ["u1"] }, "u1") && !KM.seesPlan({ aud: { team: "A" }, audUids: ["u1"] }, "u2"))],
+  ["etiket", F("A takım · Optimist / Herkes", () => KM.audLabel({ team: "A", cls: "opt", clsName: "Optimist" }) === "A takım · Optimist" && KM.audLabel(null) === "Herkes")],
+  ["farklı takım çakışmaz", F("B takım varken A takım eklenir, Herkes varken eklenmez", () => {
+    const pl = [{ date: "2026-12-05", time: "10:30", cat: "Antrenman", aud: { team: "B" } }];
+    const r = TBA.bulkPlan({ months: ["2026-12"], mode: "weekend", from: "2026-11-26", time: "10:30", aud: { team: "A" } }, pl);
+    const r2 = TBA.bulkPlan({ months: ["2026-12"], mode: "weekend", from: "2026-11-26", time: "10:30", aud: { team: "A" } }, [{ ...pl[0], aud: null }]);
+    return r.add.includes("2026-12-05") && r2.skip.includes("2026-12-05");
+  })],
+  ["sesle takım", F("'A takımı' → team A", () => TBA.bulkCommand("Aralık hafta sonlarına A takımı için 10:30 antrenman ekle", "2026-11-26")?.aud?.team === "A")],
+  ["veli PDF tek program", F("bütün takımlar bir arada, saatler kitleyle", () => {
+    const pl = ["2027-03-06", "2027-03-13"].flatMap((date) => [{ date, time: "10:30", cat: "Antrenman", aud: { team: "B" } }, { date, time: "14:00", cat: "Antrenman" }]);
+    const h = TBV.hoursLines(pl);
+    return TBV.parentTrainings(pl, ["2027-03"]).length === 4 && TBV.audGroups(pl).join() === "Herkes,B takım" && h[0] === "Herkes: Cumartesi 14:00" && h[1] === "B takım: Cumartesi 10:30";
+  })],
+  ["veli PDF yarışı", F("yarış ay altında kimleriyle", () => {
+    const m = TBV.monthOf("2027-03", [], [{ date: "2027-03-12", endDate: "2027-03-14", title: "İzmir Kupası", cat: "Yarış", aud: { team: "A", cls: "opt", clsName: "Optimist" } }]);
+    return m.races === 1 && m.notes[0].label === "12–14 İzmir Kupası · A takım · Optimist" && m.cells[12].race.length === 1;
+  })],
+]);
+
+group("Toplu eklemeler listesi")([
+  ["seriler", F("iki toplu ekleme, haftalık seri sayılmaz", () => {
+    const pl = [{ seriesId: "s1", repeat: { every: "bulk" }, date: "2026-12-05", time: "10:30", title: "Antrenman", createdAt: "2026-11-26T08:00" }, { seriesId: "s1", repeat: { every: "bulk" }, date: "2026-12-06", time: "10:30", title: "Antrenman", createdAt: "2026-11-26T08:00" }, { seriesId: "s2", repeat: { every: "bulk" }, date: "2027-07-01", title: "Yaz", createdAt: "2026-11-26T09:00" }, { seriesId: "w", repeat: { every: "week" }, date: "2026-12-01" }];
+    const g = TBA.bulkGroups(pl);
+    return g.length === 2 && g[0].id === "s2" && g[1].n === 2 && /2 antrenman · 10:30/.test(TBA.groupLine(g[1]));
+  })],
+  ["sesle", F("'toplu eklenen antrenmanların saatini düzelt' → liste", () => TBA.bulkListCommand("toplu eklenen antrenmanların saatini düzelt")?.tab === "list" && !TBA.bulkListCommand("antrenman ekle"))],
+]);
+
+group("Veli takvimi: yalnız yarış ve antrenman")([
+  ["asıl yarış günleri", F("plan gidiş–dönüş 2–9 Ara, yarış 3–8 Ara → PDF 3–8", () => {
+    const p = { id: "p", raceId: "x", title: "Kupa", date: "2026-12-02", endDate: "2026-12-09", cat: "Yarış" };
+    const r = TBV.parentRaces([p], ["2026-12"], null, { x: { startDate: "2026-12-03", endDate: "2026-12-08" } })[0];
+    const n = TBV.parentRaces([p], ["2026-12"])[0];
+    return r.date === "2026-12-03" && r.endDate === "2026-12-08" && n.date === "2026-12-02";
+  })],
+  ["saatler dönemle", F("okulda 15:30, tatilde 10:00: satırda tarih aralığı", () => {
+    const sch = ["2026-12-01", "2026-12-02", "2026-12-08", "2026-12-09", "2027-01-12", "2027-01-13"].map((date) => ({ date, time: "15:30", cat: "Antrenman" }));
+    const hol = ["2027-01-26", "2027-01-27", "2027-02-02", "2027-02-03"].map((date) => ({ date, time: "10:00", cat: "Antrenman" }));
+    const h = TBV.hoursLines([...sch, ...hol]);
+    const one = TBV.hoursLines([{ date: "2027-03-06", time: "10:30", cat: "Antrenman" }, { date: "2027-03-13", time: "10:30", cat: "Antrenman" }]);
+    return h[0] === "Sal, Çar 15:30 · 1–9 Ara, 12–13 Oca" && h[1] === "Sal, Çar 10:00 · 26 Oca – 3 Şub" && one[0] === "Cumartesi 10:30";
+  })],
+  ["son tarih girmez", F("'İzmir Kupası: Kayıt son günü' ve kişisel plan PDF'te yok", () => {
+    const pl = [{ id: "r", raceId: "x", title: "İzmir Kupası", date: "2027-03-12", endDate: "2027-03-14", cat: "Yarış" }, { id: "d", raceId: "x", title: "İzmir Kupası: Kayıt son günü", date: "2027-03-01", cat: "Yarış" }, { id: "k", title: "Kira son günü", date: "2027-03-05", cat: "Ev" }, { id: "t", title: "Antrenman", date: "2027-03-06", cat: "Antrenman" }];
+    const r = TBV.parentRaces(pl, ["2027-03"]);
+    return r.length === 1 && r[0].id === "r" && TBV.parentTrainings(pl, ["2027-03"]).length === 1;
+  })],
+  ["ekstra gün yok", F("önce/sonra gün eklenmez (Seyhun 2026-11-27); eski ayar yok sayılır", () => {
+    const p = { id: "r", title: "İzmir Kupası", date: "2027-03-12", endDate: "2027-03-14", cat: "Yarış" };
+    const a = TBV.parentRaces([p], ["2027-03"])[0];
+    return a.date === "2027-03-12" && a.endDate === "2027-03-14" && !("cleanExt" in TBV);
+  })],
+]);
+
+// Gün kaydı (Yönet › Günler › ⋯ › Gün kaydı): günlük + gün belgesi → özet, sporcu tablosu, olaylar
+const GK = await import("@/lib/gunKaydi");
+group("Gün kaydı")([
+  ["özet ve olaylar", F("ceza, FD, kendiliğinden kalkma tek satır, Geri al sayılmaz, video sporcuya", () => {
+    const t0 = new Date("2026-11-26T14:00:00").getTime();
+    const g = GK.gunRows({
+      kanal: { id: "k", name: "Antrenman", at: t0, end: t0 + 130 * 60e3, day: "2026-11-26", starts: [t0 + 14 * 60e3] },
+      boats: [{ dev: "a", sail: "TUR 7", name: "Ada" }, { dev: "e", sail: "TUR 12", name: "Efe" }],
+      log: [
+        { kind: "ceza", k: "fd", to: "TUR 12 · Efe", dev: "e", at: t0 + 1e5, by: "Seyhun" },
+        { kind: "ceza-off", k: "fd", dev: "e", at: t0 + 1.05e5, auto: true },
+        { kind: "ceza-off", k: "fd", dev: "e", at: t0 + 1.06e5, auto: true },
+        { kind: "ceza", k: "2", to: "TUR 7 · Ada", dev: "a", at: t0 + 2e5, by: "Seyhun" },
+        { kind: "ceza", k: "2", to: "TUR 7 · Ada", dev: "a", at: t0 + 3e5, back: true, by: "Seyhun" },
+        { kind: "msg", text: "Tüylere bak", dev: "a", to: "Ada", at: t0 + 4e5 },
+        { kind: "video", tags: ["Ada", "Orsa"], at: t0 + 5e5 },
+      ],
+    });
+    const n = Object.fromEntries(g.sum.map((s) => [s.t, s.n]));
+    const ada = g.athletes.find((a) => a.label === "TUR 7 · Ada");
+    return n.Sporcu === 2 && n.Ceza === 1 && n.FD === 1 && n.Start === 1 && n.Video === 1 && g.events.filter((e) => e.what === "Ceza kalktı").length === 1 && ada.pen.length === 1 && ada.sana === 1 && ada.vid === "1 (Orsa)" && /2 sa 10 dk/.test(g.sub) && g.file === "gun-kaydi-2026-11-26.pdf";
+  })],
+]);
+
+// Anlık ses/mesaj yalnız gönderildiği an çalar (Seyhun 2026-11-26 "iPad açınca eski deneme sesi çaldı")
+const SC = await import("@/lib/serverClock");
+group("Anlık ses geçerliliği")([
+  ["20 sn", F("az önceki çalar, 25 sn önceki ve boş çalmaz", () => SC.isLive(SC.serverNow() - 3000) && !SC.isLive(SC.serverNow() - 25e3) && !SC.isLive(0) && SC.isLive(SC.serverNow() - 25e3, 30e3))],
+]);
+
+// Bas konuş parçaları susmada kesilir (Seyhun 2026-11-28 "2-3 saniye değil de o susma şeylerini hesaplayarak gönderelim")
+const PC = await import("@/lib/pttCut");
+// seviye dizisi (80 ms'de bir) verilir; parçaların ne zaman kesildiği ya da atıldığı döner
+const pttRun = (lv) => {
+  const s = PC.pttStart({}, 0);
+  const out = [];
+  lv.forEach((v, i) => {
+    const t = (i + 1) * 80;
+    const a = PC.pttTick(s, v, t);
+    if (a) { out.push(`${a}@${t}`); PC.pttStart(s, t); }
+  });
+  return out;
+};
+const sec = (ms, v) => Array(Math.round(ms / 80)).fill(v);
+group("Bas konuş: susmada kesme")([
+  ["kısa cümle", F("\"Hadi git\" + susma: konuşmadan ~0,65 sn sonra gider", () => { const o = pttRun([...sec(400, 0.02), ...sec(1200, 0.4), ...sec(1000, 0.02)]); return o.length === 1 && o[0].startsWith("cut@") && +o[0].slice(4) <= 2400; })],
+  ["iki cümle", F("arada susma: iki ayrı parça, cümle ortasında kesilmez", () => { const o = pttRun([...sec(2000, 0.4), ...sec(160, 0.03), ...sec(1500, 0.4), ...sec(800, 0.02), ...sec(1800, 0.4), ...sec(800, 0.02)]); return o.length === 2 && o.every((x) => x.startsWith("cut")) && +o[0].slice(4) > 3600; })],
+  ["susmadan uzun", F("9 sn'den sonra ilk kısa duraksamada kesilir", () => { const o = pttRun([...sec(9600, 0.4), ...sec(320, 0.03), ...sec(2000, 0.4)]); return o[0] && +o[0].slice(4) >= 9600 && +o[0].slice(4) <= 10000; })],
+  ["hiç durmadan", F("en geç 10,5 sn'de kesilir", () => { const o = pttRun(sec(12000, 0.4)); return o[0] === "cut@10560" || (o[0] && +o[0].slice(4) <= 10560); })],
+  ["ölçer çalışmıyor", F("seviye hep 0: hiçbir parça atılmaz, eskisi gibi 2,5 sn'de bir gider", () => { const o = pttRun(sec(8000, 0)); return o.length === 3 && o.every((x) => x.startsWith("cut")) && o[0] === "cut@2560"; })],
+  ["uğultu", F("sürekli rüzgâr sesi bir süre sonra susma sayılır, üstündeki cümle ayrı gider", () => { const o = pttRun([...sec(6000, 0.1), ...sec(1500, 0.4), ...sec(900, 0.1)]); const l = o.at(-1); return l.startsWith("cut") && +l.slice(4) > 7500 && +l.slice(4) < 8400; })],
+  ["hiç atma yok", F("hangi seviye olursa olsun parça atılmaz", () => ![0, 0.02, 0.1, 0.4].some((v) => pttRun(sec(12000, v)).some((x) => !x.startsWith("cut"))))],
+]);
+
+// Admin (Seyhun 2026-11-26): tanıtım başvurusu kontrolleri (lib/basvuru) ve kullanım kaydı (lib/kullanim)
+const BV = await import("@/lib/basvuru");
+const KU = await import("@/lib/kullanim");
+const iyi = { ad: "Elif Kaya", tel: "532 418 27 90", mail: "Elif.Kaya@gmail.com", kulup: "Foça Yelken, İzmir", rol: "Antrenör" };
+group("Başvuru ve kullanım kaydı")([
+  ["geçerli başvuru", F("+90 ile kaydedilir, e-posta küçük harf", () => { const r = BV.basvuruTemizle(iyi); return r.ok && r.veri.tel === "+905324182790" && r.veri.mail === "elif.kaya@gmail.com"; })],
+  ["başında 0", F("0 olmadan yaz uyarısı", () => /0 olmadan/.test(BV.telHata("0532 418 27 90")))],
+  ["+90 yazılmış", F("+90 zaten var", () => /\+90 zaten/.test(BV.telHata("+90 532 418 27 90")) && /\+90 zaten/.test(BV.telHata("905324182790")))],
+  ["sabit hat", F("5 ile başlar", () => /5 ile/.test(BV.telHata("232 123 45 67")))],
+  ["eksik hane", F("10 hane olmalı", () => /10 hane/.test(BV.telHata("532 418")))],
+  ["uydurma numara", F("555 555 55 55 kabul edilmez", () => /Gerçek/.test(BV.telHata("555 555 55 55")))],
+  ["e-posta biçimi", F("boşluk ve @ yok", () => /boşluk/.test(BV.mailHata("a b@c.com")) && /ornek@/.test(BV.mailHata("ali.gmail.com")))],
+  ["e-posta yazım hatası", F("gmial.com -> Düzelt önerisi, sunucuda engel değil", () => BV.mailHata("ali@gmial.com").fix === "ali@gmail.com" && BV.basvuruTemizle({ ...iyi, mail: "ali@gmial.com" }).ok)],
+  ["tek kelime ad", F("ad ve soyad birlikte", () => /birlikte/.test(BV.adHata("Elif")) && BV.adHata("Ayşe Nur Öztürk") === "")],
+  ["rol yok", F("rol seçilmeli", () => !BV.basvuruTemizle({ ...iyi, rol: "Hacker" }).ok)],
+  ["telefon gösterimi", F("+90 532 418 27 90", () => BV.telGoster("+905324182790") === "+90 532 418 27 90")],
+  ["sayfa adı", F("adresteki kimlik tutulmaz", () => KU.sayfaAdi("/athletes/abc123?x=1") === "Sporcular" && KU.sayfaAdi("/athletes/races/r9") === "Yarışlar" && KU.sayfaAdi("/") === "Ana sayfa" && KU.sayfaAdi("/settings/admin") === "Admin")],
+  ["cihaz", F("iPhone · iOS 18.2, iPad masaüstü kipinde", () => KU.cihazOf("Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)") === "iPhone · iOS 18.2" && KU.cihazOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", { touch: 5 }).startsWith("iPad"))],
+  ["süre birikimi", F("kısa görüntüleme sayılmaz, uzun 1 saatle sınırlı", () => {
+    let b = KU.sureEkle({}, { gun: "2026-11-26", sayfa: "Ana sayfa", sn: 1 });
+    b = KU.sureEkle(b, { gun: "2026-11-26", sayfa: "Ana sayfa", sn: 90 });
+    b = KU.sureEkle(b, { gun: "2026-11-26", sayfa: "Antrenman", sn: 9000 });
+    return b["2026-11-26"].sn === 3690 && b["2026-11-26"].sayfa["Ana sayfa"] === 90;
+  })],
+  ["90 gün", F("silinecek günler 90-96 gün önce", () => { const e = KU.eskiGunler("2026-11-26"); return e.length === 7 && e[0] === "2026-08-28"; })],
+  ["günlük kişi", F("bugün giren 1", () => { const g = KU.gunlukKisi([{ gunler: { "2026-11-26": 60 } }, { gunler: { "2026-11-25": 30 } }], "2026-11-26", 3); return g[2].kisi === 1 && g[1].kisi === 1 && g[0].kisi === 0; })],
+  ["süre yazımı", F("49 dk, 2 sa 10 dk", () => KU.sureYaz(2940) === "49 dk" && KU.sureYaz(7800) === "2 sa 10 dk")],
+]);
+
+// Uzman antrenörler (Seyhun 2026-11-27): branş listesi, eşleştirme puanı (lib/uzman)
+const UZ = await import("@/lib/uzman");
+const U = Object.fromEntries(UZ.ORNEK_UZMANLAR.map((u) => [u.id, u]));
+const ist = { brans: "fitness", spor: "sailing", yas: 12, hedef: "Kondisyon, yaz yarışları", sehir: "İzmir" };
+group("Uzman antrenörler")([
+  ["branş dışı", F("yelkenci fitness isteğine önerilmez", () => UZ.uzmanPuan(U["ornek-onur"], ist) === null)],
+  ["pasif", F("pasif uzman önerilmez", () => UZ.uzmanPuan({ ...U["ornek-selin"], durum: "pasif" }, ist) === null)],
+  ["çocuk sporcu", F("çocukla çalışmayan uzman önerilmez", () => UZ.uzmanPuan(U["ornek-selin"], ist) === null && UZ.uzmanPuan(U["ornek-baris"], ist) === null)],
+  ["en iyi öneri", F("12 yaş yelkenci: Melis Çınar ilk", () => UZ.oneriler(UZ.ORNEK_UZMANLAR, ist)[0]?.u.id === "ornek-melis")],
+  ["genç sporcu sırası", F("16 yaş İzmir: Selin > Melis > Barış", () => UZ.oneriler(UZ.ORNEK_UZMANLAR, { ...ist, yas: 16 }).map((x) => x.u.id).join() === "ornek-selin,ornek-melis,ornek-baris")],
+  ["dolu uzman", F("kapasitesi dolan uzman sona iner", () => {
+    const dolu = Array.from({ length: 10 }, (_, i) => ({ uzmanId: "ornek-selin", durum: "kabul", id: `d${i}` }));
+    const s = UZ.oneriler(UZ.ORNEK_UZMANLAR, { ...ist, yas: 16 }, dolu);
+    return s[s.length - 1].u.id === "ornek-selin" && s[s.length - 1].p.neden.includes("dolu");
+  })],
+  ["yeni branş", F("ayardaki branş ve etiket listeye eklenir", () => { const l = UZ.branslar({ branslar: [{ id: "tenis", ad: "Tenis", alt: ["Servis"] }, { id: "fitness", alt: ["Pilates"] }] }); return l.find((b) => b.id === "tenis")?.alt[0] === "Servis" && l.find((b) => b.id === "fitness").alt.includes("Pilates"); })],
+  ["kimlik", F("Spor psikolojisi -> spor-psikolojisi", () => UZ.kimlik("Spor psikolojisi") === "spor-psikolojisi")],
+  ["yaş grubu", F("12 çocuk, 13 genç, 18 yetişkin", () => UZ.yasGrubu(12) === "cocuk" && UZ.yasGrubu(13) === "genc" && UZ.yasGrubu(18) === "yetiskin")],
+  ["form", F("tek kelime ad ve branşsız kayıt reddedilir", () => !!UZ.uzmanTemizle({ ad: "Selin", brans: "fitness" }).hata && !!UZ.uzmanTemizle({ ad: "Selin Er" }).hata && UZ.uzmanTemizle({ ad: "Selin Er", brans: "fitness", kapasite: "12" }).veri.kapasite === 12)],
+]);
+const UPL = [
+  { id: "a", title: "Bacak günü", date: "2026-11-28", fit: { for: "s1" }, people: ["s1"] },
+  { id: "b", title: "Optimist antrenmanı", cat: "Antrenman", date: "2026-11-29", people: ["s1"] },
+  { id: "c", title: "Kış kupası", cat: "Yarış", date: "2026-12-05", people: ["s1"] },
+  { id: "d", title: "Aile tatili", date: "2026-12-10", people: ["s1"] },
+  { id: "e", title: "Eski", cat: "Yarış", date: "2026-11-01", people: ["s1"] },
+  { id: "f", title: "Başkası", cat: "Yarış", date: "2026-12-01", people: ["s2"] },
+];
+{
+  const FP = [
+    { id: "p1", date: "2026-11-23", fit: { for: "s1", res: { st: "done" } } },
+    { id: "p2", date: "2026-11-25", fit: { for: "s1" } },
+    { id: "p3", date: "2026-11-27", fit: { for: "s1" } },
+    { id: "p4", date: "2026-11-29", fit: { for: "s1" } },
+    { id: "p5", date: "2026-11-24", fit: { for: "s2", res: { st: "done" } } },
+    { id: "p6", date: "2026-11-24", cat: "Antrenman" },
+  ];
+  const PR = [{ id: "g1", for: "s1", title: "Core", start: "2026-11-09", weeks: 8, active: true }];
+  const IS = [{ id: "i1", sporcuUid: "s1", durum: "kabul" }, { id: "i2", sporcuUid: "s2", durum: "atandi" }, { id: "i3", sporcuUid: "s3", durum: "bitti" }];
+  const T = UZ.sporcuTakip(IS[0], FP, PR, "2026-11-27");
+  group("Uzman: sporcu takibi")([
+    ["bu hafta", F("4 plan, 1 yaptı, 1 yapmadı (çarşamba geçti)", () => T.plan === 4 && T.yapti === 1 && T.yapmadi === 1)],
+    ["program haftası", F("9 Kasım başlayan 8 haftalık programda 3. hafta", () => T.prog?.id === "g1" && T.hafta.n === 3 && T.hafta.of === 8)],
+    ["gün kutuları", F("Pzt yapıldı, Çar yapılmadı, Cuma bugün", () => T.gunler[0].st === "done" && T.gunler[2].st === "missed" && T.gunler[4].bugun && T.gunler[4].st === "today")],
+    ["özet", F("2 sporcu, %67, 1 geride; biten sayılmaz", () => { const o = UZ.uzmanOzet(IS, FP, PR, "2026-11-27"); return o.sporcu === 2 && o.oran === 67 && o.geride === 1; })],
+  ]);
+}
+group("Uzman: başlangıç, bitiş, sporcunun uzmanı")([
+  ["ay ekle", F("31 Ocak + 1 ay = 28 Şubat, 12 Kasım + 3 ay = 12 Şubat", () => FUZ.ayEkle("2026-01-31", 1) === "2026-02-28" && FUZ.ayEkle("2026-11-12", 3) === "2027-02-12")],
+  ["bağ", F("uzman, istek ve bitiş yazılır", () => { const b = FUZ.uzmanBag({ id: "u1", ad: "Murat" }, { id: "i1", sure: 3 }, "2026-11-27"); return b.id === "u1" && b.ad === "Murat" && b.istek === "i1" && b.bas === "2026-11-27" && b.bit === "2027-02-27"; })],
+  ["sürüyor mu", F("bitişten sonra sürmez", () => FUZ.uzmanSurer({ id: "u1", bit: "2027-02-27" }, "2027-02-27") && !FUZ.uzmanSurer({ id: "u1", bit: "2027-02-27" }, "2027-02-28") && !FUZ.uzmanSurer(null, "2026-11-27"))],
+  ["program haftası", F("1 ay 4 hafta, 3 ay 12 hafta", () => FUZ.istekHafta(1) === 4 && FUZ.istekHafta(3) === 12 && FUZ.istekHafta(6) === 12)],
+]);
+group("Uzman sayfası: paylaşılan planlar")([
+  ["izin kapalı", F("hiçbir plan görünmez", () => UZ.paylasilanPlanlar(UPL, "s1", { acik: false, turler: ["yaris"] }, "2026-11-27").length === 0)],
+  ["yalnız izinli türler", F("antrenman + yarış: Bacak günü, Kış kupası", () => UZ.paylasilanPlanlar(UPL, "s1", { acik: true, turler: ["antrenman", "yaris"] }, "2026-11-27").map((p) => p.id).join() === "a,c")],
+  ["yelken ve tatil", F("Optimist antrenmanı yelken, Aile tatili tatil", () => UZ.paylasilanPlanlar(UPL, "s1", { acik: true, turler: ["yelken", "tatil"] }, "2026-11-27").map((p) => p.id).join() === "b,d")],
+]);

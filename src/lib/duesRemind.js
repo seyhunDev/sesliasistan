@@ -1,3 +1,4 @@
+import { clubSign } from "./club";
 // Aidat hatırlatması (saf fonksiyonlar, test edilir). Son ödeme günü (varsayılan ayın 10'u) geçince bu ay aidatı
 // ödenmemiş ya da eksik ödenmiş sporcuların velilerine: uygulamada hesabı olan veliye bildirim, diğerlerine hazır
 // WhatsApp metni. Gönderme her zaman ana hesabın dokunuşuyla (Aidatlar › "N sporcu ödemedi · velilere hatırlat").
@@ -41,16 +42,17 @@ export function unpaidRoster(cfg = {}, month = {}, ym = "") {
 const owed = (x, ym) => (x.state === "part" ? `${monthName(ym)} aidatının ${TL(x.rest)}'si` : `${monthName(ym)} aidatı (${TL(x.fee)})`);
 
 // WhatsApp metni (gönderen ana hesap; veli telefonuyla wa.me)
-export function remindText(x, ym, club = "Dikili Yelken Spor Kulübü") {
+export function remindText(x, ym, club = clubSign()) {
   return `Merhaba, ${first(x.a.studentName)} için ${owed(x, ym)} henüz hesabımıza ulaşmadı. Ödediyseniz bu mesajı dikkate almayın. Teşekkürler.${club ? ` ${club}` : ""}`;
 }
 // Uygulamadaki veliye bildirim
-export const remindPush = (x, ym) => ({ title: `${first(x.a.studentName)} için ${owed(x, ym)} henüz görünmüyor. Ödediyseniz dikkate almayın.`, body: "" });
+// "Kasım aidatı" · "Mete için Kasım aidatı (500 ₺) henüz görünmüyor. Ödediyseniz bu mesajı dikkate almayın."
+export const remindPush = (x, ym) => ({ title: `${monthName(ym)} aidatı`, body: `${first(x.a.studentName)} için ${owed(x, ym)} henüz görünmüyor. Ödediyseniz bu mesajı dikkate almayın.` });
 
 // Ana hesaba: "Aidat: 3 sporcu ödemedi" / "Ekim aidatı · Deniz, Ege, Ada · velilere hatırlatmak için dokun"
 export function ownerText(list, ym) {
   if (!list.length) return null;
   const names = list.map((x) => x.a.studentName).filter(Boolean);
   const shown = names.slice(0, 4).join(", ") + (names.length > 4 ? ` +${names.length - 4}` : "");
-  return { title: `${list.length} sporcu ${monthName(ym)} aidatını ödemedi: ${shown}`, body: "" };
+  return { title: `${monthName(ym)} aidatı: ${list.length} sporcu ödemedi`, body: shown };
 }

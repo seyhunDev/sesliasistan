@@ -5,7 +5,7 @@
 import webpush from "web-push";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, Filter, getFirestore } from "firebase-admin/firestore";
-import { dueReminders, localNow, planRecipients, planRemind, reminderText, remindKey } from "../../src/lib/reminders.js";
+import { dueReminders, heardOf, localNow, planRemind, reminderText, remindKey, remindRecipients } from "../../src/lib/reminders.js";
 import { due, eveningText, morningText } from "../../src/lib/summary.js";
 import { WIND_KN, birthdayText, isMonday, weeklyText, windAlert, windRows, windUrl } from "../../src/lib/notifyExtra.js";
 import { mailDigestText } from "../../src/lib/bankSheet.js";
@@ -19,9 +19,9 @@ import { ownerText, pastDue, unpaidRoster } from "../../src/lib/duesRemind.js";
 import { cleanEmail, cleanKey } from "../../src/lib/pemKey.js";
 import { recordInbox } from "../../src/lib/inbox.js";
 import { sendDevice } from "../../src/lib/server/sendDevice.js";
+import { watch, watchTime } from "../../src/lib/server/watchdog.js";
 import { testDue } from "../../src/lib/pushTest.js";
 import { missTest, sendTest } from "../../src/lib/server/pushTestSend.js";
-import { attRemindDue, attRemindText, sunsetHM } from "../../src/lib/attRemind.js";
 import { allowNotify, planCat } from "../../src/lib/notifyRules.js";
 
 // Sporcuya hazırlanan fitness antrenmanı (fit.for başka kişi): ana hesaba hatırlatma/özet gitmez, yalnız sporcuya
@@ -84,6 +84,8 @@ async function sendDueReminders() {
   // Çalıştığı görünsün (Ayarlar › Testler › Bildirim testi): başlangıç ve bitiş zamanı; bitiş yoksa yarıda kalmıştır
   const beat = db.collection("system").doc("scheduler");
   await beat.set({ start: new Date().toISOString() }, { merge: true }).catch(() => {});
+  // Nöbet (lib/server/watchdog.js): yarım saatte bir yarış sitesi taramasına bakar
+  if (watchTime(5)) await watch(db, "raceSite", { recordInbox, sendDevice }).catch((e) => console.warn("[nöbet]", e.message));
   const all = await notifyUsers(db);
   const q = shared();
   let sent = 0;
@@ -101,7 +103,7 @@ async function sendDueReminders() {
     // Sporcuya yalnız antrenman ve kendi fitness planı (lib/notifyRules)
     const plans = snap.docs
       .map((d) => ({ ...d.data(), id: d.id }))
-      .filter((p) => p.status !== "cancelled" && !p.done && planRemind(p) === null && (role !== "staff" || (p.people || []).includes(u.id)) && !others(p, u.id) && allowNotify(u.data(), planCat(p)));
+      .filter((p) => p.status !== "cancelled" && !p.done && planRemind(p) === null && (role !== "staff" || (p.people || []).includes(u.id) || heardOf(p).includes(u.id)) && !others(p, u.id) && allowNotify(u.data(), planCat(p)));
     for (const p of dueReminders(plans, { lead, tz, uid: u.id })) {
       const payload = await withBadge(db, u.id, reminderText(p, lead, { tz }));
       await Promise.all(
@@ -124,11 +126,11 @@ async function sendDueReminders() {
   const mails = await sendMailDigests(db, all).catch((e) => (console.error("[mail]", e.message), 0));
   const extras = await sendExtras(db, all, q).catch((e) => (console.error("[extras]", e.message), 0));
   const dues = await sendDuesRemind(db, all).catch((e) => (console.error("[aidat hatırlatma]", e.message), 0));
-  const att = await sendAttRemind(db, all, q).catch((e) => (console.error("[yoklama hatırlatma]", e.message), 0));
+  // Yoklama hatırlatması artık bildirim değil: uygulamada bir kez ekranda uyarı (features/athletes/AttNote.jsx, 2026-11-29)
   const tests = await sendPushTests(db, all).catch((e) => (console.error("[bildirim testi]", e.message), 0));
-  console.log(`[reminders] ${all.length} kullanıcı, ${sent} bildirim, ${own} plana özel, ${summaries} özet, ${mails} mail, ${extras} ek, ${dues} aidat, ${att} yoklama, ${tests} deneme`);
+  console.log(`[reminders] ${all.length} kullanıcı, ${sent} bildirim, ${own} plana özel, ${summaries} özet, ${mails} mail, ${extras} ek, ${dues} aidat, ${tests} deneme`);
   await beat.set({ end: new Date().toISOString(), line: `${all.length} kişi, ${sent + own} hatırlatma, ${tests} deneme` }, { merge: true }).catch(() => {});
-  return new Response(`ok ${sent} ${own} ${summaries} ${mails} ${extras} ${dues} ${att} ${tests}`);
+  return new Response(`ok ${sent} ${own} ${summaries} ${mails} ${extras} ${dues} 0 ${tests}`);
 }
 
 // Bildirim testi (lib/pushTest): zamanı gelen deneme kayıtları. Hatırlatma denemesi gerçek hatırlatma kuralıyla,
@@ -163,7 +165,7 @@ async function sendPlanReminders(db, all, q) {
       const p = { ...doc.data(), id: doc.id };
       const lead = planRemind(p);
       if (!lead || p.status === "cancelled" || p.done) continue;
-      for (const uid of planRecipients(p, oid)) {
+      for (const uid of remindRecipients(p, oid)) {
         let u = byId.get(uid);
         const tz = u?.data().reminders?.tz || tz0;
         if (!dueReminders([p], { lead, tz, uid }).length) continue;
@@ -363,41 +365,6 @@ async function sendDuesRemind(db, all) {
   return n;
 }
 
-// Yoklama hatırlatması (ana hesap; Ayarlar › Günlük özetler › Yoklama hatırlatması, users.attAt "on"): bugün antrenman varsa
-// ve bugünün yoklaması bu uygulamada girilmediyse (users.attLast, uygulama yazar) antrenman bitince, bitiş saati yoksa gün batımında
-// bir kez bildirim (lib/attRemind.js). Okuma: bugünün planları, diğer bildirimlerle paylaşılan sorgu.
-async function sendAttRemind(db, all, q) {
-  let n = 0;
-  for (const u of all.filter((x) => x.data().attAt === "on" && (x.data().role === "owner" || !x.data().orgId || x.data().orgId === x.id))) {
-    const d = u.data();
-    const subs = Object.entries(d.push || {});
-    if (!subs.length) continue;
-    const tz = d.reminders?.tz || "Europe/Istanbul";
-    const today = localNow(tz).date;
-    if (d.attRemindSent === today || d.attLast === today) continue;
-    const nowHM = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
-    const org = db.collection("orgs").doc(u.id);
-    const snap = await q(`plans:${u.id}:${today}`, org.collection("plans").where("date", ">=", addDays(today, -14)));
-    const plans = snap.docs.map((x) => x.data());
-    const place = d.weatherPlace && Number.isFinite(+d.weatherPlace.lat) ? { lat: +d.weatherPlace.lat, lon: +d.weatherPlace.lon } : DIKILI;
-    if (!attRemindDue({ plans, today, nowHM, sunset: sunsetHM(today, place, tz), sent: d.attRemindSent, taken: d.attLast })) continue;
-    const msg = attRemindText(plans, today);
-    const payload = await withBadge(db, u.id, msg);
-    await Promise.all(
-      subs.map(async ([key, sub]) => {
-        try {
-          await sendDevice(sub, payload, { TTL: 4 * 3600 });
-          n++;
-        } catch (err) {
-          if (err.statusCode === 404 || err.statusCode === 410) await u.ref.update({ [`push.${key}`]: FieldValue.delete() });
-        }
-      }),
-    );
-    await u.ref.update({ attRemindSent: today });
-  }
-  return n;
-}
-
 // Gelen banka mailleri (Gmail betiği doğrudan veritabanına yazar, users.mailPending'i işaretler): son mailden 8 dakika sonra hepsi tek bildirimde (sabah 11'deki 3 hesap özeti gibi).
 // Betik Gmail'e 5 dakikada bir baktığı için bekleme bundan uzun: aynı anda gelenler ayrı bildirime bölünmez.
 const MAIL_QUIET = 8 * 60e3;
@@ -431,7 +398,9 @@ async function sendMailDigests(db, all) {
       const withIds = snap.docs.map((x, i) => ({ id: x.id, ...mails[i] }));
       const card = garantiText(await runGaranti({ ...io, ai: garantiAi }, u.id, withIds, d.cardScope).catch((e) => (console.error("[garanti]", e.message), null)));
       const tag = snap.docs[0].id;
-      const payload = await withBadge(
+      // Yalnız hesap özeti (aidat/fatura/kart yok) ve kişi Ayarlar'dan kapattıysa (mailMute): bildirim ve zil satırı yok
+      const mute = !dues && !inv && !card && d.mailMute === true;
+      const payload = mute ? null : await withBadge(
         db,
         u.id,
         dues
@@ -440,10 +409,10 @@ async function sendMailDigests(db, all) {
             ? { ...inv, ...(card ? { body: `${inv.body} · ${card.title}` } : {}), tag: `inv-${tag}`, url: "/invoices" }
             : card
               ? { ...card, tag: `card-${tag}`, url: "/receipts" }
-              : { ...mailDigestText(mails), tag: `mail-${tag}`, url: "/mail" },
+              : { ...mailDigestText(mails), tag: "mail-ozet", url: "/mail" }, // hesap özeti tek satır: yenisi eskisinin yerine
       );
       await Promise.all(
-        Object.entries(d.push || {}).map(async ([key, sub]) => {
+        Object.entries(payload ? d.push || {} : {}).map(async ([key, sub]) => {
           try {
             await sendDevice(sub, payload, { TTL: 6 * 3600 });
             n++;

@@ -13,7 +13,6 @@ import { age, byId, deleteAthlete, fmtDate, isActive, loadAthlete, message, setA
 import { unlinkMembers } from "@/features/athletes/memberSync";
 import { useData } from "@/features/data/DataProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { DikiliLogin, useDikiliUser } from "@/features/athletes/Connect";
 import { EditAthlete } from "@/features/athletes/EditAthlete";
 import { AppLogin } from "@/features/athletes/AppLogin";
 import { alertText, expiryOf } from "@/lib/expiry";
@@ -24,6 +23,8 @@ import { Loading } from "@/components/ui/Loader";
 import { athleteDues, lastMonths } from "@/lib/dues";
 import { loadDuesRange } from "@/features/dues/duesData";
 import { saveBody } from "@/features/athletes/data";
+import { setTeam, useTeams } from "@/features/athletes/takimlar";
+import { TEAMS } from "@/lib/kimler";
 import { bodyText, cleanBody, heightOf, lastBody, weightOf } from "@/lib/athleteBody";
 
 const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
@@ -54,6 +55,25 @@ function Card({ title, children }) {
       {title && <ListHead title={title} />}
       <RowList className="py-1">{children}</RowList>
     </section>
+  );
+}
+
+// Takım (A, B; Seyhun 2026-11-26): antrenmanda "Kimler" seçimi için (features/athletes/takimlar.js, lib/kimler.js)
+function TeamRow({ id }) {
+  const { myUid } = useData();
+  const teams = useTeams(myUid);
+  const cur = teams[id] || "";
+  return (
+    <div className="flex min-h-[2.75rem] items-center justify-between gap-4 border-t border-line py-2">
+      <span className="shrink-0 text-[0.8125rem] text-mut">Takım</span>
+      <span className="flex gap-1">
+        {["", ...TEAMS].map((t) => (
+          <button key={t || "yok"} type="button" data-press aria-pressed={cur === t} onClick={() => cur !== t && setTeam(myUid, id, t).catch(() => {})} className={`h-8 min-w-10 rounded-full px-3 text-[0.875rem] font-semibold ${cur === t ? "bg-acc text-white" : "bg-bg text-mut"}`}>
+            {t || "Yok"}
+          </button>
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -167,7 +187,7 @@ function DuesCard({ a }) {
         <div className="mt-2 flex justify-between">
           {d.cells.map((c) => (
             <span key={c.ym} className="flex w-9 flex-col items-center gap-1">
-              <span className={`grid size-6 place-items-center rounded-full ${c.state === "paid" ? "bg-ok text-white" : c.state === "part" ? "bg-amber-500/20 text-[0.625rem] font-bold text-amber-700" : ""}`}>
+              <span className={`grid size-6 place-items-center rounded-full ${c.state === "paid" ? "bg-ok text-on-ok" : c.state === "part" ? "bg-amber-500/20 text-[0.625rem] font-bold text-amber-700" : ""}`}>
                 {c.state === "paid" ? <Icon name="check" className="size-3.5" /> : c.state === "part" ? "½" : c.state === "free" || c.state === "burs" ? <span className="text-[0.75rem] text-mut">–</span> : <span className={`size-2 rounded-full ${c.state === "due" ? "bg-rec/50" : "bg-line"}`} />}
               </span>
               <small className="text-[0.6875rem] capitalize text-mut">{mon(c.ym, "short")}</small>
@@ -244,19 +264,16 @@ function Detail() {
   const { id } = useParams();
   const load = useCallback(() => loadAthlete(id), [id]);
   const { data, err, reload } = useDikili(`a:${id}`, load);
-  const user = useDikiliUser();
   const [edit, setEdit] = useState(false);
   const [more, setMore] = useState(false); // ⋯: Arşive al, Sil
   const a = err ? null : data?.athlete;
 
   if (!a) {
     return (
-      <main className="mx-auto max-w-[30rem] px-5">
+      <main className="sahne-pg mx-auto max-w-[30rem] px-5">
         <Top title="Sporcu" />
         <div className={LIGHT}>
-          {err?.code === "permission-denied" ? (
-            <DikiliLogin denied={!!user} onDone={reload} />
-          ) : err ? (
+          {err ? (
             <RowList>
               <LRow onClick={reload} title={<span className="text-rec">{err.text}</span>} sub="Tekrar dene" />
             </RowList>
@@ -274,7 +291,7 @@ function Detail() {
   const tel = (p) => (p ? `tel:${String(p).replace(/[^\d+]/g, "")}` : undefined);
 
   return (
-    <main className="wide mx-auto max-w-[30rem] px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg wide mx-auto max-w-[30rem] px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
       <Top title={a.studentName} sub={[isActive(a) ? "Aktif" : "Arşivde", cls, coach].filter(Boolean).join(" · ")}>
         <button type="button" onClick={() => setMore(true)} aria-label="Diğer" data-press className="btn btn-round size-10">
           <Icon name="more" className="size-5" />
@@ -303,6 +320,7 @@ function Detail() {
         <Row label="Kan grubu" value={a.studentBloodType} />
         <Row label="Yelken sınıfı" value={cls || "Atanmamış"} />
         <Row label="Antrenör" value={coach || "Atanmamış"} />
+        <TeamRow id={a.id} />
       </Card>
 
       <AppLogin athlete={a} />

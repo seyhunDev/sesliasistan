@@ -26,9 +26,22 @@ const nextConfig = {
   // Telefondan HTTPS tünel adresiyle erişirken geliştirme sunucusu engellemesin
   allowedDevOrigins: ["*.trycloudflare.com", "*.ngrok-free.app", "*.ngrok-free.dev"],
   // Kamera (fiş) ve mikrofon (konuşma) bu sitede kullanılabilsin
+  // Tanıtım sayfaları (Seyhun 2026-11-26 "Hepsini yap"): herkese açık, girişsiz düz HTML (public/tanitim). Sonda "Velora'ya katıl"
+  // formu /api/basvuru'ya gönderir (Ayarlar › Admin › Başvurular).
+  async rewrites() {
+    return [
+      { source: "/tanitim", destination: "/tanitim/index.html" },
+      { source: "/tanitim/simulator", destination: "/tanitim/simulator/index.html" },
+      { source: "/tanitim/kisa", destination: "/tanitim/kisa/index.html" },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(self)" }] },
+      // Başka site Velora'yı kendi sayfasının içinde gösterip tıklatamasın (sistem taraması 2026-11-26, madde 5).
+      // Herkese açık sayfalar (canlı yayın, bilgi ekranı linki, tekne takibi, tanıtım) kulüp sitesine gömülebilir kalır.
+      { source: "/((?!canli|ekran|takip|tanitim).*)", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
+      { source: "/api/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }] },
       // Service worker her açılışta güncel sürümü alsın (tarayıcı eski sw.js'i önbellekte tutmasın)
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
     ];

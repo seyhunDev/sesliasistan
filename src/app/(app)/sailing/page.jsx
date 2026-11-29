@@ -22,7 +22,9 @@ export default function Sailing() {
   useEffect(() => {
     if (user === undefined) return; // oturum henüz bilinmiyor: çerçeve iki kez yüklenmesin
     let on = true;
-    sailingToken().then((t) => on && setSrc(t ? `${SIMULATOR_URL}#t=${encodeURIComponent(t)}` : SIMULATOR_URL));
+    // ?s=senaryo kimliği (ana sayfadaki senaryo kartı "İzle"): Sailing o senaryoyu doğrudan açar (#kimlik; anahtarla #t=…&h=kimlik)
+    const s = (new URLSearchParams(window.location.search).get("s") || "").replace(/[^\w-]/g, "");
+    sailingToken().then((t) => on && setSrc(t ? `${SIMULATOR_URL}#t=${encodeURIComponent(t)}${s ? `&h=${s}` : ""}` : `${SIMULATOR_URL}${s ? `#${s}` : ""}`));
     return () => {
       on = false;
     };
@@ -39,7 +41,7 @@ export default function Sailing() {
     return () => window.removeEventListener("message", onMsg);
   }, [router]);
   return (
-    <main className="fixed inset-0 z-30 bg-[#0b1a33]">
+    <main className="fixed inset-0 z-30 bg-[#17171a]">
       <div className="absolute inset-0 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]">
         {src && (
           <iframe

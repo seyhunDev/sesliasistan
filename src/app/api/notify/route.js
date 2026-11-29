@@ -5,9 +5,9 @@ import { adminDb, adminReady, profileOf } from "@/lib/server/admin";
 import { ackSig, pushReady, sendTo as sendPush } from "@/lib/server/pushSend";
 import { TLk, totalOf } from "@/lib/receipts";
 import { payLine } from "@/lib/invoices";
-import { addedText, assignedText, cancelledText, changedText, doneText, paidText, receiptNewText } from "@/lib/notifyText";
+import { addedText, assignedText, cancelledText, changedText, chatText, doneText, fitNudgeText, fitProgramText, paidText, receiptNewText } from "@/lib/notifyText";
 import { GROUPS, GROUP_IDS, isAthleteSide, kindOf } from "@/lib/kinds";
-import { planRemind, reminderText } from "@/lib/reminders";
+import { heardOf, planRemind, reminderText } from "@/lib/reminders";
 import { absentPush } from "@/lib/absent";
 import { remindPush, unpaidRoster } from "@/lib/duesRemind";
 import { fileLabel } from "@/lib/chatFile";
@@ -75,7 +75,7 @@ export async function POST(request) {
     const at = m?.at?.toMillis?.() || 0;
     if (!m || m.by !== au.uid || Date.now() - at > 2 * 60e3) return NextResponse.json({ ok: true, skipped: "mesaj yok" });
     const from = me.name || (au.uid === me.orgId ? "Ana hesap" : "Kişi");
-    // Tek cümle: "Ali: Yarın 9'da limandayız", grupta "Ali (Ekip): …"
+    // Başlıkta gönderen ("Ali", grupta "Ali · Ekip"), altında mesaj
     const group = c.type === "dm" ? "" : GROUPS[cid]?.name || c.name || "Grup";
     const text = String(m.text || fileLabel(m.file) || "").replace(/\s+/g, " ").slice(0, 160);
     // Herkese aynı anda: sırayla gönderilince kalabalık grupta süre doluyor, son kişilere bildirim gitmiyordu
@@ -84,7 +84,7 @@ export async function POST(request) {
       async (u) => {
         const v = (await db.collection("users").doc(u).get()).data()?.viewing;
         if (v?.key === `chat-${cid}` && Date.now() - Date.parse(v.at || 0) < 75e3) return 0;
-        return sendTo(u, { title: `${from.split(" ")[0]}${group ? ` (${group})` : ""}: ${text}`, body: "", tag: `chat-${cid}`, url: `/messages?c=${cid}`, cat: "chat" });
+        return sendTo(u, { ...chatText({ from, group, text }), tag: `chat-${cid}`, url: `/messages?c=${cid}`, cat: "chat" });
       },
     );
     return NextResponse.json({ ok: true, sent });
@@ -146,7 +146,7 @@ export async function POST(request) {
     const ref = org.collection("fitPrograms").doc(String(body.id || "").slice(0, 128) || "-");
     const p = (await ref.get()).data();
     if (!p?.for || p.notifiedAt) return NextResponse.json({ ok: true, skipped: p ? "gönderildi" : "program yok" });
-    const sent = await sendTo(p.for, { title: `Yeni fitness programın hazır: ${String(p.title || "Antrenman programı").slice(0, 80)}`, body: "", tag: `fit-${ref.id}`, url: "/fitness", cat: "fitness" });
+    const sent = await sendTo(p.for, { ...fitProgramText(String(p.title || "").slice(0, 80)), tag: `fit-${ref.id}`, url: "/fitness", cat: "fitness" });
     await ref.update({ notifiedAt: new Date().toISOString() });
     return NextResponse.json({ ok: true, sent });
   }
@@ -160,7 +160,7 @@ export async function POST(request) {
     if (!to) return NextResponse.json({ error: "Antrenman yok" }, { status: 404 });
     if (p.fitNudgeAt) return NextResponse.json({ ok: true, sent: 1, skipped: "gönderildi" });
     const name = String(p.fit?.name || p.title || "Antrenman").slice(0, 80);
-    const sent = await sendTo(to, { title: `Bugünkü antrenmanın bekliyor: ${name}`, body: "", tag: `fitn-${ref.id}`, url: "/fitness", cat: "fitness" });
+    const sent = await sendTo(to, { ...fitNudgeText(name), tag: `fitn-${ref.id}`, url: "/fitness", cat: "fitness" });
     if (sent) await ref.update({ fitNudgeAt: new Date().toISOString() });
     return NextResponse.json({ ok: true, sent });
   }
@@ -177,8 +177,9 @@ export async function POST(request) {
     if (!r) return NextResponse.json({ ok: true, skipped: "kayıt yok" });
     if (me.role !== "owner" && r.createdByUid !== au.uid) return NextResponse.json({ error: "Yetki yok" }, { status: 403 });
     if (!(r.updatedAt && Date.now() - Date.parse(r.updatedAt) < 2 * 60e3)) return NextResponse.json({ ok: true, skipped: "değişiklik yok" });
-    const to = [...new Set([r.createdByUid, me.orgId, ...(r.people || []), ...(r.assignees || [])])].filter((u) => u && u !== au.uid);
-    const info = { kind, title: r.title, date: r.date, time: r.time, due: r.due, place: r.place, pay: payLine(r.invoice), from: me.name || "Ana hesap" };
+    // Antrenmanı "yeni antrenman" ile öğrenen sporcular da (lib/reminders heardOf)
+    const to = [...new Set([r.createdByUid, me.orgId, ...(r.people || []), ...(r.assignees || []), ...(kind === "plan" ? heardOf(r) : [])])].filter((u) => u && u !== au.uid);
+    const info = { kind, title: r.title, date: r.date, time: r.time, due: r.due, place: r.place, cat: r.cat, pay: payLine(r.invoice), from: me.name || "Ana hesap" };
     const msg = kind === "plan" && r.status === "cancelled" ? cancelledText({ ...info, reason: CANCEL_WHY[r.cancelReason] || "" }) : changedText(info);
     const sent = await sendAll(to, (u) => sendTo(u, { ...msg, tag: `${kind}-${ref.id}`, url: `/?open=${kind}:${ref.id}`, cat: recordCat(kind, r) }));
     return NextResponse.json({ ok: true, sent });
@@ -247,11 +248,13 @@ export async function POST(request) {
       const side = me.role === "staff" && isAthleteSide(kindOf(me));
       if (!side && (r.endDate || r.date || "") >= today) {
         const ath = trainees((await org.collection("members").get()).docs.map((d) => ({ uid: d.id, ...d.data() })));
-        for (const u of ath) if (u !== au.uid && !r.notified?.[u] && !to.includes(u)) to.push(u);
+        // Kimler (lib/kimler.js): yalnız bir takıma/sınıfa olan antrenman yalnız onlara
+        const only = r.aud && Array.isArray(r.audUids) ? new Set(r.audUids) : null;
+        for (const u of ath) if (u !== au.uid && (!only || only.has(u)) && !r.notified?.[u] && !to.includes(u)) to.push(u);
       }
     }
     if (!to.length) return NextResponse.json({ ok: true, sent: 0 });
-    const info = { kind, title: r.title, date: r.date, time: r.time, due: r.due, place: r.place, pay: payLine(r.invoice), from: me.name || "Ana hesap" };
+    const info = { kind, title: r.title, date: r.date, time: r.time, due: r.due, place: r.place, cat: r.cat, pay: payLine(r.invoice), from: me.name || "Ana hesap" };
     const msg = assignedText(info);
     const now = new Date().toISOString();
     const patch = {};

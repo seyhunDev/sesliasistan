@@ -1,41 +1,45 @@
 "use client";
 
 import "./sporcu.css";
+import "./pano.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase/clientApp";
 import { useHesap } from "@/features/auth/useHesap";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { useData } from "@/features/data/DataProvider";
 import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { useRaceHome } from "@/features/athletes/raceHome";
 import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { liveHead } from "@/features/liveScreen/fonts";
-import { PaidNotice } from "@/features/receipts/Payment";
 import { useWeather } from "@/features/weather/useWeather";
-import { dayHours, dirDeg, nowOf, windName } from "@/features/weather/weather";
+import { dayHours, dirDeg, nowOf, windName, windTop } from "@/features/weather/weather";
 import { SkyIcon, WindArrow, WindChart, rainText, useObsRows } from "@/features/weather/WxPanel";
 import { useNow } from "@/hooks/useNow";
 import { invoiceTile } from "@/lib/invoices";
 import { isFit } from "@/lib/fitness/model";
 import { canReceipts } from "@/lib/kinds";
-import { attHref, clubDues, dayPlans, dayWeather, duesLive, fitDays, fitWeek, liveRace, planTone, readSum, saveSum } from "@/lib/homeTiles";
+import { attHref, clubDues, dayPlans, dayWeather, duesLive, fitDays, fitWeek, lastTraining, liveRace, planTone, readSum, saveSum } from "@/lib/homeTiles";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
 import { InboxSheet, useInbox } from "./Inbox";
-import { Waiting } from "./IpadHome";
 import { RaceLive } from "./RaceLive";
-import { useLastTraining } from "./HomeWidgets";
+import { loadAthletes } from "@/features/athletes/data";
 import { useMoney } from "./TeamMoney";
 import { FitWide, useTodayFit } from "./SporcuHome";
 import { ADDS, BIG, SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
+import { Vitrin } from "./Vitrin";
+import { useAdd } from "@/features/add/AddProvider";
 
 // ANA HESAP ve NORMAL KULLANICI ana sayfası · "Sahne" (Seyhun 2026-11-25 "benim ana sayfamı da normal kullanıcınınkini de bu sporcu gibi yapalım,
 // selamlama olmasın"; örnek velora-tarama/ana-normal-sahne.html). Sporcu sayfasıyla aynı koyu dil (sporcu.css), aynı üst çubuk, menü ve + Ekle.
 // Üstte Hava (dev rüzgâr, limon ölçülen, beyaz kesik tahmin, 3 saatlik aralıklar, yağış satırı), küçük gün şeridi, seçili günün planları.
 // Ana hesapta altında Kulüp kokpiti (yarış, yoklama, fitness, aidat, hesaplar, Tekne ekranı, Velora Sailing) ve Bekleyen;
 // normal kullanıcıda antrenörse Yönet kartı, fitness yatay kart, Bekleyen. Asistan küresi alt çubukta / sol menüde, olduğu gibi.
+// YÖNETİM PANELİ (Seyhun 2026-11-28, örnek yonetim-paneli/ornek.html): main.sh.pro (pano.css) lacivert + tek mavi vurgu, üstte özet kutuları (Ozet),
+// Velora Sailing ve Yönet görselli vitrin kartı (Vitrin.jsx; kulüp kutularından çıktı). Sporcu sayfası değişmedi.
 // Telefon tek sütun; dik iPad'de hava tam genişlik, altında iki sütun; yatay iPad'de solda hava, günler, planlar, sağda kulüp (sporcu.css .sh-g3).
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -65,13 +69,13 @@ function SahneFrame({ big, children }) {
     window.history.replaceState(null, "", "/");
   }, [setSheet]);
   useEffect(() => {
-    document.body.classList.add("sh-body");
-    return () => document.body.classList.remove("sh-body");
+    document.body.classList.add("sh-body", "sh-pro");
+    return () => document.body.classList.remove("sh-body", "sh-pro");
   }, []);
   const onInbox = () => setSheet(true);
   return (
     <>
-      <main data-theme="dark" className={`sh ${liveHead.variable}`} data-home-sahne>
+      <main data-theme="dark" className={`sh pro ${liveHead.variable}`} data-home-sahne>
         <SahneTop inbox={inbox} onInbox={onInbox} onMenu={() => setMenu(true)} onAdd={() => setAdd(true)} />
         {children(inbox, onInbox)}
       </main>
@@ -86,7 +90,7 @@ function SahneFrame({ big, children }) {
 // iPad düzeni (Seyhun 2026-11-25 "yap", örnek velora-tarama/ana-ipad-duzen.html): telefonda hava, günler, planlar, sağ sütun, Bekleyen;
 // dik iPad'de hava ve 7 gün tam genişlik, altında solda planlar + Bekleyen, sağda kartlar; yatayda solda hava, günler, planlar, sağda kartlar + Bekleyen.
 // Bekleyen iki yerde çizilir, ekran genişliğine göre biri görünür (sporcu.css .sh-wl / .sh-wr).
-function Layout({ side, inbox, onInbox }) {
+function Layout({ side, inbox, onInbox, vitrin }) {
   const now = useNow(30000);
   const today = todayStr();
   const [sel, setSel] = useState(today);
@@ -102,6 +106,10 @@ function Layout({ side, inbox, onInbox }) {
   const nowH = now.getHours() + now.getMinutes() / 60;
   return (
     <div className="sh-g3">
+      <div className="sh-o">
+        <Ozet today={today} inbox={inbox} />
+      </div>
+      <div className="sh-f">{vitrin}</div>
       <div className="sh-a">
         <SahneHava date={date} today={today} nowH={nowH} />
       </div>
@@ -109,6 +117,7 @@ function Layout({ side, inbox, onInbox }) {
         <Days days={days} date={date} today={today} onSel={setSel} />
       </div>
       <div className="sh-b">
+        <BugunHead date={date} today={today} />
         <Plans date={date} nowH={date === today ? nowH : null} />
         <div className="sh-wl">
           <Waiting inbox={inbox} onAll={onInbox} />
@@ -119,9 +128,56 @@ function Layout({ side, inbox, onInbox }) {
         <div className="sh-wr">
           <Waiting inbox={inbox} onAll={onInbox} />
         </div>
-        <PaidNotice />
       </div>
     </div>
+  );
+}
+
+// ÖZET (yönetim paneli, Seyhun 2026-11-28 örnek yonetim-paneli/ornek.html): bugünkü plan sayısı, bekleyen iş, sıradaki yarışa kalan gün.
+// Telefonda yalnız ana hesapta ilk ikisi (pano.css); bilgisi olmayan kutu çizilmez (yarış yalnız sporcusu olan hesapta).
+function Ozet({ today, inbox }) {
+  const { plans } = useData();
+  const h = useHesap();
+  const race = useRaceHome();
+  const n = dayPlans(plans, today).length;
+  const wait = inbox.list?.length || 0;
+  const r = h.athletes ? (race.open || []).filter((x) => x?.startDate && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0] : null;
+  const left = r ? Math.max(0, Math.round((Date.parse(`${r.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5)) : null;
+  return (
+    <div className={`sh-oz ${h.owner ? "sh-oz-own" : ""}`}>
+      <span className="sh-ozk">
+        <small>Bugün</small>
+        <b className="num">
+          {n} <em>plan</em>
+        </b>
+      </span>
+      {r && (
+        <Link href={`/athletes/races/${r.id}`} className="sh-ozk sh-ozk-on">
+          <small>Yaklaşan yarış</small>
+          <b className="num">{left === 0 ? "Bugün" : <>{left} <em>gün</em></>}</b>
+        </Link>
+      )}
+      <span className="sh-ozk">
+        <small>Bekleyen</small>
+        <b className="num">
+          {wait} <em>iş</em>
+        </b>
+      </span>
+    </div>
+  );
+}
+
+// iPad "Bugün" kartının başlığı (telefonda gizli): seçili gün ve plan sayısı
+function BugunHead({ date, today }) {
+  const { plans } = useData();
+  const n = dayPlans(plans, date).length;
+  const day = date === today ? "Bugün" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long" });
+  return (
+    <span className="sh-bh">
+      {day.toLocaleUpperCase("tr-TR")}
+      <span className="flex-1" />
+      {n > 0 && <em className="num">{n} PLAN</em>}
+    </span>
   );
 }
 
@@ -178,7 +234,7 @@ function SahneHava({ date, today, nowH }) {
           <span className="sh-wx-wait">{err ? "Hava alınamadı · dokun, yenile" : "Hava yükleniyor…"}</span>
         )}
       </button>
-      <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} />
+      <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} maxKn={windTop(w)} />
       {rain && <p className="sh-wx-rain">Yağış · {rain}</p>}
     </section>
   );
@@ -220,13 +276,22 @@ function Days({ days, date, today, onSel }) {
 function Plans({ date, nowH }) {
   const { plans } = useData();
   const { open: openPlan } = usePlanOpen();
+  const { openAdd } = useAdd();
   const { owner } = useHesap();
   const router = useRouter();
   const open = (p) => (owner && isFit(p) ? router.push(`/fitness?sporcular=1&gun=${date}`) : openPlan(p));
   const list = dayPlans(plans, date);
   const end = (p) => Math.max(hOf(p.endTime) ?? hOf(p.time) + (p.durationMin ? p.durationMin / 60 : isTraining(p) ? 2 : 1), hOf(p.time) + 0.5);
   const live = (p) => nowH != null && hOf(p.time) != null && nowH >= hOf(p.time) && nowH < end(p);
-  if (!list.length) return <p className="sh-noplan">Plan yok</p>;
+  if (!list.length)
+    return (
+      <p className="sh-noplan">
+        Plan yok
+        <button type="button" data-press onClick={() => openAdd({ type: "plan" })} className="sh-noplan-add">
+          + Plan
+        </button>
+      </p>
+    );
   return (
     <div className="sh-plans">
       {list.map((p) => {
@@ -244,20 +309,44 @@ function Plans({ date, nowH }) {
   );
 }
 
+// Sporcu ana sayfasında iPad'de (dik ve yatay) Hava kutusu grafiğiyle ve 7 gün (Seyhun 2026-11-27): ortak SahneHava + Days, ana sayfadakiyle aynı.
+// Telefonda gizli (sporcu.css .sh-ipwx): orada selamın altındaki tek satır hava, dokununca Hava sayfası.
+export function SporcuHava() {
+  const now = useNow(30000);
+  const today = todayStr();
+  const [sel, setSel] = useState(today);
+  const days = useMemo(() => {
+    const base = new Date(`${today}T12:00`);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(base);
+      d.setDate(d.getDate() + i);
+      return ymd(d);
+    });
+  }, [today]);
+  const date = days.includes(sel) ? sel : today;
+  const nowH = now.getHours() + now.getMinutes() / 60;
+  return (
+    <div className="sh-ipwx">
+      <SahneHava date={date} today={today} nowH={date === today ? nowH : null} />
+      <Days days={days} date={date} today={today} onSel={setSel} />
+    </div>
+  );
+}
+
 // ─── ANA HESAP ───
 export function OwnerSahne() {
   const h = useHesap();
   return (
     <SahneFrame big={OWNER_BIG(h.athletes)}>
       {(inbox, onInbox) => (
-        <Layout inbox={inbox} onInbox={onInbox} side={<Kokpit />} />
+        <Layout inbox={inbox} onInbox={onInbox} side={<Kokpit />} vitrin={<Vitrin yonet={h.owner || h.coach} profile={h.profile} />} />
       )}
     </SahneFrame>
   );
 }
 
-// Kulüp kokpiti: süren yarış (canlı satır) ya da sıradaki yarışın geri sayımı; kutular: yoklama, fitness bu hafta, aidat, hesaplar, Tekne ekranı (Aç · Yönet),
-// Velora Sailing. Bilgisi olmayan kutu çizilmez (Tekne ekranı ve Velora Sailing her zaman).
+// Kulüp kokpiti: süren yarış (canlı satır) ya da sıradaki yarışın geri sayımı; kutular: yoklama, fitness bu hafta, aidat, hesaplar.
+// Bilgisi olmayan kutu çizilmez; hiç kutu yoksa KULÜP başlığı da görünmez (pano.css). Yönet ve Velora Sailing üstte vitrin kartı (Vitrin.jsx, 2026-11-28).
 function Kokpit() {
   const h = useHesap();
   const { plans, members, fitOthers } = useData();
@@ -266,12 +355,12 @@ function Kokpit() {
   const fit = useMemo(() => fitDays(plans, fitOthers || [], members, h.profile?.uid), [plans, fitOthers, members, h.profile?.uid]);
   const fw = fitWeek(fit, today);
   const sport = !!h.athletes;
-  const live = sport && liveRace(race.open, today) && h.profile?.raceLive !== "off";
+  const live = sport && liveRace(race.open, today);
   return (
     <>
       <span className="sh-sec">KULÜP</span>
-      {sport && (live ? <div className="sh-rl">{<RaceLive open={race.open} />}</div> : <NextRace open={race.open} today={today} />)}
       <div className="sh-tiles">
+        {sport && <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={race.open} />}</div> : <NextRace open={race.open} today={today} />}</div>}
         {sport && <AttTile today={today} />}
         {fw.n > 0 && (
           <Link href={`/fitness?sporcular=1&gun=${today}`} data-press className="sh-tile">
@@ -285,24 +374,7 @@ function Kokpit() {
           </Link>
         )}
         {sport && <DuesTile />}
-        <MoneyTile />
-        <div className="sh-tile sh-boat">
-          <span className="sh-k">Tekne ekranı</span>
-          <span className="flex gap-1.5">
-            <Link href="/bilgi" data-press className="sh-mini sh-mini-on">
-              Aç
-            </Link>
-            {(h.owner || h.coach) && (
-              <Link href="/bilgi/yonet" data-press className="sh-mini">
-                Yönet
-              </Link>
-            )}
-          </span>
-        </div>
-        <Link href="/sailing" data-press className="sh-tile sh-sailing">
-          <span className="sh-k">Velora Sailing</span>
-          <b className="sh-t">Aç</b>
-        </Link>
+        {isVeloraAdmin(h.profile?.email) && <MoneyTile />}
       </div>
     </>
   );
@@ -416,7 +488,7 @@ function MoneyTile() {
 }
 
 // ─── NORMAL KULLANICI ───
-// Antrenörse Yönet büyük kartı (kendi sporcuları), fitness varsa yatay kart, Bekleyen, ödeme. Kulüp ve İngilizce alt çubukta.
+// Vitrin (2026-11-28): herkeste Velora Sailing, çalışanda Yönet (kendi alanı) görselli kart. Fitness varsa yatay kart, Bekleyen.
 export function NormalSahne() {
   const h = useHesap();
   const fit = useTodayFit();
@@ -424,25 +496,57 @@ export function NormalSahne() {
     <SahneFrame big={NORMAL_BIG(h.coach)}>
       {(inbox, onInbox) => (
         <Layout
-          side={
-            <>
-              {h.coach && (
-                <Link href="/bilgi/yonet" data-press className="sh-wide sh-yon">
-                  <span className="min-w-0 flex-1">
-                    <span className="sh-k">ANTRENÖR · YÖNET</span>
-                    <span className="sh-c sh-wide-t">Sporcularım</span>
-                    <small>Yoklama · süre · tekne ekranı</small>
-                  </span>
-                  <span className="sh-wide-b">Aç</span>
-                </Link>
-              )}
-              {fit && <FitWide fit={fit} />}
-            </>
-          }
+          side={fit ? <FitWide fit={fit} /> : null}
+          vitrin={<Vitrin yonet={h.coach} profile={h.profile} />}
           inbox={inbox}
           onInbox={onInbox}
         />
       )}
     </SahneFrame>
   );
+}
+
+// "Bekleyen" (zil penceresindeki "Senin için" listesinin ilk satırları; eski IpadHome.jsx'ten taşındı)
+export function Waiting({ inbox, onAll }) {
+  const list = inbox.list || [];
+  if (!list.length) return null;
+  return (
+    <section className="iph-pn" aria-label="Bekleyen">
+      <span className="iph-pt">
+        Bekleyen<span className="flex-1" />
+        <button type="button" onClick={onAll} className="num">
+          {list.length}
+        </button>
+      </span>
+      {list.slice(0, 4).map((x) => (
+        <button key={x.id} type="button" data-press onClick={x.onOpen} className="iph-row">
+          <span className="min-w-0 flex-1">
+            <b className="block truncate">{x.title}</b>
+            {x.sub && <small className="block truncate">{x.sub}</small>}
+          </span>
+          {x.time && <span className="shrink-0 text-[0.75rem] text-mut">{x.time}</span>}
+        </button>
+      ))}
+    </section>
+  );
+}
+
+// Son yoklamalı antrenman (Kulüp › Yoklama kutusu): kulüp verisinden (loadAthletes, oturumda 3 dk saklanır); son sonuç bu cihazda tutulur
+export function useLastTraining(plans, today) {
+  const [t, setT] = useState(() => readSum().train || null);
+  useEffect(() => {
+    let live = true;
+    loadAthletes()
+      .then(({ athletes }) => {
+        if (!live) return;
+        const next = lastTraining(athletes, plans, today);
+        saveSum("train", next);
+        setT(next);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [plans, today]);
+  return t;
 }

@@ -24,6 +24,7 @@ import { trainingShares } from "@/lib/sporcuPaylas";
 import { isAthleteSide, kindOf } from "@/lib/kinds";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
+import { seesPlan } from "@/lib/kimler";
 
 // Bu alanlardan biri değişince kayıttaki kişilere "değişti" bildirimi gider
 const CHANGE_KEYS = ["title", "date", "endDate", "time", "allDay", "place", "due", "body", "status"];
@@ -68,6 +69,11 @@ const tzName = () => {
 };
 
 // Fiş taslağını kaydedilecek biçime çevirir (toplamlar her zaman kalemlerden yeniden hesaplanır)
+// Plan süresi (dk): bitiş saati varsa aradaki süre, yoksa 60
+const durOf = (a, b) => {
+  const m = (t) => (/^\d{2}:\d{2}$/.test(t || "") ? +t.slice(0, 2) * 60 + +t.slice(3) : null);
+  return m(a) != null && m(b) != null && m(b) > m(a) ? m(b) - m(a) : 60;
+};
 function receiptBody(d) {
   const items = (d.items || []).map((i) => ({ n: String(i.n || "").trim() || "Kalem", q: Number(i.q) || 1, u: Math.round(i.u || 0), r: Number(i.r) || 0 }));
   const body = {
@@ -307,7 +313,7 @@ export function DataProvider({ children }) {
       };
       const rows = (snap) => snap.docs.map((d) => ({ ...d.data(), id: d.id }));
       const a = onSnapshot(query(col, where("people", "array-contains", uid)), (snap) => ((parts.mine = rows(snap)), show(snap), done("plans")), bad("plans"));
-      const b = onSnapshot(query(col, where("cat", "==", "Antrenman")), (snap) => ((parts.club = rows(snap).filter((p) => !p.fit)), show(snap)), () => {});
+      const b = onSnapshot(query(col, where("cat", "==", "Antrenman")), (snap) => ((parts.club = rows(snap).filter((p) => !p.fit && seesPlan(p, uid))), show(snap)), () => {});
       return () => {
         a();
         b();
@@ -401,7 +407,8 @@ export function DataProvider({ children }) {
             endDate: d.endDate && d.endDate !== d.date ? d.endDate : "", // dahil (son gün)
             time: timed ? d.time : "",
             allDay: !timed,
-            durationMin: timed ? 60 : null,
+            durationMin: timed ? durOf(d.time, d.endTime) : null,
+            ...(timed && d.endTime > d.time ? { endTime: d.endTime } : {}), // bitiş saati (toplu antrenman)
             tz: tzName(),
             timeSource: timed ? "user" : "none",
             place: (d.place || "").trim(),
@@ -411,6 +418,7 @@ export function DataProvider({ children }) {
             ...(d.alarm != null ? { alarm: d.alarm } : {}), // iPhone alarmı (lib/planAlarm.js)
             ...(d.log ? { log: d.log } : {}), // antrenman günlüğüyle açılan plan
             ...(d.important ? { important: true } : {}), // Önemli (elle ya da sesle; lib/planImportant.js)
+            ...(d.aud ? { aud: d.aud, audUids: d.audUids || [] } : {}), // Kimler: yalnız bir takım/sınıf (lib/kimler.js)
             ...(d.raceId ? { raceId: d.raceId } : {}), // yarıştan eklenen plan: dokununca yarış sayfası (features/athletes/raceLinks.js)
             ...(d.fromMsg ? { fromMsg: String(d.fromMsg).slice(0, 120) } : {}), // mesajdaki dosyadan eklenen plan (lib/chatPlan.js): "sohbet/mesaj"
           };
@@ -418,14 +426,17 @@ export function DataProvider({ children }) {
           if (!side && isTraining(rec) && !toNotify.some(([, x]) => x === planIds[i])) toNotify.push(["plan", planIds[i]]);
           ids.push(["plan", planIds[i]]);
           // Haftalık tekrar: her hafta için ayrı plan (seriesId ortak); bildirim yalnız ilki için
-          const dates = d.repeat === "week" && !rec.endDate ? seriesDates(d.date, d.repeatUntil) : [];
+          // Toplu antrenman (lib/topluAntrenman.js): verilen günlerin hepsi tek seri (every "bulk"); Geri al seriyi siler
+          const bulk = Array.isArray(d.dates) && d.dates.length > 1 && !rec.endDate;
+          const dates = bulk ? d.dates : d.repeat === "week" && !rec.endDate ? seriesDates(d.date, d.repeatUntil) : [];
           if (dates.length > 1) {
-            const repeat = { every: "week", until: dates.at(-1) };
+            const repeat = { every: bulk ? "bulk" : "week", until: dates.at(-1) };
             dates.forEach((date, k) => {
               const id = k ? newId("plans") : planIds[i];
               batch.set(doc(db, "orgs", ownerId, "plans", id), { ...rec, date, seriesId: planIds[i], repeat });
             });
-            count.weeks = dates.length;
+            count[bulk ? "bulk" : "weeks"] = dates.length;
+            if (bulk) count.seriesId = planIds[i];
           } else batch.set(doc(db, "orgs", ownerId, "plans", planIds[i]), rec);
           count.plans++;
         } else {
@@ -602,6 +613,36 @@ export function DataProvider({ children }) {
         return ids.length;
       } catch (e) {
         fail(e, "Silme");
+        return 0;
+      }
+    },
+    [getOrgId, fail],
+  );
+
+  // Serinin bütün planlarını birden değiştir (toplu antrenmanda saat, ad, yer; yalnız ana hesap). Kaç plan değişti döner.
+  const updateSeries = useCallback(
+    async (seriesId, patch, from = "") => {
+      if (!seriesId || me.current.staff) return 0;
+      const ids = cur.current.plans.filter((p) => p.seriesId === seriesId && (p.date || "") >= from).map((p) => p.id);
+      if (!ids.length) return 0;
+      const full = { ...patch, updatedAt: new Date().toISOString() };
+      if ("time" in patch) {
+        full.allDay = !patch.time;
+        full.timeSource = patch.time ? "user" : "none";
+        full.durationMin = patch.time ? durOf(patch.time, patch.endTime) : null;
+        full.endTime = patch.time && patch.endTime > patch.time ? patch.endTime : "";
+      }
+      setData((p) => ({ ...p, plans: p.plans.map((x) => (ids.includes(x.id) ? { ...x, ...full } : x)) }));
+      try {
+        const ownerId = getOrgId();
+        for (let i = 0; i < ids.length; i += 400) {
+          const batch = writeBatch(db);
+          ids.slice(i, i + 400).forEach((id) => batch.update(doc(db, "orgs", ownerId, "plans", id), full));
+          await batch.commit();
+        }
+        return ids.length;
+      } catch (e) {
+        fail(e, "Kaydetme");
         return 0;
       }
     },
@@ -1139,7 +1180,7 @@ export function DataProvider({ children }) {
     <Ctx.Provider
       value={{
         ...view, loading: !ready, members: staff ? [] : activeMembers, allMembers: staff ? [] : members, nameOf, isStaff: staff, myUid: uid,
-        saveDrafts, toggleTask, updateRecord, deleteRecord, deleteSeries, removeWithUndo, requestDelete, rejectDelete, saveReceipt, updateReceipt, markPaid, setReceiptScope, setReceiptChecked, markPaySeen, loadReceiptImage,
+        saveDrafts, toggleTask, updateRecord, deleteRecord, deleteSeries, updateSeries, removeWithUndo, requestDelete, rejectDelete, saveReceipt, updateReceipt, markPaid, setReceiptScope, setReceiptChecked, markPaySeen, loadReceiptImage,
         saveBirthday, saveLessons, updateLesson, clearLessons, markSeen, setViewing, setMyDone, isLocked, resendAssign, resendRemind,
       }}
     >

@@ -18,24 +18,28 @@ const len = (ms) => {
   const m = Math.max(1, Math.round(ms / 60000));
   return m < 60 ? `${m} dk` : `${Math.floor(m / 60)} sa${m % 60 ? ` ${m % 60} dk` : ""}`;
 };
+// Gün (Seyhun 2026-11-25): kaydın tarihi (day), yoksa açıldığı gün
+const dOf = (k) => (k.day ? new Date(`${k.day}T12:00:00`) : new Date(k.at || 0));
+const dayNo = (k) => dOf(k).getDate();
+const monOf = (k) => dOf(k).toLocaleDateString("tr-TR", { month: "short" });
 const kn = (v) => (v == null ? "" : `${String(v.toFixed(1)).replace(".", ",")} kn`);
 
 // İz verisi ve oynatıcı durumu; kid değişince baştan
 const SPEEDS = [10, 30, 1];
-export function useIz(org, kid) {
+export function useIz(org, kid, closed = false) {
   const [data, setData] = useState(null);
   const [st, setSt] = useState({ kid: "", rel: 0, play: false, sp: 0 });
   useEffect(() => {
     if (!org || !kid) return;
     let live = true;
-    loadIz(org, kid).then(
+    loadIz(org, kid, closed).then(
       (docs) => live && setData({ kid, ...izTracks(docs) }),
       () => live && setData({ kid, tracks: [], t0: 0, t1: 0, err: true }),
     );
     return () => {
       live = false;
     };
-  }, [org, kid]);
+  }, [org, kid, closed]);
   const d = kid && data?.kid === kid ? data : null;
   const s = st.kid === kid ? st : { kid, rel: 0, play: false, sp: 0 };
   const span = d ? Math.max(0, Math.round((d.t1 - d.t0) / 1000)) : 0;
@@ -120,13 +124,16 @@ export function IzPanel({ k, iz, onClose }) {
 }
 
 // Kanallar listesi (Kanal penceresi). onDel: silme (Geri al'lı) yukarıda yapılır, liste o kanalı hemen gizler
-export function KanalList({ org, list, cur, hidden, busy, onIz, onOpen, onClose, onDel }) {
+export function KanalList({ org, list, cur, hidden, busy, onIz, onOpen, onClose, onDel, onArc, onLog }) {
   const toast = useToast();
   const [menu, setMenu] = useState("");
   const [edit, setEdit] = useState(null);
-  const rows = (list || []).filter((x) => !hidden.includes(x.id));
+  const [arc, setArc] = useState(false);
+  const all = (list || []).filter((x) => !hidden.includes(x.id));
+  const nArc = all.filter((x) => x.arsiv).length;
+  const rows = all.filter((x) => !!x.arsiv === arc);
   if (!list) return <p className="text-mut">Yükleniyor…</p>;
-  if (!rows.length) return <p className="text-mut">Kanal yok</p>;
+  if (!all.length) return <p className="text-mut">Kanal yok</p>;
   const save = async (k) => {
     const n = edit?.v ?? "";
     setEdit(null);
@@ -134,12 +141,21 @@ export function KanalList({ org, list, cur, hidden, busy, onIz, onOpen, onClose,
   };
   return (
     <div className="bzy-list">
+      {(arc || nArc > 0) && (
+        <button type="button" className="bzy-arcb" onClick={() => setArc((x) => !x)} aria-pressed={arc} data-press>
+          {arc ? "‹ Günler" : `Arşiv · ${nArc}`}
+        </button>
+      )}
+      {!rows.length && <p className="text-mut">{arc ? "Arşiv boş" : "Kanal yok"}</p>}
       {rows.map((k) => {
         const open = !!cur?.open && cur.id === k.id;
         return (
           <div key={k.id} className="bzy-kli">
             <div className="bzy-li">
-              <i className={`bzy-dot${open ? "" : " off"}`} />
+              <span className="bzy-dt" data-on={open ? "1" : undefined}>
+                <b className="num">{dayNo(k)}</b>
+                <small>{monOf(k)}</small>
+              </span>
               <div className="min-w-0 flex-1">
                 {edit?.id === k.id ? (
                   <input
@@ -155,10 +171,13 @@ export function KanalList({ org, list, cur, hidden, busy, onIz, onOpen, onClose,
                 ) : (
                   <>
                     <b>{k.name}</b>
-                    <span>{open ? `Açık · ${hm(k.at)}'den beri` : `${day(k.at)} · ${hm(k.at)}${k.end ? ` · ${len(k.end - k.at)}` : ""}`}</span>
+                    <span>{open ? `Açık · ${hm(k.at)}'den beri` : `${hm(k.at)}${k.end ? ` · ${len(k.end - k.at)}` : ""}`}</span>
                   </>
                 )}
               </div>
+              <button type="button" className="bzy-izle" onClick={() => onIz(k)} data-press>
+                İzle
+              </button>
               <button type="button" className="bzy-ic" onClick={() => setMenu((x) => (x === k.id ? "" : k.id))} aria-label="Diğer" aria-expanded={menu === k.id} data-press>
                 <svg viewBox="0 0 24 24">
                   <circle cx="5" cy="12" r="1" />
@@ -172,6 +191,11 @@ export function KanalList({ org, list, cur, hidden, busy, onIz, onOpen, onClose,
                 <button type="button" onClick={() => (setMenu(""), onIz(k))} data-press>
                   İzi izle
                 </button>
+                {onLog && (
+                  <button type="button" onClick={() => (setMenu(""), onLog(k))} data-press>
+                    Gün kaydı
+                  </button>
+                )}
                 {open ? (
                   <button type="button" disabled={busy} onClick={() => (setMenu(""), onClose(k))} data-press>
                     Kapat
@@ -184,6 +208,11 @@ export function KanalList({ org, list, cur, hidden, busy, onIz, onOpen, onClose,
                 <button type="button" onClick={() => (setMenu(""), setEdit({ id: k.id, v: k.name }))} data-press>
                   Adını değiştir
                 </button>
+                {onArc && !open && (
+                  <button type="button" onClick={() => (setMenu(""), onArc(k, !k.arsiv))} data-press>
+                    {k.arsiv ? "Arşivden çıkar" : "Arşive at"}
+                  </button>
+                )}
                 <button type="button" className="del" onClick={() => (setMenu(""), onDel(k))} data-press>
                   Sil
                 </button>

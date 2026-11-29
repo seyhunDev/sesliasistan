@@ -6,6 +6,8 @@ import { applySize } from "@/lib/textSize";
 import { doc, onSnapshot, setDoc as setDocument } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase/clientApp";
 import { clearWarm, readWarmMe, saveWarmMe } from "@/lib/warmStart";
+import { kayitSuruyor } from "@/lib/auth";
+import { setAthleteAccount } from "@/features/athletes/access";
 
 const Ctx = createContext(null);
 
@@ -58,7 +60,7 @@ export function AuthProvider({ children }) {
                     setLoading(false);
                     if (snap.exists()) saveWarmMe(firebaseUser, snap.data());
                     // Sunucudan gelen kesin "yok" bilgisinde (önbellekten değil) ana hesap profilini oluştur
-                    if (!snap.exists() && !snap.metadata.fromCache) {
+                    if (!snap.exists() && !snap.metadata.fromCache && !kayitSuruyor()) {
                         setDocument(doc(db, "users", firebaseUser.uid), {
                             name: firebaseUser.displayName || firebaseUser.email?.split("@")[0] || "",
                             email: firebaseUser.email || "",
@@ -89,8 +91,12 @@ export function AuthProvider({ children }) {
             role: doc_?.role === "staff" || doc_?.role === "courier" ? doc_.role : "owner", // courier: Velora Food kurye hesabı (Velora'da yalnız "Velora Food'dan gir" ekranı)
             orgId: doc_?.orgId || user.uid,
             courierOf: doc_?.role === "courier" ? doc_?.courierOf || "" : "", // kuryenin çalıştığı işletme (sunucu yazar)
-            coach: doc_?.role === "staff" && doc_?.coach === true, // antrenör: kendi Yönet alanı (lib/kinds isCoach; ana hesap işaretler, sunucu yazar)
             kind: doc_?.role === "staff" ? doc_?.kind || "staff" : "owner", // kişi türü (lib/kinds): staff | family | athlete | student | parent | other
+            clubId: typeof doc_?.clubId === "string" ? doc_.clubId : "", // resmi kulüp listesinden kulübü (clubs/{id}; lib/club.js), boş: kulüpsüz
+            clubAsked: !!doc_?.clubAsked, // "Kulübün?" bir kez soruldu (ClubGate)
+            paket: doc_?.paket && typeof doc_.paket === "object" ? doc_.paket : null, // sporcu paketi (lib/paket.js; yalnız sunucu yazar)
+            dogrula: doc_?.dogrula === true, // kayıtla açılan hesap: e-posta doğrulanana kadar DogrulaGate (2026-11-27)
+            paketIstek: doc_?.paketIstek && typeof doc_.paketIstek === "object" ? doc_.paketIstek : null, // paket isteği / havale bildirimi
             photo: doc_?.photo || "", // profil fotoğrafı adresi (Storage; /api/photo yazar)
             photoPath: doc_?.photoPath || "",
             icsToken: doc_?.icsToken || "", // takvim aboneliği gizli bağlantısı (Ayarlar › iPhone takvimi; sunucu yazar)
@@ -106,10 +112,14 @@ export function AuthProvider({ children }) {
             windAt: doc_?.windAt || "", // ayarlar: rüzgâr uyarısı saati
             windKn: Number(doc_?.windKn) || 0, // ayarlar: rüzgâr uyarısı eşiği (knot; 0 = varsayılan, notifyExtra.js)
             fit: doc_?.fit && typeof doc_.fit === "object" ? doc_.fit : null, // fitness profili (hedef, seviye, yer, ekipman, boy, kilo; Fitness sayfası)
+            fitUzman: doc_?.fitUzman && typeof doc_.fitUzman === "object" ? doc_.fitUzman : null, // uzman antrenörü { id, ad, istek, bas, bit } (Admin atayınca sunucu yazar)
             fitW: Array.isArray(doc_?.fitW) ? doc_.fitW : [], // kilo kayıtları [{ d, kg }] (Fitness › Beslenme; lib/fitness/food)
             weeklyAt: doc_?.weeklyAt || "", // ayarlar: pazartesi haftalık özet saati
             duesAt: typeof doc_?.duesAt === "string" ? doc_.duesAt : null, // aidat: ödemeyenler bildirimi saati ("" kapalı, null henüz yazılmadı; duesRemind.js)
             attAt: typeof doc_?.attAt === "string" ? doc_.attAt : null, // yoklama hatırlatması ("on" açık, "" kapalı, null henüz yazılmadı; lib/attRemind.js)
+            attLast: doc_?.attLast || "", // bugünün yoklaması alındı mı (YYYY-MM-DD; athletes/mirror.js, /api/notify attTaken)
+            attShown: doc_?.attShown || "", // "Yoklama alınmadı" uyarısı bu gün gösterildi (YYYY-MM-DD; athletes/AttNote.jsx)
+            mailMute: doc_?.mailMute === true, // banka hesap özeti bildirimi kapalı (Ayarlar › Günlük özetler)
             homeLinks: Array.isArray(doc_?.homeLinks) ? doc_.homeLinks : null, // ana sayfa kısayolları (Tümü › Kısayolları düzenle; homeTiles.js shortcutsOf)
             inbox: Array.isArray(doc_?.inbox) ? doc_.inbox : [], // bildirim kutusu (sunucu yazar, lib/inbox; ana sayfa zili ve Senin için)
             inboxSeen: doc_?.inboxSeen || "", // bildirim kutusunun okunduğu an (ISO; ana sayfa yazar)
@@ -144,6 +154,9 @@ export function AuthProvider({ children }) {
             localStorage.setItem("sa-ai-power", doc_?.aiPower === "strong" ? "strong" : "");
         } catch {}
     }, [doc_?.aiPower]);
+
+    // Sporcu işleri: profil belgesi okunmuş ana hesap kendi sporcularını yönetir (features/athletes/access.js)
+    setAthleteAccount(doc_ && profile?.role === "owner" ? profile.email : "");
 
     const value = {
         user,

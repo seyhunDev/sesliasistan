@@ -8,6 +8,7 @@
 // Takip ekranı planlardan hesaplanır (planlar zaten cihazda; ek okuma yok).
 import { EXERCISES, exById, findExercise, fold } from "./exercises";
 import { cleanYt } from "./youtube";
+import { cleanHow } from "./howText";
 
 export const GOALS = [
   ["kilo", "Kilo vermek"],
@@ -138,7 +139,7 @@ export function cleanItem(it = {}) {
   // Nasıl yapılır (hazır programlar; adım adım ekranda ve sesli anlatımda): setup hareketten önceki hazırlık, how cümle cümle
   const setup = S(it.setup, 200);
   if (setup) out.setup = setup;
-  const how = S(it.how, 500);
+  const how = S(cleanHow(it.how, it.name), 500);
   if (how) out.how = how;
   const media = cleanMedia(it.media);
   if (media.length) out.media = media;
@@ -165,6 +166,8 @@ export function cleanMedia(list, max = 3) {
       // Storage'daki dosya: indirme adresi (https, firebasestorage) künyede durur, video oradan akarak oynar
       if (typeof m.url === "string" && /^https:\/\/firebasestorage\.googleapis\.com\//.test(m.url) && m.url.length < 1200) o.url = m.url;
       if (m.g === "m") o.g = "m"; // erkek fotoğrafı (hazır program, 2026-11-25): erkek kullanıcıya bu gösterilir
+      if (m.a === true) o.a = true; // hareketin animasyonu (video ya da GIF, 2026-11-26): fotoğraftan önce oynar, herkese
+      if (typeof m.hf === "string" && /^[\w-]{1,40}$/.test(m.hf)) o.hf = m.hf; // hazır animasyonun kimliği (animList.js, 2026-11-27): bir kez alınır
       return o;
     })
     .filter(Boolean);

@@ -80,7 +80,7 @@ export function PlanActions({ rec, by, cancelStart = false, onDone, onDelete, on
     : cancelled
     ? [<Act key="u" icon="back" label="Geri al" onClick={uncancel} />]
     : [
-      <Act key="d" icon="check" label="Bitti" tone="bg-ok text-white" onClick={done} />,
+      <Act key="d" icon="check" label="Bitti" tone="bg-ok text-on-ok" onClick={done} />,
       rec.date && <Act key="p" icon="clock" label="Ertele" onClick={postpone} />,
       canCancel(rec, todayStr()) && <Act key="c" icon="x" label="İptal et" on={cancelOpen} tone={cancelOpen ? "bg-rec text-white" : "bg-rec/10 text-rec"} onClick={() => setCancelOpen((o) => !o)} />,
     ].filter(Boolean);
@@ -126,7 +126,7 @@ export function PlanActions({ rec, by, cancelStart = false, onDone, onDelete, on
             className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-[0.8125rem] font-medium transition active:scale-95 ${seriesAsk ? "bg-rec text-white" : "text-rec/80 active:bg-rec/10"}`}
           >
             <Icon name="repeat" className="size-4" />
-            {seriesAsk ? "Emin misin? Hepsini sil" : "Bu ve sonraki haftaları sil"}
+            {seriesAsk ? "Emin misin? Hepsini sil" : rec.repeat?.every === "bulk" ? "Bu ve sonrakileri sil" : "Bu ve sonraki haftaları sil"}
           </button>
         )}
       </div>

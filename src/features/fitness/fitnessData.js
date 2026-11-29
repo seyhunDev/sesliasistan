@@ -1,5 +1,6 @@
 "use client";
 
+import { hasPrompt } from "@/lib/fitness/howText";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { afterSent, deleteDoc, setDoc, updateDoc, writeBatch } from "@/lib/firebase/write";
 import { db } from "@/lib/firebase/clientApp";
@@ -55,7 +56,8 @@ export async function saveProgram(orgId, uid, prog) {
   const ref = prog.id ? doc(col(orgId), prog.id) : doc(col(orgId));
   const now = new Date().toISOString();
   const clean = cleanProgram(prog);
-  const rec = { ...clean, uid, for: prog.for || "", forName: prog.for ? String(prog.forName || "").slice(0, 80) : "", forAge: prog.for ? Math.min(Math.max(+prog.forAge || 0, 0), 99) : 0, sport: prog.for ? String(prog.sport || "").slice(0, 20) : "", forSex: prog.for && (prog.forSex === "e" || prog.forSex === "k") ? prog.forSex : "", active: prog.active !== false, plansAt: prog.plansAt || "", createdAt: prog.createdAt || now, updatedAt: now };
+  const rec = { ...clean, uid, for: prog.for || "", forName: prog.for ? String(prog.forName || "").slice(0, 80) : "", forAge: prog.for ? Math.min(Math.max(+prog.forAge || 0, 0), 99) : 0, sport: prog.for ? String(prog.sport || "").slice(0, 20) : "", forSex: prog.for && (prog.forSex === "e" || prog.forSex === "k") ? prog.forSex : "", active: prog.active !== false, plansAt: prog.plansAt || "", createdAt: prog.createdAt || now, updatedAt: now, ...(prog.for && prog.by?.id ? { by: { id: String(prog.by.id).slice(0, 80), ad: String(prog.by.ad || "").slice(0, 60) } } : {}) };
+  // by: programı hazırlayan uzman (Admin › Uzmanlar › Program hazırla, 2026-11-27)
   // Yeni etkin program: aynı kişinin önceki programları etkin olmaktan çıkar (planları silinmez)
   const others = (cache.org === orgId && cache.list ? cache.list : []).filter((p) => p.id !== ref.id && p.active && (p.for || "") === rec.for);
   // merge: sunucunun yazdığı notifiedAt (sporcuya bildirim gitti) silinmesin
@@ -181,7 +183,7 @@ export async function syncPlans(orgId, uid, prog, plans, by = {}) {
         b.set(ref, {
           ownerId: orgId, cat: FIT_CAT, src: "fitness", createdBy: by, createdAt: now, createdByUid: uid, assignees: [], people: [who],
           title: v.title, date: v.date, endDate: "", time: timed ? v.time : "", allDay: !timed, durationMin: v.min || 45, tz,
-          timeSource: timed ? "user" : "none", place: "", status: "planned", fit: prog.for ? { ...v.fit, for: prog.for, ...(prog.forSex ? { sex: prog.forSex } : {}) } : v.fit,
+          timeSource: timed ? "user" : "none", place: "", status: "planned", fit: prog.for ? { ...v.fit, for: prog.for, ...(prog.forSex ? { sex: prog.forSex } : {}), ...(prog.by?.ad ? { by: String(prog.by.ad).slice(0, 60) } : {}) } : v.fit, // by: hazırlayan uzman
         });
       }
     }
@@ -328,18 +330,23 @@ let libCache = { org: "", lib: null };
 export const FIT_LIB = "sa-fit-lib";
 const libTold = () => window.dispatchEvent(new CustomEvent(FIT_LIB));
 export const peekLib = (orgId) => (libCache.org === orgId ? libCache.lib : null);
+export const libDirty = (orgId) => libCache.org === orgId && !!libCache.dirty;
 // Bellekteki kütüphane (hangi kulüp olursa; yapay zekaya hareket adlarını vermek için)
 export const libNow = () => libCache.lib;
 export async function loadLib(orgId, { force = false } = {}) {
   if (!force && libCache.org === orgId && libCache.lib) return libCache.lib;
   const snap = await getDoc(libRef(orgId));
-  libCache = { org: orgId, lib: cleanLib(snap.exists() ? snap.data() : {}) };
+  const raw = snap.exists() ? snap.data() : {};
+  libCache = { org: orgId, lib: cleanLib(raw) };
+  // Açıklamasına animasyon talimatı karışmış hareket varsa (2026-11-27) temizlenmiş hali bir kez kaydedilsin (useFitLib)
+  libCache.dirty = Object.values(raw.items || {}).some((e) => hasPrompt(e?.how));
   return libCache.lib;
 }
 // Bellekteki kopya yazma beklenmeden yenilenir: hemen ardından kaydedilen program (adoptProgram) yeni videoyu görsün
 export async function saveLib(orgId, lib) {
   const clean = cleanLib(lib);
   const prev = libCache;
+  if (libCache.org === orgId) libCache.dirty = false;
   libCache = { org: orgId, lib: clean };
   libTold();
   try {

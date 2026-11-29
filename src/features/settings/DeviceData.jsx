@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/ConfirmProvider";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -30,7 +30,7 @@ const noteFreed = (n, usage) => {
   freed += n;
 };
 
-async function measure() {
+export async function measureDevice() {
   const [races, meetings, est, appBytes, extras, kept, pending] = await Promise.all([
     listRaceFiles().catch(() => []),
     listMeetings().catch(() => []),
@@ -130,7 +130,8 @@ const PARTS = [
   ["restBytes", "Diğer", "bg-mut/40"],
 ];
 
-export function DeviceDataRow() {
+// sheetOpen/onClose: Ayarlar › Durum kartından açılır (satır çizilmez, pencere dışarıdan açılır)
+export function DeviceDataRow({ sheetOpen, onClose } = {}) {
   const confirmAsk = useConfirm();
   const toast = useToast();
   const { profile } = useAuth();
@@ -141,11 +142,15 @@ export function DeviceDataRow() {
   const [shown, setShown] = useState(""); // media | docs
   const [names, setNames] = useState({});
   const [busy, setBusy] = useState("");
-  const load = () => measure().then(setD, () => setD({ err: true }));
+  const load = () => measureDevice().then(setD, () => setD({ err: true }));
   const show = () => {
     load();
     setOpen(true);
   };
+  const ctrl = sheetOpen !== undefined;
+  useEffect(() => {
+    if (sheetOpen) load();
+  }, [sheetOpen]);
   // Yarış/antrenman adları yalnız medya listesi açılınca okunur (yarış başına bir okuma)
   const nameOf = (id) => {
     if (id.startsWith("ant-")) return plans.find((p) => `ant-${p.id}` === id)?.title || "Antrenman";
@@ -190,12 +195,12 @@ export function DeviceDataRow() {
     } catch {
       toast("Silinemedi, internet bağlantısını kontrol et");
     }
-    const after = await measure().catch(() => ({ err: true }));
+    const after = await measureDevice().catch(() => ({ err: true }));
     if (!after.err && before && !before.err) {
       const gone = before.mediaBytes + before.docBytes + before.appBytes - (after.mediaBytes + after.docBytes + after.appBytes);
       if (gone > 0) noteFreed(gone, after.usage);
     }
-    setD(after.err ? after : await measure().catch(() => ({ err: true })));
+    setD(after.err ? after : await measureDevice().catch(() => ({ err: true })));
     setBusy("");
   };
   const mediaMsg = ({ gone, left }) => (left ? `${gone} dosya silindi; ${left} dosyanın bulut kaydı bulunamadı, telefonda kaldı` : `${gone} dosya telefondan silindi, bulutta duruyor`);
@@ -228,8 +233,8 @@ export function DeviceDataRow() {
 
   return (
     <>
-      <Row title="Telefondaki veriler" sub={ok ? sizeText(d.total) : ""} onClick={show} chevron />
-      <Sheet open={open} onClose={() => setOpen(false)} title="Telefondaki veriler">
+      {!ctrl && <Row title="Telefondaki veriler" sub={ok ? sizeText(d.total) : ""} onClick={show} chevron />}
+      <Sheet open={ctrl ? sheetOpen : open} onClose={ctrl ? onClose : () => setOpen(false)} title="Telefondaki veriler">
         {!d ? (
           <p className="py-4 text-[0.875rem] text-mut">Hesaplanıyor…</p>
         ) : d.err ? (

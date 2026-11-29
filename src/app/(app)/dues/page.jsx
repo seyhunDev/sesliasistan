@@ -15,7 +15,6 @@ import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { canSeeAthletes } from "@/features/athletes/access";
-import { DikiliLogin, useDikiliUser } from "@/features/athletes/Connect";
 import { isActive, loadAthletes, useDikili } from "@/features/athletes/data";
 import { monthLabel } from "@/features/athletes/attendanceReport";
 import { EXCEL_UPLOAD } from "@/features/bank/LedgerCard";
@@ -74,7 +73,6 @@ function Dues({ uid, duesAt }) {
     if (duesAt == null) updateDoc(doc(db, "users", uid), { duesAt: "10:00" }).catch(() => {});
   }, [duesAt, uid]);
   const { data, err, reload } = useDikili("list", loadAthletes);
-  const user = useDikiliUser();
   const thisMonth = todayStr().slice(0, 7);
   const [yms] = useState(() => lastMonths(thisMonth, 12));
   const [d, setD] = useState(null); // { cfg, months }
@@ -136,7 +134,6 @@ function Dues({ uid, duesAt }) {
     saveSum("dues", { ym: thisMonth, paidCount: t.paidCount, count: t.count, pending });
   }, [data, d, mv, yms, thisMonth]);
 
-  if (err?.code === "permission-denied") return <Shell><DikiliLogin denied={!!user} onDone={reload} /></Shell>;
   if (err)
     return (
       <Shell>
@@ -473,7 +470,7 @@ function Income({ inc }) {
   );
 }
 
-const CELL = { paid: "bg-ok text-white", part: "bg-amber-500 text-white", due: "border border-rec/60 text-rec", free: "bg-line text-mut", burs: "bg-line text-mut", none: "bg-line/60 text-mut" };
+const CELL = { paid: "bg-ok text-on-ok", part: "bg-amber-500 text-white", due: "border border-rec/60 text-rec", free: "bg-line text-mut", burs: "bg-line text-mut", none: "bg-line/60 text-mut" };
 const MARK = { paid: "✓", part: "½", due: "", free: "–", burs: "–", none: "–" };
 
 // Açılan satır: 12 aylık şerit, ödemeler, Ödeme ekle, sporcuya özel ayar
@@ -662,7 +659,7 @@ function PayForm({ a, cfg, months, yms, onSave }) {
 // Yeni tasarım (velora-tasarim): lacivert üst (geri, ad, ⋯ ayarlar; top: bu ayın geliri, düğmeler, arama), altında açık alan
 function Shell({ children, sub, top, onMore, add }) {
   return (
-    <main className="split mx-auto max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]">
+    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]">
       <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Aidatlar">
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />

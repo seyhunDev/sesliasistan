@@ -4,6 +4,11 @@
 // (homeActions), Ayarlar (settings/page.jsx) buradaki görünüme göre. Ana hesap Ayarlar'dan "… gibi gör" ile ötekilerin düzenine bakar
 // (features/auth/useHesap.js). Saf fonksiyonlar; Firestore'a dokunmaz.
 import { isAthleteSide } from "./kinds";
+import { VELORA_ADMIN } from "./sharedRace";
+
+// Velora'nın sahibi (Seyhun): Hesaplar (Gmail, banka), Instagram, Admin, kulüp sitesi yalnız onda; Velora herkese açılınca
+// diğer ana hesaplar kendi sporcularını, takvimini, Yönet'ini kullanır (Seyhun 2026-11-27).
+export const isVeloraAdmin = (email) => !!email && String(email).toLowerCase() === VELORA_ADMIN;
 
 export const VIEWS = ["ana", "normal", "sporcu"];
 export const VIEW_LABEL = { ana: "Ana hesap", normal: "Normal kullanıcı", sporcu: "Sporcu" };
@@ -18,16 +23,27 @@ export function viewOf(role, kind) {
 }
 
 // Alt çubuk (telefon, dik iPad) ve sol menünün üstü: [href, ad, simge]. "msg" okunmamış sayısını taşır.
-// Normal kullanıcı (Seyhun 2026-11-24): Kulüp (Velora Sailing) ve İngilizce; Mesajlar ve Görevler Tümü'de.
+// Normal kullanıcı (Seyhun 2026-11-27): Ana sayfa, Takvim, Mesajlar, İngilizce ("Kulüp" sekmesi kalktı: Velora Sailing ana sayfada Kulüp kutusunda).
+// İngilizce simgesi "lang" (dil), kitap değil.
 export const TABS = {
   ana: [["/", "Ana sayfa", "home"], ["/calendar", "Takvim", "cal"], ["/messages", "Mesajlar", "chat", "msg"], ["/tasks", "Görevler", "task"]],
-  normal: [["/", "Ana sayfa", "home"], ["/calendar", "Takvim", "cal"], ["/sailing", "Kulüp", "anchor"], ["/english", "İngilizce", "book"]],
-  sporcu: [["/", "Ana sayfa", "home"], ["/calendar", "Takvim", "cal"], ["/messages", "Mesajlar", "chat", "msg"], ["/tasks", "Görevler", "task"]],
+  normal: [["/", "Ana sayfa", "home"], ["/calendar", "Takvim", "cal"], ["/messages", "Mesajlar", "chat", "msg"], ["/english", "İngilizce", "lang"]],
+  // Sporcu tarafında Mesajlar yok (Seyhun 2026-11-25 "mesajları şimdilik sporculara göstermeyelim"; /messages ana sayfaya döner)
+  // Görevler yerine İngilizce (Seyhun 2026-11-25). Fitness sekmesi (Seyhun 2026-11-29): sporcunun kendi programı; veli görmez (fitness'ı yok).
+  sporcu: [["/", "Ana sayfa", "home"], ["/calendar", "Takvim", "cal"], ["/fitness", "Fitness", "dumbbell"], ["/english", "İngilizce", "lang"]],
 };
-export const tabsOf = (view) => TABS[view] || TABS.ana;
+export const tabsOf = (view, kind) => {
+  const t = TABS[view] || TABS.ana;
+  return view === "sporcu" && kind === "parent" ? t.filter(([href]) => href !== "/fitness") : t;
+};
 
-// Ana sayfa › İşlemler düğmeleri, gruplu (sıra sabit). o: { staff, owner, side (sporcu/öğrenci/veli), parent, athletes (sporcu yetkisi), plain, coach,
-// races (Yarışlar ana sayfada), training, receipts, shop, lessons, fit (antrenörün hazırladığı fitness antrenmanı var) }. Toplantı bir sayfa değil: { id: "meeting" } döner.
+// Para bilgisi (Hesaplar, fiş/fatura listesi, banka ve Gmail bağlantısı, "fişin ödendi" bildirimi) yalnız ana hesapta
+// (Seyhun 2026-11-27 "normal kullanıcılar, sporcular… o bilgileri onlar görmeyecek; ana sayfasında da gösterilmesin").
+// Menü, Tümü ve ana sayfalar buna bakar; kayıtlı veri silinmez, çalışan fişini yine + Ekle ile ekler.
+export const seesMoney = (view) => view === "ana";
+
+// Ana sayfa › İşlemler düğmeleri, gruplu (sıra sabit). o: { staff, owner, money (seesMoney), side (sporcu/öğrenci/veli), parent, athletes (sporcu yetkisi), plain, coach,
+// admin (Velora sahibi; isVeloraAdmin), races (Yarışlar ana sayfada), training, receipts, shop, lessons, fit (antrenörün hazırladığı fitness antrenmanı var) }. Toplantı bir sayfa değil: { id: "meeting" } döner.
 // Dönüş: [{ title, items: [{ href | id, icon, label }] }]; boş grup çıkmaz.
 export function homeActions(o) {
   // Tümü penceresi 6 açılır grup (Seyhun 2026-11-01 "A · Açılır gruplar"): aynı sayfaya giden ikinci düğme yok
@@ -40,7 +56,6 @@ export function homeActions(o) {
       { href: "/plans", icon: "cal", label: "Planlar" },
       { href: "/tasks", icon: "task", label: "Görevler" },
       { href: "/notes", icon: "note", label: "Notlar" },
-      o.plain && { href: "/messages", icon: "chat", label: "Mesajlar" },
       !o.side && full && { id: "meeting", icon: "mic", label: "Toplantı", hid: true },
       o.side && { href: "/my-attendance", icon: "check", label: o.parent ? "Yoklama" : "Yoklamam" },
       { href: "/birthdays", icon: "cake", label: "Doğum günü", hid: !o.side }, // sporcu tarafında görünür kalır
@@ -61,8 +76,8 @@ export function homeActions(o) {
       !o.staff && { href: "/inventory", icon: "box", label: "Envanter" },
     ]],
     ["Para", [
-      o.receipts && { href: "/receipts", icon: "receipt", label: "Fiş / Fatura" },
-      !o.staff && { href: "/mail", icon: "wallet", label: "Hesaplar" },
+      o.money && o.receipts && { href: "/receipts", icon: "receipt", label: "Fiş / Fatura" },
+      o.money && o.admin && { href: "/mail", icon: "wallet", label: "Hesaplar" },
     ]],
     ["Hava ve deniz", [
       { href: "/weather", icon: "wind", label: "Hava" }, // bölge haritası rüzgârı da gösterir (eski Rüzgâr düğmesi)
@@ -71,13 +86,13 @@ export function homeActions(o) {
     ]],
     ["Kişisel", [
       { href: "/fitness", icon: "dumbbell", label: "Fitness" }, // herkeste (Seyhun 2026-11-25 "normal kullanıcı ve sporcular da fitness görebilmeli")
-      { href: "/english", icon: "chat", label: "İngilizce" }, // kelimeler ve kalıplar; sporcuda da (Seyhun 2026-11-25), ilerlemesi kendi cihazında
+      { href: "/english", icon: "lang", label: "İngilizce" }, // kelimeler ve kalıplar; sporcuda da (Seyhun 2026-11-25), ilerlemesi kendi cihazında
       o.shop && { href: "/shopping", icon: "cart", label: "Alışveriş" },
       o.lessons && full && { href: "/schedule", icon: "book", label: "Dersler", hid: true },
     ]],
     ["Kişiler ve sosyal", [
       !o.staff && { href: "/people/staff", icon: "users", label: "Kişiler" },
-      !o.staff && { href: "/posts", icon: "instagram", label: "Instagram", brand: "instagram", hid: true },
+      !o.staff && o.admin && { href: "/posts", icon: "instagram", label: "Instagram", brand: "instagram", hid: true },
       !o.staff && { href: "/events", icon: "tent", label: "Etkinlikler" },
     ]],
   ];

@@ -17,6 +17,20 @@ export const MSG_MAX = 200;
 export const SES_MAX_SEC = 20;
 // Mesaj ve ses yalnız tazeyse gösterilir/çalınır (ekran sonradan açılınca eski mesaj okunmaz)
 export const FRESH_MS = 60e3;
+// Kanal kendiliğinden kapanır (Seyhun 2026-11-28 "1 saat açık kalsın, sonra otomatik kapansın; kullanıcı 3-4 saat ayarlayabilir"):
+// kanal.until = açılış + saat. 5 dk kala "1 saat uzat / Vazgeç", son 1 dk ortada küçük geri sayım (✕ ile gizlenir), süre bitince kapanır.
+// Sporcu ekranı süresi geçmiş kanalı kapalı sayar (Yönet açık olmasa da).
+export const KAPAN_SAAT = [0, 1, 2, 3, 4];
+export const KAPAN_UYARI = 5 * 60e3;
+export const kapanAt = (at, saat) => (saat > 0 ? at + saat * 3600e3 : null);
+export const kanalLeft = (k, now) => (k?.open && k.until ? k.until - now : null);
+export const kanalLive = (k, now) => !!k?.open && !(k.until && now >= k.until);
+// Sporcu ekranında yazılı mesaj (kalıp dahil) bu kadar görünür, sonra kaybolur; sabitlenen de kalmaz (Seyhun 2026-11-28 "çok fazla durmamalı")
+export const MSG_SHOW_MS = 15e3;
+// Kime (Seyhun 2026-11-25 "hangi sporcuya tıklıyorsam onunla, hepsine tıklıyorsam onlarla"): to = cihaz kimlikleri virgülle; boşsa herkes
+export const TO_MAX = 600;
+export const toList = (to) => String(to || "").split(",").filter(Boolean);
+export const isFor = (to, dev) => !to || toList(to).includes(dev);
 
 // Start sonrası ekranda ne görünsün (Seyhun 2026-11-15, örnek 5): Yönet'ten aç kapa. Varsayılan pusula + süre + saat
 export const SHOW = [["pusula", "Pusula"], ["ruzgar", "Rüzgâr"], ["parkur", "Harita"], ["sure", "Süre"], ["saat", "Saat"]];
@@ -37,11 +51,33 @@ export function cleanBilgi(d = {}) {
     link: /^[a-z0-9]{12,40}$/.test(d.link || "") ? d.link : "",
     state: S(d.state, 80),
     timer: t ? { dur: Number(t.dur) || 300, end: Number.isFinite(+t.end) && t.end != null ? +t.end : null, left: Number.isFinite(+t.left) && t.left != null ? +t.left : null, mode: S(t.mode, 20) } : null,
-    msg: m && m.id ? { id: S(m.id, 40), text: S(m.text, MSG_MAX), at: Number(m.at) || 0, to: S(m.to, 30) } : null,
-    pin: d.pin && typeof d.pin === "object" && d.pin.id ? { id: S(d.pin.id, 40), text: S(d.pin.text, MSG_MAX), at: Number(d.pin.at) || 0, to: S(d.pin.to, 30) } : null,
+    msg: m && m.id ? { id: S(m.id, 40), text: S(m.text, MSG_MAX), at: Number(m.at) || 0, to: S(m.to, TO_MAX) } : null,
+    pin: d.pin && typeof d.pin === "object" && d.pin.id ? { id: S(d.pin.id, 40), text: S(d.pin.text, MSG_MAX), at: Number(d.pin.at) || 0, to: S(d.pin.to, TO_MAX) } : null,
     parkur: cleanParkur(d.parkur),
-    kanal: d.kanal && typeof d.kanal === "object" && d.kanal.id ? { id: S(d.kanal.id, 40), name: S(d.kanal.name, 30) || "Kanal", open: d.kanal.open === true } : null,
+    kanal: d.kanal && typeof d.kanal === "object" && d.kanal.id ? { id: S(d.kanal.id, 40), name: S(d.kanal.name, 30) || "Kanal", open: d.kanal.open === true, ...(Number(d.kanal.until) > 0 ? { until: Number(d.kanal.until) } : {}) } : null,
+    ceza: cleanCeza(d.ceza),
   };
+}
+
+// Ceza uyarısı (Seyhun 2026-11-25): Yönet bir sporcuya 360° / 720° ceza dönüşü ya da faux départ verir; ekran belgesinde
+// ceza = { [cihaz]: { k: "1" | "2" | "sb" | "fd", at } }. Sporcu ekranı 10 sn tam ekran, sonra şerit; Yönet kaldırana kadar durur.
+export const PEN = {
+  // name: yönetimde ve tanıtımda görünen ad, deg: yanında küçük soluk (Seyhun 2026-11-27 "360-720 yerine bir ceza dönüşü, 2 ceza dönüşü");
+  // short: rozet (sporcu karesi, harita). big: sporcu ekranındaki büyük yazı
+  1: { name: "1 ceza dönüşü", deg: "360°", short: "1 dönüş", big: "360°", t: "Bir ceza dönüşü yap", say: "Bir ceza dönüşü" },
+  2: { name: "2 ceza dönüşü", deg: "720°", short: "2 dönüş", big: "720°", t: "İki ceza dönüşü yap", say: "İki ceza dönüşü" },
+  // Ses (Seyhun 2026-11-28, bip kaldırıldı): yalnız kısa söz: "Bir ceza dönüşü", "İki ceza dönüşü", "Erken start. Fodepar."
+  // Faux départ = erken start (Seyhun 2026-11-27 "Fox depart değil, Faux départ diyoruz; yani erken start"): ses Türkçe okunuşla "Fodepar"
+  // Sarı bayrak (Seyhun 2026-11-28 "o da bir ceza, 720 dönüşü yapması gerekiyor; sarı bayrak vermek olarak vereceğiz")
+  sb: { name: "Sarı bayrak", deg: "720°", short: "SB", big: "720°", t: "Sarı bayrak · iki ceza dönüşü (720°) yap", say: "Sarı bayrak. İki ceza dönüşü." },
+  fd: { name: "Fodepar", deg: "Erken start", short: "FD", big: "FD", t: "Fodepar · erken start, hattın gerisine dön, yeniden başla", say: "Erken start. Fodepar." },
+};
+export const PEN_BIG_MS = 10e3;
+function cleanCeza(c) {
+  if (!c || typeof c !== "object") return {};
+  const o = {};
+  for (const [dev, v] of Object.entries(c)) if (/^[a-z0-9]{12,24}$/.test(dev) && v && PEN[v.k]) o[dev] = { k: String(v.k), at: Number(v.at) || 0, ...(v.keep ? { keep: true } : {}) };
+  return o;
 }
 
 // Kanal (Seyhun 2026-11-15): Yönet bir kanal açar (Antrenman, Yarış…); bilgi ekranı yalnız açık kanala katılarak başlar.
@@ -57,7 +93,7 @@ export function deliveryOf(sent, boats, ch, now) {
   if (sent.ok === false) return { state: "fail", seen: 0, of: 0, missing: [] };
   if (sent.ok == null) return { state: "wait", seen: 0, of: 0, missing: [] };
   const pool = (boats || []).filter((b) => b.ch === ch);
-  const targets = sent.to ? pool.filter((b) => b.id === sent.to) : pool.filter((b) => (b.t || 0) > sent.at - LIVE_MS);
+  const targets = sent.to ? pool.filter((b) => isFor(sent.to, b.id)) : pool.filter((b) => (b.t || 0) > sent.at - LIVE_MS);
   const seen = targets.filter((b) => b.seen === sent.id);
   const missing = targets.filter((b) => b.seen !== sent.id).map((b) => b.sail || b.name || "?");
   const late = now - sent.at > SEEN_WAIT;
@@ -103,7 +139,8 @@ export function beepOf(prev, left) {
   if (prev == null || left == null || left === prev || left > prev || prev - left > 2) return null;
   if (left === 0) return "long";
   if (left <= 5) return "two";
-  if (left === 30 || left === 10) return "one";
+  // Son 1 dakika da bir bip (Seyhun 2026-11-28 "son 30 saniyede çalan 1 dakikada da çalmalı")
+  if (left === 60 || left === 30 || left === 10) return "one";
   return null;
 }
 
@@ -330,4 +367,13 @@ export function izAt(tr, T) {
     else hi = mid - 1;
   }
   return p[lo];
+}
+
+// Yönet sporcu kareleri (Seyhun 2026-11-28 örnek CgU1g4SzydbNPqsCtdeDcD): 1–4 sporcu iki sütun (3'te alttaki tam genişlik), 5 ve üstü üç sütun;
+// son satırda kalanlar satırı doldurur. 6'lık ızgarada her karenin genişliği (sütun sayısı) döner.
+export function kareSpans(n) {
+  const c = n <= 4 ? 2 : 3;
+  const w = 6 / c;
+  const rest = n % c;
+  return Array.from({ length: n }, (_, i) => (rest && i >= n - rest ? 6 / rest : w));
 }

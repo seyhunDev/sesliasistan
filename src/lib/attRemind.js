@@ -53,9 +53,9 @@ export function attRemindDue({ plans, today, nowHM, sunset, sent, taken }) {
 export function attRemindText(plans, today) {
   const list = trainingsOn(plans, today);
   const p = list[0];
-  // "Bugünkü antrenmanın yoklamasını almadın (Optimist antrenmanı 16:00)"
-  const what = list.length > 1 ? `Bugünkü ${list.length} antrenmanın yoklamasını almadın` : `Bugünkü antrenmanın yoklamasını almadın${p?.title && !/^antre?nman$/i.test(p.title) ? ` (${[p.title, p.time].filter(Boolean).join(" ")})` : ""}`;
-  return { title: what, body: "", tag: `att-remind-${today}`, url: `/athletes/attendance?gun=${today}` };
+  // "Yoklama alınmadı" · "Optimist antrenmanı · 16:00" / "Bugünkü 2 antrenman"
+  const what = list.length > 1 ? `Bugünkü ${list.length} antrenman` : [p?.title && !/^antre?nman$/i.test(p.title) ? p.title : "Bugünkü antrenman", p?.time].filter(Boolean).join(" · ");
+  return { title: "Yoklama alınmadı", body: what, tag: `att-remind-${today}`, url: `/athletes/attendance?gun=${today}` };
 }
 
 // Kulüp sitesinden girilen yoklama: sporcular okununca o güne yoklama yazılmışsa alındı sayılır (athletes/data.js)
@@ -64,4 +64,12 @@ export function attTakenIn(athletes, date) {
   const y = String(date || "").slice(0, 4);
   const md = String(date || "").slice(5);
   return !!date && (athletes || []).some((a) => a?.att?.[y]?.[md]);
+}
+
+// Ekrandaki "Yoklama alınmadı" uyarısı (2026-11-29: bildirim yerine ekranda bir kez; features/athletes/AttNote.jsx).
+// Gösterilsin mi: bugün antrenman var, bitti (bitiş yoksa gün batımı), yoklama girilmedi, bugün gösterilmedi.
+export const ATT_PLACE = { lat: 39.0717, lon: 26.8886 }; // Dikili (Ayarlar'da hava konumu yoksa)
+export function attNoteDue({ plans, today, nowHM, place, tz = "Europe/Istanbul", shown, taken }) {
+  const at = place && Number.isFinite(+place.lat) ? { lat: +place.lat, lon: +place.lon } : ATT_PLACE;
+  return attRemindDue({ plans, today, nowHM, sunset: sunsetHM(today, at, tz), sent: shown, taken });
 }

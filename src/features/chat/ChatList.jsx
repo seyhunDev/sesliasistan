@@ -164,13 +164,17 @@ export function ChatList() {
 
   return (
     // min-h-lvh: liste kısa olsa da sayfa en az ekran boyu; Safari alt çubuğu küçülmüş kalır, alt menü yerinden oynamaz
-    <main className="mx-auto min-h-lvh max-w-[30rem] px-5 pb-[calc(8rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg mx-auto min-h-lvh max-w-[30rem] px-5 pb-[calc(8rem+env(safe-area-inset-bottom))]">
       {/* Yeni tasarım (2026-11-03): lacivert üstte geri, ad, "+ Sohbet", arama, Tümü · Okunmamış · Gruplar ve sabit grup kısa yolları */}
       <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Mesajlar">
         <header className="flex items-center gap-2.5">
           <BackButton href="/" className="chat-back touch-manipulation" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-semibold tracking-[-.02em]">Mesajlar</h1>
+            {/* Beta (Seyhun 2026-11-27 "Mesajlarda beta olduğu belirtilsin") */}
+            <h1 className="truncate text-[1.375rem] font-semibold tracking-[-.02em]">
+              Mesajlar
+              <span className="ml-2 inline-block rounded-full border border-white/25 px-2 py-px align-middle text-[0.6875rem] font-bold uppercase tracking-[.08em] text-white/80">Beta</span>
+            </h1>
             <p className="truncate text-[0.8125rem] text-white/65">{chatCount ? `${chatCount} sohbet` : "Henüz sohbet yok"}</p>
           </div>
           <button type="button" onClick={() => setNewOpen(true)} data-press className="btn btn-primary btn-sm shrink-0 gap-1">

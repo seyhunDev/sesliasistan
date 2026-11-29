@@ -11,11 +11,13 @@ import { BackButton } from "@/components/ui/BackButton";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { canSeeAthletes } from "@/features/athletes/access";
 import { byId, isActive, loadAthletes, useDikili } from "@/features/athletes/data";
-import { DikiliLogin, disconnect, useDikiliUser } from "@/features/athletes/Connect";
 import { Loading } from "@/components/ui/Loader";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useData } from "@/features/data/DataProvider";
 import { AccessSheet } from "@/features/athletes/AccessSheet";
+import { LimitSheet } from "@/features/paket/LimitSheet";
+import { limitOf } from "@/lib/paket";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { syncAthleteAtt } from "@/features/athletes/mirror";
 import { NewAthlete } from "@/features/athletes/NewAthlete";
 import { repairLinks } from "@/features/athletes/memberSync";
@@ -42,8 +44,8 @@ export default function AthletesPage() {
 }
 
 function AthleteList() {
+  const { profile } = useAuth();
   const { data, err, reload } = useDikili("list", loadAthletes);
-  const user = useDikiliUser();
   const [q, setQ] = useState("");
   const [cls, setCls] = useState("");
   const [passive, setPassive] = useState(false);
@@ -52,6 +54,7 @@ function AthleteList() {
   const [sel, setSel] = useState(null); // toplu seçim: Set(sporcu kimliği) | null
   const [access, setAccess] = useState(null); // hesap açılacak sporcular
   const [adding, setAdding] = useState(false);
+  const [dolu, setDolu] = useState(0); // sporcu hakkı doldu penceresi (sınır; lib/paket.js)
   // Uygulamada kişisi olan sporcular (kulüp kimliği → kişi)
   const linked = new Map(members.filter((m) => m.athleteId && m.status !== "left").map((m) => [m.athleteId, m]));
   // Liste yüklenince hesabı olan sporcuların yoklama kopyası güncellenir (kulüp uygulamasından girilenler de gelsin)
@@ -62,7 +65,9 @@ function AthleteList() {
     repairLinks(myUid, members, data.athletes).catch(() => {});
     for (const a of data.athletes) {
       const m = members.find((x) => x.athleteId === a.id && x.status !== "left" && x.account !== false);
-      if (m) syncAthleteAtt(myUid, m.uid, a).catch(() => {});
+      // Veliler kişilerden (children) yeniden bulunur: veli hesabı başka yoldan açılmışsa da yoklamayı görür (kontrol listesi 2026-11-29)
+      const parents = m && members.filter((x) => x.kind === "parent" && x.status !== "left" && (x.children || []).includes(m.uid)).map((x) => x.uid);
+      if (m) syncAthleteAtt(myUid, m.uid, a, parents?.length ? parents : undefined).catch(() => {});
     }
   }, [data, members, myUid]);
   const toggle = (id) =>
@@ -98,7 +103,7 @@ function AthleteList() {
   const pill0 = "flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[0.8125rem] font-semibold";
 
   return (
-    <main className={`split mx-auto max-w-[30rem] px-5 ${sel ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"}`}>
+    <main className={`sahne-pg split mx-auto max-w-[30rem] px-5 ${sel ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"}`}>
       <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Sporcular">
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
@@ -107,7 +112,12 @@ function AthleteList() {
             <p className="truncate text-[0.8125rem] text-white/65">{sub}</p>
           </div>
           {data && !err && (
-            <button type="button" onClick={() => setAdding(true)} data-press className="btn btn-primary btn-sm shrink-0 gap-1">
+            <button type="button" onClick={() => {
+              // Paket sınırı (sunucu da denetler): doluysa form yerine "hakkın doldu" penceresi
+              const lim = limitOf(profile?.paket, { admin: isVeloraAdmin(profile?.email) });
+              if ((data?.athletes || []).length >= lim) setDolu(lim);
+              else setAdding(true);
+            }} data-press className="btn btn-primary btn-sm shrink-0 gap-1">
               <Icon name="plus" className="size-4" />
               Sporcu
             </button>
@@ -153,15 +163,11 @@ function AthleteList() {
       </section>
 
       <div className="relative -mx-5 -mt-6 space-y-6 rounded-t-[1.75rem] bg-bg px-5 pt-5">
-      {err?.code === "permission-denied" ? (
-        <DikiliLogin denied={!!user} onDone={reload} />
-      ) : (
-        err && (
-          <button onClick={reload} className="w-full rounded-[1.25rem] border border-line bg-card px-4 py-4 text-left text-[0.875rem]">
-            <b className="block font-semibold text-rec">{err.text}</b>
-            <span className="text-mut">Tekrar denemek için dokun</span>
-          </button>
-        )
+      {err && (
+        <button onClick={reload} className="w-full rounded-[1.25rem] border border-line bg-card px-4 py-4 text-left text-[0.875rem]">
+          <b className="block font-semibold text-rec">{err.text}</b>
+          <span className="text-mut">Tekrar denemek için dokun</span>
+        </button>
       )}
       {!data && !err && <Loading label="Sporcular yükleniyor" />}
 
@@ -178,7 +184,7 @@ function AthleteList() {
             </button>
           </div>
           {list.length === 0 ? (
-            <p className="mt-4 text-center text-[0.875rem] text-mut">Eşleşen sporcu yok</p>
+            <p className="mt-4 text-center text-[0.875rem] text-mut">{all.length ? "Eşleşen sporcu yok" : "Henüz sporcu yok"}</p>
           ) : (
             <ul className="card-grid divide-y divide-line overflow-hidden rounded-[1.25rem] border border-line bg-card">
               {list.map((a) => {
@@ -287,15 +293,9 @@ function AthleteList() {
             }}
             names={{ classes: data.classes || [], coaches: data.coaches || [] }}
             athletes={all}
+            onFull={(lim) => (setAdding(false), setDolu(lim || 3))}
           />
-          {user && (
-            <p className="text-center text-[0.75rem] text-mut">
-              Kulüp hesabı: {user.email} ·{" "}
-              <button onClick={() => disconnect().then(reload)} className="underline underline-offset-2">
-                bağlantıyı kes
-              </button>
-            </p>
-          )}
+          <LimitSheet open={!!dolu} limit={dolu} onClose={() => setDolu(0)} />
         </>
       )}
       </div>

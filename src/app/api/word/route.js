@@ -12,6 +12,7 @@ export const maxDuration = 26; // sesli cevapta iki çağrı (yazıya dök + de�
 // kind "phrase": hazır cümle kartı (İngilizce sayfası › Cümleler › Ekle).
 const SYSTEM = `Türkçe konuşan, İngilizce öğrenen bir yetişkine kelime kartı hazırlıyorsun.
 Kurallar:
+- Uygulamayı çocuklar da kullanıyor: bütün örnekler çocuğa uygun olsun (okul, aile, oyun, spor, günlük hayat); sigara, alkol, şiddet, kumar, korku ya da yetişkin konuları yok.
 - Kullanıcı bir İngilizce kelime ya da deyim söyler (sesle yazıldığı için yazımı bozuk olabilir, en olası İngilizce kelimeyi seç). Türkçe bir kelime söylerse en yaygın İngilizce karşılığını al.
 - en: kelimenin sözlükteki yazımı, küçük harf (özel isim değilse). Deyimse deyimin kendisi ("take off").
 - type: Türkçe tür: "isim", "fiil", "sıfat", "zarf", "bağlaç" ya da "deyim".
@@ -22,6 +23,7 @@ Kurallar:
 
 const PHRASE = `Türkçe konuşan, İngilizce öğrenen bir yetişkine hazır cümle kartı hazırlıyorsun.
 Kurallar:
+- Uygulamayı çocuklar da kullanıyor: bütün örnekler çocuğa uygun olsun (okul, aile, oyun, spor, günlük hayat); sigara, alkol, şiddet, kumar, korku ya da yetişkin konuları yok.
 - Kullanıcı İngilizce bir cümle ya da kalıp söyler (sesle yazıldığı için bozuk olabilir, en doğal ve doğru İngilizce hâlini yaz). Türkçe söylerse günlük konuşmada en doğal İngilizce karşılığını yaz.
 - en: cümlenin doğru yazımı, büyük harfle başlar, noktalama ile biter.
 - type: "cümle".
@@ -33,6 +35,7 @@ Kurallar:
 // more: İngilizce sayfasında kartın ek örnekleri (bir kez hazırlanır, desteye yazılır)
 const MORE = `Türkçe konuşan, İngilizce öğrenen bir yetişkin için verilen kelimeye ya da cümleye örnek hazırlıyorsun.
 Kurallar:
+- Uygulamayı çocuklar da kullanıyor: bütün örnekler çocuğa uygun olsun (okul, aile, oyun, spor, günlük hayat); sigara, alkol, şiddet, kumar, korku ya da yetişkin konuları yok.
 - ex2: kelimenin (cümlede: kalıbın) en yaygın kullanımıyla günlük hayattan 2 kısa, doğal İngilizce cümle (her biri en çok 12 kelime). Kelime ya da kalıp cümlede aynen geçsin. Verilen örnek cümleyi tekrar etme.
 - dlg: iki kişi arasında 3 satırlık kısa, doğal bir günlük konuşma (A, B, A sırasıyla; her satır en çok 12 kelime). Kelime ya da kalıp en az bir satırda geçsin.
 - Her satırda e: İngilizcesi, t: doğal Türkçesi.
@@ -74,6 +77,7 @@ async function scribe(audio) {
 // sıradaki cümle ve ipucu (örnek cevap) gelir. Kaydetmez.
 const TALK = `Türkçe konuşan, İngilizce öğrenen bir yetişkinle kısa bir İngilizce konuşma yapıyorsun. Amaç verilen kelimeyi (ya da kalıbı) kullanmayı öğretmek.
 Kurallar:
+- Uygulamayı çocuklar da kullanıyor: bütün örnekler çocuğa uygun olsun (okul, aile, oyun, spor, günlük hayat); sigara, alkol, şiddet, kumar, korku ya da yetişkin konuları yok.
 - Konuşma 5 turdur. Her turda sen bir İngilizce cümle söylersin: bazen soru, bazen günlük bir sohbet cümlesi; kişiden cevap bekler. Cümlelerin çoğunda kelime geçsin, kişinin de cevabında kelimeyi kullanmasını kolaylaştır.
 - Konular gerçek hayattan: iş, aile, yolculuk, spor, alışveriş, hafta sonu. Sade, B1-B2 düzeyi, en çok 16 kelime.
 - next: senin sıradaki cümlen (e İngilizce, t doğal Türkçesi). Konuşma bittiyse (5. cevaptan sonra) kısa, sıcak bir kapanış cümlesi.
@@ -104,7 +108,8 @@ async function talk(au, body, audio = null) {
     const last = turns.at(-1)?.me ? turns.at(-1).e : "";
     const done = answers >= TURNS;
     const log = turns.map((x) => `${x.me ? "Kişi" : "Sen"}: ${x.e}`).join("\n");
-    const user = `${body?.kind === "phrase" ? "Kalıp" : "Kelime"}: """${en}""" (${S(body?.tr, 120)})
+    const role = S(body?.role, 200); // Günlük durumlar: yapay zekanın o yerdeki rolü (garson, doktor…)
+    const user = `${role ? `Rolün: ${role} Konuşma bu yerde geçer; kalıbı da kullan.\n` : ""}${body?.kind === "phrase" ? "Kalıp" : "Kelime"}: """${en}""" (${S(body?.tr, 120)})
 Tur: ${Math.min(answers + 1, TURNS)} / ${TURNS}${done ? " (kişi 5. cevabını verdi: kapanış cümlesi yaz)" : ""}
 ${log ? `Konuşma:\n${log}` : "Konuşma yeni başlıyor: ilk cümleni yaz."}${last ? `\nKişinin son cevabı: """${last}"""` : ""}`;
     const raw = await callGemini({ model: process.env.GEMINI_MODEL, system: TALK, user, schema: TALK_SCHEMA, maxTokens: 800, timeoutMs: audio ? 10000 : 12000 });

@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
-import { MAP_STYLE, loadMapLibre } from "@/lib/maplibre";
+import { loadMapLibre } from "@/lib/maplibre";
+
+// Yönet Sahne (Seyhun 2026-11-25): koyu harita, parkur çizgisi limon
+const DARK_STYLE = "https://tiles.openfreemap.org/styles/dark";
 
 // Yönet › Tekneler haritası (Seyhun 2026-11-15): bilgi ekranını açan her telefon kendi GPS noktasında, üstünde yelken no ve isim.
 // 1 dk'dır konum gelmeyen soluk (gri). İlk tekneler gelince hepsi görünecek şekilde yaklaşır; sonra kullanıcı kaydırır.
@@ -31,15 +34,36 @@ function fitTo(m, lib, pts, duration) {
 function markEl() {
   const d = document.createElement("div");
   d.className = "tkm";
-  d.innerHTML = '<span class="tkm-l"><span class="tkm-t"></span><span class="bz-wave tkm-w"><i></i><i></i><i></i><i></i><i></i></span></span><i></i>';
+  d.innerHTML = '<span class="tkm-l"><span class="tkm-t"></span><b class="tkm-pen"></b><span class="bz-wave tkm-w"><i></i><i></i><i></i><i></i><i></i></span></span><i></i><span class="tkm-b"></span>';
   return d;
 }
+
+// Yön üçgeni (Seyhun 2026-11-27: Optimist çizimi yerine navigasyon takibi gibi üçgen; yelken doğru konumlanamıyordu). Ucu gittiği
+// yöne (bilgiTekne.hdg, GPS) bakar; yön gelmezse son bilinen yön.
+// Renk: veride yoksa tekne kimliğine göre sabit, birbirinden ayrı renkler
+const BOAT_COLS = ["#ffd60a", "#5b8cff", "#ff6b5e", "#3ddc97", "#ff8fd0", "#f59e0b", "#a78bfa", "#2dd4bf"];
+function boatCol(id) {
+  let h = 0;
+  for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return BOAT_COLS[h % BOAT_COLS.length];
+}
+// Antrenör botu (sen): beyaz şişme bot, baş yukarı
+const RIB =
+  '<svg viewBox="-24 -42 48 90" aria-hidden="true"><path d="M0,-35 C10,-30 15,-18 16,-4 L16,30 C16,34 13,36 9,36 L-9,36 C-13,36 -16,34 -16,30 L-16,-4 C-15,-18 -10,-30 0,-35 Z" fill="#e9eef5" stroke="#0b111a" stroke-width="1.5"/><path d="M0,-27 C6,-23 9,-14 10,-4 L10,29 L-10,29 L-10,-4 C-9,-14 -6,-23 0,-27 Z" fill="#9fb0c4"/><rect x="-6" y="2" width="12" height="9" rx="2" fill="#1b2a3e"/><rect x="-6" y="14" width="12" height="5" rx="1.5" fill="#5b6f86"/><rect x="-5" y="36" width="10" height="7" rx="2" fill="#1b2a3e"/><path d="M0,-31 L0,-20" stroke="#2f7dff" stroke-width="3" stroke-linecap="round"/></svg>';
+// Uzaklaşınca (yakınlık 14'ün altı) üçgen küçülür, ad yalnız cezalı/konuşan teknede
+const SMALL_Z = 14;
 
 // talk: o an konuşan teknenin cihaz kimliği (Seyhun 2026-11-17 örnek C): işareti yeşil atar, adının yanında ses dalgası
 // tracks: geri oynatmada izler [{ id, color, line: [[boylam, enlem], …] }]; boat.color verilirse nokta o renkte
 // api (Yönet harita düzeni, Seyhun 2026-11-22): sağdaki düğmeler için { zoom(+1/-1), fit() }. Tam ekranda sığdırma alt paneli ve yan
 // sıraları hesaba katar (tekneler panelin altında kalmasın).
-export function TekneMap({ boats, course = null, full = false, talk = "", tracks = null, api = null }) {
+// onPen(id): ceza rozetine dokununca (Yönet: cezayı tek dokunuşla kaldır, Seyhun 2026-11-25)
+// me (Seyhun 2026-11-27): bu telefonun konumu büyük antrenör botu olarak; yalnız bu ekranda, hiçbir yere yazılmaz
+export function TekneMap({ boats, course = null, full = false, talk = "", tracks = null, api = null, onPen = null, me = false, pick = false }) {
+  const penCb = useRef(onPen);
+  useEffect(() => {
+    penCb.current = onPen;
+  });
   const box = useRef(null);
   const map = useRef(null);
   const ml = useRef(null);
@@ -47,6 +71,27 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
   const fitted = useRef("");
   const [ready, setReady] = useState(false);
   const [err, setErr] = useState(false);
+  const [small, setSmall] = useState(false);
+  const [mePos, setMePos] = useState(null);
+  const meMk = useRef(null);
+  // Kendi konumun: harita açıkken izlenir (izin bir kez sorulur; reddedilirse bot görünmez)
+  useEffect(() => {
+    if (!me || typeof navigator === "undefined" || !navigator.geolocation) return undefined;
+    let id = null;
+    try {
+      id = navigator.geolocation.watchPosition(
+        (p) =>
+          setMePos((o) => ({
+            lat: p.coords.latitude,
+            lon: p.coords.longitude,
+            hdg: Number.isFinite(p.coords.heading) && (p.coords.speed ?? 1) > 0.3 ? p.coords.heading : (o?.hdg ?? 0),
+          })),
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 },
+      );
+    } catch {}
+    return () => id != null && navigator.geolocation.clearWatch(id);
+  }, [me]);
 
   useEffect(() => {
     let live = true;
@@ -57,7 +102,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
         const touch = window.matchMedia?.("(pointer: coarse)").matches;
         const m = new lib.Map({
           container: box.current,
-          style: MAP_STYLE,
+          style: DARK_STYLE,
           center: [26.889, 39.071],
           zoom: 12,
           attributionControl: false,
@@ -69,6 +114,9 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
         m.touchZoomRotate?.disableRotation();
         map.current = m;
         m.on("load", () => live && setReady(true));
+        const z = () => live && setSmall(m.getZoom() < SMALL_Z);
+        m.on("zoomend", z);
+        m.on("load", z);
       })
       .catch(() => live && setErr(true));
     return () => {
@@ -76,8 +124,17 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
       map.current?.remove();
       map.current = null;
       marks.current = {};
+      meMk.current = null;
     };
   }, [full]);
+  // Kutu boyu değişince (Yönet paneli büyüyüp küçülünce) harita yeniden çizilir
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => map.current?.resize());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const m = map.current;
@@ -89,20 +146,63 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
       if (!Number.isFinite(b.lat) || !Number.isFinite(b.lon)) continue;
       seen.add(b.id);
       let mk = marks.current[b.id];
-      if (!mk) mk = marks.current[b.id] = new lib.Marker({ element: markEl(), anchor: "bottom" }).setLngLat([b.lon, b.lat]).addTo(m);
+      if (!mk) {
+        const elm = markEl();
+        const id = b.id;
+        elm.querySelector(".tkm-pen").addEventListener("click", (e) => {
+          e.stopPropagation();
+          penCb.current?.(id);
+        });
+        mk = marks.current[b.id] = new lib.Marker({ element: elm, anchor: "bottom" }).setLngLat([b.lon, b.lat]).addTo(m);
+      }
+      // Yön üçgeni: her konumda döner
+      const bx = mk.getElement().querySelector(".tkm-b");
+      if (Number.isFinite(b.hdg)) bx.dataset.h = String(b.hdg);
+      bx.style.transform = `rotate(${Math.round(+(bx.dataset.h || 0))}deg)`;
+      bx.style.setProperty("--bc", b.color || boatCol(b.id));
       mk.setLngLat([b.lon, b.lat]);
       const el = mk.getElement();
       el.querySelector(".tkm-t").textContent = [b.sail, b.name].filter(Boolean).join(" · ");
       el.classList.toggle("talk", !!talk && b.id === talk);
+      // Ceza rozeti (360° / 720° / FD): adın yanında, nokta da renklenir
+      const pen = el.querySelector(".tkm-pen");
+      pen.textContent = b.pen ? `${b.pen} ✕` : "";
+      pen.setAttribute("role", "button");
+      pen.setAttribute("aria-label", b.pen ? `${b.name || "Sporcu"}: cezayı kaldır` : "");
+      el.dataset.pen = b.penK || "";
       el.style.setProperty("--c", b.color || "");
       el.classList.toggle("old", !b.keep && now - (b.t || 0) > STALE);
+      el.classList.add("boat");
+      el.classList.toggle("sm", small);
     }
     for (const id of Object.keys(marks.current))
       if (!seen.has(id)) {
         marks.current[id].remove();
         delete marks.current[id];
       }
-  }, [boats, ready, talk]);
+  }, [boats, ready, talk, small]);
+
+  // Sen: büyük beyaz bot, mavi halka, üstünde "Sen"
+  useEffect(() => {
+    const m = map.current;
+    const lib = ml.current;
+    if (!ready || !m || !lib) return;
+    if (!me || !mePos) {
+      meMk.current?.remove();
+      meMk.current = null;
+      return;
+    }
+    if (!meMk.current) {
+      const d = document.createElement("div");
+      d.className = "tkm-me";
+      d.innerHTML = `<span class="tkm-l">Sen</span><span class="tkm-mr"><span class="tkm-mb">${RIB}</span></span>`;
+      meMk.current = new lib.Marker({ element: d, anchor: "bottom" }).setLngLat([mePos.lon, mePos.lat]).addTo(m);
+    }
+    meMk.current.setLngLat([mePos.lon, mePos.lat]);
+    const el = meMk.current.getElement();
+    el.querySelector(".tkm-mb").style.transform = `rotate(${Math.round(mePos.hdg || 0)}deg)`;
+    el.classList.toggle("sm", small);
+  }, [me, mePos, ready, small]);
 
   // Sığdırma: tekneler + parkur. İlk veri gelince ve parkur değişince bir kez; arada kullanıcı kaydırır, dokunulmaz
   const live = (boats || []).filter((b) => Number.isFinite(b.lat) && Number.isFinite(b.lon)).length;
@@ -134,6 +234,12 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
     () => ({
       zoom: (d) => map.current?.easeTo({ zoom: map.current.getZoom() + d, duration: 250 }),
       fit: () => map.current && ml.current && allPts.current.length && fitTo(map.current, ml.current, allPts.current, 400),
+      // Parkur › Haritada yerleştir: nişan haritanın ortasında
+      center: () => {
+        const c = map.current?.getCenter();
+        return c ? { lat: +c.lat.toFixed(6), lon: +c.lng.toFixed(6) } : null;
+      },
+      go: (p) => map.current?.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.current.getZoom(), 15), duration: 300 }),
     }),
     [],
   );
@@ -177,7 +283,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
     if (m.getSource("pk-line")) m.getSource("pk-line").setData(data);
     else {
       m.addSource("pk-line", { type: "geojson", data });
-      m.addLayer({ id: "pk-line", type: "line", source: "pk-line", paint: { "line-color": "#1d4ed8", "line-width": 2, "line-dasharray": [2, 1.5] } });
+      m.addLayer({ id: "pk-line", type: "line", source: "pk-line", paint: { "line-color": "#d4ff3a", "line-width": 2, "line-dasharray": [2, 1.5] } });
     }
   }, [ck, ready]);
 
@@ -197,5 +303,9 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
   }, [tk, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (err && !full) return null;
-  return <div ref={box} className={`tkm-map${full ? " tkm-full" : ""}`} aria-label="Tekneler haritası" />;
+  return (
+    <div ref={box} className={`tkm-map${full ? " tkm-full" : ""}`} aria-label="Tekneler haritası">
+      {pick && <div className="tkm-pick" aria-hidden="true" />}
+    </div>
+  );
 }

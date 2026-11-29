@@ -8,19 +8,19 @@
     "errorPath": "index.html"
   },
   "android": {
-    "backgroundColor": "#f5f5f7"
+    "backgroundColor": "#0b0b0c"
   },
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_asistan",
-      "iconColor": "#22705c"
+      "iconColor": "#d4ff3a"
     },
     "PushNotifications": {
       "presentationOptions": ["badge", "sound", "alert"]
     }
   },
   "ios": {
-    "backgroundColor": "#f5f5f7",
+    "backgroundColor": "#0b0b0c",
     "appendUserAgent": "VeloraKaydir"
   }
 }

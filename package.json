@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node --no-warnings scripts/tanitim-ses/uret.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node --no-warnings scripts/gonder.mjs --yalniz-test",
@@ -24,7 +24,8 @@
     "test:asistan-ekran": "node --no-warnings scripts/asistan-ekran-test/calistir.mjs",
     "test:cevrimdisi": "node --no-warnings scripts/cevrimdisi-test/calistir.mjs",
     "test:yaris-ekran": "node --no-warnings scripts/yaris-ekran-test/calistir.mjs",
-    "test:canli-ekran": "node --no-warnings scripts/canli-ekran-test/calistir.mjs"
+    "test:canli-ekran": "node --no-warnings scripts/canli-ekran-test/calistir.mjs",
+    "test:yeni-kullanici": "node --no-warnings scripts/yeni-kullanici-test/calistir.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.6",
