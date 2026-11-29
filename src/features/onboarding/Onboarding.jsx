@@ -357,7 +357,7 @@ export function Onboarding() {
 const ATHLETE_CAN = [
   ["dumbbell", "Antrenmanın", "Antrenörün hazırlar. Ana sayfada görürsün, Başla'ya basıp adım adım yaparsın."],
   ["check", "Yoklaman", "Bu ay kaç antrenmana geldiğin."],
-  ["chat", "Mesajlar", "Takımınla ve antrenörünle yazış."],
+  ["cal", "Takvim", "Antrenman ve yarış günlerin."], // sporcuda Mesajlar yok (Seyhun 2026-11-25); kontrol listesi 2026-11-29
 ];
 
 // Sporcu ve öğrenci ilk girişte bunu görür: tek ekran, yapabildikleri, bildirim izni (yeni antrenman gelince haber için).
