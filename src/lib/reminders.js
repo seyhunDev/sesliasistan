@@ -1,6 +1,7 @@
 // Plan hatırlatmaları: hangi planın ne zaman hatırlatılacağını hesaplar.
 // Hem sunucudaki zamanlanmış görev (netlify/functions) hem uygulama kullanır; bu yüzden "@/" içe aktarması yok.
 import { reminderTextOf } from "./notifyText.js";
+import { planCat } from "./notifyRules.js";
 
 export const LEADS = [
   { min: 15, label: "15 dk önce" },
@@ -76,6 +77,10 @@ export function planRecipients(p, ownerId) {
   if (p?.fit?.for) return [p.fit.for];
   return [...new Set([...(p?.people || []), ownerId].filter(Boolean))];
 }
+// Antrenmanı "yeni antrenman" bildirimiyle öğrenen sporcular (plan.notified; sorumlu yapılmazlar): hatırlatmasını,
+// değişikliğini ve iptalini de alır (Seyhun 2026-11-29). Diğer planlarda yalnız plandaki kişiler.
+export const heardOf = (p) => (planCat(p) === "training" ? Object.keys(p?.notified || {}) : []);
+export const remindRecipients = (p, ownerId) => (p?.fit?.for ? planRecipients(p, ownerId) : [...new Set([...planRecipients(p, ownerId), ...heardOf(p)])]);
 // "Hatırlat" seçenekleri (plan formu): Yok + LEADS
 export const REMIND_OPTS = [{ min: 0, label: "Yok" }, ...LEADS.map((l) => ({ min: l.min, label: l.label.replace(" önce", "") }))];
 export const remindLabel = (min) => (min === 0 ? "hatırlatma yok" : `${(LEADS.find((l) => l.min === min) || { label: min % 60 ? `${min} dk önce` : `${min / 60} saat önce` }).label} hatırlat`);

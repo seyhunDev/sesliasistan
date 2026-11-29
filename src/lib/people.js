@@ -48,7 +48,7 @@ export function pushWhy(x) {
     case "error":
       return x.msg || "Bildirim sunucusu kabul etmedi.";
     case "rule":
-      return "Sporcuya yalnız antrenman, fitness ve mesaj bildirimi gider; veliye devamsızlık, aidat ve mesaj.";
+      return "Sporcuya yalnız antrenman ve fitness bildirimi gider; veliye devamsızlık ve aidat.";
     default:
       return "Telefonunda bildirim kaydı yok. Ana ekrandaki uygulamayı açıp Ayarlar › Bildirimler'i açsın.";
   }

@@ -95,7 +95,7 @@ export async function POST(request) {
       const { adminAuth } = await import("@/lib/server/admin");
       const adm = await adminAuth().getUserByEmail(VELORA_ADMIN);
       const { sendTo, pushReady } = await import("@/lib/server/pushSend");
-      if (pushReady()) await sendTo(adm.uid, { title: "Paket ödemesi bildirildi", body: `${d.name || me.name || "Bir kullanıcı"} · ${ist.size} sporcu · ${kodOf(au.uid)}`, url: "/settings/admin/paketler", tag: "paket" });
+      if (pushReady()) await sendTo(adm.uid, { title: "Paket ödemesi bildirildi", body: `${d.name || me.name || "Bir kullanıcı"} · ${ist.size} sporcu · ${kodOf(au.uid)}`, url: "/settings/admin/paketler", tag: "paket", cat: "paket" });
     } catch {}
     return NextResponse.json({ ok: true, istek: { ...ist, durum: "odendi", odendiAt: now } });
   }
@@ -145,7 +145,7 @@ export async function PATCH(request) {
     await db.collection("paketOdemeler").add({ uid: body.uid, name: d.name || "", kod: kodOf(body.uid), size: paket.size, period: paket.period, until: paket.until, odendiAt: d.paketIstek?.odendiAt || "", onayAt: now });
   try {
     const { sendTo, pushReady } = await import("@/lib/server/pushSend");
-    if (body.onay && pushReady()) await sendTo(body.uid, { title: "Paketin açıldı", body: `${paket.size} sporcu · ${paket.until} tarihine kadar`, url: "/settings/paket", tag: "paket" });
+    if (body.onay && pushReady()) await sendTo(body.uid, { title: "Paketin açıldı", body: `${paket.size} sporcu · ${paket.until} tarihine kadar`, url: "/settings/paket", tag: "paket", cat: "paket" });
   } catch {}
   return NextResponse.json({ ok: true, paket: kayit });
 }
