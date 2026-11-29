@@ -679,7 +679,7 @@ function RecBar({ ptt, name, now }) {
     </div>
   );
 }
-// Sporcu penceresi (Seyhun 2026-11-25 örnek "Yönet Ceza Uyarısı"): adına basılı tutunca açılır. Ceza: 360° / 720° / FD (faux départ);
+// Sporcu penceresi (Seyhun 2026-11-25 örnek "Yönet Ceza Uyarısı"): adına basılı tutunca açılır. Ceza: 1 / 2 ceza dönüşü, sarı bayrak, erken start;
 // sporcunun ekranında 10 sn tam ekran, sonra şerit; buradan "Cezayı kaldır" ile kalkar. Haritada noktası renkli, adının yanında rozet.
 const sailName = (bt) => [bt?.sail, bt?.name].filter(Boolean).join(" · ");
 // Ceza sayfası (Seyhun 2026-11-28 "Ceza ver bastığımda yine aynı kare formatta sporcular çıkar… 3 saniye geri sayımdan sonra gönderilir…
@@ -770,7 +770,7 @@ function SporcuSheet({ org, id, boat, cur, ctx, onClose, onVideo, onNot }) {
         {Object.entries(PEN).map(([v, p]) => (
           <button key={v} type="button" role="radio" aria-checked={k === v} data-k={v} onClick={() => setPick(v)} data-press>
             <b>{p.name}</b>
-            <small>{p.deg}</small>
+            {p.deg ? <small>{p.deg}</small> : null}
           </button>
         ))}
       </div>

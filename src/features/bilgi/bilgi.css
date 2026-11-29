@@ -700,7 +700,7 @@ textarea.bzy-in { min-height: 5rem; resize: none; line-height: 1.4; }
 .bzy-pen[data-k="fd"], .bzy-pen[data-k="sb"] { background: var(--pen-fd); color: #111; }
 .tkm-pen { display: none; font: 800 0.6875rem/1 var(--lv-font-c, "Barlow Condensed"), var(--font-num, system-ui), system-ui, sans-serif; padding: 0.125rem 0.25rem; border-radius: 0.25rem; background: var(--pen); color: #fff; }
 .tkm[data-pen]:not([data-pen=""]) .tkm-pen { display: inline-block; }
-.tkm[data-pen="fd"] .tkm-pen { background: var(--pen-fd); color: #111; }
+.tkm[data-pen="fd"] .tkm-pen, .tkm[data-pen="sb"] .tkm-pen { background: var(--pen-fd); color: #111; }
 .tkm[data-pen]:not([data-pen=""]) i { background: var(--pen); box-shadow: 0 0 0 4px rgba(255, 90, 60, .3); }
 .tkm[data-pen="fd"] i { background: var(--pen-fd); box-shadow: 0 0 0 4px rgba(255, 214, 10, .3); }
 .tkm[data-pen]:not([data-pen=""]) { opacity: 1; z-index: 4; }
