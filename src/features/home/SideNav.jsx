@@ -34,8 +34,8 @@ function readOpen() {
 
 export function SideNav({ path, unread = 0, orb = null }) {
   const pages = usePages();
-  const { view, profile } = useHesap();
-  const TABS = tabsOf(view); // alt çubukla aynı sekmeler (lib/hesapGorunum.js)
+  const { view, kind, profile } = useHesap();
+  const TABS = tabsOf(view, kind); // alt çubukla aynı sekmeler (lib/hesapGorunum.js)
   const [open, setOpen] = useState(null); // null: henüz okunmadı (sunucu çizimiyle aynı başlar)
   useEffect(() => {
     document.body.dataset.side = "1";

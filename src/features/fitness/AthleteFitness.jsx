@@ -63,7 +63,8 @@ export function AthleteFitness() {
 
       {!mine.length ? (
         <section className="relative mt-4">
-          <b className="block text-[1.625rem] font-bold leading-tight tracking-[-.02em]">Programın hazırlanıyor</b>
+          {/* Program yoksa yalnız bu yazı (Seyhun 2026-11-29); antrenör/uzman program atayınca aşağıdaki görünüm gelir */}
+          <b className="block text-[1.625rem] font-bold leading-tight tracking-[-.02em]">Henüz bir program eklenmemiş</b>
         </section>
       ) : (
         <div className="relative">
