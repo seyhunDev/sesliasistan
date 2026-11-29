@@ -7,7 +7,7 @@ import { TLk, totalOf } from "@/lib/receipts";
 import { payLine } from "@/lib/invoices";
 import { addedText, assignedText, cancelledText, changedText, doneText, paidText, receiptNewText } from "@/lib/notifyText";
 import { GROUPS, GROUP_IDS, isAthleteSide, kindOf } from "@/lib/kinds";
-import { planRemind, reminderText } from "@/lib/reminders";
+import { heardOf, planRemind, reminderText } from "@/lib/reminders";
 import { absentPush } from "@/lib/absent";
 import { remindPush, unpaidRoster } from "@/lib/duesRemind";
 import { fileLabel } from "@/lib/chatFile";
@@ -177,7 +177,8 @@ export async function POST(request) {
     if (!r) return NextResponse.json({ ok: true, skipped: "kayıt yok" });
     if (me.role !== "owner" && r.createdByUid !== au.uid) return NextResponse.json({ error: "Yetki yok" }, { status: 403 });
     if (!(r.updatedAt && Date.now() - Date.parse(r.updatedAt) < 2 * 60e3)) return NextResponse.json({ ok: true, skipped: "değişiklik yok" });
-    const to = [...new Set([r.createdByUid, me.orgId, ...(r.people || []), ...(r.assignees || [])])].filter((u) => u && u !== au.uid);
+    // Antrenmanı "yeni antrenman" ile öğrenen sporcular da (lib/reminders heardOf)
+    const to = [...new Set([r.createdByUid, me.orgId, ...(r.people || []), ...(r.assignees || []), ...(kind === "plan" ? heardOf(r) : [])])].filter((u) => u && u !== au.uid);
     const info = { kind, title: r.title, date: r.date, time: r.time, due: r.due, place: r.place, pay: payLine(r.invoice), from: me.name || "Ana hesap" };
     const msg = kind === "plan" && r.status === "cancelled" ? cancelledText({ ...info, reason: CANCEL_WHY[r.cancelReason] || "" }) : changedText(info);
     const sent = await sendAll(to, (u) => sendTo(u, { ...msg, tag: `${kind}-${ref.id}`, url: `/?open=${kind}:${ref.id}`, cat: recordCat(kind, r) }));

@@ -418,7 +418,7 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   r = await call("own", { kind: "plan", id: "y1" });
   add(G, "yarış planı Mete'ye ve Ali'ye verildi", "Ali alır; Mete almaz, nedeni \"kural\" diye yazılır", sentTo("e-ali") === 1 && mete().length === 0 && r.fail?.[0]?.u === "mete" && r.fail?.[0]?.why === "rule" && get("orgs/own/plans/y1").ack?.mete?.x?.why === "rule");
   const { pushWhy } = await import("@/lib/people");
-  add(G, "Seyhun'a gösterilen neden", "\"Sporcuya yalnız antrenman, fitness ve mesaj…\"", /^Sporcuya yalnız antrenman, fitness ve mesaj/.test(pushWhy({ why: "rule" })));
+  add(G, "Seyhun'a gösterilen neden", "\"Sporcuya yalnız antrenman ve fitness…\"", /^Sporcuya yalnız antrenman ve fitness bildirimi/.test(pushWhy({ why: "rule" })));
 
   F.sent.length = 0;
   plan("y1", { ...get("orgs/own/plans/y1"), updatedAt: nowIso(), time: "09:00" });
@@ -439,7 +439,7 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   put("orgs/own/chats/dm2", { type: "dm", members: ["own", "mete"] });
   put("orgs/own/chats/dm2/messages/m1", { by: "own", text: "Yarın 9'da limandayız", at: ts(Date.now()) });
   r = await call("own", { event: "chat", chat: "dm2", mid: "m1" });
-  add(G, "Seyhun Mete'ye mesaj yazdı", "Mete alır", r.sent === 1 && mete().length === 1);
+  add(G, "Seyhun Mete'ye mesaj yazdı", "Mete almaz (mesajlar sporcu tarafında kapalı, Seyhun 2026-11-25)", r.sent === 0 && mete().length === 0);
 
   F.sent.length = 0;
   put("orgs/own/tasks/k1", { title: "Yelkenleri kurut", createdByUid: "own", createdAt: nowIso(), assignees: ["veli"] });
@@ -480,6 +480,54 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   add(G, "toplantı hatırlatması", "sporcuya ve veliye gitmez", !mt.some((x) => x.includes("remind-sB")) && !to("e-veli").some((x) => x.payload.tag === "remind-sB") && !get("orgs/own/plans/sB").remindFail?.mete);
   add(G, "kendi hatırlatması açık sporcu", "antrenman ve kendi fitness'ı hatırlatılır; veliye antrenman hatırlatılmaz", mt.some((x) => x.includes("remind-sC")) && mt.some((x) => x.includes("remind-sD")) && !to("e-veli").some((x) => x.payload.tag === "remind-sC"));
   add(G, "sabah/akşam özeti", "çalışan Ali alır; sporcuya ve veliye gitmez", to("e-ali").some((x) => /^summary-/.test(x.payload.tag || "")) && !mt.some((x) => /summary-|evening-|weekly-/.test(x)) && !to("e-veli").some((x) => /summary-/.test(x.payload.tag || "")) && !get("users/mete").summarySent && !get("users/veli").summarySent);
+}
+
+// ---------------- Antrenmanın tüm yolu (sporcu sorumlu değil, "yeni antrenman" ile haber aldı) ----------------
+// Seyhun 2026-11-29 "sporcuya hangi bildirimler gidiyor": sporcu antrenmanı öğrendiyse değişikliğini, iptalini ve
+// hatırlatmasını da almalı. Önceden yalnız plandaki kişiler (people) alıyordu; sporcular oraya yazılmadığı için iptal gitmiyordu.
+{
+  const G = "Antrenmanın tüm yolu (sporcu)";
+  reset();
+  const at = (min) => {
+    const d = new Date(Date.now() + min * 60e3);
+    return { date: d.toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }), time: d.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", hour12: false }) };
+  };
+  const mete = () => F.sent.filter((x) => x.to === "t-mete");
+  plan("w1", { title: "Antrenman", cat: "Antrenman", place: "Liman", remind: 60, ...at(50) });
+  await call("own", { kind: "plan", id: "w1" });
+  add(G, "Seyhun 50 dk sonrasına antrenman ekledi", "Mete \"yeni antrenman\" alır", mete().length === 1 && !!get("orgs/own/plans/w1").notified?.mete);
+  F.sent.length = 0;
+  await run();
+  add(G, "planda \"Hatırlat: 1 saat\"", "Mete'ye hatırlatma gider, veliye ve Ali'ye gitmez", mete().some((x) => JSON.stringify(x.payload).includes("remind-w1")) && !to("e-veli").length && !to("e-ali").some((x) => x.payload.tag === "remind-w1"));
+  F.sent.length = 0;
+  plan("w1", { ...get("orgs/own/plans/w1"), updatedAt: nowIso(), time: "23:30" });
+  await call("own", { kind: "plan", id: "w1", event: "changed" });
+  add(G, "saat değişti", "Mete \"değişti\" alır", mete().length === 1 && /değişti/.test(JSON.stringify(mete()[0]?.payload)));
+  F.sent.length = 0;
+  plan("w1", { ...get("orgs/own/plans/w1"), updatedAt: nowIso(), status: "cancelled", cancelReason: "wind" });
+  await call("own", { kind: "plan", id: "w1", event: "changed" });
+  add(G, "rüzgâr yüzünden iptal", "Mete \"iptal\" alır, veliye ve Ali'ye gitmez", mete().length === 1 && /iptal/i.test(JSON.stringify(mete()[0]?.payload)) && !to("e-veli").length && !to("e-ali").length);
+
+  reset();
+  put("users/mete", { ...get("users/mete"), reminders: { on: true, lead: 60 } });
+  plan("w2", { title: "Antrenman", cat: "Antrenman", ...at(45) });
+  await call("own", { kind: "plan", id: "w2" });
+  F.sent.length = 0;
+  await run();
+  add(G, "kendi hatırlatması açık sporcu, sorumlu olmadığı antrenman", "hatırlatma gider", mete().some((x) => JSON.stringify(x.payload).includes("remind-w2")));
+  plan("w3", { title: "Kulüp toplantısı", ...at(45), notified: { mete: nowIso() } });
+  F.sent.length = 0;
+  await run();
+  add(G, "haber aldığı ama antrenman olmayan plan", "sporcuya hatırlatılmaz", !mete().some((x) => JSON.stringify(x.payload).includes("remind-w3")));
+}
+
+// ---------------- Türü yazılı olmayan bildirim kalmasın ----------------
+{
+  const G = "Her bildirimin türü var";
+  const fs = await import("node:fs");
+  const files = ["src/app/api/notify/route.js", "src/app/api/paket/route.js", "src/app/api/basvuru/route.js", "src/lib/server/callUsage.js"];
+  const bad = files.flatMap((f) => fs.readFileSync(f, "utf8").split("\n").filter((l) => /sendTo\(/.test(l) && /title/.test(l) && !/cat:|\.\.\.msg|reminderText/.test(l)).map((l) => `${f}: ${l.trim().slice(0, 60)}`));
+  add(G, "sunucudan giden her bildirim", "payload.cat yazılı (sporcuya yanlış gitmesin)", bad.length === 0 || bad, (x) => x === true);
 }
 
 // ---------------- Bildirim testi (Ayarlar › Testler › Bildirim testi) ----------------

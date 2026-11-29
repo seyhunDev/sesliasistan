@@ -5,7 +5,7 @@
 import webpush from "web-push";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, Filter, getFirestore } from "firebase-admin/firestore";
-import { dueReminders, localNow, planRecipients, planRemind, reminderText, remindKey } from "../../src/lib/reminders.js";
+import { dueReminders, heardOf, localNow, planRemind, reminderText, remindKey, remindRecipients } from "../../src/lib/reminders.js";
 import { due, eveningText, morningText } from "../../src/lib/summary.js";
 import { WIND_KN, birthdayText, isMonday, weeklyText, windAlert, windRows, windUrl } from "../../src/lib/notifyExtra.js";
 import { mailDigestText } from "../../src/lib/bankSheet.js";
@@ -104,7 +104,7 @@ async function sendDueReminders() {
     // Sporcuya yalnız antrenman ve kendi fitness planı (lib/notifyRules)
     const plans = snap.docs
       .map((d) => ({ ...d.data(), id: d.id }))
-      .filter((p) => p.status !== "cancelled" && !p.done && planRemind(p) === null && (role !== "staff" || (p.people || []).includes(u.id)) && !others(p, u.id) && allowNotify(u.data(), planCat(p)));
+      .filter((p) => p.status !== "cancelled" && !p.done && planRemind(p) === null && (role !== "staff" || (p.people || []).includes(u.id) || heardOf(p).includes(u.id)) && !others(p, u.id) && allowNotify(u.data(), planCat(p)));
     for (const p of dueReminders(plans, { lead, tz, uid: u.id })) {
       const payload = await withBadge(db, u.id, reminderText(p, lead, { tz }));
       await Promise.all(
@@ -166,7 +166,7 @@ async function sendPlanReminders(db, all, q) {
       const p = { ...doc.data(), id: doc.id };
       const lead = planRemind(p);
       if (!lead || p.status === "cancelled" || p.done) continue;
-      for (const uid of planRecipients(p, oid)) {
+      for (const uid of remindRecipients(p, oid)) {
         let u = byId.get(uid);
         const tz = u?.data().reminders?.tz || tz0;
         if (!dueReminders([p], { lead, tz, uid }).length) continue;
