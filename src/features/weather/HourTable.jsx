@@ -24,7 +24,7 @@ const DARK_SKY = { sun: "text-amber-300", cloudSun: "text-amber-200", moon: "tex
 // ("8–11" rüzgâr–sağanak) ve grafikte açık mavi nokta; tahmin satırları hep tahmin kalır (2026-11-04, sütunları karıştırmıyordu). Altta "Ölçülen: Dikili istasyonu". Bugünse şimdiki saatin sütunu kırmızı çerçeveli ve açılışta solda görünür;
 // başka günde sabah 6'dan başlar. marks: [{ at: "HH:MM", label }] plan / start saatleri pembe dikey çizgi ve altında kısa yazı.
 // Renkler CSS değişkeniyle (--ht-mut, --ht-line, --ht-rain, --ht-now, --ht-obs, --ht-mark, --ht-cell): lacivert kartta varsayılanlar, açık sayfada tone="light".
-export function HourTable({ rows, next = null, date, tone = "dark", onClick, className = "", place = null, far = false, marks = [], obs = null, station = null, nowMs = null, scale = 1, flat = false }) {
+export function HourTable({ rows, next = null, date, tone = "dark", onClick, className = "", place = null, far = false, marks = [], obs = null, station = null, nowMs = null, scale = 1, flat = false, maxKn = 0 }) {
   const clock = useNow();
   const now = nowMs != null ? new Date(nowMs) : clock;
   const ref = useRef(null);
@@ -70,7 +70,7 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
           </div>
         </div>
         <div ref={ref} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <WindChart cols={cols} nowAt={nowAt} />
+          <WindChart cols={cols} nowAt={nowAt} maxKn={maxKn} />
           <div className="relative flex w-max py-1">
             {cols.map((c, i) => {
               const s = sky(c.code, c.day);
@@ -151,10 +151,10 @@ const LIGHT = { "--ht-wind": "#38bdf8", "--ht-gust": "#7c6bd6", "--ht-obs": "#1f
 
 // Tablonun üstündeki rüzgâr grafiği (Seyhun 2026-11-04 "bu tasarıma bir grafik de ekle"): her sütunun üstünde, tabloyla birlikte kayar; dolu alan rüzgâr, kesik çizgi sağanak,
 // bugünse şimdiki saatte kırmızı çizgi. Ölçek günün en sert sağanağına göre (en az 10 kn).
-function WindChart({ cols, nowAt }) {
+function WindChart({ cols, nowAt, maxKn = 0 }) {
   const pts = cols.map((c, i) => ({ x: (i + 0.5) * COL, w: c.wind, g: c.gust ?? c.wind })).filter((p) => p.w != null);
   if (pts.length < 2) return <div style={{ height: CH }} aria-hidden="true" />;
-  const max = Math.max(10, ...pts.map((p) => p.g || 0), ...cols.map((c) => c.ob?.wind || 0)) * 1.1;
+  const max = Math.max(10, maxKn, ...pts.map((p) => p.g || 0), ...cols.map((c) => c.ob?.wind || 0)) * 1.1;
   const y = (v) => (4 + (1 - (v || 0) / max) * (CH - 8)).toFixed(1);
   const line = (k) => pts.map((p, i) => `${i ? "L" : "M"}${p.x},${y(p[k])}`).join("");
   const W = cols.length * COL;

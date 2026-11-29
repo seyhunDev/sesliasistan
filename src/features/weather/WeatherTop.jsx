@@ -15,7 +15,7 @@ import { HourTable } from "./HourTable";
 import { DayCell, HavaPanel, useObsRows } from "./WxPanel";
 import { nextDay } from "./hourCols";
 import { todayStr } from "@/lib/utils/format";
-import { dayHours, getPlace, placeLabel, setPlace, compareLinks } from "./weather";
+import { dayHours, getPlace, placeLabel, setPlace, compareLinks, windTop } from "./weather";
 
 // 2026-11-27 Sahne tasarımı (main.navy.sahne-pg): siyah zemin, #17171a paneller, limon vurgu; tablo koyu tonda.
 // Hava sayfası (Seyhun 2026-11-12 "hava durumu sayfasını da ana sayfa hava durumuna göre yap… gerçekleşen değerleri de göster… birleştir";
@@ -91,7 +91,7 @@ export function WeatherTop({ w, err, refresh }) {
       <div className="iph-wxg">
         <section className="iph-pn" aria-label="Saat saat">
           <span className="iph-pt">Saat saat · {dname}</span>
-          {rows.length > 0 && <HourTable key={sel} rows={rows} next={dayHours(w, nextDay(sel))} date={sel} flat />}
+          {rows.length > 0 && <HourTable key={sel} rows={rows} next={dayHours(w, nextDay(sel))} date={sel} flat maxKn={windTop(w)} />}
           {isToday && <NowRain place={place} rows={fcRows} radar={radar} />}
         </section>
         <section className="iph-pn" aria-label="Bölge">
