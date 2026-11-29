@@ -239,3 +239,9 @@ main.sh.sh .tone-st { --tfg: #22c55e; } main.sh.sh .tone-sp { --tfg: #60a5fa; } 
 @keyframes sh-blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .sh-go[data-live]::before { animation: none; } }
 .sh-live { min-height: 8.5rem; }
+
+/* Ana sayfa fitness kartı "A · Enerji" (2026-11-29): Fitness sayfasıyla aynı kart (athleteFit.css .af-*), üstüne hareket fotoğrafları */
+.sp-fit { --af-o: #ff7a1a; --af-p: #ff3d7f; }
+.sp-fit-ph { display: flex; gap: .4rem; margin-top: .9rem; }
+.sp-fit-ph > span { position: relative; width: 3rem; height: 3rem; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #ffffff2e; font-weight: 800; box-shadow: 0 0 0 2px #ffffffb3; }
+.sp-fit-ph .sp-fit-more { background: #0000002e; box-shadow: none; font-size: .85rem; }

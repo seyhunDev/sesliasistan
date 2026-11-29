@@ -12,6 +12,8 @@ import { useData } from "@/features/data/DataProvider";
 import { monthOf, useMyAttendance } from "@/features/athletes/myAttendance";
 import { daysTo, upcoming, useMyRaces } from "@/features/athletes/myRaces";
 import { markStart } from "@/features/fitness/guideVoice";
+import { Pic } from "@/features/fitness/FitWorkout";
+import "@/features/fitness/athleteFit.css";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { useWeather } from "@/features/weather/useWeather";
 import { dayHours, nowOf, windName } from "@/features/weather/weather";
@@ -197,46 +199,31 @@ function Katil({ live }) {
   );
 }
 
-// Bugün fitness varsa en üstte: fitness dev kartı (turuncu), hareket şeridi, Başla
+// Bugün fitness varsa en üstte: "A · Enerji" kartı (Fitness sayfasıyla aynı): turuncu-pembe, ad, kısa satır, ilk hareketlerin fotoğrafları, beyaz büyük Başla
 function FitHero({ fit }) {
-  const dur = durText(fit.p.durationMin);
+  const items = (fit.p.fit?.items || []).filter((it) => !["warmup", "stretch"].includes(it.ex));
+  const sub = [fit.n && `${fit.n} hareket`, fit.sets && `${fit.sets} set`, durText(fit.p.durationMin)].filter(Boolean).join(" · ");
   return (
-    <section className="sh-hero sh-fhero" aria-label="Bugünün fitness antrenmanı">
-      <svg className="sh-dumb" viewBox="0 0 60 30" aria-hidden="true">
-        <rect x="4" y="6" width="8" height="18" rx="2" fill="#ff7a1a66" />
-        <rect x="48" y="6" width="8" height="18" rx="2" fill="#ff7a1a66" />
-        <rect x="12" y="13" width="36" height="4" rx="2" fill="#ffffff44" />
-      </svg>
-      <button type="button" onClick={fit.go} className="sh-hero-in">
-        <span className="sh-k sh-orange">{fitKey(fit)} · FITNESS</span>
-        <span className="sh-c sh-hero-t">{fit.p.fit?.name || fit.p.title}</span>
-        <span className="sh-meta">
-          {fit.n > 0 && (
-            <span>
-              Hareket<b className="num">{fit.n}</b>
-            </span>
-          )}
-          {dur && (
-            <span>
-              Süre<b className="num">{dur}</b>
-            </span>
-          )}
-          {fit.sets > 0 && (
-            <span>
-              Set<b className="num">{fit.sets}</b>
-            </span>
-          )}
-        </span>
-        {fit.n > 0 && (
-          <span className="sh-strip" aria-hidden="true">
-            {Array.from({ length: Math.min(fit.n, 8) }, (_, i) => (
-              <span key={i}>{i + 1}</span>
+    <section className="af-hero sp-fit" aria-label="Bugünün fitness antrenmanı">
+      <button type="button" onClick={fit.go} className="block w-full text-left">
+        <small className="af-k">{fitKey(fit)} · FITNESS</small>
+        <b className="af-c af-nm">{fit.p.fit?.name || fit.p.title}</b>
+        {sub && <p className="af-sb">{sub}</p>}
+        {!fit.fin && items.length > 0 && (
+          <span className="sp-fit-ph" aria-hidden="true">
+            {items.slice(0, 4).map((it, i) => (
+              <span key={i}>
+                {i + 1}
+                <Pic it={it} className="absolute inset-0 size-full" />
+              </span>
             ))}
+            {items.length > 4 && <span className="sp-fit-more">+{items.length - 4}</span>}
           </span>
         )}
       </button>
-      <button type="button" data-press onClick={fit.go} className="sh-go sh-go-fit">
-        {fit.fin ? "Sonuç" : "Başla"}
+      <button type="button" data-press onClick={fit.go} className="af-go">
+        {!fit.fin && <i aria-hidden="true" />}
+        {fit.fin ? "Sonucu aç" : "Başla"}
       </button>
     </section>
   );
