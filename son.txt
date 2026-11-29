@@ -1,8 +1,8 @@
-Commit: 249e766 · Sporcu alt çubuğuna Fitness sekmesi; programsızken "Henüz bir program eklenmemiş" (#1708)
-Zaman: 2026-11-29-0926 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46231651329
+Commit: b1ec4ff · Yeni kullanıcı testi: giriş kontrolleri (sığma, yanlış şifre, sıfırlama, çıkış, veli); Sailing kartı adımı güncel (#1709)
+Zaman: 2026-11-29-1003 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46234454598
 
-TAM TEST · 29.11.2026 09:02:28
+TAM TEST · 29.11.2026 09:39:52
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1284/1315 geçti · 31 kalan · 1437 sn
+SONUÇ: 1284/1315 geçti · 31 kalan · 1405 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -223,7 +223,7 @@ SONUÇ: 1284/1315 geçti · 31 kalan · 1437 sn
           olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×10200
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×10200
+          olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×10268
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
