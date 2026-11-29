@@ -1,8 +1,8 @@
-Commit: b1ec4ff · Yeni kullanıcı testi: giriş kontrolleri (sığma, yanlış şifre, sıfırlama, çıkış, veli); Sailing kartı adımı güncel (#1709)
-Zaman: 2026-11-29-1003 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46234454598
+Commit: f844085 · Ana sayfa kontrolü: beş hesap türü için test adımları; sporcu karşılamasında Mesajlar yerine Takvim (#1710)
+Zaman: 2026-11-29-1027 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46236210110
 
-TAM TEST · 29.11.2026 09:39:52
+TAM TEST · 29.11.2026 10:03:48
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1284/1315 geçti · 31 kalan · 1405 sn
+SONUÇ: 1284/1315 geçti · 31 kalan · 1424 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -223,7 +223,7 @@ SONUÇ: 1284/1315 geçti · 31 kalan · 1405 sn
           olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×10200
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×10268
+          olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×10200
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
