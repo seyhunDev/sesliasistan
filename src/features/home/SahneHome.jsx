@@ -15,7 +15,7 @@ import { useRaceHome } from "@/features/athletes/raceHome";
 import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { useWeather } from "@/features/weather/useWeather";
-import { dayHours, dirDeg, nowOf, windName } from "@/features/weather/weather";
+import { dayHours, dirDeg, nowOf, windName, windTop } from "@/features/weather/weather";
 import { SkyIcon, WindArrow, WindChart, rainText, useObsRows } from "@/features/weather/WxPanel";
 import { useNow } from "@/hooks/useNow";
 import { invoiceTile } from "@/lib/invoices";
@@ -234,7 +234,7 @@ function SahneHava({ date, today, nowH }) {
           <span className="sh-wx-wait">{err ? "Hava alınamadı · dokun, yenile" : "Hava yükleniyor…"}</span>
         )}
       </button>
-      <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} />
+      <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} maxKn={windTop(w)} />
       {rain && <p className="sh-wx-rain">Yağış · {rain}</p>}
     </section>
   );
