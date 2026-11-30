@@ -28,7 +28,8 @@ import { useReceipt } from "@/features/receipts/ReceiptProvider";
 import { noText, payOf, totalOf } from "@/lib/receipts";
 import { useInvoiceDesk } from "@/features/invoices/InvoicesView";
 import { STATE, stateOf } from "@/lib/invoices";
-import { AddBar, Choose, Fold, Group, MonthList, card } from "@/features/bank/HesapViews";
+import { Choose, Fold, Group, MonthList, card } from "@/features/bank/HesapViews";
+import { AddButton } from "@/components/ui/AddButton";
 import { amt, dayText, para, tieOf } from "@/lib/hesapRows";
 
 const localDate = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(iso));
@@ -328,11 +329,12 @@ export default function MailPage() {
   ];
 
   const addFor = {
-    banka: ["Gelir ekle", () => setAdd({ book: "club", dir: "in" })],
-    kasa: ["Nakit giriş ya da çıkış", () => setChoose(true)],
-    fis: ["Fiş ya da fatura ekle", () => setChoose(true)],
-    borc: ["Borç ekle", () => setChoose(true)],
-    kisi: ["Gelir ya da gider ekle", () => setChoose(true)],
+    // [pencere başlığı, iş, başlıktaki kısa ad] — ekle düğmesi başlıkta ortak "+ Ad" (Seyhun 2026-11-30, A seçeneği; eskiden altta büyük düğme)
+    banka: ["Gelir ekle", () => setAdd({ book: "club", dir: "in" }), "Gelir"],
+    kasa: ["Nakit giriş ya da çıkış", () => setChoose(true), "Nakit"],
+    fis: ["Fiş ya da fatura ekle", () => setChoose(true), "Fiş"],
+    borc: ["Borç ekle", () => setChoose(true), "Borç"],
+    kisi: ["Gelir ya da gider ekle", () => setChoose(true), "Kayıt"],
   }[tab];
   const chooseFor = {
     kasa: [
@@ -362,6 +364,11 @@ export default function MailPage() {
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold leading-tight tracking-[-.02em]">Hesaplar</h1>
+          {addFor && (
+            <AddButton onClick={addFor[1]} label={addFor[0]}>
+              {addFor[2]}
+            </AddButton>
+          )}
           <Link href="/mail/setup" data-press className="btn btn-secondary btn-sm shrink-0">
             Ayarlar
           </Link>
@@ -471,7 +478,6 @@ export default function MailPage() {
         {tab === "kisi" && <MonthList rows={kisiRows} empty="Kişisel kayıt yok" />}
       </div>
 
-      {addFor && <AddBar label={addFor[0]} onClick={addFor[1]} />}
       <Choose open={choose && !!chooseFor} onClose={() => setChoose(false)} title={addFor?.[0] || ""} options={chooseFor} />
       {desk.sheets}
 
