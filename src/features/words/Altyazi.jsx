@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Loader } from "@/components/ui/Loader";
 import { sayEn } from "./WordView";
 import { enHead } from "./fonts";
+import { Snd, usePlayingLine } from "./SayLine";
 
 // Kalıplar › Hatırla, "Altyazı" tasarımı (Seyhun 2026-11-25 A seçti; örnek /mnt/project-files/ingilizce-hatirla/ornek.html):
 // kalıbın resmi bütün ekranı kaplar, cümle film altyazısı gibi altta belirir, en altta tek büyük "Bas ve konuş" çubuğu.
@@ -15,6 +16,7 @@ const GO = "bg-[#3ddc84] text-[#06210f]"; // doğru bilince sıradaki adıma (Ko
 const BARS = [0.45, 0.8, 1, 0.65, 0.9, 0.55, 1, 0.7, 0.5, 0.85];
 
 export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMic, onClose, onShow, onSkip, onTalk }) {
+  const play = usePlayingLine(say0);
   const label = st === "rec" ? "Dinliyorum · bitince bas" : st === "open" ? "Mikrofon açılıyor…" : st === "wait" ? "Bakıyorum…" : wrong ? "Tekrar söyle" : "Bas ve konuş";
   return (
     <div role="dialog" aria-label="Hatırla" className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-black text-white`}>
@@ -32,7 +34,7 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
         <button type="button" onClick={onClose} aria-label="Hatırla'yı kapat" className="grid size-11 place-items-center rounded-full">
           <Icon name="x" className="size-5" />
         </button>
-        <b className="font-[family-name:var(--en-font)] text-[0.9375rem] font-bold tracking-[.06em]">HATIRLA · 4/5</b>
+        <b className="font-[family-name:var(--en-font)] text-[0.9375rem] font-bold tracking-[.06em]">HATIRLA · 3/4</b>
         {!answered && st === "idle" ? (
           <button type="button" onClick={onShow} className="h-11 px-3 text-[0.9375rem] font-semibold text-white/75">
             Göster
@@ -50,6 +52,7 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
               <span className={heard.ok ? "text-[#7cf0b5]" : "text-white"}>
                 {heard.ok && <Icon name="check" className="mr-2 inline size-[0.8em] align-[-0.05em]" />}
                 {say0}
+                <Snd on={play.on} />
               </span>
             </button>
           ) : heard?.err && st === "idle" ? (

@@ -1,9 +1,34 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { release, silentWav } from "@/features/speech/TtsProvider";
 import { authFetch } from "@/lib/authFetch";
 import { playbackMark } from "@/lib/speech/playback";
+
+// Şu an okunan satır (Seyhun 2026-11-30: "seslendirme animasyonları belli olması lazım"): { text, p (0..1), on }.
+// SayLine çalarken çizgileri dalgalandırır, okunan kelimeyi renklendirir.
+let now = { text: "", p: 0, on: false };
+const subs = new Set();
+const put = (x) => {
+  now = { ...now, ...x };
+  subs.forEach((f) => f());
+};
+let raf = 0;
+function follow(a, id) {
+  cancelAnimationFrame(raf);
+  const tick = () => {
+    if (id !== job) return;
+    if (a.paused) return put({ on: false }); // bitti ya da durduruldu
+    if (a.duration > 0) put({ p: Math.min(1, a.currentTime / a.duration) });
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+const sub = (f) => (subs.add(f), () => subs.delete(f));
+const OFF = { text: "", p: 0, on: false };
+// Okunan satır: { text, p, on }; sunucuda (SSR) hep kapalı
+export const useEnPlaying = () => useSyncExternalStore(sub, () => now, () => OFF);
 
 // Telefonun İngilizce sesi (sunucu sesi yoksa ya da gelmezse)
 function device(text) {
@@ -16,9 +41,12 @@ function device(text) {
     u.rate = 0.9;
     const v = s.getVoices().find((x) => /^en[-_]US/i.test(x.lang)) || s.getVoices().find((x) => /^en/i.test(x.lang));
     if (v) u.voice = v;
+    const id = job;
+    u.onboundary = (e) => id === job && put({ p: Math.min(1, (e.charIndex + (e.charLength || 1)) / text.length) });
+    u.onend = u.onerror = () => id === job && put({ on: false, p: 1 });
     s.speak(u);
   } catch {
-    /* ses yok */
+    put({ on: false });
   }
 }
 
@@ -49,11 +77,13 @@ export function stopEn() {
     el.pause();
     playbackMark();
   }
+  if (now.on) put({ on: false });
 }
 export function sayEn(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim().slice(0, 400);
   if (!t || typeof window === "undefined") return;
   const id = ++job;
+  put({ text: t, p: 0, on: true });
   try {
     window.speechSynthesis?.cancel();
   } catch {
@@ -85,9 +115,12 @@ export function sayEn(text) {
   url.then(
     (u) => {
       if (id !== job) return;
-      a.onended = () => (playbackMark(), release(a));
+      a.onended = () => (playbackMark(), release(a), id === job && put({ on: false, p: 1 }));
       a.src = u;
-      a.play().catch(() => device(t));
+      a.play().then(
+        () => follow(a, id),
+        () => device(t),
+      );
     },
     () => id === job && device(t),
   );

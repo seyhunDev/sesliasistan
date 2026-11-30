@@ -60,7 +60,7 @@ export function WordTalk({ w, onClose, onQuiz }) {
       setLines((l) => [...l.map((x) => (x.wait ? { ...x, e: r.heard || x.e, fix: r.fix, ok: r.ok, wait: false } : x)), { who: "ai", ...r.next }]);
       setHints(r.hints?.length ? r.hints : r.hint?.e ? [r.hint] : []);
       setDone(!!r.done);
-      if (voiceRef.current) sayEn(r.next.e);
+      if (voiceRef.current && prev.length) sayEn(r.next.e); // açılış cümlesi kendiliğinden okunmaz, dokununca (Seyhun 2026-11-30)
     } catch (e) {
       setLines((l) => l.filter((x) => !(x.wait && audio)).map((x) => (x.wait ? { ...x, wait: false } : x)));
       if (!prev.length) setFailed(true);
