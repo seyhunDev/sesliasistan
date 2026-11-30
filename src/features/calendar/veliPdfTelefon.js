@@ -2,7 +2,7 @@
 // (telefon ekranı oranı), büyük takvim. Hücrede gün ve antrenman saati; yarış turuncu (antrenman da varsa üst yarı),
 // tatil kırmızı çerçeve + kısa adı. Altta o ayın yarış/tatil satırları ve o ayın saatleri, en altta not.
 import { CLUB } from "@/features/athletes/raceDocs";
-import { audGroups, audKey, fileName, hoursLines, monthOf, parentRaces, parentTrainings, periodTitle } from "@/lib/veliTakvimi";
+import { audGroups, audKey, fileName, fitDay, fitLines, hoursLines, monthOf, parentRaces, parentTrainings, periodTitle } from "@/lib/veliTakvimi";
 
 const W = 420;
 const H = 800;
@@ -11,7 +11,8 @@ const R = W - 22;
 const WK = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 const hm = (t) => (/^\d{1,2}:\d{2}/.test(t || "") ? t.slice(0, 5).padStart(5, "0") : "");
 
-export async function buildPhonePdf({ plans, months, title = "", note = "", real = {} }, fonts) {
+// fit: fitness programı (lib/veliTakvimi.js fitWeek; Seyhun 2026-11-30): o günlerin köşesinde turuncu işaret, altta hafta düzeni
+export async function buildPhonePdf({ plans, months, title = "", note = "", real = {}, fit = null }, fonts) {
   const [{ PDFDocument, rgb }, { default: fontkit }] = await Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit")]);
   const INK = rgb(0.09, 0.09, 0.11);
   const MUT = rgb(0.45, 0.45, 0.48);
@@ -23,6 +24,9 @@ export async function buildPhonePdf({ plans, months, title = "", note = "", real
   const EMPTY = rgb(0.955, 0.955, 0.96);
   const LINE = rgb(0.86, 0.86, 0.88);
   const WHITE = rgb(1, 1, 1);
+  // Fitness yarışın turuncusundan ayrılsın: ana gün açık şeftali zemin, işaret koyu turuncu
+  const FIT = rgb(0.91, 0.4, 0.04);
+  const FITBG = rgb(1, 0.9, 0.8);
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   const sorted = [...months].sort();
@@ -60,14 +64,14 @@ export async function buildPhonePdf({ plans, months, title = "", note = "", real
     // Renk açıklaması
     let lx = L;
     let ly = 112;
-    const legend = [...groups.map((g) => [g, colorOf(g), "fill"]), ...(races.length ? [["Yarış", RACE, "fill"]] : []), ["Tatil", HOL, "line"]];
+    const legend = [...groups.map((g) => [g, colorOf(g), "fill"]), ...(races.length ? [["Yarış", RACE, "fill"]] : []), ...(fit ? [["Fitness", FIT, "fit"]] : []), ["Tatil", HOL, "line"]];
     legend.forEach(([label, c, kind]) => {
       const lw = 16 + w(label, f.r, 10) + 14;
       if (lx + lw > R) {
         lx = L;
         ly += 16;
       }
-      box(lx, ly - 9, 10, 10, kind === "fill" ? { color: c } : { borderColor: c, borderWidth: 1.6, color: WHITE });
+      box(lx, ly - 9, 10, 10, kind === "fill" ? { color: c } : kind === "fit" ? { color: FITBG, borderColor: FIT, borderWidth: 1.2 } : { borderColor: c, borderWidth: 1.6, color: WHITE });
       text(label, lx + 15, ly, f.r, 10, { color: SOFT });
       lx += lw;
     });
@@ -85,23 +89,36 @@ export async function buildPhonePdf({ plans, months, title = "", note = "", real
       const tr = cell.train.length > 0;
       const race = cell.race.length > 0;
       const full = cell.hol && !cell.hol.half;
-      box(cx, cy, cw, ch, { color: full && !tr && !race ? HOLBG : EMPTY });
-      if (cell.hol?.half && !tr && !race) box(cx, cy + ch / 2, cw, ch / 2, { color: HOLBG });
+      // Fitness (Seyhun 2026-11-30): ana gün kare turuncu, yelken antrenmanı köşede küçük; yardımcı gün tersine
+      const fd = fitDay(fit, cell.date);
+      const fitMain = !!fd?.main;
+      const on = tr || race; // beyaz yazı (koyu zemin)
+      box(cx, cy, cw, ch, { color: full && !on && !fitMain ? HOLBG : EMPTY });
+      if (cell.hol?.half && !on && !fitMain) box(cx, cy + ch / 2, cw, ch / 2, { color: HOLBG });
       const ty = race ? cy + ch / 2 : cy;
       const th = race ? ch / 2 : ch;
-      if (race) box(cx, cy, cw, tr ? ch / 2 : ch, { color: RACE });
-      if (tr) {
-        const gs = [...new Set(cell.train.map(audKey))];
-        gs.forEach((g, j) => box(cx + (j * cw) / gs.length, ty, cw / gs.length, th, { color: colorOf(g) }));
-      }
+      const busy = tr || fitMain;
+      if (race) box(cx, cy, cw, busy ? ch / 2 : ch, { color: RACE });
+      const gs = tr ? [...new Set(cell.train.map(audKey))] : [];
+      if (fitMain) box(cx, ty, cw, th, { color: FITBG });
+      else gs.forEach((g, j) => box(cx + (j * cw) / gs.length, ty, cw / gs.length, th, { color: colorOf(g) }));
       if (full) box(cx + 0.9, cy + 0.9, cw - 1.8, ch - 1.8, { borderColor: HOL, borderWidth: 1.8 });
-      const on = tr || race;
-      text(cell.day, cx + 5, cy + 15, f.b, 13, { color: on ? WHITE : full ? HOL : INK });
+      text(cell.day, cx + 5, cy + 15, f.b, 13, { color: race || (tr && !fitMain) ? WHITE : full ? HOL : INK });
       if (race) text("Yarış", cx + cw - 4, cy + 13, f.b, 7.5, { align: "right", color: WHITE });
+      // Köşedeki küçük kare: yardımcı fitness (turuncu, dambıl) ya da fitness ana iken yelken antrenmanı (kendi rengi)
+      const sq = 12;
+      const sx = cx + cw - sq - 3;
+      const sy = race ? cy + 17 : cy + 3;
+      if (fd && !fitMain) {
+        box(sx, sy, sq, sq, { color: FIT, borderColor: on ? WHITE : FIT, borderWidth: on ? 0.8 : 0 });
+        const my = H - sy - sq / 2;
+        page.drawLine({ start: { x: sx + 3, y: my }, end: { x: sx + sq - 3, y: my }, thickness: 1.1, color: WHITE });
+        [sx + 3.2, sx + sq - 3.2].forEach((bx) => page.drawLine({ start: { x: bx, y: my - 2.6 }, end: { x: bx, y: my + 2.6 }, thickness: 1.6, color: WHITE }));
+      } else if (fitMain && tr) gs.forEach((g, j) => box(sx - j * (sq + 2), sy, sq, sq, { color: colorOf(g), borderColor: WHITE, borderWidth: 0.8 }));
       if (tr) {
         const times = [...new Set(cell.train.map((p) => hm(p.time)).filter(Boolean))];
-        if (times.length) text(times.length > 1 ? `${times[0]} +${times.length - 1}` : times[0], cx + cw / 2, cy + ch - 7, f.b, 10.5, { align: "center", color: WHITE, max: cw - 4 });
-      } else if (cell.hol && !race) text(cell.hol.name.replace(/ (Bayramı|Günü)$/u, "").replace(/ arifesi$/u, " arife"), cx + cw / 2, cy + ch - 8, f.r, 7, { align: "center", color: HOL, max: cw - 4 });
+        if (times.length) text(times.length > 1 ? `${times[0]} +${times.length - 1}` : times[0], cx + cw / 2, cy + ch - 7, f.b, 10.5, { align: "center", color: fitMain ? colorOf(gs[0]) : WHITE, max: cw - 4 });
+      } else if (fitMain) text("Fitness", cx + cw / 2, cy + ch - 8, f.b, 8, { align: "center", color: FIT, max: cw - 4 }); else if (cell.hol && !race) text(cell.hol.name.replace(/ (Bayramı|Günü)$/u, "").replace(/ arifesi$/u, " arife"), cx + cw / 2, cy + ch - 8, f.r, 7, { align: "center", color: HOL, max: cw - 4 });
     });
     y += Math.ceil((mo.lead + mo.cells.length) / 7) * (ch + gap) + 14;
     // Bu ayın yarışları ve tatilleri
@@ -121,6 +138,18 @@ export async function buildPhonePdf({ plans, months, title = "", note = "", real
       hours.forEach((h) => {
         text(h, L, y, f.r, 11, { color: SOFT, max: R - L });
         y += 16;
+      });
+    }
+    // Fitness: hafta düzeni (gün · ne çalışılır)
+    if (fit) {
+      y += 10;
+      box(L, y - 9, 10, 10, { color: FITBG, borderColor: FIT, borderWidth: 1.2 });
+      text(`Fitness · ${fit.title}`, L + 15, y, f.b, 11, { max: R - L - 15 });
+      y += 17;
+      fitLines(fit).forEach((x) => {
+        text(x.label, L, y, f.b, 10, { color: SOFT });
+        text(x.name, L + 58, y, x.main ? f.b : f.r, 10, { color: x.main ? INK : SOFT, max: R - L - 58 });
+        y += 15;
       });
     }
     // Not: her sayfanın altında

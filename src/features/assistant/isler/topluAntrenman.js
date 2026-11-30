@@ -22,9 +22,9 @@ export function runBulk(ctx, bc, viaVoice) {
 
 export function runParents(ctx, pc, viaVoice) {
   const { path, reply, router } = ctx;
-  openCalendarSheet("parents", pc.months.length ? pc : null);
+  openCalendarSheet("parents", pc.months.length || pc.fitness ? pc : null);
   if (path !== "/calendar") router.push("/calendar");
-  reply(`Veli takvimini açtım${pc.months.length ? ` (${periodTitle(pc.months)})` : ""}. PDF hazırla'ya basınca Paylaş'tan mail ya da WhatsApp ile gönderebilirsin.`, L, viaVoice);
+  reply(`Veli takvimini açtım${pc.months.length ? ` (${periodTitle(pc.months)})` : ""}${pc.fitness ? ", fitness programını ekledim; günlerde Ana ya da Yardımcı seçebilirsin" : ""}. PDF hazırla'ya basınca Paylaş'tan mail ya da WhatsApp ile gönderebilirsin.`, L, viaVoice);
 }
 
 // "toplu eklenen antrenmanları sil / saatini düzelt": Takvim'de Toplu antrenman › Eklenenler açılır

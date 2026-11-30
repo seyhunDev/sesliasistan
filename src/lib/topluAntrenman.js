@@ -151,8 +151,10 @@ export function parentsCommand(text, today) {
   // "velilere takvim hazırla" ya da "takvimin PDF'ini hazırla" (Seyhun 2026-11-26: takvimdeki antrenman ve yarışlar)
   const veli = /veli/u.test(t) && /(takvim|program|plan|pdf)/u.test(t);
   const pdf = /pdf/u.test(t) && /(takvim|antrenman|yarış|plan)/u.test(t);
-  if (!(veli || pdf) || !/(hazırla|oluştur|çıkar|yap|gönder|aç)/u.test(t)) return null;
-  return { months: monthsIn(t, today), aud: teamIn(t) };
+  // "veli takvimine fitness programını ekle" (Seyhun 2026-11-30): pencere hazır program seçili açılır (fitness: söylenen cümle, programı adından bulur)
+  const fit = /fitness|kuvvet/u.test(t);
+  if (!(veli || pdf) || !(fit ? /(hazırla|oluştur|çıkar|yap|gönder|aç|ekle|koy)/u : /(hazırla|oluştur|çıkar|yap|gönder|aç)/u).test(t)) return null;
+  return { months: monthsIn(t, today), aud: teamIn(t), ...(fit ? { fitness: t } : {}) };
 }
 
 // Eklenenler: toplu eklemeler (seri) satır satır, en yenisi önce. { id, n, from, to, time, endTime, title, place, aud, at }
