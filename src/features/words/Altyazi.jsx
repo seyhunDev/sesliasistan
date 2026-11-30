@@ -5,6 +5,7 @@ import { Loader } from "@/components/ui/Loader";
 import { sayEn } from "./WordView";
 import { enHead } from "./fonts";
 import { Snd, usePlayingLine } from "./SayLine";
+import { LoopVid } from "./LoopVid";
 
 // Kalıplar › Hatırla, "Altyazı" tasarımı (Seyhun 2026-11-25 A seçti; örnek /mnt/project-files/ingilizce-hatirla/ornek.html):
 // kalıbın resmi bütün ekranı kaplar, cümle film altyazısı gibi altta belirir, en altta tek büyük "Bas ve konuş" çubuğu.
@@ -21,7 +22,9 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
   return (
     <div role="dialog" aria-label="Hatırla" className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-black text-white`}>
       <div aria-hidden="true" className={`absolute inset-0 transition-opacity duration-300 ${st === "rec" ? "opacity-70" : "opacity-95"}`}>
-        {pic.img ? (
+        {pic.vid ? (
+          <LoopVid src={pic.vid} className="size-full" />
+        ) : pic.img ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={pic.img} alt="" className="size-full object-cover" />
         ) : (

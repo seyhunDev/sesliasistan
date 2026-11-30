@@ -9,10 +9,12 @@ import { primeEn, sayEn, stopEn } from "./WordView";
 import { WordTalk } from "./WordTalk";
 import { roleOf } from "@/lib/englishPaths";
 import { picScene } from "@/lib/englishPics";
+import { chunkVid } from "@/lib/englishAnims";
 import { hearSay } from "./wordData";
 import { useEnMic } from "./useEnMic";
 import { cachedPic, drawing, loadPic, makePic } from "./chunkPics";
 import { Altyazi, SpeakPill } from "./Altyazi";
+import { LoopVid } from "./LoopVid";
 import { SayLine } from "./SayLine";
 import { enHead } from "./fonts";
 import { Loader } from "@/components/ui/Loader";
@@ -60,10 +62,12 @@ function TrLine({ text, part, className = "" }) {
 }
 
 // Kalıbın resmi: bellekte ya da Firestore'da; yoksa ana hesapta bir kez çizilir. Çizilemezse yer kaplamaz.
+// Kalıbın animasyonu varsa (lib/englishAnims.js) resim hiç yüklenmez, vid döner.
 export function usePic(orgId, id) {
+  const vid = chunkVid(id);
   const [img, setImg] = useState(() => cachedPic(id));
   const [fail, setFail] = useState(false);
-  const has = !!picScene(id); // yalnız sahnesi yazılmış kalıplar çizilir (yeni bölümlerde resim yok)
+  const has = !vid && !!picScene(id); // yalnız sahnesi yazılmış kalıplar çizilir (yeni bölümlerde resim yok)
   useEffect(() => {
     if (!has) return;
     let live = true;
@@ -80,10 +84,11 @@ export function usePic(orgId, id) {
       window.removeEventListener("sa-en-pic", on);
     };
   }, [orgId, id, has]);
-  return { img: has ? img : null, wait: has && !!orgId && !img && !fail };
+  return { vid, img: has ? img : null, wait: has && !!orgId && !img && !fail };
 }
 
 export function Pic({ pic, className = "" }) {
+  if (pic.vid) return <LoopVid src={pic.vid} className={`aspect-square w-full rounded-[1.5rem] ${className}`} />;
   if (pic.img) return <img src={pic.img} alt="" className={`aspect-square w-full rounded-[1.5rem] object-cover ${className}`} />;
   if (pic.wait) return <div aria-label="Resim hazırlanıyor" className={`aspect-square w-full animate-pulse rounded-[1.5rem] bg-white/6 ${className}`} />;
   return null;
@@ -124,7 +129,9 @@ function Frame({ pic, solid, at, mid, onClose, children, foot }) {
       {!solid && (
         <>
           <div aria-hidden="true" className="absolute inset-0">
-            {pic.img ? (
+            {pic.vid ? (
+              <LoopVid src={pic.vid} className="size-full" />
+            ) : pic.img ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={pic.img} alt="" className="size-full object-cover" />
             ) : (

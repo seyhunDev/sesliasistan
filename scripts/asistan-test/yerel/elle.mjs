@@ -3538,6 +3538,7 @@ group("Ortak düğmeler")([
 {
   const KC = await import("@/lib/englishChunks");
   const KP = await import("@/lib/englishPics");
+  const A = await import("@/lib/englishAnims");
   const { readFileSync } = await import("node:fs");
   const src = (p) => readFileSync(new URL(`../../../src/${p}`, import.meta.url), "utf8");
   const cs = src("features/words/ChunkStudy.jsx");
@@ -3555,6 +3556,7 @@ group("Ortak düğmeler")([
     ["okunan satır", F("sayEn okunan satırı ve ilerlemeyi bildirir; SayLine çalarken çizgileri dalgalandırır", () => { const wv = src("features/words/WordView.jsx"); const sl = src("features/words/SayLine.jsx"); return /put\(\{ text: t, p: 0, on: true \}\)/.test(wv) && /export const useEnPlaying/.test(wv) && /if \(now\.on\) put\(\{ on: false \}\)/.test(wv) && /snd \$\{on \? "on" : ""\}/.test(sl) && /text-\[#67e8f9\]/.test(sl); })],
     ["dinleme", F("/api/word hear: önce bağlamsız yazıya döker (scribe), sonra beklenen cümleyle karşılaştırır", () => /if \(body\?\.hear\) return hear\(au, body, audio\)/.test(wr) && /const heard = await scribe\(audio\);[\s\S]*?same\(heard, en\)/.test(wr) && /HEAR_OK/.test(wr))],
     ["Konuş sesli cevap", F("Konuş: sesli cevap konuşmadan ayrı yazıya dökülür, 3 örnek cevap gelir", () => /heard = await scribe\(audio\);[\s\S]*?turns\.push\(\{ me: true, e: heard \}\)/.test(wr) && /hints: \{ type: "array"/.test(wr) && !/TALK_AUDIO/.test(wr))],
+    ["animasyon", F("50 kalıbın hepsinde döngü videosu; Başla/Örnekler/Hatırla resmin yerine sessiz video gösterir", () => { const al = src("features/words/Altyazi.jsx"); const lv = src("features/words/LoopVid.jsx"); return KC.CHUNKS.every((c) => /^https:\/\/.+\.mp4$/.test(A.chunkVid(c.id))) && A.chunkVid("yok") === "" && /muted loop playsInline/.test(lv) && /if \(pic\.vid\) return <LoopVid/.test(cs) && /<LoopVid/.test(al); })],
     ["Resimler listesi", F("⋯ içinde yalnız ana hesapta Resimler", () => /\{orgId && \(\s*<Button variant="secondary" onClick=\{\(\) => \(setMenu\(false\), setPics\(true\)\)\}>/.test(pg) && /<ChunkPics orgId=\{orgId\}/.test(pg))],
   ]);
 }
