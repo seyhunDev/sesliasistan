@@ -25,6 +25,7 @@ import { isAthleteSide, kindOf } from "@/lib/kinds";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
 import { seesPlan } from "@/lib/kimler";
+import { setOwnHolidays } from "@/lib/tatiller";
 
 // Bu alanlardan biri değişince kayıttaki kişilere "değişti" bildirimi gider
 const CHANGE_KEYS = ["title", "date", "endDate", "time", "allDay", "place", "due", "body", "status"];
@@ -842,6 +843,8 @@ export function DataProvider({ children }) {
       out.fitOthers = out.plans.filter(others);
       if (out.fitOthers.length) out.plans = out.plans.filter((p) => !others(p));
     }
+    // Takvimdeki "Tatil" planları tatil sayılır (lib/tatiller.js); ekran bu listeyle çizilmeden önce
+    setOwnHolidays(out.plans);
     return out;
   }, [data, hidden, staff, uid]);
 

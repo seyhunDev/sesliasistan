@@ -389,7 +389,7 @@ export function personHref(m) {
 // Kişi: çalışan yeşil, sporcu/öğrenci mavi, veli lila, aile açık kahve, diğer tonsuz. Plan: antrenman yeşil, yarış mavi, toplantı lila, kamp kahve, fitness turuncu, diğer gri.
 const KIND_TONE = { staff: "st", athlete: "sp", student: "sp", parent: "ve", family: "fa" };
 export const personTone = (kind) => KIND_TONE[kind || "staff"] || "";
-const CAT_TONE = { Antrenman: "st", Yarış: "sp", Toplantı: "ve", Kamp: "fa" };
+const CAT_TONE = { Antrenman: "st", Yarış: "sp", Toplantı: "ve", Kamp: "fa", Tatil: "hol" };
 export function planTone(p) {
   if (!p) return "gen";
   if (isFit(p)) return "fit";

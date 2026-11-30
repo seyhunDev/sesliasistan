@@ -185,7 +185,7 @@ body.sh-body { background: #0b0b0c; }
 .sh-pl b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .sh-pl small { color: #71717a; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 .sh-pl-now { background: #d4ff3a14; margin: 0 -.85rem; padding: .6rem .85rem; }
-main.sh.sh .tone-st { --tfg: #22c55e; } main.sh.sh .tone-sp { --tfg: #60a5fa; } main.sh.sh .tone-ve { --tfg: #a78bfa; } main.sh.sh .tone-fa { --tfg: #d6a77a; } main.sh.sh .tone-fit { --tfg: #ff7a1a; } main.sh.sh .tone-gen { --tfg: #71717a; }
+main.sh.sh .tone-st { --tfg: #22c55e; } main.sh.sh .tone-sp { --tfg: #60a5fa; } main.sh.sh .tone-ve { --tfg: #a78bfa; } main.sh.sh .tone-fa { --tfg: #d6a77a; } main.sh.sh .tone-fit { --tfg: #ff7a1a; } main.sh.sh .tone-gen { --tfg: #71717a; } main.sh.sh .tone-hol { --tfg: #ff6b6b; }
 .sh-noplan { margin: 0; padding: .7rem .2rem; font-size: .8125rem; font-weight: 600; color: #71717a; }
 /* Bugün kartı başlığı ve kulüp ızgarasında geniş yarış kutusu (iPad örneği v2, 2026-11-25) */
 .sh-bh { display: none; }

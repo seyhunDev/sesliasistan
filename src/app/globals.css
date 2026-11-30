@@ -805,12 +805,14 @@ body[data-typing] [data-pagebar] {
 .tone-fa { --tbg: #f5e8de; --tfg: #8f5f3e; }
 .tone-fit { --tbg: #fbeadb; --tfg: #a65f20; }
 .tone-gen { --tbg: #eceae5; --tfg: #8a8e94; }
+.tone-hol { --tbg: #fbe4e4; --tfg: #c23a3d; }
 html[data-theme="dark"] .tone-st { --tbg: #22302c; --tfg: #8fc4b3; }
 html[data-theme="dark"] .tone-sp { --tbg: #1f2a36; --tfg: #8fb3d9; }
 html[data-theme="dark"] .tone-ve { --tbg: #2c2433; --tfg: #c3a6d4; }
 html[data-theme="dark"] .tone-fa { --tbg: #33271f; --tfg: #d6ad8c; }
 html[data-theme="dark"] .tone-fit { --tbg: #33261b; --tfg: #e0a46c; }
 html[data-theme="dark"] .tone-gen { --tbg: #26292c; --tfg: #8b8f94; }
+html[data-theme="dark"] .tone-hol { --tbg: #3a2224; --tfg: #ff8a8a; }
 /* Lacivert bölümde tonlar yarı saydam (zeminle bütün), yazısı açık */
 .navy .tone-st { --tbg: rgba(95, 191, 150, .16); --tfg: #8fd8bb; }
 .navy .tone-sp { --tbg: rgba(110, 160, 230, .17); --tfg: #9cc2f0; }
@@ -818,6 +820,7 @@ html[data-theme="dark"] .tone-gen { --tbg: #26292c; --tfg: #8b8f94; }
 .navy .tone-fa { --tbg: rgba(220, 160, 110, .16); --tfg: #e6bc96; }
 .navy .tone-fit { --tbg: rgba(240, 150, 70, .17); --tfg: #f2b07a; }
 .navy .tone-gen { --tbg: rgba(255, 255, 255, .08); --tfg: #b4b7d0; }
+.navy .tone-hol { --tbg: rgba(255, 107, 107, .16); --tfg: #ff9a9a; }
 .tone-chip { background: var(--tbg); color: var(--tfg); }
 .tone-bar { background: var(--tfg); }
 .tone-fg { color: var(--tfg); }
@@ -1055,6 +1058,7 @@ html .acik .tone-ve { --tbg: #efe7f3; --tfg: #7a5a8c; }
 html .acik .tone-fa { --tbg: #f5e8de; --tfg: #8f5f3e; }
 html .acik .tone-fit { --tbg: #fbeadb; --tfg: #a65f20; }
 html .acik .tone-gen { --tbg: #eceae5; --tfg: #8a8e94; }
+html .acik .tone-hol { --tbg: #fbe4e4; --tfg: #c23a3d; }
 /* Sol menü ve alt sekme çubuğu lacivert (Seyhun 2026-11-13, örnek solmenu.html): her sayfada aynı */
 /* Sol menü ve alt çubuk her sayfada tek koyu Sahne (örnek menu-zil-sahne.html, 2026-11-25): seçili satır/sekme limon.
    Telefonda açık (main.acik) sayfalar alt çubukta şimdilik kendi açık rengini korur. */
