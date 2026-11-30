@@ -67,14 +67,6 @@ function VersionLine() {
   return ver ? <p className="pb-2 text-center text-[0.75rem] text-mut [column-span:all]">Sürüm {ver}</p> : null;
 }
 
-// Yönet (Seyhun 2026-11-30): ana hesapta ve Yönet'i açabilen normal kullanıcıda (antrenör ya da sporcu yetkisi) "Tekne ekranı"
-// satırının yerinde; Tekne ekranı (yelken no · isim) yalnız sporcu ve öğrencinin Ayarlar'ında
-function YonetRow() {
-  const h = useHesap();
-  if (!(h.owner || h.coach || h.athletes)) return null;
-  return <Row title="Yönet" href="/bilgi/yonet" />;
-}
-
 // Ana hesap dışındaki kişiler (çalışan, aile, sporcu…): yalnız kişinin kendisine gereken ayarlar (Seyhun, 2026-10-19).
 // Sporcu ve öğrencide asistan yok: sesli yanıt ve günlük özetler de yok.
 function PersonSettings({ profile, n }) {
@@ -93,7 +85,6 @@ function PersonSettings({ profile, n }) {
             <NotifyRow n={n} />
             <VoiceRow />
             <WeatherPlaceRow />
-            <YonetRow />
           </Sec>
           <Sec title="Hesap">
             <PasswordRow />
@@ -174,7 +165,7 @@ export default function SettingsPage() {
           <SizeRow />
           <ThemeRow />
           <WeatherPlaceRow />
-          <YonetRow />
+          <TekneKimRow />
         </Sec>
 
         <Sec title="Bildirimler">
