@@ -33,3 +33,19 @@ export function allowNotify(user, cat) {
 // Sporcuya "yeni antrenman" bildirimi gidecek kişiler (Kişiler: hesabı olan, ayrılmamış sporcu ve öğrenciler)
 export const trainees = (members = []) =>
   [...new Set(members.filter((m) => m?.uid && m.account !== false && m.status !== "left" && (m.kind === "athlete" || m.kind === "student")).map((m) => m.uid))];
+
+// Zildeki satırın türü etiketinden (zil satırında tür yazmaz). Sporcu tarafında zil yalnız izinli türleri gösterir:
+// kural öncesinden kalan ya da başka yoldan düşen satırlar görünmez (Seyhun 2026-11-30 "gereksiz bildirim olmasın").
+// Sporcuya plan bildirimi yalnız antrenman için gider: remind-/plan-/done-plan- antrenman sayılır.
+export function tagCat(tag) {
+  const t = String(tag || "");
+  if (/^(remind|plan|done-plan)-/.test(t)) return "training";
+  if (/^fitn?-/.test(t)) return "fitness";
+  if (/^chat-/.test(t)) return "chat";
+  if (/^absent-/.test(t)) return "absent";
+  if (/^dues-/.test(t)) return "dues";
+  if (/^test-/.test(t)) return "test";
+  return "";
+}
+// Zil satırı bu kişiye gösterilsin mi (ana hesap, çalışan, aile: hepsi)
+export const showInbox = (user, item) => allowNotify(user, tagCat(item?.tag));
