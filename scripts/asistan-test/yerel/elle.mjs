@@ -3591,6 +3591,17 @@ const TBP = [{ date: "2026-12-05", time: "10:30", cat: "Antrenman", title: "Antr
 group("Toplu antrenman")([
   ["2027 bayramları", F("Ramazan 9–11 Mart, Kurban 16–19 Mayıs, arifeler yarım", () => TBT.isHoliday("2027-03-09") && TBT.isHoliday("2027-03-11") && TBT.holidayOn("2027-03-08")?.half && TBT.isHoliday("2027-05-16") && TBT.isHoliday("2027-05-19") && !TBT.isHoliday("2027-05-15"))],
   ["aynı güne iki ad", F("19 Mayıs 2027: Gençlik ve Spor + Kurban tek gün", () => TBT.holidaysOf(2027).filter((h) => h.date === "2027-05-19").length === 1 && /Kurban/.test(TBT.holidayOn("2027-05-19").name))],
+  ["kendi tatilin", F("Tatil planı 3–15 Şubat: tatil sayılır, PDF'te tek satır, toplu antrenmanda atlanır", () => {
+    TBT.setOwnHolidays([{ cat: "Tatil", title: "Yarıyıl tatili", date: "2027-02-03", endDate: "2027-02-15" }, { cat: "Tatil", title: "İptal", date: "2027-03-01", status: "cancelled" }]);
+    try {
+      const mo = TBV.monthOf("2027-02");
+      const r = TBA.bulkPlan({ months: ["2027-02"], mode: "weekend", from: "2026-11-30" }, []);
+      return TBT.isHoliday("2027-02-03") && TBT.holidayOn("2027-02-15")?.own && !TBT.holidayOn("2027-02-16") && !TBT.holidayOn("2027-03-01") && mo.notes.some((n) => n.label === "3–15 Yarıyıl tatili") && r.offHol.includes("2027-02-06") && !r.add.includes("2027-02-14") && TBT.holidayOn("2027-01-01")?.name === "Yılbaşı";
+    } finally {
+      TBT.setOwnHolidays([]);
+    }
+  })],
+  ["sesle tatil", F("'3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle' → Tatil 3–15 Şubat", async () => { const { interpretRules } = await import("@/lib/ai/rules"); const [d] = interpretRules("3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle", "2026-11-30"); return d.cat === "Tatil" && d.date === "2027-02-03" && d.endDate === "2027-02-15" && d.title === "Yarıyıl tatili" && TBT.isHolidayPlan(d); })],
   ["hafta sonları + tatil", F("Ara–Şub 26 gün, 1 Ocak dahil, var olan 5 Aralık atlanır", () => { const r = TBA.bulkPlan({ months: ["2026-12", "2027-01", "2027-02"], mode: "weekend", holidays: true, from: "2026-11-26", time: "10:30" }, TBP); return r.add.length === 26 && r.skip[0] === "2026-12-05" && r.add.includes("2027-01-01"); })],
   ["hafta içi bayram tek", F("Mayıs 2027 hafta içi + bayramlar: aynı gün bir kez", () => { const r = TBA.bulkPlan({ months: ["2027-05"], mode: "weekday", holidays: true, from: "2026-11-26" }, []); return new Set(r.add).size === r.add.length && r.add.includes("2027-05-17") && r.add.includes("2027-05-16"); })],
   ["tatil seçilmedi", F("Temmuz Pzt–Per: 15 Temmuz atlanır", () => { const r = TBA.bulkPlan({ months: ["2027-07"], mode: "days", days: [1, 2, 3, 4], from: "2026-11-26" }, []); return !r.add.includes("2027-07-15") && r.offHol.includes("2027-07-15") && r.add.length === 16; })],
@@ -3601,6 +3612,8 @@ group("Toplu antrenman")([
   ["sesle: tek antrenman değil", F("'yarın 10'da antrenman ekle' toplu değil", () => TBA.bulkCommand("yarın 10'da antrenman ekle", "2026-11-26") === null && TBA.bulkCommand("her salı 16:00 antrenman", "2026-11-26") === null)],
   ["takvim PDF sesle", F("'Aralıktan mayısa takvimin PDF'ini hazırla' → 6 ay", () => TBA.parentsCommand("aralıktan mayısa kadar takvimin pdf'ini hazırla", "2026-11-26")?.months.length === 6 && !TBA.parentsCommand("yarın antrenman ekle", "2026-11-26"))],
   ["veli takvimi sesle", F("Aralık–Mart", () => TBA.parentsCommand("velilere aralıktan marta kadar antrenman takvimi hazırla", "2026-11-26")?.months.length === 4)],
+  ["veli takvimi fitness sesle", F("'veli takvimine yelken ev kuvvetini ekle' → fitness", () => !!TBA.parentsCommand("veli takvimine yelken ev kuvveti fitness programını ekle", "2026-11-30")?.fitness && !TBA.parentsCommand("velilere antrenman takvimi hazırla", "2026-11-30")?.fitness)],
+  ["veli takvimi fitness günleri", F("Yelken ev kuvveti: hafta içi ana, Cmt-Paz yardımcı", () => { const P = { title: "X · 12 hafta", days: [{ dow: 2, name: "Kuvvet A" }, { dow: 6, name: "Yelken sonrası 6 dk" }, { dow: 7, name: "Yelken sonrası 6 dk" }] }; const f = TBV.fitWeek(P); const l = TBV.fitLines(f); return f.title === "X" && f.days[0].main && !f.days[1].main && l.length === 2 && l[1].label === "Cmt, Paz" && TBV.fitDay(f, "2026-12-01")?.main && !TBV.fitOn(f, "2026-12-02") && TBV.fitWeek(P, { 2: "yok", 6: "yok", 7: "yok" }) === null; })],
   ["veli takvimi ay", F("Mart 2027: bayram tek satır, saatler", () => { const tr = ["2027-03-06", "2027-03-13", "2027-03-20"].map((date) => ({ date, time: "10:30", endTime: "13:00", cat: "Antrenman" })); const m = TBV.monthOf("2027-03", tr); return m.count === 3 && m.notes.some((n) => n.label === "9–11 Ramazan Bayramı") && TBV.hoursLines(tr)[0] === "Cumartesi 10:30–13:00"; })],
 ]);
 

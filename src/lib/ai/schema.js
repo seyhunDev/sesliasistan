@@ -2,7 +2,7 @@ import { matchPerson, namesInMessage } from "@/lib/names";
 import { z } from "zod";
 import { cleanTitle } from "@/lib/titleClean";
 
-export const CATEGORIES = ["Antrenman", "Toplantı", "Kamp", "Yarış", "Ekipman", "Genel"];
+export const CATEGORIES = ["Antrenman", "Toplantı", "Kamp", "Yarış", "Tatil", "Ekipman", "Genel"];
 
 // Claude'a verilen araç: çıktı bu şemaya uymak zorunda
 export const TOOL = {

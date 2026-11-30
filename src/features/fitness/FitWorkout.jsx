@@ -39,7 +39,7 @@ function startSets(fit, plans, date) {
 }
 
 // Hareketin resmi: ilk fotoğrafı, yoksa YouTube kapağı; yoksa boş (kart düz renk kalır)
-function Pic({ it, className = "" }) {
+export function Pic({ it, className = "" }) {
   const { profile } = useAuth();
   const ph = (it?.media || []).find((m) => m.kind === "photo" && !m.stock);
   const { url, err, fail } = useBlobUrl(profile?.orgId, ph);

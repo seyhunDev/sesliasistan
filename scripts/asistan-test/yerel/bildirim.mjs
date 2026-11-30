@@ -590,6 +590,27 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   add(G, "ekrandaki uyarı", "antrenman bitti, yoklama yok: bir kez; gösterildiyse ya da yoklama alındıysa yok; bitmeden yok", !!due({}) && !due({ shown: "2026-11-29" }) && !due({ taken: "2026-11-29" }) && !AR.attNoteDue({ plans, today: "2026-11-29", nowHM: "11:00" }));
 }
 
+// ---------------- Sporcunun zili (2026-11-30): Yapılacaklar yok, yalnız ona özel satırlar ----------------
+{
+  const G = "Sporcunun zili";
+  const R = await import("@/lib/notifyRules");
+  const ath = { role: "staff", kind: "athlete" };
+  const par = { role: "staff", kind: "parent" };
+  const rows = ["plan-p1", "remind-p1", "fit-f1", "fitn-p2", "task-t1", "summary-2026-11-30", "mail-ozet", "absent-a1-2026-11-30", "chat-dm1", "receipt-x"].map((tag) => ({ tag }));
+  const shown = (u) => rows.filter((x) => R.showInbox(u, x)).map((x) => x.tag.split("-")[0]).join(",");
+  add(G, "sporcunun zilinde", "yalnız antrenman (plan, hatırlatma) ve fitness", shown(ath) === "plan,remind,fit,fitn");
+  add(G, "velinin zilinde", "yalnız devamsızlık", shown(par) === "absent");
+  add(G, "ana hesap", "hepsi", rows.every((x) => R.showInbox({ role: "owner" }, x)));
+  reset();
+  put("users/mete", { ...get("users/mete"), inbox: [{ id: "x", tag: "task-t9", title: "Eski görev", at: nowIso() }] });
+  put("orgs/own/fitPrograms/f2", { for: "mete", title: "Kuvvet" });
+  await call("own", { event: "fitProgram", id: "f2" });
+  const fcm = F.sent.find((x) => x.to === "t-mete");
+  add(G, "sporcuya fitness bildirimi gitti, zilde eski görev satırı var", "simgedeki sayı yalnız fitness'ı sayar (1)", /"badge":"?1"?/.test(JSON.stringify(fcm?.payload || {})));
+  const src = (await import("node:fs")).readFileSync(new URL("../../../src/features/home/Inbox.jsx", import.meta.url), "utf8");
+  add(G, "Senin için penceresi", "sporcu tarafında Yapılacaklar yok, zil süzülür", /const actions = side \? \[\] : todo;/.test(src) && /showInbox\(profile, x\)/.test(src));
+}
+
 // ---------------- Bildirim testi (Ayarlar › Testler › Bildirim testi) ----------------
 {
   const G = "Bildirim testi (deneme kayıtları)";

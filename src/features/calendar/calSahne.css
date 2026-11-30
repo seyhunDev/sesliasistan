@@ -3,7 +3,7 @@
    Telefon: ay (rakam + noktalar), altında gün. iPad dik (48rem+): hücrelerde adlar. iPad yatay (64rem+): solda ay, sağda gün. */
 main.cal-sh { max-width: 30rem; }
 .cal-sh { --cs-box: #141416; --cs-line: #26262b; --cs-line2: #1f1f22; --cs-task: #fbbf5c; --cs-late: #ff6b6b; --cs-bday: #f472b6; }
-main.cal-sh .tone-st { --tfg: #22c55e; } main.cal-sh .tone-sp { --tfg: #60a5fa; } main.cal-sh .tone-ve { --tfg: #a78bfa; } main.cal-sh .tone-fa { --tfg: #d6a77a; } main.cal-sh .tone-fit { --tfg: #ff7a1a; } main.cal-sh .tone-gen { --tfg: #71717a; }
+main.cal-sh .tone-st { --tfg: #22c55e; } main.cal-sh .tone-sp { --tfg: #60a5fa; } main.cal-sh .tone-ve { --tfg: #a78bfa; } main.cal-sh .tone-fa { --tfg: #d6a77a; } main.cal-sh .tone-fit { --tfg: #ff7a1a; } main.cal-sh .tone-gen { --tfg: #71717a; } main.cal-sh .tone-hol { --tfg: #ff6b6b; }
 .cal-sh [data-c="bday"] { --tfg: var(--cs-bday); } .cal-sh [data-c="task"] { --tfg: var(--cs-task); } .cal-sh [data-c="late"] { --tfg: var(--cs-late); } .cal-sh [data-c="plan"] { --tfg: #fff; } .cal-sh [data-c="fit"] { --tfg: #ff7a1a; }
 .cal-sh .sh-date { font-size: .75rem; }
 .cal-sh-add { background: var(--sh-lime); border-color: var(--sh-lime); color: #111; }

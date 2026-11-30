@@ -2,6 +2,8 @@
 // kartı bu listeyi gösterir; uygulama simgesindeki sayı bu listedeki okunmamışların sayısıdır (ikisi hep aynı).
 // Ana sayfa görülünce inboxSeen yazılır: hepsi okundu, sayı sıfırlanır. Saf: sunucu, zamanlayıcı ve uygulama aynısını kullanır.
 //   kayıt: { id, tag, title, body, url, at }  — aynı etiketli (aynı kayıt/sohbet) yeni bildirim öncekinin yerine geçer
+import { showInbox } from "./notifyRules.js";
+
 export const INBOX_MAX = 30;
 export const READ_KEEP = 3 * 864e5; // okunmuş bildirim 3 gün kalır (Seyhun 2026-11-29 "listeyi doldurmasın")
 
@@ -96,7 +98,7 @@ export async function recordInbox(db, uid, payload) {
       const u = (await t.get(ref)).data() || {};
       const inbox = inboxAdd(u.inbox, payload, undefined, u.inboxSeen);
       t.update(ref, { inbox });
-      return inboxBadge(inbox, u.inboxSeen);
+      return inboxBadge(inbox.filter((x) => showInbox(u, x)), u.inboxSeen); // sporcu tarafı: zilde görünenler (lib/notifyRules)
     });
   } catch (e) {
     console.error("[inbox]", uid, e?.message);

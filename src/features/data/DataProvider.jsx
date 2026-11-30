@@ -15,6 +15,7 @@ import { dropReceiptPhoto, forgetPending, pendingPhoto, uploadReceiptPhoto } fro
 import { isNewFor, lockedFor, peopleFor, pushWhy } from "@/lib/people";
 import { loadQuota } from "@/lib/quota";
 import { inboxBadge } from "@/lib/inbox";
+import { showInbox } from "@/lib/notifyRules";
 import { iosBadgeKind, setIosBadge } from "@/lib/nativeIos";
 import { seriesDates } from "@/lib/repeat";
 import { canSeeAthletes } from "@/features/athletes/access";
@@ -25,6 +26,7 @@ import { isAthleteSide, kindOf } from "@/lib/kinds";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
 import { seesPlan } from "@/lib/kimler";
+import { setOwnHolidays } from "@/lib/tatiller";
 
 // Bu alanlardan biri değişince kayıttaki kişilere "değişti" bildirimi gider
 const CHANGE_KEYS = ["title", "date", "endDate", "time", "allDay", "place", "due", "body", "status"];
@@ -758,7 +760,8 @@ export function DataProvider({ children }) {
   const badgeSent = useRef(null);
   useEffect(() => {
     if (!uid || typeof navigator === "undefined") return;
-    const n = inboxBadge(inbox, inboxSeen);
+    // Sporcu tarafında zilde görünmeyen satırlar sayılmaz (Inbox.jsx ile aynı süzgeç, lib/notifyRules showInbox)
+    const n = inboxBadge(side ? (inbox || []).filter((x) => showInbox(profile, x)) : inbox, inboxSeen);
     const ios = iosBadgeKind();
     if (ios === "plugin") return void setIosBadge(n);
     if (ios === "server") {
@@ -768,7 +771,7 @@ export function DataProvider({ children }) {
       return;
     }
     if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
-  }, [uid, inbox, inboxSeen]);
+  }, [uid, inbox, inboxSeen, side, profile]);
 
   // ---- Geri alınabilir silme ----
   // Kayıt hemen listeden kalkar, "Geri al" düğmeli bildirim çıkar. Süre dolunca gerçekten silinir.
@@ -842,6 +845,8 @@ export function DataProvider({ children }) {
       out.fitOthers = out.plans.filter(others);
       if (out.fitOthers.length) out.plans = out.plans.filter((p) => !others(p));
     }
+    // Takvimdeki "Tatil" planları tatil sayılır (lib/tatiller.js); ekran bu listeyle çizilmeden önce
+    setOwnHolidays(out.plans);
     return out;
   }, [data, hidden, staff, uid]);
 

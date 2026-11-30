@@ -98,7 +98,7 @@ export function CalendarView({ initial }) {
     const h = holidayOn(day);
     // iPad'de hücrede görünen adlar (telefonda yalnız noktalar)
     const evs = [
-      ...(h ? [{ k: "h", t: h.name, c: "hol" }] : []),
+      ...(h && !h.own ? [{ k: "h", t: h.name, c: "hol" }] : []),
       ...b.map((x) => ({ k: `b${x.id}`, t: x.name, c: "bday" })),
       ...p.map((x) => ({ k: `p${x.id}`, h: x.time && (x.endDate || x.date) === x.date ? x.time : "", t: x.title, c: `tone-${planTone(x)}` })),
       ...f.map((x) => ({ k: `f${x.id}`, h: x.plan.time || "", t: x.mine ? x.plan.fit?.name || x.plan.title || "Fitness" : x.name, c: "tone-fit" })),
@@ -112,7 +112,9 @@ export function CalendarView({ initial }) {
   const bdays = birthdaysOn(birthdays, sel);
   const dayLessons = lessonsOn(lessons, sel);
   const dayFit = fitOn(fit, sel);
-  const dayHol = holidayOn(sel);
+  // Kendi tatilin (Tatil planı) listede plan olarak zaten var, açılıp düzenlenir; ayrı tatil satırı çıkmaz
+  const hol0 = holidayOn(sel);
+  const dayHol = hol0?.own ? null : hol0;
   const count = items.plans.length + dayFit.length + items.tasks.length + bdays.length + dayLessons.length;
   const when = sel === today ? "Bugün" : sel > today ? leftLabel(sel, today) : "";
   // Süren plan (ana sayfadaki kural): bugün, başlama saati geçmiş, bitişi (yoksa süre, antrenmanda 2 saat, diğerlerinde 1 saat) gelmemiş

@@ -11,6 +11,8 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { listTime } from "@/features/chat/bits";
 import { inboxDrop, inboxLink, inboxPrune, isUnread } from "@/lib/inbox";
 import { IconDot, useForYou } from "./ForYou";
+import { useHesap } from "@/features/auth/useHesap";
+import { showInbox } from "@/lib/notifyRules";
 import { CARD, SectionHead } from "./ui";
 
 
@@ -47,8 +49,10 @@ export function useInbox() {
   const { list: todo, hide: hideTodo } = useForYou();
   const uid = profile?.uid;
   const seen = profile?.inboxSeen || "";
+  // Sporcu tarafı (sporcu, öğrenci, veli; Seyhun 2026-11-30): Yapılacaklar yok, zilde yalnız ona özel türler (lib/notifyRules)
+  const { side } = useHesap();
   // Süresi geçen hatırlatma, geçmiş günün özeti, 3 günden eski okunmuşlar listede görünmez (lib/inbox inboxPrune)
-  const all = inboxPrune(profile?.inbox, { seen });
+  const all = inboxPrune(profile?.inbox, { seen }).filter((x) => !side || showInbox(profile, x));
   const [gone, setGone] = useState(() => new Set()); // silinen bildirimler (sunucu yazana kadar gizli)
   const [wide, setWide] = useState(""); // gidilecek yeri olmayan, tam metni açılan bildirim
   const [open, setOpenState] = useState(false);
@@ -87,7 +91,8 @@ export function useInbox() {
       onOpen: () => (link ? router.push(link) : setWide((w) => (w === key ? "" : key))),
     };
   };
-  const actions = todo;
+  // Sporcu tarafında "Yapılacaklar" yok: paylaşılan her antrenman "yeni plan" satırı olarak birikiyordu (Seyhun 2026-11-30)
+  const actions = side ? [] : todo;
   const fresh = unread.map(note);
   const list = [...fresh, ...actions]; // "N şey seni bekliyor" şeridi
   // Bildirim satırı: listeden kalıcı silinir (users/{uid}.inbox); yapılacak satırı: bu cihazda gizlenir (ForYou)

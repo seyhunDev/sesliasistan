@@ -6,7 +6,7 @@ import { cleanTitle } from "@/lib/titleClean";
 const MONR = "ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık";
 const MONS = MONR.split("|");
 const NUMW = { bir: 1, iki: 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, onbir: 11, oniki: 12 };
-const EVR = /(antrenman|toplantı|kamp|yarış|regata|turnuva|maç|buluşma|eğitim|etkinlik|sınav|görüşme|randevu|seans|kurs|tören)/i;
+const EVR = /(antrenman|toplantı|kamp|tatil|yarış|regata|turnuva|maç|buluşma|eğitim|etkinlik|sınav|görüşme|randevu|seans|kurs|tören)/i;
 const TKR = /(hazırla|ayarla|sipariş|hatırlat|unutma|götür|getir|gönder|öde\b|ödeme yap|kontrol et|değiştir|yenile|planla|teslim|imzala|başvur|rezervasyon|yapılacak|yapılmalı|edilecek|edilmeli|alınacak|alınmalı|lazım|gerek|almalı|yapmalı|ara\b|aramalı|arayacak|temizle|tamir|onar)/i;
 const PRE = "(^|[\\s,.;(])";
 const POST = "(?=$|[\\s,.;!?)'’])";
@@ -26,13 +26,16 @@ function parseWhen(t, c) {
   let m;
 
   const rng = new RegExp(P + "(\\d{1,2})\\s*(" + MONR + ")?\\s*(?:ile|-|–|—)\\s*(\\d{1,2})\\s*(" + MONR + ")\\s*(?:tarihleri\\s*)?(?:arasında|arası)?" + Q, "i");
-  if ((m = rng.exec(w))) {
+  // "3 Şubat'tan 15 Şubat'a kadar", "3'ten 15 Şubat'a" (Seyhun 2026-11-30 yarıyıl tatili)
+  const rng2 = new RegExp(P + "(\\d{1,2})\\s*(" + MONR + ")?['’]?(?:dan|den|tan|ten)\\s+(\\d{1,2})\\s*(" + MONR + ")['’]?(?:ya|ye|na|ne|a|e)?(?:\\s+kadar)?" + Q, "i");
+  if ((m = rng.exec(w)) || (m = rng2.exec(w))) {
+    const re = rng.test(w) ? rng : rng2;
     const m2 = mi(m[5]);
     const m1 = m[3] ? mi(m[3]) : m2;
     r.date = c.ymd(+m[2], m1);
     r.endDate = c.ymd(+m[4], m2);
     if (r.endDate < r.date) r.endDate = dstr(new Date(+r.date.slice(0, 4) + 1, m2, +m[4]));
-    w = w.replace(rng, "$1 ");
+    w = w.replace(re, "$1 ");
   }
   if (!r.date) {
     const one = new RegExp(P + "(\\d{1,2})\\s*(" + MONR + ")(?:['’]?(?:de|da|te|ta|den|dan|e|a))?" + Q, "i");
@@ -136,7 +139,7 @@ function catOf(sg, type) {
   const m = EVR.exec(sg);
   if (type === "plan" && m) {
     const k = lc(m[1]);
-    return /antrenman/.test(k) ? "Antrenman" : /toplantı|görüşme/.test(k) ? "Toplantı" : /kamp/.test(k) ? "Kamp" : /yarış|regata|turnuva|maç/.test(k) ? "Yarış" : "Genel";
+    return /antrenman/.test(k) ? "Antrenman" : /toplantı|görüşme/.test(k) ? "Toplantı" : /kamp/.test(k) ? "Kamp" : /tatil/.test(k) ? "Tatil" : /yarış|regata|turnuva|maç/.test(k) ? "Yarış" : "Genel";
   }
   return /(eldiven|yelken|halat|ıskota|tekne|malzeme|sipariş|can yeleği)/i.test(sg) ? "Ekipman" : "Genel";
 }
