@@ -89,7 +89,7 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
   const nRace = races.length;
   // Yarışın kimleri yarış planına yazılır (Takvim, PDF); yarışa katılacak hesaplar audUids (sporcu tarafında yalnız görünürlük)
   const setRaceAud = (r, aud) => updateRecord("plan", r.id, aud ? { aud, audUids: kim.uidsOf(aud) } : { aud: null, audUids: null }, { name: profile?.name ?? "Kullanıcı" });
-  const hol = useMemo(() => months.reduce((a, ym) => a + monthOf(ym).notes.filter((x) => !x.half).length, 0), [months]);
+  const hol = useMemo(() => months.reduce((a, ym) => a + monthOf(ym).notes.filter((x) => !x.half).length, 0), [months, plans]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const make = () => {
     try {
