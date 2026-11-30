@@ -20,6 +20,9 @@ const MAX_MS = 30000;
 const STOP_WAIT_MS = 2500;
 const CHECK_MS = 1800;
 const MIN_BYTES = 1500;
+// Okumadan sonra mikrofon öncesi bekleme (Seyhun 2026-11-30 "basınca bekleme hissettirmesin"): asistanın 0,6 sn'si yerine 0,25 sn.
+// Mikrofon yine her basışta açılıp kapanır (hazırda bekletme istenmedi); ses gelmezse deadCheck bir kez yeniden açar.
+const SETTLE_MS = 250;
 const typeOf = () => ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported?.(t)) || "";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ask = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
@@ -139,7 +142,7 @@ export function useEnMic({ onFail, onLong, levelRef: given } = {}) {
       s.ctx = null;
     }
     try {
-      const wait = settleWait();
+      const wait = settleWait(Date.now(), SETTLE_MS);
       if (wait) await sleep(wait);
       if (R.current !== s) return;
       s.stream = await open(s);
