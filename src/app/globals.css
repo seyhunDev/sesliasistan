@@ -1883,3 +1883,13 @@ main.hv-sahne .iph-day[aria-pressed="true"] { border-color: #d4ff3a; box-shadow:
 main.hv-sahne .iph-day[data-past] { background: #121214; }
 main.hv-sahne .iph-live i { background: #d4ff3a; box-shadow: 0 0 0 3px rgba(212, 255, 58, .16); }
 main.hv-sahne .iph-rain em { background: none; color: #7db4ff; padding: 0; }
+
+/* İngilizce cümlenin sonundaki ses çizgileri (SayLine): dururken soluk, okunurken dalgalanır */
+@keyframes snd { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+.snd { display: inline-flex; align-items: center; gap: .1em; height: .62em; margin-left: .3em; vertical-align: .02em; }
+.snd i { width: max(3px, .11em); height: 100%; border-radius: 2px; background: rgba(255, 255, 255, .4); transform: scaleY(.45); }
+.snd i:nth-child(2) { transform: scaleY(.8); }
+.snd i:nth-child(3) { transform: scaleY(.6); }
+.snd.on i { background: #67e8f9; animation: snd .9s ease-in-out infinite; }
+.snd.on i:nth-child(2) { animation-delay: .15s; }
+.snd.on i:nth-child(3) { animation-delay: .3s; }
