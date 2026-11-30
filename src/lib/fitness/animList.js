@@ -17,7 +17,7 @@ export const ANIMS = [
   { id: "3226e6b6-7eec-407f-bf51-1f1bf226da18", name: "Band row" },
   { id: "de9a25b1-2e48-4dd5-94fd-be12fd7e4ea7", name: "Eğimli şınav" },
   { id: "f24ada6e-3c27-48ce-a2ef-2776cc04922c", name: "Crocodile breathing" },
-  { id: "da73f8d8-3545-403b-8215-2ccf50d8456c", name: "Open book" },
+  { id: "e8cc25ec-edd6-4ffe-8787-e2a7dbe90cec", name: "Open book" },
   { id: "87f91bb6-617d-4c54-9384-146864c06e78", name: "Hip hinge drill" },
 ].map((x) => ({ ...x, url: `${CDN}${x.id}.mp4` }));
 
