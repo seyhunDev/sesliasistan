@@ -6,6 +6,7 @@ import { sayEn } from "./WordView";
 import { enHead } from "./fonts";
 import { Snd, usePlayingLine } from "./SayLine";
 import { LoopVid } from "./LoopVid";
+import { ListenWave } from "@/features/speech/ListenWave";
 
 // Kalıplar › Hatırla, "Altyazı" tasarımı (Seyhun 2026-11-25 A seçti; örnek /mnt/project-files/ingilizce-hatirla/ornek.html):
 // kalıbın resmi bütün ekranı kaplar, cümle film altyazısı gibi altta belirir, en altta tek büyük Konuş çubuğu.
@@ -16,7 +17,6 @@ import { LoopVid } from "./LoopVid";
 // geniş ekranda yazı büyür, içerik ortada en çok 48rem.
 const Y = "#ffe14d";
 const GO = "bg-[#3ddc84] text-[#06210f]"; // doğru bilince sıradaki adıma (Konuş) geçiş: yeşil "Devam et" (Seyhun 2026-11-26)
-const BARS = [0.45, 0.8, 1, 0.65, 0.9, 0.55, 1, 0.7, 0.5, 0.85];
 
 export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMic, onClose, onSkip, onTalk }) {
   const play = usePlayingLine(say0);
@@ -83,36 +83,37 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
 // Düğme yazıları kısa, tek satır (Seyhun 2026-12-01 "yazılar uzun, alt satıra geçiyor"): Konuş · Açılıyor · Dinliyorum · Bakıyorum · Tekrar
 export const pillLabel = (st, again = false) => (st === "rec" ? "Dinliyorum" : st === "open" ? "Açılıyor" : st === "wait" ? "Bakıyorum" : again ? "Tekrar" : "Konuş");
 
-// Büyük "Konuş" çubuğu (Hatırla ve Konuş aynı parçayı kullanır). st: idle · open · rec · wait; dinlerken dalga --lv ile büyür.
-// Üç nokta (Loader) yalnız burada görünür.
+// Büyük "Konuş" çubuğu (Hatırla, Örnekler, Pratik ve Konuş aynı parçayı kullanır). st: idle · open · rec · wait.
+// Seyhun 2026-12-01: basınca yazı yok ("Açılıyor"/"Dinliyorum" kalktı); hemen akan çizgi (ListenWave flow, ortak ölçerden),
+// konuşunca dalgalanır; sağda beyaz durdur düğmesi (basınca gönderir). Bakarken yalnız üç nokta.
 export function SpeakPill({ st, label, lvRef, onClick, disabled = false }) {
-  const busy = st === "wait" || st === "open";
+  const busy = st === "wait";
+  const live = st === "rec" || st === "open";
   return (
     <button
       ref={lvRef}
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={st === "rec" ? "Bitti, gönder" : label}
+      aria-label={live ? "Bitti, gönder" : label}
       aria-busy={busy}
       style={st === "idle" ? { background: Y } : undefined}
-      className={`relative flex h-16 w-full min-w-0 items-center justify-center gap-3 whitespace-nowrap rounded-full text-[1.0625rem] font-bold transition-[background-color,transform] active:scale-[.98] disabled:opacity-50 md:h-[4.5rem] md:text-[1.1875rem] ${st === "idle" ? "text-[#1a1505]" : st === "rec" ? "bg-[#ff3d5a] text-white" : "bg-white/14 text-white"}`}
+      className={`relative flex h-16 w-full min-w-0 items-center justify-center gap-3 whitespace-nowrap rounded-full text-[1.0625rem] font-bold transition-[background-color,transform] active:scale-[.98] disabled:opacity-50 md:h-[4.5rem] md:text-[1.1875rem] ${live ? "bg-[#ff3d5a] pl-6 pr-2.5 text-white md:pr-3" : st === "idle" ? "text-[#1a1505]" : "bg-white/14 text-white"}`}
     >
-      {st === "rec" && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-[#ff3d5a]/30 transition-transform duration-75"
-          style={{ transform: "scale(calc(1 + var(--lv, 0) * .06), calc(1 + var(--lv, 0) * .45))" }}
-        />
-      )}
-      {busy ? <Loader size="sm" className="relative text-white" label={label} /> : <Icon name={st === "rec" ? "up" : "mic"} className="relative size-6" />}
-      <span className="relative">{label}</span>
-      {st === "rec" && (
-        <span aria-hidden="true" className="relative flex h-6 items-center gap-[3px]">
-          {BARS.map((k, i) => (
-            <i key={i} className="w-[3px] rounded-full bg-white transition-[height] duration-75" style={{ height: `calc(18% + var(--lv, 0) * ${Math.round(k * 82)}%)` }} />
-          ))}
-        </span>
+      {live ? (
+        <>
+          <ListenWave flow className="text-white" />
+          <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-white md:size-12">
+            <i className="block size-3.5 rounded-[3px] bg-[#ff3d5a]" />
+          </span>
+        </>
+      ) : busy ? (
+        <Loader size="sm" className="text-white" label={label} />
+      ) : (
+        <>
+          <Icon name="mic" className="size-6" />
+          <span>{label}</span>
+        </>
       )}
     </button>
   );
