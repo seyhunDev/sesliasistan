@@ -87,6 +87,28 @@ export function preloadEn(texts) {
     if (t && !got.has(t)) fetchEn(t);
   }
 }
+// Velora English yüklemesi (Seyhun 2026-12-01): örneklerin sesi ve kalıbın animasyonu inene kadar bekler (en çok 8 sn, en az 0,9 sn
+// marka görünsün), sonra ilk örnek bekletmeden okunur. Hata olursa da açılır; okunurken yeniden istenir.
+export function prepareEn(texts, vid = "") {
+  if (typeof window === "undefined") return Promise.resolve();
+  preloadEn(texts);
+  const waits = (texts || []).map((x) => got.get(clean(x))).filter(Boolean).map((p) => p.catch(() => {}));
+  if (vid)
+    waits.push(
+      new Promise((ok) => {
+        const v = document.createElement("video");
+        v.muted = true;
+        v.preload = "auto";
+        v.playsInline = true;
+        v.oncanplaythrough = v.onloadeddata = v.onerror = () => ok();
+        v.src = vid;
+        v.load();
+      }),
+    );
+  const min = new Promise((ok) => setTimeout(ok, 900));
+  const max = new Promise((ok) => setTimeout(ok, 8000));
+  return Promise.all([min, Promise.race([Promise.all(waits), max])]);
+}
 const clean = (text) => String(text || "").replace(/\s+/g, " ").trim().slice(0, 400);
 function fetchEn(t) {
   const ctrl = new AbortController();

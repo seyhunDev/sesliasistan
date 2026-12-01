@@ -8,15 +8,17 @@ import { Snd, usePlayingLine } from "./SayLine";
 import { LoopVid } from "./LoopVid";
 
 // Kalıplar › Hatırla, "Altyazı" tasarımı (Seyhun 2026-11-25 A seçti; örnek /mnt/project-files/ingilizce-hatirla/ornek.html):
-// kalıbın resmi bütün ekranı kaplar, cümle film altyazısı gibi altta belirir, en altta tek büyük "Bas ve konuş" çubuğu.
+// kalıbın resmi bütün ekranı kaplar, cümle film altyazısı gibi altta belirir, en altta tek büyük Konuş çubuğu.
+// Düğmeler Örnekler ile aynı (Seyhun 2026-12-01): önce yalnız Konuş; doğruysa yeşil Devam (Konuş adımına); yanlışsa Atla + Tekrar
+// (Atla: kalıp yarın yeniden gelir).
 // Durum (st): idle · open (mikrofon açılıyor) · rec (dinliyor; çubuk ve dalga sesle büyür, --lv) · wait (yapay zeka bakıyor).
-// Üç nokta yalnız düğmede (altyazıda dinlerken/bakarken Türkçesi kalır; Seyhun 2026-11-26 "iki yerde gösteriyor"). Sonuç: doğru yeşil; yanlış "Sen: …" + doğrusu + "Tekrar söyle"; Göster'de yalnız doğrusu. Telefon ve iPad, dikey ve yatay aynı düzen;
+// Üç nokta yalnız düğmede (altyazıda dinlerken/bakarken Türkçesi kalır; Seyhun 2026-11-26 "iki yerde gösteriyor"). Sonuç: doğru yeşil; yanlış "Sen: …" + doğrusu + "Tekrar söyle". Telefon ve iPad, dikey ve yatay aynı düzen;
 // geniş ekranda yazı büyür, içerik ortada en çok 48rem.
 const Y = "#ffe14d";
 const GO = "bg-[#3ddc84] text-[#06210f]"; // doğru bilince sıradaki adıma (Konuş) geçiş: yeşil "Devam et" (Seyhun 2026-11-26)
 const BARS = [0.45, 0.8, 1, 0.65, 0.9, 0.55, 1, 0.7, 0.5, 0.85];
 
-export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMic, onClose, onShow, onSkip, onTalk }) {
+export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMic, onClose, onSkip, onTalk }) {
   const play = usePlayingLine(say0);
   const label = pillLabel(st, wrong);
   return (
@@ -38,13 +40,7 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
           <Icon name="x" className="size-5" />
         </button>
         <b className="font-[family-name:var(--en-font)] text-[0.9375rem] font-bold tracking-[.06em]">HATIRLA · 3/4</b>
-        {!answered && st === "idle" ? (
-          <button type="button" onClick={onShow} className="h-11 px-3 text-[0.9375rem] font-semibold text-white/75">
-            Göster
-          </button>
-        ) : (
-          <span className="w-11" />
-        )}
+        <span className="w-11" />
       </header>
 
       <div className="relative mx-auto flex w-full max-w-[48rem] flex-1 flex-col justify-end gap-6 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:gap-8 md:px-10 md:pb-[calc(2rem+env(safe-area-inset-bottom))]">
@@ -66,27 +62,17 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
         </div>
 
         {answered && !wrong ? (
-          <div className="flex gap-3">
-            <button type="button" onClick={onSkip} className="h-[3.6rem] flex-1 rounded-full border-[1.5px] border-white/30 text-[1.0625rem] font-semibold active:scale-[.98]">
-              Atla
-            </button>
-            <button type="button" onClick={onTalk} className={`h-[3.6rem] flex-[1.4] rounded-full ${GO} text-[1.0625rem] font-bold active:scale-[.98]`}>
-              Devam et
-            </button>
-          </div>
+          <button type="button" onClick={onTalk} className={`h-16 w-full whitespace-nowrap rounded-full ${GO} text-[1.0625rem] font-bold active:scale-[.98] md:h-[4.5rem]`}>
+            Devam
+          </button>
         ) : (
-          <div className="flex flex-col gap-3">
-            <SpeakPill st={st} label={label} lvRef={lvRef} onClick={onMic} />
-            {wrong && st === "idle" && (
-              <div className="flex justify-between px-2 text-[1rem] font-semibold text-white/70">
-                <button type="button" onClick={onSkip} className="h-10">
-                  Atla
-                </button>
-                <button type="button" onClick={onTalk} className="h-10">
-                  Devam et
-                </button>
-              </div>
+          <div className="flex gap-3">
+            {(wrong || heard?.err) && st === "idle" && (
+              <button type="button" onClick={onSkip} className="h-16 shrink-0 whitespace-nowrap rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97] md:h-[4.5rem]">
+                Atla
+              </button>
             )}
+            <SpeakPill st={st} label={label} lvRef={lvRef} onClick={onMic} />
           </div>
         )}
       </div>
