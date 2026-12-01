@@ -1501,6 +1501,17 @@ group("Hesaplar arama ve eklenen adlar")([
     const g = HR.byMonth([{ id: "a", day: "2026-09-30", amount: 100 }, { id: "b", day: "2026-10-02", sort: "2026-10-02T08:00", amount: -40 }, { id: "c", day: "2026-10-05", amount: 300 }]);
     return g.length === 2 && g[0].ym === "2026-10" && g[0].rows[0].id === "c" && g[0].in === 300 && g[0].out === 40 && g[1].in === 100 && HR.dayText("2026-10-17") === "17 Eki" && HR.monthText("2025-03") === "Mart 2025" && HR.amt(-300) === "−300" && HR.amt(1200).startsWith("+");
   })],
+  ["Hesaplar: hesapların sırası sabit", F("son özeti gelen öne geçmez: TL önce, sonra ad; aynı gün banka hareketleri kaynaktan bağımsız", () => {
+    const sh = (product, last4, currency, b) => ({ sum: { product, last4, currency, balance: b, count: 1 }, columns: [], rows: [] });
+    const m1 = { at: "2026-12-01T10:00:00Z", sheets: [sh("Vadesiz", "1111", "TL", 100)] };
+    const m2 = { at: "2026-12-01T09:00:00Z", sheets: [sh("Ek hesap", "2222", "TL", 50), sh("Döviz", "3333", "USD", 5)] };
+    const ord = (ms) => MBX.accountsOf(ms).map((a) => a.last4).join(",");
+    const a = { id: "k1", day: "2026-12-01", sort: "2026-12-01", k: "acc|100|B" };
+    const b = { id: "x|zz", day: "2026-12-01", sort: "2026-12-01", k: "acc|100|A" };
+    const c = { id: "aa", day: "2026-12-01", sort: "2026-12-01", k: "acc|100|B" };
+    const rows = (l) => HR.byMonth(l)[0].rows.map((r) => r.k).join(",");
+    return ord([m1, m2]) === "2222,1111,3333" && ord([m2, m1]) === "2222,1111,3333" && rows([a, b]) === "acc|100|A,acc|100|B" && rows([b, c]) === "acc|100|A,acc|100|B";
+  })],
   ["Hesaplar sabit sıra", F("aynı gündekiler gelen sıradan bağımsız: önce yeni eklenen, sonra kimlik", () => {
     const rows = [{ id: "b", day: "2026-10-20", sort: "2026-10-20", tie: "2026-10-20T08:00:00Z" }, { id: "a", day: "2026-10-20", sort: "2026-10-20", tie: "2026-10-20T08:00:00Z" }, { id: "c", day: "2026-10-20", sort: "2026-10-20", tie: "2026-10-20T09:00:00Z" }];
     const k = (l) => HR.byMonth(l)[0].rows.map((r) => r.id).join("");

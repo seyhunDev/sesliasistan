@@ -237,6 +237,7 @@ export default function MailPage() {
     day: dayOf(x),
     sort: sortOf(x),
     tie: tieOf(x),
+    k: [x.account, x.amount, x.desc].join("|"),
     amount: x.amount,
     title: whoIn(x) || x.note || x.desc,
     sub: [dayText(dayOf(x)), whoIn(x) && (x.note || x.desc), x.currency && !/^(TL|TRY)$/i.test(x.currency) && x.currency].filter(Boolean).join(" · "),
