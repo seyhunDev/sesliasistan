@@ -23,7 +23,7 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
     <div role="dialog" aria-label="Hatırla" className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-black text-white`}>
       <div aria-hidden="true" className={`absolute inset-0 transition-opacity duration-300 ${st === "rec" ? "opacity-70" : "opacity-95"}`}>
         {pic.vid ? (
-          <LoopVid src={pic.vid} className="size-full" />
+          <LoopVid src={pic.vid} poster={pic.poster} className="size-full" />
         ) : pic.img ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={pic.img} alt="" className="size-full object-cover" />

@@ -5,7 +5,7 @@
 const CDN = "https://d8j0ntlcm91z4.cloudfront.net/user_3MhQKkyxfjSy1iPjd2Pchp5WjUF/";
 
 export const ANIMS = {
-  "look-forward": "hf_20261130_181644_05191e19-48c1-4d90-b250-8a8e570a503d",
+  "look-forward": "hf_20261201_063908_52d9c387-5668-4659-a238-da18ef3c6105",
   "do-you-mind": "hf_20261130_181650_66e00049-0525-4c59-a553-11c1b0c47996",
   "used-to": "hf_20261130_181700_096729b8-5086-4a32-907c-3d341d602f29",
   "i-used-to": "hf_20261130_181708_caa33f22-e0dc-4c61-be34-0caf461ba417",

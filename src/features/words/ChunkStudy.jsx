@@ -10,6 +10,7 @@ import { WordTalk } from "./WordTalk";
 import { roleOf } from "@/lib/englishPaths";
 import { picScene } from "@/lib/englishPics";
 import { chunkVid } from "@/lib/englishAnims";
+import { chunkPoster } from "@/lib/englishAnimPosters";
 import { hearSay } from "./wordData";
 import { useEnMic } from "./useEnMic";
 import { cachedPic, drawing, loadPic, makePic } from "./chunkPics";
@@ -84,11 +85,11 @@ export function usePic(orgId, id) {
       window.removeEventListener("sa-en-pic", on);
     };
   }, [orgId, id, has]);
-  return { vid, img: has ? img : null, wait: has && !!orgId && !img && !fail };
+  return { vid, poster: vid ? chunkPoster(id) : "", img: has ? img : null, wait: has && !!orgId && !img && !fail };
 }
 
 export function Pic({ pic, className = "" }) {
-  if (pic.vid) return <LoopVid src={pic.vid} className={`aspect-square w-full rounded-[1.5rem] ${className}`} />;
+  if (pic.vid) return <LoopVid src={pic.vid} poster={pic.poster} className={`aspect-square w-full rounded-[1.5rem] ${className}`} />;
   if (pic.img) return <img src={pic.img} alt="" className={`aspect-square w-full rounded-[1.5rem] object-cover ${className}`} />;
   if (pic.wait) return <div aria-label="Resim hazırlanıyor" className={`aspect-square w-full animate-pulse rounded-[1.5rem] bg-white/6 ${className}`} />;
   return null;
@@ -130,7 +131,7 @@ function Frame({ pic, solid, at, mid, onClose, children, foot }) {
         <>
           <div aria-hidden="true" className="absolute inset-0">
             {pic.vid ? (
-              <LoopVid src={pic.vid} className="size-full" />
+              <LoopVid src={pic.vid} poster={pic.poster} className="size-full" />
             ) : pic.img ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={pic.img} alt="" className="size-full object-cover" />

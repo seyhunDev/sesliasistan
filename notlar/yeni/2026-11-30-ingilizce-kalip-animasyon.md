@@ -12,3 +12,8 @@
 ## Tasarım
 
 - Kalıp animasyonu: gerçekçi değil, sade anime; tek kişi; yetişkin (kadın ve erkek); kalıbın anlamını anlatan tek sahne; yazı yok.
+
+## Nerede kaldım (2026-12-01)
+
+- Yüklenirken iPhone'da ortada oynat tuşu çıkıyordu. Artık video oynamaya başlayana kadar gizli; altında ilk karenin bulanık küçük önizlemesi (`src/lib/englishAnimPosters.js`, 20×36 WebP) durur, video gelince yumuşakça biner. Düşük güç modunda otomatik oynatma kapalıysa önizleme kalır, oynat tuşu çıkmaz (CSS `video.loopvid`).
+- "looking forward" yeniden yapıldı: sakin bir kadın, kalp/heyecan yok.
