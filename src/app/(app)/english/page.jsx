@@ -14,6 +14,7 @@ import { askWord, loadDeck, moreWord, updateDeck } from "@/features/words/wordDa
 import { primeEn, sayEn } from "@/features/words/WordView";
 import { WordTalk } from "@/features/words/WordTalk";
 import { ChunkStudy } from "@/features/words/ChunkStudy";
+import { Practice } from "@/features/words/Practice";
 import { ChunkPics } from "@/features/words/ChunkPics";
 import { EnHome, PathPage, rememberChunk } from "@/features/words/EnHome";
 import { pathById } from "@/lib/englishPaths";
@@ -186,6 +187,7 @@ export default function EnglishPage() {
   // Bölüm (2026-11-26): "" = açılış; inStudy = kalıp çalışması açık (değilse bölüm sayfası); fromStart = Baştan çalış
   const [path, setPath] = useState("");
   const [inStudy, setInStudy] = useState(false);
+  const [practice, setPractice] = useState(false); // Pratik (Seyhun 2026-12-01)
   const [fromStart, setFromStart] = useState(false);
   const [topic, setTopic] = useState("");
   const [skip, setSkip] = useState([]);
@@ -366,8 +368,10 @@ export default function EnglishPage() {
           <section className="relative flex flex-1 items-center justify-center">
             <Loading label="Yükleniyor" />
           </section>
+        ) : practice ? (
+          <Practice deck={deck} onClose={() => setPractice(false)} />
         ) : !path ? (
-          <EnHome deck={deck} today={today} onPath={(id) => (setPath(id), setInStudy(false))} onResume={(c) => study(c.path, { pin: c.id })} onAgain={(id) => study(id, { again: true })} onWords={() => pickKind("word")} />
+          <EnHome deck={deck} today={today} onPath={(id) => (setPath(id), setInStudy(false))} onResume={(c) => study(c.path, { pin: c.id })} onAgain={(id) => study(id, { again: true })} onWords={() => pickKind("word")} onPractice={() => (primeEn(), setPractice(true))} />
         ) : !inStudy ? (
           <PathPage pathId={path} deck={deck} onBack={() => setPath("")} onTopic={(t) => study(path, { topic: t })} onStart={() => study(path)} onAgain={() => study(path, { again: true })} />
         ) : chunk ? (

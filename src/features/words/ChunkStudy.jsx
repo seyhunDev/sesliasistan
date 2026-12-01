@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BackButton } from "@/components/ui/BackButton";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { chunkState, chunkStats, dueChunks, exDone, fillText, markTr, patternText } from "@/lib/englishChunkStudy";
-import { preloadEn, primeEn, sayEn, stopEn } from "./WordView";
+import { chunkState, chunkStats, dueChunks, exDoneList, fillText, markTr, patternText } from "@/lib/englishChunkStudy";
+import { prepareEn, primeEn, sayEn, stopEn } from "./WordView";
 import { WordTalk } from "./WordTalk";
 import { roleOf } from "@/lib/englishPaths";
 import { picScene } from "@/lib/englishPics";
@@ -18,7 +18,7 @@ import { Altyazi, pillLabel, SpeakPill } from "./Altyazi";
 import { LoopVid } from "./LoopVid";
 import { SayLine } from "./SayLine";
 import { enHead } from "./fonts";
-import { Loader } from "@/components/ui/Loader";
+import { VeloraGlyph } from "@/components/ui/AppLogo";
 
 // Kalıp bloklama (Seyhun 2026-11-02: "kalıplarla kelimeleri öğreneceğim… tek tek kelime öğrenmek istemiyorum").
 // Akış (Seyhun 2026-11-30, örnek /mnt/project-files/ingilizce-akis/ornek.html onaylandı; Değiştir ve Kur kalktı), dört adım:
@@ -114,21 +114,21 @@ function partsOf(c) {
 // Örnek cümlenin parçaları (değişen kısım turuncu)
 const lineOf = (c, f) => [{ t: c.head }, { t: f[0], slot: true }, { t: tailOf(c) || puncOf(c) || "." }];
 
-// 8 nokta: yeşil doğru söylendi, beyaz şu anki
-function Dots({ n, at, ok }) {
+// 8 nokta: yeşil doğru söylendi, turuncu atlandı (yeniden gelecek), beyaz şu anki
+function Dots({ n, at, ok, skip }) {
   return (
     <div aria-hidden="true" className="flex gap-[5px]">
       {Array.from({ length: n }, (_, i) => (
-        <i key={i} className={`size-[7px] rounded-full ${ok.has(i) ? "bg-[#3ddc84]" : i === at ? "bg-white" : "bg-white/20"}`} />
+        <i key={i} className={`size-[7px] rounded-full ${ok.has(i) ? "bg-[#3ddc84]" : i === at ? "bg-white" : skip?.has(i) ? "bg-[#ffa94d]" : "bg-white/20"}`} />
       ))}
     </div>
   );
 }
 
 // Örnekler ve "örnekler tamam" ekranı: Hatırla gibi bütün ekran (resim ya da düz koyu zemin)
-function Frame({ pic, solid, at, mid, onClose, children, foot }) {
+export function Frame({ pic, solid, at, mid, onClose, children, foot }) {
   return (
-    <div role="dialog" aria-label={STEPS[at]} className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-[#0d0f14] text-white`}>
+    <div role="dialog" aria-label={at == null ? mid : STEPS[at]} className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-[#0d0f14] text-white`}>
       {!solid && (
         <>
           <div aria-hidden="true" className="absolute inset-0">
@@ -151,30 +151,163 @@ function Frame({ pic, solid, at, mid, onClose, children, foot }) {
         <b className="font-[family-name:var(--en-font)] text-[0.9375rem] font-bold tabular-nums tracking-[.06em]">{mid}</b>
         <span className="w-11" />
       </header>
-      <Steps at={at} className="px-5 pt-2" />
+      {at != null && <Steps at={at} className="px-5 pt-2" />}
       <div className={`relative mx-auto flex w-full max-w-[48rem] flex-1 flex-col gap-3 px-5 pb-4 md:px-10 ${solid ? "justify-center" : "justify-end"}`}>{children}</div>
       <footer className="relative mx-auto flex w-full max-w-[48rem] items-center gap-3 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:px-10">{foot}</footer>
     </div>
   );
 }
 
-// Örneklerdeki yuvarlak mikrofon: durumu kendisi gösterir (hazır · açılıyor · dinliyor, sesle büyür · bakıyor)
-function MicDot({ st, lvRef, onClick }) {
-  const label = st === "rec" ? "Bitti, gönder" : pillLabel(st);
+
+// Velora English yüklemesi (Seyhun 2026-12-01): uygulamanın açılışıyla aynı limon V ve siyah zemin (BootSplash), yanında "English";
+// bu sırada örneklerin sesi ve animasyon iner (WordView.prepareEn), bitince ilk örnek açılır ve hemen okunur.
+export function EnLoad() {
   return (
-    <button
-      ref={lvRef}
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      aria-busy={st === "open" || st === "wait"}
-      className={`relative grid size-[3.6rem] shrink-0 place-items-center rounded-full transition-colors active:scale-[.96] ${st === "rec" ? "bg-[#ff3d5a]" : "bg-white/12"}`}
+    <div role="status" aria-label="Velora English hazırlanıyor" className={`${enHead.variable} fixed inset-0 z-[55] grid place-items-center bg-[#0b0b0c] text-[#f4f4f5]`}>
+      <div className="-mt-[8vh] flex flex-col items-center">
+        <VeloraGlyph size={88} />
+        <p className="mt-5 flex items-baseline gap-2 text-[1.75rem] font-semibold">
+          Velora <b className="font-[family-name:var(--en-font)] font-extrabold text-[#ffe14d]">English</b>
+        </p>
+        <p className="mt-3 animate-pulse text-[0.75rem] font-medium uppercase tracking-[.16em] text-[#a1a1aa]">Hazırlanıyor</p>
+      </div>
+    </div>
+  );
+}
+
+// Örnek çalıştırma (Örnekler ve Pratik aynı parçayı kullanır; Seyhun 2026-12-01 "butonlar aynı olmalı", örnek
+// /mnt/project-files/ingilizce-ornekler/akis-2.html onaylandı). Her örnek açılınca okunur (önce Türkçesi olanlar okunmaz).
+// Söylenecekken yalnız Konuş; doğruysa yeşil Devam; yanlışsa doğrusu yazılır ve okunur, Konuş ya da Atla. Atlanan tamamlanmış
+// sayılmaz (turuncu nokta): sıra bitince atlananlar "Tekrar · N kaldı" ile yeniden gelir; hepsi doğru söylenince onFinish.
+// items: [{ key, en, tr, part, parts, hidden, pic? }]; done: önceden biten key'ler; onDone(key): doğru söylendi.
+export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "", onClose, onDone, onFinish }) {
+  const n = items.length;
+  const [done, setDone] = useState(() => new Set(done0));
+  const [skipped, setSkipped] = useState(() => new Set());
+  const [order, setOrder] = useState(() => items.filter((x) => !done0.has(x.key)).map((x) => x.key));
+  const [pos, setPos] = useState(0);
+  const [pass, setPass] = useState(1);
+  const [res, setRes] = useState(null); // { ok, heard } | { err }
+  const [listening, setListening] = useState(false);
+  const lvRef = useRef(null);
+  const micAct = useRef(null);
+  const mic = useEnMic({ onFail: (m) => setRes({ err: m }), onLong: () => micAct.current?.(), levelRef: lvRef });
+  const key = order[pos];
+  const item = items.find((x) => x.key === key) || items[0];
+  // Sonuç geldiğinde kişi başka örneğe geçmişse eski cümle okunmaz
+  const atRef = useRef("");
+  const tok = `${pass}:${pos}`;
+  useEffect(() => {
+    atRef.current = tok;
+  }, [tok]);
+  // Açılan örnek hemen okunur (önce Türkçesi olan hariç)
+  useEffect(() => {
+    if (item && !item.hidden) sayEn(item.en);
+  }, [tok]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const st = listening || mic.state === "stopping" ? "wait" : mic.state === "opening" ? "open" : mic.rec ? "rec" : "idle";
+  const speak = async () => {
+    micAct.current = speak;
+    if (listening || mic.state === "opening" || mic.state === "stopping") return;
+    if (!mic.on) {
+      primeEn();
+      setRes(null);
+      return mic.start();
+    }
+    const t = tok;
+    const en = item.en;
+    setListening(true);
+    try {
+      const blob = await mic.stop();
+      if (atRef.current !== t) return;
+      if (!blob) return setRes({ err: "Sesini duyamadım. Bas, cümleyi söyle, sonra yeniden bas." });
+      const r = await hearSay(en, blob);
+      if (atRef.current !== t) return;
+      setRes({ ok: r.ok, heard: r.heard });
+      if (!r.ok || item.hidden) sayEn(en);
+    } catch (e) {
+      if (atRef.current === t) setRes({ err: e.message || "Dinleyemedim, tekrar dene." });
+    } finally {
+      setListening(false);
+    }
+  };
+  const go = (doneNow) => {
+    mic.cancel();
+    stopEn();
+    primeEn();
+    setRes(null);
+    if (pos + 1 < order.length) return setPos(pos + 1);
+    const left = items.filter((x) => !doneNow.has(x.key)).map((x) => x.key);
+    if (!left.length) return onFinish?.(doneNow);
+    setOrder(left);
+    setPos(0);
+    setPass((p) => p + 1);
+  };
+  const next = () => {
+    const d = new Set([...done, key]);
+    setDone(d);
+    setSkipped((s) => new Set([...s].filter((k) => k !== key)));
+    onDone?.(key);
+    go(d);
+  };
+  const skip = () => {
+    setSkipped((s) => new Set([...s, key]));
+    go(done);
+  };
+  if (!item) return null;
+  const right = res?.ok === true;
+  const wrong = res?.ok === false;
+  const show = !item.hidden || right || wrong;
+  const idx = items.indexOf(item);
+  const left = order.length - pos;
+  return (
+    <Frame
+      pic={item.pic || pic0}
+      at={at}
+      mid={pass > 1 ? "Tekrar" : `${label ? `${label} · ` : ""}${idx + 1}/${n}`}
+      onClose={() => (mic.cancel(), stopEn(), onClose?.())}
+      foot={
+        right ? (
+          <button type="button" onClick={next} className="h-16 flex-1 whitespace-nowrap rounded-full bg-[#3ddc84] text-[1.0625rem] font-bold text-[#06210f] active:scale-[.98] md:h-[4.5rem]">
+            Devam
+          </button>
+        ) : (
+          <>
+            {(wrong || res?.err) && st === "idle" && (
+              <button type="button" onClick={skip} className="h-16 shrink-0 whitespace-nowrap rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97] md:h-[4.5rem]">
+                Atla
+              </button>
+            )}
+            <SpeakPill st={st} label={pillLabel(st)} lvRef={lvRef} onClick={speak} />
+          </>
+        )
+      }
     >
-      {st === "rec" && (
-        <span aria-hidden="true" className="absolute inset-0 rounded-full bg-[#ff3d5a]/35 transition-transform duration-75" style={{ transform: "scale(calc(1 + var(--lv, 0) * .5))" }} />
-      )}
-      {st === "open" || st === "wait" ? <Loader size="sm" className="relative text-white" label={label} /> : <Icon name={st === "rec" ? "up" : "mic"} className="relative size-6" />}
-    </button>
+      <div key={`${tok}`} className="flex animate-[pop_.25s_ease-out] flex-col gap-3">
+        {pass > 1 && <span className="w-fit rounded-full bg-[#ffa94d]/16 px-3 py-1 text-[0.75rem] font-bold tracking-[.06em] text-[#ffa94d]">TEKRAR · {left} KALDI</span>}
+        {wrong && <p className="text-[0.95rem] font-semibold leading-snug text-[#ff8a7a]">Sen: {res.heard}</p>}
+        {show ? (
+          <>
+            <SayLine
+              say={item.en}
+              parts={item.parts}
+              after={right && <Icon name="check" className="ml-2 inline size-[0.8em] align-[-0.05em] text-[#3ddc84]" />}
+              className="text-balance font-[family-name:var(--en-font)] text-[1.75rem] font-extrabold leading-[1.15] tracking-[-.01em] [text-shadow:0_2px_18px_rgba(0,0,0,.6)] md:text-[2.6rem]"
+            />
+            <TrLine text={item.tr} part={item.part} className="text-[1rem] leading-snug text-white/62 md:text-[1.2rem]" />
+          </>
+        ) : (
+          <>
+            <p className="text-balance font-[family-name:var(--en-font)] text-[1.5rem] font-extrabold leading-[1.15] md:text-[2.2rem]">{item.tr}</p>
+            <p aria-hidden="true" className="w-fit select-none rounded-lg bg-white/14 font-[family-name:var(--en-font)] text-[1.75rem] font-extrabold leading-[1.15] text-transparent md:text-[2.6rem]">
+              {item.en}
+            </p>
+          </>
+        )}
+        {res?.err && <p className="text-[0.95rem] font-semibold leading-snug text-[#ff8a7a]">{res.err}</p>}
+        <Dots n={n} at={idx} ok={new Set([...done].map((k) => items.findIndex((x) => x.key === k)))} skip={new Set([...skipped].map((k) => items.findIndex((x) => x.key === k)))} />
+      </div>
+    </Frame>
   );
 }
 
@@ -182,22 +315,17 @@ function MicDot({ st, lvRef, onClick }) {
 // onMenu(): ⋯; onSkip(): Geç. Hatırla bitince sonuç kaydedilir (sayfa kalıbı sabitler, sıradaki kalıba kendiliğinden geçmez) ve
 // dördüncü adım Konuş açılır (Atla ile doğrudan sonuç); konuşma kapanınca sonuç ekranı.
 // onBack(): bölüm sayfasına (yoksa ana sayfa); title: bölümün adı (2026-11-26 bölümler)
-// onExDone(k): k örnek bitti (destede kaydedilir; kalıp yeniden açılınca kaldığı örnekten başlar, Seyhun 2026-12-01)
+// onExDone(list): doğru söylenen örneklerin sırası (destede kaydedilir; kalıp yeniden açılınca kalanlardan başlar, Seyhun 2026-12-01)
 export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onNext, onOpen, onMenu, onSkip, onBack, title = "Kalıplar" }) {
-  const [done0] = useState(() => Math.min(exDone(deck, c.id), c.fills.length)); // açılışta kaç örnek bitmişti
-  const [phase, setPhase] = useState("intro"); // intro · ex · exdone · recall · talk · done
-  const [ei, setEi] = useState(0); // örnek sırası
-  const [ok, setOk] = useState(() => new Set(Array.from({ length: done0 }, (_, i) => i))); // doğru söylenen (ve önceden biten) örnekler
-  const [tried, setTried] = useState(() => new Set()); // söylenen (ya da Göster ile açılan) örnekler: Devam ancak o zaman açılır
-  const [open, setOpen] = useState(() => new Set()); // son örneklerde açılan İngilizceler
-  const [exHeard, setExHeard] = useState(null); // örnekte: { i, ok, heard } | { i, err }
+  const n = c.fills.length;
+  const [done, setDone] = useState(() => new Set(exDoneList(deck, c.id).filter((i) => i < n))); // doğru söylenen örnekler
+  const [phase, setPhase] = useState("intro"); // intro · load · ex · exdone · recall · talk · done
   const [miss, setMiss] = useState(false);
   const [saved, setSaved] = useState(null); // { right }
-  const [heard, setHeard] = useState(null); // Hatırla: { ok, heard } | { shown: true }
+  const [heard, setHeard] = useState(null); // Hatırla: { ok, heard } | { err }
   const [listening, setListening] = useState(false);
   const pic = usePic(orgId, c.id);
   const say0 = fillText(c, c.fills[0]);
-  const n = c.fills.length;
   const hideFrom = Math.max(1, n - 3); // son 3 örnek: önce Türkçesi
 
   const stats = useMemo(() => chunkStats(deck, today), [deck, today]);
@@ -211,7 +339,7 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
   };
   const lvRef = useRef(null);
   const micAct = useRef(null); // 30 sn dolunca o anki ekranın mikrofon işi
-  const mic = useEnMic({ onFail: (m) => (phase === "ex" ? setExHeard({ i: ei, err: m }) : setHeard({ err: m })), onLong: () => micAct.current?.(), levelRef: lvRef });
+  const mic = useEnMic({ onFail: (m) => setHeard({ err: m }), onLong: () => micAct.current?.(), levelRef: lvRef });
   // Dokun → dinler, yine dokun → yapay zeka bakar. Açılırken, dururken ve bakarken dokunuş yok sayılır.
   const listen = async (target, onStart, onDone, onErr) => {
     if (listening || mic.state === "opening" || mic.state === "stopping") return;
@@ -248,113 +376,40 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
     setHeard(null);
     tapMic();
   };
-  const show = () => {
-    mic.cancel();
-    setMiss(true);
-    setHeard({ shown: true });
-    sayEn(say0);
-  };
   const st = listening || mic.state === "stopping" ? "wait" : mic.state === "opening" ? "open" : mic.rec ? "rec" : "idle";
 
-  // Örnekler
-  const exEn = (i) => fillText(c, c.fills[i]);
-  const reveal = (i) => setOpen((s) => new Set([...s, i]));
-  // Sonuç geldiğinde kişi başka örneğe geçmişse eski cümle okunmaz (Seyhun 2026-12-01: "ekranda diğerinin Türkçesi, sesde öncekinin İngilizcesi")
-  const atRef = useRef(-1);
-  useEffect(() => {
-    atRef.current = phase === "ex" ? ei : -1;
-  }, [phase, ei]);
-  const exMic = () => {
-    const i = ei;
-    micAct.current = exMic;
-    return listen(
-      exEn(i),
-      () => setExHeard(null),
-      (r) => {
-        if (atRef.current !== i) return;
-        setTried((s) => new Set([...s, i]));
-        setExHeard({ i, ok: r.ok, heard: r.heard });
-        if (r.ok) setOk((s) => new Set([...s, i]));
-        if (i >= hideFrom) reveal(i);
-        if (!r.ok || i >= hideFrom) sayEn(exEn(i));
-      },
-      (err) => (setExHeard({ i, err }), setTried((s) => new Set([...s, i]))),
-    );
-  };
-  const goEx = (i) => {
+  // Örnekler: Velora English yüklemesi (sesler ve animasyon iner), sonra ilk örnek açılır ve hemen okunur
+  const items = useMemo(() => c.fills.map((f, i) => ({ key: i, en: fillText(c, f), tr: f[2], part: f[1], parts: lineOf(c, f), hidden: i >= hideFrom })), [c, hideFrom]);
+  const live = useRef(true);
+  useEffect(() => () => void (live.current = false), []);
+  const start = () => {
     mic.cancel();
     stopEn();
     primeEn();
-    setExHeard(null);
-    if (phase !== "ex") preloadEn(c.fills.slice(i).map((f) => fillText(c, f))); // örneklerin sesi önceden gelir, Devam'da beklemeden okunur
-    if (phase === "ex" && i > ei) onExDone?.(Math.min(i, n)); // geçilen örnek kaydedilir
-    if (i >= n) return setPhase("exdone");
-    setEi(i);
-    setPhase("ex");
-    if (i < hideFrom) sayEn(exEn(i));
+    if (done.size >= n) return setPhase("exdone");
+    setPhase("load");
+    prepareEn(items.filter((x) => !done.has(x.key)).map((x) => x.en), pic.vid).then(() => live.current && setPhase("ex"));
   };
   const toIntro = () => (mic.cancel(), stopEn(), setPhase("intro"));
 
-  if (phase === "ex") {
-    const f = c.fills[ei];
-    const hidden = ei >= hideFrom && !open.has(ei);
-    const h = exHeard?.i === ei ? exHeard : null;
-    const label = pillLabel(st);
+  if (phase === "load") return <EnLoad />;
+
+  if (phase === "ex")
     return (
-      <Frame
+      <ExampleRun
+        items={items}
+        done={done}
         pic={pic}
         at={1}
-        mid={`${ei + 1}/${n}`}
         onClose={toIntro}
-        foot={
-          hidden ? (
-            <>
-              <button type="button" onClick={() => (mic.cancel(), primeEn(), reveal(ei), setTried((s) => new Set([...s, ei])), sayEn(exEn(ei)))} className="h-16 shrink-0 whitespace-nowrap rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97] md:h-[4.5rem]">
-                Göster
-              </button>
-              <SpeakPill st={st} label={label} lvRef={lvRef} onClick={exMic} />
-            </>
-          ) : (
-            <>
-              <MicDot st={st} lvRef={lvRef} onClick={exMic} />
-              <button
-                type="button"
-                onClick={() => goEx(ei + 1)}
-                disabled={st !== "idle" || !tried.has(ei)}
-                className={`h-[3.6rem] flex-1 whitespace-nowrap rounded-full text-[1.0625rem] font-bold active:scale-[.98] disabled:opacity-40 ${ok.has(ei) ? "bg-[#3ddc84] text-[#06210f]" : "bg-white text-[#111]"}`}
-              >
-                Devam
-              </button>
-            </>
-          )
-        }
-      >
-        <div key={ei} className="flex animate-[pop_.25s_ease-out] flex-col gap-3">
-          {hidden ? (
-            <>
-              <p className="text-balance font-[family-name:var(--en-font)] text-[1.5rem] font-extrabold leading-[1.15] md:text-[2.2rem]">{f[2]}</p>
-              <p aria-hidden="true" className="w-fit select-none rounded-lg bg-white/14 font-[family-name:var(--en-font)] text-[1.75rem] font-extrabold leading-[1.15] text-transparent md:text-[2.6rem]">
-                {exEn(ei)}
-              </p>
-            </>
-          ) : (
-            <>
-              <SayLine
-                say={exEn(ei)}
-                parts={lineOf(c, f)}
-                after={ok.has(ei) && <Icon name="check" className="ml-2 inline size-[0.8em] align-[-0.05em] text-[#3ddc84]" />}
-                className="text-balance font-[family-name:var(--en-font)] text-[1.75rem] font-extrabold leading-[1.15] tracking-[-.01em] [text-shadow:0_2px_18px_rgba(0,0,0,.6)] md:text-[2.6rem]"
-              />
-              {h && !h.ok && (h.err || h.heard) && <p className="text-[0.95rem] font-semibold leading-snug text-[#ff8a7a]">{h.err || `Sen: ${h.heard}`}</p>}
-              <TrLine text={f[2]} part={f[1]} className="text-[1rem] leading-snug text-white/62 md:text-[1.2rem]" />
-            </>
-          )}
-          {hidden && h?.err && <p className="text-[0.95rem] font-semibold leading-snug text-[#ff8a7a]">{h.err}</p>}
-          <Dots n={n} at={ei} ok={ok} />
-        </div>
-      </Frame>
+        onDone={(k) => {
+          const next = new Set([...done, k]);
+          setDone(next);
+          onExDone?.([...next].sort((x, y) => x - y));
+        }}
+        onFinish={() => setPhase("exdone")}
+      />
     );
-  }
 
   if (phase === "exdone")
     return (
@@ -364,22 +419,22 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
         mid={`2/${STEPS.length}`}
         onClose={toIntro}
         foot={
-          <button type="button" onClick={() => (setHeard(null), setPhase("recall"))} className="h-[3.6rem] flex-1 rounded-full bg-[#3ddc84] text-[1.0625rem] font-bold text-[#06210f] active:scale-[.98]">
+          <button type="button" onClick={() => (setHeard(null), setPhase("recall"))} className="h-[3.6rem] flex-1 whitespace-nowrap rounded-full bg-[#3ddc84] text-[1.0625rem] font-bold text-[#06210f] active:scale-[.98]">
             Hatırla
           </button>
         }
       >
         <b className="font-[family-name:var(--en-font)] text-[2rem] font-extrabold leading-[1.1]">{n} örnek tamam</b>
-        <Dots n={n} at={-1} ok={ok} />
+        <Dots n={n} at={-1} ok={done} />
       </Frame>
     );
 
   if (phase === "recall") {
-    const answered = heard && (heard.shown || typeof heard.ok === "boolean");
-    const wrong = answered && !heard.ok && !heard.shown;
-    const skip = () => (mic.cancel(), finish(!miss, false));
+    const answered = heard && typeof heard.ok === "boolean";
+    const wrong = answered && !heard.ok;
+    const skip = () => (mic.cancel(), finish(false, false)); // atlanan kalıp yarın yeniden gelir
     const talk = () => (mic.cancel(), finish(!miss, true));
-    return <Altyazi {...{ pic, say0, tr: c.fills[0][2], heard, answered, wrong, st, lvRef, onMic: wrong ? again : tapMic, onClose: toIntro, onShow: show, onSkip: skip, onTalk: talk }} />;
+    return <Altyazi {...{ pic, say0, tr: c.fills[0][2], heard, answered, wrong, st, lvRef, onMic: wrong ? again : tapMic, onClose: toIntro, onSkip: skip, onTalk: talk }} />;
   }
 
   if (phase === "talk") return <WordTalk w={{ en: patternText(c), tr: c.tr, kind: "phrase", role: roleOf(c) }} onClose={() => setPhase(saved ? "done" : "intro")} />;
@@ -479,8 +534,8 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
         <Button variant="text" onClick={onSkip} className="!px-0 !text-white/50">
           Geç
         </Button>
-        <Button variant="secondary" full={false} onClick={() => goEx(done0)} className={`whitespace-nowrap ${GO}`}>
-          {done0 >= n ? "Hatırla" : done0 > 0 ? `Devam et · ${done0 + 1}/${n}` : "Başlayalım"}
+        <Button variant="secondary" full={false} onClick={start} className={`whitespace-nowrap ${GO}`}>
+          {done.size >= n ? "Hatırla" : done.size > 0 ? `Devam et · ${done.size + 1}/${n}` : "Başlayalım"}
         </Button>
       </footer>
     </>
