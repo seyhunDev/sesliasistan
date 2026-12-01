@@ -11,7 +11,7 @@ import { canSeeAthletes } from "@/features/athletes/access";
 import { RaceList } from "@/features/athletes/RaceList";
 import { useData } from "@/features/data/DataProvider";
 import { racePlanSync, racePlansOf } from "@/features/athletes/raceLinks";
-import { loadRaces, racesNow } from "@/features/athletes/races";
+import { doneFor, loadRaces, racesNow } from "@/features/athletes/races";
 import { shareAll } from "@/features/athletes/sharedRaces";
 import { sweepLive } from "@/features/athletes/raceWipe";
 import { RaceAddSheet } from "@/features/athletes/RaceAddSheet";
@@ -61,9 +61,12 @@ function Races({ orgId, me }) {
     if (swept.current || !owner || isStaff || !races?.length || !plans?.length) return;
     swept.current = true;
     for (const r of races) {
-      for (const [pid, x] of racePlanSync(r, racePlansOf(r, plans))) {
-        if (!("date" in x)) continue;
-        updateRecord("plan", pid, { date: x.date, endDate: x.endDate }, { name: me.name || "Kullanıcı" });
+      for (const [pid, x] of racePlanSync(r, racePlansOf(r, plans), (t, d) => doneFor(r, t, d))) {
+        // Günler ve yapılan işlerin son tarih planları (Seyhun 2026-12-01: önceden Yapıldı denen işler de takvimden kalksın)
+        const fix = {};
+        if ("date" in x) Object.assign(fix, { date: x.date, endDate: x.endDate });
+        if ("done" in x) Object.assign(fix, { done: x.done, doneAt: x.doneAt, doneFrom: x.doneFrom });
+        if (Object.keys(fix).length) updateRecord("plan", pid, fix, { name: me.name || "Kullanıcı" });
       }
     }
   }, [owner, isStaff, races, plans, updateRecord, me.name]);
