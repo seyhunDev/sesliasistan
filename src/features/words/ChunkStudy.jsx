@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BackButton } from "@/components/ui/BackButton";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { chunkState, chunkStats, dueChunks, fillText, markTr, patternText } from "@/lib/englishChunkStudy";
+import { chunkState, chunkStats, dueChunks, exDone, fillText, markTr, patternText } from "@/lib/englishChunkStudy";
 import { preloadEn, primeEn, sayEn, stopEn } from "./WordView";
 import { WordTalk } from "./WordTalk";
 import { roleOf } from "@/lib/englishPaths";
@@ -23,7 +23,9 @@ import { Loader } from "@/components/ui/Loader";
 // Kalıp bloklama (Seyhun 2026-11-02: "kalıplarla kelimeleri öğreneceğim… tek tek kelime öğrenmek istemiyorum").
 // Akış (Seyhun 2026-11-30, örnek /mnt/project-files/ingilizce-akis/ornek.html onaylandı; Değiştir ve Kur kalktı), dört adım:
 // 1 Başla: kalıp, Türkçesi, sabit kısım + değişen kısım blokları. 2 Örnekler: 8 örneğin hepsi Devam ile tek tek (cümleye dokununca
-// okunur, 🎤 ile söylenirse doğruysa ✓; son 3 örnekte önce Türkçesi, İngilizcesi söyleyince ya da Aç'la açılır). 3 Hatırla
+// okunur, 🎤 ile söylenirse doğruysa ✓; son 3 örnekte önce Türkçesi, İngilizcesi söyleyince ya da Göster'le açılır;
+// Devam cümle bir kez söylenmeden (son 3'te: ya da Göster) açılmaz, mikrofon/bakma sürerken kapalı; biten örnek destede `cex`,
+// kalıp yeniden açılınca "Devam et · 5/8" ile kaldığı örnekten başlar (Seyhun 2026-12-01, örnek ingilizce-ornekler/ornek.html)). 3 Hatırla
 // (Altyazı: yalnız resim, kişi söyler; tekrar takvimi buradan: yanlış ya da Göster → yarın). 4 Konuş (yapay zeka, WordTalk).
 // Ses yalnız dokununca çalar (Başlayalım, Devam, cümleye dokunma); açılışta kendiliğinden konuşmaz.
 // Renkler: kalıp bloğu camgöbeği, değişen parça logonun pembe-turuncusu.
@@ -180,10 +182,13 @@ function MicDot({ st, lvRef, onClick }) {
 // onMenu(): ⋯; onSkip(): Geç. Hatırla bitince sonuç kaydedilir (sayfa kalıbı sabitler, sıradaki kalıba kendiliğinden geçmez) ve
 // dördüncü adım Konuş açılır (Atla ile doğrudan sonuç); konuşma kapanınca sonuç ekranı.
 // onBack(): bölüm sayfasına (yoksa ana sayfa); title: bölümün adı (2026-11-26 bölümler)
-export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpen, onMenu, onSkip, onBack, title = "Kalıplar" }) {
+// onExDone(k): k örnek bitti (destede kaydedilir; kalıp yeniden açılınca kaldığı örnekten başlar, Seyhun 2026-12-01)
+export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onNext, onOpen, onMenu, onSkip, onBack, title = "Kalıplar" }) {
+  const [done0] = useState(() => Math.min(exDone(deck, c.id), c.fills.length)); // açılışta kaç örnek bitmişti
   const [phase, setPhase] = useState("intro"); // intro · ex · exdone · recall · talk · done
   const [ei, setEi] = useState(0); // örnek sırası
-  const [ok, setOk] = useState(() => new Set()); // doğru söylenen örnekler
+  const [ok, setOk] = useState(() => new Set(Array.from({ length: done0 }, (_, i) => i))); // doğru söylenen (ve önceden biten) örnekler
+  const [tried, setTried] = useState(() => new Set()); // söylenen (ya da Göster ile açılan) örnekler: Devam ancak o zaman açılır
   const [open, setOpen] = useState(() => new Set()); // son örneklerde açılan İngilizceler
   const [exHeard, setExHeard] = useState(null); // örnekte: { i, ok, heard } | { i, err }
   const [miss, setMiss] = useState(false);
@@ -267,12 +272,13 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
       () => setExHeard(null),
       (r) => {
         if (atRef.current !== i) return;
+        setTried((s) => new Set([...s, i]));
         setExHeard({ i, ok: r.ok, heard: r.heard });
         if (r.ok) setOk((s) => new Set([...s, i]));
         if (i >= hideFrom) reveal(i);
         if (!r.ok || i >= hideFrom) sayEn(exEn(i));
       },
-      (err) => setExHeard({ i, err }),
+      (err) => (setExHeard({ i, err }), setTried((s) => new Set([...s, i]))),
     );
   };
   const goEx = (i) => {
@@ -280,7 +286,8 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
     stopEn();
     primeEn();
     setExHeard(null);
-    if (i === 0) preloadEn(c.fills.map((f) => fillText(c, f))); // örneklerin sesi önceden gelir, Devam'da beklemeden okunur
+    if (phase !== "ex") preloadEn(c.fills.slice(i).map((f) => fillText(c, f))); // örneklerin sesi önceden gelir, Devam'da beklemeden okunur
+    if (phase === "ex" && i > ei) onExDone?.(Math.min(i, n)); // geçilen örnek kaydedilir
     if (i >= n) return setPhase("exdone");
     setEi(i);
     setPhase("ex");
@@ -302,8 +309,8 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
         foot={
           hidden ? (
             <>
-              <button type="button" onClick={() => (mic.cancel(), primeEn(), reveal(ei), sayEn(exEn(ei)))} className="h-16 shrink-0 whitespace-nowrap rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97] md:h-[4.5rem]">
-                Aç
+              <button type="button" onClick={() => (mic.cancel(), primeEn(), reveal(ei), setTried((s) => new Set([...s, ei])), sayEn(exEn(ei)))} className="h-16 shrink-0 whitespace-nowrap rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97] md:h-[4.5rem]">
+                Göster
               </button>
               <SpeakPill st={st} label={label} lvRef={lvRef} onClick={exMic} />
             </>
@@ -313,7 +320,7 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
               <button
                 type="button"
                 onClick={() => goEx(ei + 1)}
-                disabled={st !== "idle"}
+                disabled={st !== "idle" || !tried.has(ei)}
                 className={`h-[3.6rem] flex-1 whitespace-nowrap rounded-full text-[1.0625rem] font-bold active:scale-[.98] disabled:opacity-40 ${ok.has(ei) ? "bg-[#3ddc84] text-[#06210f]" : "bg-white text-[#111]"}`}
               >
                 Devam
@@ -472,8 +479,8 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
         <Button variant="text" onClick={onSkip} className="!px-0 !text-white/50">
           Geç
         </Button>
-        <Button variant="secondary" full={false} onClick={() => goEx(0)} className={GO}>
-          Başlayalım
+        <Button variant="secondary" full={false} onClick={() => goEx(done0)} className={`whitespace-nowrap ${GO}`}>
+          {done0 >= n ? "Hatırla" : done0 > 0 ? `Devam et · ${done0 + 1}/${n}` : "Başlayalım"}
         </Button>
       </footer>
     </>

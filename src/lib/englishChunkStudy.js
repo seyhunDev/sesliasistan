@@ -1,6 +1,7 @@
 // Kalıp çalışması (İngilizce sayfası › Kalıplar): ilerleme destede (orgs/{orgId}/english/deck) iki alanda tutulur:
 //   chunks: { [kalıp id]: { st: "study" | "known", box, due, kd } }  (hiç başlanmamış kalıp yazılmaz)
 //   cdays: kalıp bitirilen günler (en çok 60, eskiden yeniye) → "üst üste gün"
+//   cex: { [kalıp id]: biten örnek sayısı } (Seyhun 2026-12-01: kaldığı örnekten devam; Hatırla bitince silinir)
 // Akış: Dinle · Değiştir (boşluğa parçaları dene) · Kur (Türkçesinden blokları dizerek İngilizcesini kur) · Konuş (yapay zeka).
 // Kur'da hepsi ilk denemede doğruysa kalıp bir sonraki aralığa geçer (1, 2, 4, 7, 14 gün; deste aralıklarıyla aynı),
 // aralıklar bitince öğrenildi. Hata varsa yarın yeniden.
@@ -31,6 +32,29 @@ export function cleanChunkState(m) {
   }
   return out;
 }
+export function cleanExDone(m) {
+  const out = {};
+  for (const [id, v] of Object.entries(m && typeof m === "object" ? m : {})) {
+    const n = Math.round(Number(v) || 0);
+    if (IDS.has(id) && n > 0) out[id] = Math.min(20, n);
+  }
+  return out;
+}
+// Biten örnek sayısı (0: hiç başlamamış ya da kalıp bitti)
+export const exDone = (deck, id) => Math.max(0, Math.round(Number(deck?.cex?.[id]) || 0));
+export function setExDone(deck, id, n) {
+  if (!IDS.has(id)) return deck;
+  const cex = { ...(deck?.cex || {}) };
+  if (n > 0) cex[id] = Math.min(20, Math.round(n));
+  else delete cex[id];
+  return { ...deck, cex };
+}
+const dropEx = (deck, id) => {
+  if (!deck?.cex?.[id]) return deck;
+  const cex = { ...deck.cex };
+  delete cex[id];
+  return { ...deck, cex };
+};
 export const cleanDays = (a) => [...new Set((Array.isArray(a) ? a : []).filter((d) => DAY.test(String(d))))].sort().slice(-60);
 
 const addDays = (day, n) => {
@@ -74,14 +98,14 @@ export function finishChunk(deck, id, today, right) {
     const box = cur ? cur.box + 1 : 1;
     next = box > gaps.length ? { st: "known", box, due: "", kd: today } : { st: "study", box, due: addDays(today, gaps[box - 1]), kd: "" };
   }
-  return { ...deck, chunks: { ...(deck?.chunks || {}), [id]: next }, cdays: cleanDays([...(deck?.cdays || []), today]) };
+  return { ...dropEx(deck, id), chunks: { ...(deck?.chunks || {}), [id]: next }, cdays: cleanDays([...(deck?.cdays || []), today]) };
 }
 // Öğrendim (⋯ listesinden): hemen öğrenildi; Yeniden çalış: baştan
-export const knowChunk = (deck, id, today) => (IDS.has(id) ? { ...deck, chunks: { ...(deck?.chunks || {}), [id]: { st: "known", box: GAPS.length + 1, due: "", kd: today } } } : deck);
+export const knowChunk = (deck, id, today) => (IDS.has(id) ? { ...dropEx(deck, id), chunks: { ...(deck?.chunks || {}), [id]: { st: "known", box: GAPS.length + 1, due: "", kd: today } } } : deck);
 export function resetChunk(deck, id) {
   const chunks = { ...(deck?.chunks || {}) };
   delete chunks[id];
-  return { ...deck, chunks };
+  return { ...dropEx(deck, id), chunks };
 }
 
 // Üst üste gün: bugün ya da dün bitenle biten seri

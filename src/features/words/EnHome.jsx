@@ -2,7 +2,7 @@
 
 import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
-import { allPathStats, chunkById, chunkState, chunkStats, patternText, pathStats } from "@/lib/englishChunkStudy";
+import { allPathStats, chunkById, chunkState, chunkStats, exDone, patternText, pathStats } from "@/lib/englishChunkStudy";
 import { PATHS, SIT_INFO, pathById } from "@/lib/englishPaths";
 import { enHead } from "./fonts";
 
@@ -79,6 +79,7 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords }) {
               <b className="block truncate font-[family-name:var(--en-font)] text-[1.0625rem] font-extrabold">Kaldığın yer: {chunkLabel(last)}</b>
               <small className="block truncate text-[0.8rem] opacity-75">
                 {pathById(last.path).name} · {last.topic}
+                {exDone(deck, last.id) > 0 && exDone(deck, last.id) < last.fills.length ? ` · Örnek ${exDone(deck, last.id) + 1}/${last.fills.length}` : ""}
               </small>
             </span>
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#1a1505]" style={{ color: Y }}>
