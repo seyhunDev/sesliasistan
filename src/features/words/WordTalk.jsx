@@ -8,7 +8,7 @@ import { useTts } from "@/features/speech/TtsProvider";
 import { talkWord } from "./wordData";
 import { primeEn, sayEn } from "./WordView";
 import { useEnMic } from "./useEnMic";
-import { SpeakPill } from "./Altyazi";
+import { pillLabel, SpeakPill } from "./Altyazi";
 import { enHead } from "./fonts";
 
 const TURNS = 5;
@@ -108,7 +108,7 @@ export function WordTalk({ w, onClose, onQuiz }) {
     ask(next, blob);
   };
   const st = busy || mic.state === "stopping" ? "wait" : mic.state === "opening" ? "open" : mic.rec ? "rec" : "idle";
-  const label = st === "rec" ? "Dinliyorum · bitince bas" : st === "open" ? "Mikrofon açılıyor…" : st === "wait" ? "Bakıyorum…" : "Bas ve konuş";
+  const label = pillLabel(st);
 
   const toggleVoice = () => {
     primeEn();

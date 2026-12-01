@@ -18,7 +18,7 @@ const BARS = [0.45, 0.8, 1, 0.65, 0.9, 0.55, 1, 0.7, 0.5, 0.85];
 
 export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMic, onClose, onShow, onSkip, onTalk }) {
   const play = usePlayingLine(say0);
-  const label = st === "rec" ? "Dinliyorum · bitince bas" : st === "open" ? "Mikrofon açılıyor…" : st === "wait" ? "Bakıyorum…" : wrong ? "Tekrar söyle" : "Bas ve konuş";
+  const label = pillLabel(st, wrong);
   return (
     <div role="dialog" aria-label="Hatırla" className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-black text-white`}>
       <div aria-hidden="true" className={`absolute inset-0 transition-opacity duration-300 ${st === "rec" ? "opacity-70" : "opacity-95"}`}>
@@ -94,7 +94,10 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
   );
 }
 
-// Büyük "Bas ve konuş" çubuğu (Hatırla ve Konuş aynı parçayı kullanır). st: idle · open · rec · wait; dinlerken dalga --lv ile büyür.
+// Düğme yazıları kısa, tek satır (Seyhun 2026-12-01 "yazılar uzun, alt satıra geçiyor"): Konuş · Açılıyor · Dinliyorum · Bakıyorum · Tekrar
+export const pillLabel = (st, again = false) => (st === "rec" ? "Dinliyorum" : st === "open" ? "Açılıyor" : st === "wait" ? "Bakıyorum" : again ? "Tekrar" : "Konuş");
+
+// Büyük "Konuş" çubuğu (Hatırla ve Konuş aynı parçayı kullanır). st: idle · open · rec · wait; dinlerken dalga --lv ile büyür.
 // Üç nokta (Loader) yalnız burada görünür.
 export function SpeakPill({ st, label, lvRef, onClick, disabled = false }) {
   const busy = st === "wait" || st === "open";
@@ -107,7 +110,7 @@ export function SpeakPill({ st, label, lvRef, onClick, disabled = false }) {
       aria-label={st === "rec" ? "Bitti, gönder" : label}
       aria-busy={busy}
       style={st === "idle" ? { background: Y } : undefined}
-      className={`relative flex h-16 w-full min-w-0 items-center justify-center gap-3 rounded-full text-[1.0625rem] font-bold transition-[background-color,transform] active:scale-[.98] disabled:opacity-50 md:h-[4.5rem] md:text-[1.1875rem] ${st === "idle" ? "text-[#1a1505]" : st === "rec" ? "bg-[#ff3d5a] text-white" : "bg-white/14 text-white"}`}
+      className={`relative flex h-16 w-full min-w-0 items-center justify-center gap-3 whitespace-nowrap rounded-full text-[1.0625rem] font-bold transition-[background-color,transform] active:scale-[.98] disabled:opacity-50 md:h-[4.5rem] md:text-[1.1875rem] ${st === "idle" ? "text-[#1a1505]" : st === "rec" ? "bg-[#ff3d5a] text-white" : "bg-white/14 text-white"}`}
     >
       {st === "rec" && (
         <span
