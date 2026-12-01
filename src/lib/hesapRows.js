@@ -22,7 +22,13 @@ export const tieOf = (x) => {
 };
 // Sabit sıra (Seyhun 2026-10-22: aynı gündekiler her açılışta yer değiştirmesin): tarih/saat, sonra oluşturulma zamanı
 // (en yeni önce), sonra kimlik. Gelen listenin sırası sonucu değiştirmez.
-export const rowOrder = (a, b) => String(b.sort || b.day || "").localeCompare(String(a.sort || a.day || "")) || String(b.tie || "").localeCompare(String(a.tie || "")) || String(a.id || "").localeCompare(String(b.id || ""));
+// k: kaynaktan bağımsız içerik anahtarı (banka hareketi maildeki özetten de defterden de gelse aynı; Seyhun 2026-12-01 "girip çıkınca
+// yerleri değişiyor": defter yüklenmeden önce mailden gelen liste görünür, kimlikler farklı olduğundan aynı gündekiler yer değiştiriyordu)
+export const rowOrder = (a, b) =>
+  String(b.sort || b.day || "").localeCompare(String(a.sort || a.day || "")) ||
+  String(b.tie || "").localeCompare(String(a.tie || "")) ||
+  String(a.k || "").localeCompare(String(b.k || "")) ||
+  String(a.id || "").localeCompare(String(b.id || ""));
 
 // Satırları ayın başlığı altında toplar (en yeni önce); satır { id, day "YYYY-MM-DD", sort, tie, amount, ... }
 export function byMonth(rows) {
