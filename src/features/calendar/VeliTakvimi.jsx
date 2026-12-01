@@ -13,6 +13,9 @@ import { Icon } from "@/components/ui/Icon";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { audLabel } from "@/lib/kimler";
 import { KimlerPick, useKimler } from "./Kimler";
+import { authFetch } from "@/lib/authFetch";
+import { useToast } from "@/components/ui/ToastProvider";
+import { DIKILI, DIKILI_ID } from "@/lib/club";
 
 // Veli takvimi (Seyhun 2026-11-26; örnek project-files/toplu-antrenman/ornek.html): aylar · başlık · not → "PDF hazırla".
 // PDF görüntüleyicide Paylaş: iPhone paylaşım penceresi (Mail, WhatsApp, Dosyalar). Çizim veliPdf.js, veri lib/veliTakvimi.js.
@@ -90,6 +93,36 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
   // Yarışın kimleri yarış planına yazılır (Takvim, PDF); yarışa katılacak hesaplar audUids (sporcu tarafında yalnız görünürlük)
   const setRaceAud = (r, aud) => updateRecord("plan", r.id, aud ? { aud, audUids: kim.uidsOf(aud) } : { aud: null, audUids: null }, { name: profile?.name ?? "Kullanıcı" });
   const hol = useMemo(() => months.reduce((a, ym) => a + monthOf(ym).notes.filter((x) => !x.half).length, 0), [months, plans]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Canlı takvim linki (Seyhun 2026-12-01): kulübün sitesindeki /takvim sayfası (dikiliyelken.com/takvim?k=…) uygulamadan canlı okur
+  // (api/veli-takvim). Başlık, not ve fitness haftası linkle birlikte kaydedilir. Şimdilik yalnız Dikili'nin sitesinde sayfa var.
+  const toast = useToast();
+  const [linking, setLinking] = useState(false);
+  const site = profile?.role === "owner" && profile?.clubId === DIKILI_ID ? `https://${DIKILI.web.replace(/^https?:\/\//, "")}/takvim` : "";
+  const copyLink = async () => {
+    if (linking) return;
+    setLinking(true);
+    const url = authFetch("/api/veli-takvim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "save", title: f.title.trim(), note: f.note.trim(), fit }) })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!j.token) throw new Error(j.error || "Link hazırlanamadı");
+        return `${site}?k=${j.token}`;
+      });
+    try {
+      // iPhone: pano izni dokunuşla aynı anda istenir, link sonra gelir (ClipboardItem sözü)
+      if (typeof ClipboardItem === "undefined") throw new Error("eski");
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": url.then((u) => new Blob([u], { type: "text/plain" })) })]);
+      toast("Link kopyalandı");
+    } catch {
+      try {
+        await navigator.clipboard.writeText(await url);
+        toast("Link kopyalandı");
+      } catch (e) {
+        toast(e?.message && !/clipboard|document|denied|eski/i.test(e.message) ? e.message : "Link kopyalanamadı");
+      }
+    }
+    setLinking(false);
+  };
 
   const make = () => {
     try {
@@ -194,6 +227,15 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
                 ))}
               </div>
             </div>
+            {site && (
+              <button type="button" data-press="row" className="tb-row" onClick={copyLink} disabled={linking}>
+                <span className="tb-rn">
+                  Canlı takvim
+                  <small>{site.replace(/^https:\/\/(www\.)?/, "")}</small>
+                </span>
+                <b className="text-[0.9375rem] font-bold text-[#d4ff3a]">{linking ? "…" : "Linki kopyala"}</b>
+              </button>
+            )}
             <div className="tb-sum" aria-live="polite">
               <b>{periodTitle(months) || "Ay seç"}</b>
               {months.length > 0 && <small>{[`${n} antrenman`, nRace > 0 && `${nRace} yarış`, fit && `fitness ${fitSpan(fit)}`, `${hol} tatil`].filter(Boolean).join(" · ")}</small>}
