@@ -17,7 +17,7 @@ import { ChunkStudy } from "@/features/words/ChunkStudy";
 import { ChunkPics } from "@/features/words/ChunkPics";
 import { EnHome, PathPage, rememberChunk } from "@/features/words/EnHome";
 import { pathById } from "@/lib/englishPaths";
-import { chunkById, chunkState, chunkTopics, finishChunk, knowChunk, knownChunkRows, nextChunk, patternText, resetChunk, studyChunkRows } from "@/lib/englishChunkStudy";
+import { chunkById, chunkState, chunkTopics, finishChunk, knowChunk, setExDone, knownChunkRows, nextChunk, patternText, resetChunk, studyChunkRows } from "@/lib/englishChunkStudy";
 import { cachedDeck, findWord, hasMore, knowWord, knownList, missWord, pageCard, quizFor, reviewWord, sentencesOf, setMore, studyRows, studyWord, topicStats } from "@/lib/englishWords";
 import { todayStr } from "@/lib/utils/format";
 
@@ -379,6 +379,7 @@ export default function EnglishPage() {
             topic={cTopic}
             orgId={orgId}
             onSave={(right) => (setCPin(chunk.id), save((d) => finishChunk(d, chunk.id, today, right)))}
+            onExDone={(k) => updateDeck(orgId, (d) => setExDone(d, chunk.id, k)).then(setDeck, () => {})}
             onNext={nextC}
             onSkip={nextC}
             onOpen={openC}
