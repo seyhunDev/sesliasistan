@@ -1112,6 +1112,16 @@ group("Tekne takibi")([
       const same = L.racePlanSync(race, { main: { id: "a", raceId: "r1", title: "Yeni Ad", date: "2026-11-12", endDate: "2026-11-14" }, deadlines: [] });
       return [JSON.stringify(s), same.length];
     }, ok: ([s, n]) => s === JSON.stringify([["a", { raceId: "r1", title: "Yeni Ad", date: "2026-11-12", endDate: "2026-11-14" }], ["b", { title: "Yeni Ad: Kayıt" }]]) && n === 0 }],
+    ["yapılan iş planda bitti", { desc: "yarışta Yapıldı denen işin son tarih planı bitti sayılır; geri alınınca yalnız yarışın kapattığı plan yeniden açılır", fn: () => {
+      const race = { id: "r1", name: "Foça" };
+      const dl = (x) => ({ main: null, deadlines: [{ id: "b", raceId: "r1", title: "Foça: Kayıt", date: "2026-12-05", ...x }] });
+      const yes = () => true, no = () => false;
+      const on = L.racePlanSync(race, dl({}), yes, "2026-12-01");
+      const off = L.racePlanSync(race, dl({ done: true, doneFrom: "race" }), no);
+      const hand = L.racePlanSync(race, dl({ done: true }), no);
+      const still = L.racePlanSync(race, dl({ done: true, doneFrom: "race" }), yes);
+      return [JSON.stringify(on), JSON.stringify(off), hand.length, still.length];
+    }, ok: ([a, b, h, s]) => a === JSON.stringify([["b", { done: true, doneAt: "2026-12-01T12:00:00.000Z", doneFrom: "race" }]]) && b === JSON.stringify([["b", { done: false, doneAt: null, doneFrom: null }]]) && h === 0 && s === 0 }],
     ["çok günlü plan her gün", { desc: "3 günlük yarış planı ana sayfa gün listesinde ve hafta şeridinde 3 günde de; saati yalnız ilk gün", fn: () => {
       const p = { id: "p", cat: "Yarış", title: "Foça", date: "2026-11-10", endDate: "2026-11-12", time: "07:00", status: "planned" };
       return [AG.onDay(p, "2026-11-11"), AG.onDay(p, "2026-11-13"), AG.timeOn(p, "2026-11-10"), AG.timeOn(p, "2026-11-11"), HT.dayPlans([p], "2026-11-12").length];

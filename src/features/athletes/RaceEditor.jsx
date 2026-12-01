@@ -49,7 +49,7 @@ import { loadPosts } from "@/features/posts/posts";
 import { racePlanSync, racePlansOf, racePostOf } from "./raceLinks";
 import { dropExtras, dropRaceFile, getExtras, getRaceFile, saveExtras, saveRaceFile } from "./raceFiles";
 import { RACE_FILE_MAX, dropRaceStored, loadRaceFile, moveLocalExtras, uploadRaceFile } from "./raceStore";
-import { cleanDone, cleanNotice, racesNow, DOC_FIELDS, docsHash, cleanSkips, cleanTodos, doneSteps, hiddenCount, mergeHotels, raceHotels, shiftDay, stepsOf, todoKey, tripRows } from "./races";
+import { cleanDone, cleanNotice, racesNow, DOC_FIELDS, docsHash, cleanSkips, cleanTodos, doneFor, doneSteps, hiddenCount, mergeHotels, raceHotels, shiftDay, stepsOf, todoKey, tripRows } from "./races";
 import { initials, leftText, placeText } from "./RaceList";
 import { fromShared } from "@/lib/sharedRace";
 
@@ -832,7 +832,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const links = racePlansOf({ ...r, id: rid }, plans);
   // Yarışın planı yarışı izler (tek kural, raceLinks.js): ad ya da tarih değişince plan ve son tarih planları da değişir; eski planlara yarış kimliği
   // yazılır. Yazarken her harfte değil, durunca (1,5 sn) yazılır; yalnız kimlik eklenecekse hemen.
-  const sync = rid && onSyncPlan ? racePlanSync({ ...r, id: rid }, links) : [];
+  const sync = rid && onSyncPlan ? racePlanSync({ ...r, id: rid }, links, (t, d) => doneFor(r, t, d)) : [];
   const syncKey = JSON.stringify(sync);
   useEffect(() => {
     const list = JSON.parse(syncKey);
