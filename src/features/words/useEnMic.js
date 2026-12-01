@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { micClosed, micOpening, micReset } from "@/lib/speech/audioSession";
 import { settleWait } from "@/lib/speech/playback";
+import { setMeter } from "@/lib/speech/meter";
 import { pcmToWav16k } from "@/lib/speech/wav";
 import { stopEn } from "./WordView";
 
@@ -15,7 +16,10 @@ import { stopEn } from "./WordView";
 // - mikrofon açılamazsa bir kez yeniden denenir; 1,8 sn'de hiç ses gelmezse bir kez yeniden açılır,
 // - kayıt (MediaRecorder) boş ya da bozuk gelirse aynı anda toplanan ham sesten WAV gönderilir,
 // - durma sözü en çok 2,5 sn bekler (iPhone'da onstop bazen gelmiyordu, ekran "dinliyor"da kalıyordu).
-// Ses seviyesi (0-1) yalnız levelRef öğesinin --lv değişkenine yazılır (her karede yeniden çizim yok).
+// Ses seviyesi (0-1) yalnız levelRef öğesinin --lv değişkenine yazılır (her karede yeniden çizim yok); analizci ortak ölçere
+// (lib/speech/meter.js) de bağlanır, düğmedeki akan dalga (ListenWave flow) oradan okur.
+// Kendiliğinden durma (Seyhun 2026-12-01 "sonsuza kadar dinlemesin"): konuştuktan sonra QUIET_MS sessizlik → onLong (gönderir);
+// hiç konuşmazsa NONE_MS sonra kapanır, onFail(NOVOICE).
 const MAX_MS = 30000;
 const STOP_WAIT_MS = 2500;
 const CHECK_MS = 1800;
@@ -23,6 +27,10 @@ const MIN_BYTES = 1500;
 // Okumadan sonra mikrofon öncesi bekleme (Seyhun 2026-11-30 "basınca bekleme hissettirmesin"): asistanın 0,6 sn'si yerine 0,25 sn.
 // Mikrofon yine her basışta açılıp kapanır (hazırda bekletme istenmedi); ses gelmezse deadCheck bir kez yeniden açar.
 const SETTLE_MS = 250;
+const QUIET_MS = 2000;
+const NONE_MS = 8000;
+const LOUD = 0.12; // bu seviyenin üstü konuşma sayılır
+const NOVOICE = "Sesini duyamadım. Konuş'a bas ve söyle.";
 const typeOf = () => ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported?.(t)) || "";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ask = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
@@ -50,6 +58,7 @@ export function useEnMic({ onFail, onLong, levelRef: given } = {}) {
     clearTimeout(s.timer);
     clearTimeout(s.check);
     cancelAnimationFrame(s.raf);
+    setMeter(null, s.an);
     try {
       s.proc?.disconnect();
       s.src?.disconnect();
@@ -88,6 +97,8 @@ export function useEnMic({ onFail, onLong, levelRef: given } = {}) {
       const an = ctx.createAnalyser();
       an.fftSize = 1024;
       s.src.connect(an);
+      s.an = an;
+      setMeter(an, null);
       const proc = ctx.createScriptProcessor(4096, 1, 1);
       s.rate = ctx.sampleRate;
       s.pcm = [];
@@ -112,11 +123,27 @@ export function useEnMic({ onFail, onLong, levelRef: given } = {}) {
         const lv = Math.min(1, Math.sqrt(sum / buf.length) * 5);
         s.lv = s.lv * 0.6 + lv * 0.4 || lv;
         levelRef.current?.style.setProperty("--lv", s.lv.toFixed(3));
+        quiet(s);
         s.raf = requestAnimationFrame(tick);
       };
       s.raf = requestAnimationFrame(tick);
     } catch {
       /* ölçer yok: kayıt yine sürer */
+    }
+  };
+
+  // Sessizlik bekçisi (her karede): konuştu ve sustu → gönder; hiç konuşmadı → kapat
+  const quiet = (s) => {
+    if (s.state !== "rec" || s.auto || !s.t0) return;
+    const now = Date.now();
+    if (s.lv > LOUD) s.loud = now;
+    if (s.loud && now - s.loud > QUIET_MS) {
+      s.auto = true;
+      cb.current.onLong?.();
+    } else if (!s.loud && now - s.t0 > NONE_MS) {
+      s.auto = true;
+      cb.current.close?.(s);
+      cb.current.onFail?.(NOVOICE);
     }
   };
 
