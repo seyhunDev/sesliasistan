@@ -5,7 +5,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { chunkState, chunkStats, dueChunks, fillText, markTr, patternText } from "@/lib/englishChunkStudy";
-import { primeEn, sayEn, stopEn } from "./WordView";
+import { preloadEn, primeEn, sayEn, stopEn } from "./WordView";
 import { WordTalk } from "./WordTalk";
 import { roleOf } from "@/lib/englishPaths";
 import { picScene } from "@/lib/englishPics";
@@ -14,7 +14,7 @@ import { chunkPoster } from "@/lib/englishAnimPosters";
 import { hearSay } from "./wordData";
 import { useEnMic } from "./useEnMic";
 import { cachedPic, drawing, loadPic, makePic } from "./chunkPics";
-import { Altyazi, SpeakPill } from "./Altyazi";
+import { Altyazi, pillLabel, SpeakPill } from "./Altyazi";
 import { LoopVid } from "./LoopVid";
 import { SayLine } from "./SayLine";
 import { enHead } from "./fonts";
@@ -158,7 +158,7 @@ function Frame({ pic, solid, at, mid, onClose, children, foot }) {
 
 // Örneklerdeki yuvarlak mikrofon: durumu kendisi gösterir (hazır · açılıyor · dinliyor, sesle büyür · bakıyor)
 function MicDot({ st, lvRef, onClick }) {
-  const label = st === "rec" ? "Bitti, gönder" : st === "open" ? "Mikrofon açılıyor" : st === "wait" ? "Bakıyorum" : "Bas ve konuş";
+  const label = st === "rec" ? "Bitti, gönder" : pillLabel(st);
   return (
     <button
       ref={lvRef}
@@ -254,6 +254,11 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
   // Örnekler
   const exEn = (i) => fillText(c, c.fills[i]);
   const reveal = (i) => setOpen((s) => new Set([...s, i]));
+  // Sonuç geldiğinde kişi başka örneğe geçmişse eski cümle okunmaz (Seyhun 2026-12-01: "ekranda diğerinin Türkçesi, sesde öncekinin İngilizcesi")
+  const atRef = useRef(-1);
+  useEffect(() => {
+    atRef.current = phase === "ex" ? ei : -1;
+  }, [phase, ei]);
   const exMic = () => {
     const i = ei;
     micAct.current = exMic;
@@ -261,6 +266,7 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
       exEn(i),
       () => setExHeard(null),
       (r) => {
+        if (atRef.current !== i) return;
         setExHeard({ i, ok: r.ok, heard: r.heard });
         if (r.ok) setOk((s) => new Set([...s, i]));
         if (i >= hideFrom) reveal(i);
@@ -271,8 +277,10 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
   };
   const goEx = (i) => {
     mic.cancel();
+    stopEn();
     primeEn();
     setExHeard(null);
+    if (i === 0) preloadEn(c.fills.map((f) => fillText(c, f))); // örneklerin sesi önceden gelir, Devam'da beklemeden okunur
     if (i >= n) return setPhase("exdone");
     setEi(i);
     setPhase("ex");
@@ -284,7 +292,7 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
     const f = c.fills[ei];
     const hidden = ei >= hideFrom && !open.has(ei);
     const h = exHeard?.i === ei ? exHeard : null;
-    const label = st === "rec" ? "Dinliyorum · bitince bas" : st === "open" ? "Mikrofon açılıyor…" : st === "wait" ? "Bakıyorum…" : "Bas ve konuş";
+    const label = pillLabel(st);
     return (
       <Frame
         pic={pic}
@@ -294,7 +302,7 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
         foot={
           hidden ? (
             <>
-              <button type="button" onClick={() => (mic.cancel(), primeEn(), reveal(ei), sayEn(exEn(ei)))} className="h-16 shrink-0 rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97] md:h-[4.5rem]">
+              <button type="button" onClick={() => (mic.cancel(), primeEn(), reveal(ei), sayEn(exEn(ei)))} className="h-16 shrink-0 whitespace-nowrap rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97] md:h-[4.5rem]">
                 Aç
               </button>
               <SpeakPill st={st} label={label} lvRef={lvRef} onClick={exMic} />
@@ -305,7 +313,8 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onNext, onOpe
               <button
                 type="button"
                 onClick={() => goEx(ei + 1)}
-                className={`h-[3.6rem] flex-1 rounded-full text-[1.0625rem] font-bold active:scale-[.98] ${ok.has(ei) ? "bg-[#3ddc84] text-[#06210f]" : "bg-white text-[#111]"}`}
+                disabled={st !== "idle"}
+                className={`h-[3.6rem] flex-1 whitespace-nowrap rounded-full text-[1.0625rem] font-bold active:scale-[.98] disabled:opacity-40 ${ok.has(ei) ? "bg-[#3ddc84] text-[#06210f]" : "bg-white text-[#111]"}`}
               >
                 Devam
               </button>

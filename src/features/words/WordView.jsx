@@ -79,8 +79,32 @@ export function stopEn() {
   }
   if (now.on) put({ on: false });
 }
+// Sırada okunacak satırların sesini önceden ister (Seyhun 2026-12-01 "seslendirme gecikmeli geliyor"): sayEn aynı satırda beklemez
+export function preloadEn(texts) {
+  if (!server || typeof window === "undefined") return;
+  for (const x of texts || []) {
+    const t = clean(x);
+    if (t && !got.has(t)) fetchEn(t);
+  }
+}
+const clean = (text) => String(text || "").replace(/\s+/g, " ").trim().slice(0, 400);
+function fetchEn(t) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  const url = authFetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: "en", rate: 0.95, cache: true }), signal: ctrl.signal })
+    .then(async (r) => {
+      if (r.status === 501) server = false;
+      if (!r.ok) throw new Error(String(r.status));
+      return URL.createObjectURL(await r.blob());
+    })
+    .finally(() => clearTimeout(timer));
+  got.set(t, url);
+  if (got.size > 80) got.delete(got.keys().next().value);
+  url.catch(() => got.delete(t));
+  return url;
+}
 export function sayEn(text) {
-  const t = String(text || "").replace(/\s+/g, " ").trim().slice(0, 400);
+  const t = clean(text);
   if (!t || typeof window === "undefined") return;
   const id = ++job;
   put({ text: t, p: 0, on: true });
@@ -97,21 +121,7 @@ export function sayEn(text) {
     el.play().catch(() => {});
   } else el.pause();
   const a = el;
-  let url = got.get(t);
-  if (!url) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);
-    url = authFetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: "en", rate: 0.95, cache: true }), signal: ctrl.signal })
-      .then(async (r) => {
-        if (r.status === 501) server = false;
-        if (!r.ok) throw new Error(String(r.status));
-        return URL.createObjectURL(await r.blob());
-      })
-      .finally(() => clearTimeout(timer));
-    got.set(t, url);
-    if (got.size > 80) got.delete(got.keys().next().value);
-    url.catch(() => got.delete(t));
-  }
+  const url = got.get(t) || fetchEn(t);
   url.then(
     (u) => {
       if (id !== job) return;
