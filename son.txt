@@ -1,8 +1,8 @@
-Commit: ccdc189 · İngilizce Örnekler: Devam söylemeden açılmaz, kaldığı örnek kaydedilir (Devam et · 5/8) (#1735)
-Zaman: 2026-12-01-1951 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46691141505
+Commit: a4e208f · Velora English: yükleme ekranı, aynı düğmeler (Konuş/Devam/Atla), atlananlar yeniden gelir, Pratik (#1736)
+Zaman: 2026-12-01-2056 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/46704125641
 
-TAM TEST · 01.12.2026 19:26:42
+TAM TEST · 01.12.2026 20:31:53
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1282/1315 geçti · 33 kalan · 1480 sn
+SONUÇ: 1282/1315 geçti · 33 kalan · 1498 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -220,7 +220,7 @@ SONUÇ: 1282/1315 geçti · 33 kalan · 1480 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×3600
+          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: değişen: g×3624
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
           olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: değişen: g×3624
