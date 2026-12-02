@@ -175,6 +175,10 @@ export function EnLoad() {
   );
 }
 
+// Türkçesi gösterilen örnekte ipucu (Seyhun 2026-12-02, örnek /mnt/project-files/ingilizce-ornekler/ipucu.html): gri boş kutu yerine
+// sağda soru baloncuğu; basınca kalıbın İngilizce başı küçük balonda (yerleşim kaymaz), cümlenin tamamı değil.
+const hintOf = (item) => String(item.parts?.[0]?.t || item.en.split(" ").slice(0, 3).join(" ")).trim();
+
 // Örnek çalıştırma (Örnekler ve Pratik aynı parçayı kullanır; Seyhun 2026-12-01 "butonlar aynı olmalı", örnek
 // /mnt/project-files/ingilizce-ornekler/akis-2.html onaylandı). Her örnek açılınca okunur (önce Türkçesi olanlar okunmaz).
 // Söylenecekken yalnız Konuş; doğruysa yeşil Devam; yanlışsa doğrusu yazılır ve okunur, Konuş ya da Atla. Atlanan tamamlanmış
@@ -189,6 +193,7 @@ export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "
   const [pass, setPass] = useState(1);
   const [res, setRes] = useState(null); // { ok, heard } | { err }
   const [listening, setListening] = useState(false);
+  const [tipAt, setTipAt] = useState(""); // ipucunun açık olduğu örnek (tok)
   const lvRef = useRef(null);
   const micAct = useRef(null);
   const mic = useEnMic({ onFail: (m) => setRes({ err: m }), onLong: () => micAct.current?.(), levelRef: lvRef });
@@ -258,6 +263,7 @@ export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "
   const right = res?.ok === true;
   const wrong = res?.ok === false;
   const show = !item.hidden || right || wrong;
+  const tip = tipAt === tok; // ipucu balonu yalnız açıldığı örnekte
   const idx = items.indexOf(item);
   const left = order.length - pos;
   return (
@@ -298,10 +304,26 @@ export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "
           </>
         ) : (
           <>
-            <p className="text-balance font-[family-name:var(--en-font)] text-[1.5rem] font-extrabold leading-[1.15] md:text-[2.2rem]">{item.tr}</p>
-            <p aria-hidden="true" className="w-fit select-none rounded-lg bg-white/14 font-[family-name:var(--en-font)] text-[1.75rem] font-extrabold leading-[1.15] text-transparent md:text-[2.6rem]">
-              {item.en}
-            </p>
+            <div className="relative flex items-start gap-3">
+              <p className="min-w-0 flex-1 text-balance font-[family-name:var(--en-font)] text-[1.5rem] font-extrabold leading-[1.15] md:text-[2.2rem]">{item.tr}</p>
+              <button
+                type="button"
+                onClick={() => setTipAt(tip ? "" : tok)}
+                aria-label={tip ? "İpucunu kapat" : "İpucu"}
+                aria-expanded={tip}
+                className={`mt-0.5 grid size-10 shrink-0 place-items-center rounded-full active:scale-95 ${tip ? "bg-[#ffe14d] text-[#1a1505]" : "bg-white/14 text-white"}`}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="size-[1.15rem]" aria-hidden="true">
+                  <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+                  <path d="M9.8 9.6a2.3 2.3 0 0 1 4.4 1c0 1.5-2.2 1.9-2.2 3.1M12 16.6h.01" />
+                </svg>
+              </button>
+              {tip && (
+                <span role="status" className="absolute bottom-[calc(100%+0.625rem)] right-0 max-w-full whitespace-nowrap rounded-[14px] bg-white px-3 py-2 font-[family-name:var(--en-font)] text-[1rem] font-bold text-[#111] shadow-[0_6px_20px_rgba(0,0,0,.35)] after:absolute after:-bottom-1.5 after:right-3.5 after:size-3 after:rotate-45 after:rounded-[2px] after:bg-white md:text-[1.15rem]">
+                  <b className="text-[#0b7285]">{hintOf(item)}</b> …{/\?\s*$/.test(item.en) ? "?" : ""}
+                </span>
+              )}
+            </div>
           </>
         )}
         {res?.err && <p className="text-[0.95rem] font-semibold leading-snug text-[#ff8a7a]">{res.err}</p>}
