@@ -87,10 +87,15 @@ export function preloadEn(texts) {
     if (t && !got.has(t)) fetchEn(t);
   }
 }
-// Velora English yüklemesi (Seyhun 2026-12-01): örneklerin sesi ve kalıbın animasyonu inene kadar bekler (en çok 8 sn, en az 0,9 sn
+// Velora English yüklemesi (Seyhun 2026-12-01): örneklerin sesi ve kalıbın animasyonu inene kadar bekler (en çok 8 sn, en az 1,3 sn
 // marka görünsün), sonra ilk örnek bekletmeden okunur. Hata olursa da açılır; okunurken yeniden istenir.
+// İlerleme (0-1): yükleme ekranındaki ses dalgası (ChunkStudy.EnLoad) her karede buradan okur (Seyhun 2026-12-02 "dolduğunu
+// göstersin"); en az 1,3 sn (logo çizimi biter), hepsi inince 0,45 sn "Hazır" (dalga kabarır, ekran açılır).
+let loadP = 0;
+export const loadProgress = () => loadP;
 export function prepareEn(texts, vid = "") {
   if (typeof window === "undefined") return Promise.resolve();
+  loadP = 0;
   preloadEn(texts);
   const waits = (texts || []).map((x) => got.get(clean(x))).filter(Boolean).map((p) => p.catch(() => {}));
   if (vid)
@@ -105,9 +110,15 @@ export function prepareEn(texts, vid = "") {
         v.load();
       }),
     );
-  const min = new Promise((ok) => setTimeout(ok, 900));
+  let n = 0;
+  const all = waits.length;
+  waits.forEach((w) => w.then(() => (n += 1, (loadP = Math.max(loadP, n / all)))));
+  const min = new Promise((ok) => setTimeout(ok, 1300));
   const max = new Promise((ok) => setTimeout(ok, 8000));
-  return Promise.all([min, Promise.race([Promise.all(waits), max])]);
+  return Promise.all([min, Promise.race([Promise.all(waits), max])]).then(() => {
+    loadP = 1;
+    return new Promise((ok) => setTimeout(ok, 450));
+  });
 }
 const clean = (text) => String(text || "").replace(/\s+/g, " ").trim().slice(0, 400);
 function fetchEn(t) {

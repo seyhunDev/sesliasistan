@@ -5,7 +5,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { chunkState, chunkStats, dueChunks, exDoneList, fillText, markTr, patternText } from "@/lib/englishChunkStudy";
-import { prepareEn, primeEn, sayEn, stopEn } from "./WordView";
+import { loadProgress, prepareEn, primeEn, sayEn, stopEn } from "./WordView";
 import { WordTalk } from "./WordTalk";
 import { roleOf } from "@/lib/englishPaths";
 import { picScene } from "@/lib/englishPics";
@@ -18,7 +18,7 @@ import { Altyazi, pillLabel, SpeakPill } from "./Altyazi";
 import { LoopVid } from "./LoopVid";
 import { SayLine } from "./SayLine";
 import { enHead } from "./fonts";
-import { VeloraGlyph } from "@/components/ui/AppLogo";
+import { MARK_DISC, MARK_V } from "@/components/ui/AppLogo";
 
 // Kalıp bloklama (Seyhun 2026-11-02: "kalıplarla kelimeleri öğreneceğim… tek tek kelime öğrenmek istemiyorum").
 // Akış (Seyhun 2026-11-30, örnek /mnt/project-files/ingilizce-akis/ornek.html onaylandı; Değiştir ve Kur kalktı), dört adım:
@@ -159,17 +159,71 @@ export function Frame({ pic, solid, at, mid, onClose, children, foot }) {
 }
 
 
-// Velora English yüklemesi (Seyhun 2026-12-01): uygulamanın açılışıyla aynı limon V ve siyah zemin (BootSplash), yanında "English";
-// bu sırada örneklerin sesi ve animasyon iner (WordView.prepareEn), bitince ilk örnek açılır ve hemen okunur.
+// Velora English yüklemesi (Seyhun 2026-12-01; animasyon 2026-12-02 onaylı örnek /mnt/project-files/ingilizce-ornekler/yukleme.html):
+// limon halka dönerek çizilir, V'li daire yerine oturur, altında "Velora English"; ses dalgası ilerleme çubuğudur: örneklerin sesi
+// indikçe (WordView.loadProgress) soldan sağa sarıya boyanır ve titreşir, altında yüzde; hepsi inince dalga kabarır, ekran açılır.
+const WAVE_N = 28;
+const WAVE_SHAPE = Array.from({ length: WAVE_N }, (_, i) => 0.35 + 0.65 * Math.abs(Math.sin(i * 1.9) * Math.cos(i * 0.7)));
 export function EnLoad() {
+  const wave = useRef(null);
+  const pct = useRef(null);
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    let p = 0;
+    let done = 0;
+    let raf = 0;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const tick = (now) => {
+      const want = loadProgress();
+      p += (want - p) * 0.12;
+      if (want === 1 && p > 0.99) p = 1;
+      const on = Math.round(p * WAVE_N);
+      const s = now / 1000;
+      const bars = wave.current?.children || [];
+      for (let i = 0; i < bars.length; i++) {
+        const lit = i < on;
+        let h = lit ? WAVE_SHAPE[i] * (reduce ? 1 : 0.6 + 0.4 * Math.sin(s * 6 + i * 0.8)) : 0.18;
+        if (done) h = Math.min(1, WAVE_SHAPE[i] * (1 + Math.max(0, 1 - (now - done) / 400) * 0.8));
+        bars[i].style.height = `${Math.max(14, h * 100)}%`;
+        bars[i].style.backgroundColor = lit ? "#ffe14d" : "rgba(255,255,255,.16)";
+      }
+      if (pct.current) pct.current.textContent = done ? "Hazır" : `${Math.round(p * 100)}%`;
+      wave.current?.setAttribute("aria-valuenow", String(Math.round(p * 100)));
+      if (!done && p === 1) {
+        done = now;
+        setTimeout(() => setOut(true), 150);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
   return (
     <div role="status" aria-label="Velora English hazırlanıyor" className={`${enHead.variable} fixed inset-0 z-[55] grid place-items-center bg-[#0b0b0c] text-[#f4f4f5]`}>
-      <div className="-mt-[8vh] flex flex-col items-center">
-        <VeloraGlyph size={88} />
-        <p className="mt-5 flex items-baseline gap-2 text-[1.75rem] font-semibold">
+      <div className={`-mt-[8vh] flex flex-col items-center gap-[18px] transition-[opacity,transform] duration-[450ms] ${out ? "scale-[1.06] opacity-0" : ""}`}>
+        <svg viewBox="18 18 64 68" width={92} height={98} aria-hidden="true">
+          <defs>
+            <mask id="enl-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+              <rect width="100" height="100" fill="#fff" />
+              <path d={MARK_V} fill="#000" />
+            </mask>
+          </defs>
+          <circle {...MARK_DISC} transform="rotate(-90 50 52)" className="enl-ring" fill="none" stroke="#d4ff3a" strokeWidth="2.4" />
+          <g className="enl-disc">
+            <circle {...MARK_DISC} fill="#d4ff3a" mask="url(#enl-cut)" />
+          </g>
+        </svg>
+        <p className="enl-up flex items-baseline gap-2 text-[1.75rem] font-semibold [animation-delay:1s]">
           Velora <b className="font-[family-name:var(--en-font)] font-extrabold text-[#ffe14d]">English</b>
         </p>
-        <p className="mt-3 animate-pulse text-[0.75rem] font-medium uppercase tracking-[.16em] text-[#a1a1aa]">Hazırlanıyor</p>
+        <div ref={wave} role="progressbar" aria-label="Sesler hazırlanıyor" aria-valuemin={0} aria-valuemax={100} className="enl-up flex h-[34px] items-center gap-[3px] [animation-delay:1.2s]">
+          {WAVE_SHAPE.map((_, i) => (
+            <i key={i} className="block h-[18%] w-1 rounded-[3px] bg-white/16 transition-[background-color] duration-200" />
+          ))}
+        </div>
+        <p ref={pct} className="enl-up min-h-[1.2em] text-[0.75rem] font-bold tracking-[.16em] text-[#a1a1aa] tabular-nums [animation-delay:1.3s]">
+          0%
+        </p>
       </div>
     </div>
   );
