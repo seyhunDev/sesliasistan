@@ -58,14 +58,14 @@ export function dayStats({ r, phase, races, dayAll }) {
 
 // Yarış günü (Sahne, Seyhun 2026-11-25): hava paneli ve harita (RaceSahneWx; gün bitince yarının havası), sitesi bağlı değilse sonuçlar ve
 // "+" ile sonuç ekleme; gün bitince yarın ya da dönüş satırı. Bugün · Sıradaki kutuları yarış kartında (dayStats).
-export function RaceDayTop({ r, rid, chosen, phase, track = false, onResultsFile = null }) {
+export function RaceDayTop({ r, rid, chosen, phase, track = false, onResultsFile = null, orgId = "" }) {
   const today = todayStr();
   const places = track ? [] : ourPlaces(r.results, chosen);
   const last = today >= (r.endDate || r.startDate);
   const tom = nextDay(today);
   return (
     <div className="rz-dtop">
-      <RaceSahneWx key={phase} r={{ ...r, id: rid }} day={phase === "done" && !last ? tom : ""} />
+      <RaceSahneWx key={phase} orgId={orgId} r={{ ...r, id: rid }} day={phase === "done" && !last ? tom : ""} />
       {/* Sonuçlar (sitesi bağlı değilse burada) ve "+" ile sonuç ekleme */}
       {!track && (places.length > 0 || onResultsFile) && (
         <div className="rz-res mt-6">

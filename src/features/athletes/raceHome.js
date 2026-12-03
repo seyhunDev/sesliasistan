@@ -53,7 +53,7 @@ export function nextInfo(list) {
 }
 
 // Yarış yerinin havası için (ana sayfa, raceWeather.racePlace): seçilen yer, Çevre'deki yarış alanı, ilçe ve il
-const wxOf = (r) => ({ spot: r.spot || null, around: r.around?.venue ? { venue: r.around.venue } : null, district: r.district || "", city: r.city || "" });
+const wxOf = (r) => ({ spot: r.spot || null, around: r.around?.venue ? { venue: r.around.venue } : null, notice: r.notice?.venue ? { venue: r.notice.venue } : null, district: r.district || "", city: r.city || "" });
 
 function countRaces(orgId) {
   if (!cache || cache.orgId !== orgId || Date.now() - cache.at > 5 * 60e3) {
