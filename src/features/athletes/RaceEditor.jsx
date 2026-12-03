@@ -1015,9 +1015,9 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     />
   );
   const top = raceDay && rid ? (
-    <RaceDayTop r={r} rid={rid} chosen={chosen} phase={phase} track={!!siteDocs} onResultsFile={onResultsFile} />
+    <RaceDayTop orgId={orgId} r={r} rid={rid} chosen={chosen} phase={phase} track={!!siteDocs} onResultsFile={onResultsFile} />
   ) : rid && !over ? (
-    <RaceSahneWx r={{ ...r, id: rid }} />
+    <RaceSahneWx orgId={orgId} r={{ ...r, id: rid }} />
   ) : null;
   const navy = (body, card = true) => (
     <section className="rzt split-top pb-4 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
