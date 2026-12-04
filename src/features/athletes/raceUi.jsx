@@ -112,16 +112,13 @@ export function whereText(r) {
 // yarış sayfasının sağ üstünde ⋯ yanında beyaz hap, kırmızı nokta; kendi canlı ekranını uygulama içinde açar. Yalnız ana hesapta, yarış günlerinde.
 // Bilgi ekranı düğmeleri (Seyhun 2026-11-20 "ana sayfadaki o butonlar yarış detayında da olsun"): Ekran → /bilgi, Yönet → /bilgi/yonet
 // (Yönet o an canlı yarışı kendisi bulur). Canlı'nın yanında, aynı boyda cam düğmeler.
-export function BilgiBtns() {
+// Yarış detayında yalnız Yönet (Seyhun 2026-12-04 "canlı sayfası butonunu şimdilik kaldır, Yönet kalsın; Yönet o yarış için açılsın"):
+// /bilgi/yonet?yaris=<id> o yarışın sonuç, grup ve programını açar. Ekran ve Canlı düğmeleri yarış detayından kalktı (LiveBtn duruyor).
+export function BilgiBtns({ id = "" }) {
   return (
-    <>
-      <Link href="/bilgi" data-press className="rz-pill">
-        Ekran
-      </Link>
-      <Link href="/bilgi/yonet" data-press className="rz-pill">
-        Yönet
-      </Link>
-    </>
+    <Link href={id ? `/bilgi/yonet?yaris=${encodeURIComponent(id)}` : "/bilgi/yonet"} data-press className="rz-pill">
+      Yönet
+    </Link>
   );
 }
 

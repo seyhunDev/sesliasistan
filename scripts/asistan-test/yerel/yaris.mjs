@@ -1131,6 +1131,10 @@ group("Tekne takibi")([
       const id = /raceId: r\.id/.test(r("features/athletes/races.js")) && /raceId: r\.id/.test(r("features/athletes/raceNotice.js")) && /d\.raceId \? \{ raceId: d\.raceId \}/.test(r("features/data/DataProvider.jsx"));
       return [use, id, /onSyncPlan/.test(r("features/athletes/RaceEditor.jsx"))];
     }, ok: (a) => a.every(Boolean) }],
+    ["detayda kızlar, genel sonuç, yalnız Yönet", { desc: "Seyhun 2026-12-04: yarış günü sonuçlarında KIZLAR ve Genel sonuçlar satırı, bitmiş yarışta 'Kızlarda'; üstte Canlı/Ekran yok, Yönet o yarışı açar (?yaris=)", fn: () => {
+      const top = r("features/athletes/RaceDayTop.jsx"), page = r("app/(app)/athletes/races/[id]/page.jsx"), ui = r("features/athletes/raceUi.jsx");
+      return [/girlPlaces\(places\)/.test(top) && /title="KIZLAR"/.test(top) && /\/sonuclar`/.test(top), /Kızlarda /.test(r("features/athletes/RaceEditor.jsx")), !/<LiveBtn/.test(page) && /<BilgiBtns id=\{race\.id\}/.test(page), /bilgi\/yonet\?yaris=/.test(ui) && !/href="\/bilgi"/.test(ui), /q\.get\("yaris"\)/.test(r("features/bilgi/BilgiAdmin.jsx")) && /let id = want/.test(r("features/liveScreen/sonuclar.jsx"))];
+    }, ok: (a) => a.every(Boolean) }],
   ]);
 }
 

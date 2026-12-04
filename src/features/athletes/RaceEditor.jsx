@@ -18,7 +18,7 @@ import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { DOC_TEXT } from "./EditAthlete";
 import { EXPIRY, raceExpired } from "@/lib/expiry";
 import { withResults } from "@/lib/raceResults";
-import { ourPlaces } from "@/lib/raceDay";
+import { girlPlaces, ourPlaces } from "@/lib/raceDay";
 import { isActive } from "./data";
 import { COACH_DOCS, COACH_FIELDS, DOCS, DOC_DEFAULT, cleanDocs, buildRaceDocs, cleanCoach, clubInfo, coachMissing, hotelInfo, loadFonts, missing, nextNo, phoneMissing, rangeText, splitPages } from "./raceDocs";
 import { raceNames } from "./raceNames";
@@ -1924,6 +1924,8 @@ function RaceDone({ r, chosen, money, steps, doneCount, onTab, onMark, resHref, 
   const from = r.startDate, to = r.endDate || r.startDate;
   const days = from ? Math.round((new Date(`${to}T12:00:00`) - new Date(`${from}T12:00:00`)) / 864e5) + 1 : 0;
   const placed = ourPlaces(r.results, chosen);
+  // Bizim kızların kızlardaki sırası da (Seyhun 2026-12-04): "Deniz 4. · Ece 7. · Kızlarda Ece 2."
+  const girls = girlPlaces(placed);
   const paid = chosen.filter((a) => r.budget?.paid?.[a.id]).length;
   const stats = [
     [days ? `${days} gün` : "–", from ? rangeText(from, to) : "Tarih yok"],
@@ -1958,7 +1960,7 @@ function RaceDone({ r, chosen, money, steps, doneCount, onTab, onMark, resHref, 
       )}
       {track ? null : resHref ? (
         <Link href={resHref} className={`${card} flex min-h-[2.875rem] items-center gap-3 px-4 py-2.5 active:bg-bg`}>
-          <span className={`min-w-0 flex-1 break-words text-[0.9375rem] ${placed.length ? "font-medium" : "text-mut"}`}>{placed.length ? placed.map((x) => `${x.name.split(" ")[0]} ${x.place}.`).join(" · ") : chosen.length ? "Sonuç yok" : "Sporcu eklenmemiş"}</span>
+          <span className={`min-w-0 flex-1 break-words text-[0.9375rem] ${placed.length ? "font-medium" : "text-mut"}`}>{placed.length ? [...placed.map((x) => `${x.name.split(" ")[0]} ${x.place}.`), ...girls.map((x) => `Kızlarda ${x.name.split(" ")[0]} ${x.place}.`)].join(" · ") : chosen.length ? "Sonuç yok" : "Sporcu eklenmemiş"}</span>
           <span className="shrink-0 text-[0.875rem] font-semibold text-acc">{placed.length ? "Tümü" : "PDF yükle"}</span>
           <Icon name="chev" className="size-4 shrink-0 text-mut/60" />
         </Link>
