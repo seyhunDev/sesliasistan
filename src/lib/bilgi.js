@@ -59,18 +59,19 @@ export function cleanBilgi(d = {}) {
   };
 }
 
-// Ceza uyarısı (Seyhun 2026-11-25): Yönet bir sporcuya 360° / 720° ceza dönüşü ya da faux départ verir; ekran belgesinde
+// Ceza uyarısı (Seyhun 2026-11-25): Yönet bir sporcuya 1 / 2 ceza dönüşü, sarı bayrak ya da erken start verir; ekran belgesinde
 // ceza = { [cihaz]: { k: "1" | "2" | "sb" | "fd", at } }. Sporcu ekranı 10 sn tam ekran, sonra şerit; Yönet kaldırana kadar durur.
 export const PEN = {
-  // name: yönetimde ve tanıtımda görünen ad, deg: yanında küçük soluk (Seyhun 2026-11-27 "360-720 yerine bir ceza dönüşü, 2 ceza dönüşü");
-  // short: rozet (sporcu karesi, harita). big: sporcu ekranındaki büyük yazı
-  1: { name: "1 ceza dönüşü", deg: "360°", short: "1 dönüş", big: "360°", t: "Bir ceza dönüşü yap", say: "Bir ceza dönüşü" },
-  2: { name: "2 ceza dönüşü", deg: "720°", short: "2 dönüş", big: "720°", t: "İki ceza dönüşü yap", say: "İki ceza dönüşü" },
+  // name: her yerde görünen ad (yönet, sporcu ekranı, tanıtım, PDF). Derece (360°/720°) ve Fransızca söz ekranda YOK
+  // (Seyhun 2026-11-29 "360-720 kullanmıyorduk; 1 ceza dönüşü, 2 ceza dönüşü"; "erken start yazmalıyız, Fransızca kelime yazıyor").
+  // deg: adın altında küçük soluk açıklama (boşsa yok). short: rozet (sporcu karesi, harita, PDF sporcu satırı)
+  1: { name: "1 ceza dönüşü", deg: "", short: "1 dönüş", t: "Bir ceza dönüşü yap", say: "Bir ceza dönüşü" },
+  2: { name: "2 ceza dönüşü", deg: "", short: "2 dönüş", t: "İki ceza dönüşü yap", say: "İki ceza dönüşü" },
   // Ses (Seyhun 2026-11-28, bip kaldırıldı): yalnız kısa söz: "Bir ceza dönüşü", "İki ceza dönüşü", "Erken start. Fodepar."
-  // Faux départ = erken start (Seyhun 2026-11-27 "Fox depart değil, Faux départ diyoruz; yani erken start"): ses Türkçe okunuşla "Fodepar"
-  // Sarı bayrak (Seyhun 2026-11-28 "o da bir ceza, 720 dönüşü yapması gerekiyor; sarı bayrak vermek olarak vereceğiz")
-  sb: { name: "Sarı bayrak", deg: "720°", short: "SB", big: "720°", t: "Sarı bayrak · iki ceza dönüşü (720°) yap", say: "Sarı bayrak. İki ceza dönüşü." },
-  fd: { name: "Fodepar", deg: "Erken start", short: "FD", big: "FD", t: "Fodepar · erken start, hattın gerisine dön, yeniden başla", say: "Erken start. Fodepar." },
+  // Erken start = faux départ (Seyhun 2026-11-27): "Fodepar" yalnız seste kalır, ekranda hep "Erken start"
+  // Sarı bayrak (Seyhun 2026-11-28 "o da bir ceza, 720 dönüşü yapması gerekiyor"): ekranda "2 ceza dönüşü" diye açıklanır
+  sb: { name: "Sarı bayrak", deg: "2 ceza dönüşü", short: "SB", t: "Sarı bayrak · 2 ceza dönüşü yap", say: "Sarı bayrak. İki ceza dönüşü." },
+  fd: { name: "Erken start", deg: "Hattın gerisine dön", short: "Erken", t: "Erken start · hattın gerisine dön, yeniden başla", say: "Erken start. Fodepar." },
 };
 export const PEN_BIG_MS = 10e3;
 function cleanCeza(c) {

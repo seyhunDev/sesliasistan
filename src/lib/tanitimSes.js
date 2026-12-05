@@ -18,7 +18,7 @@ export const TANITIM_SES = {
   "yonet-1": "Start süresini tek dokunuşla başlat.",
   "yonet-2": "Hepsi'ye dokun ve konuş; sesin bütün sporculara gider.",
   "yonet-3": "Sık kullandığın mesajlar hazır; seç ve gönder.",
-  "yonet-4": "Cezaya dokun ve sporcuyu seç. Bir ceza dönüşü, anında ona gider.",
+  "yonet-4": "Cezaya dokun, türünü ve sporcuyu seç. Ceza dönüşü, sarı bayrak ya da erken start; anında ona gider.",
   "etiket-1": "Sporcunun karesine basılı tut ve videoya dokun.",
   "etiket-2": "Videoda kimler var? Sporcuları işaretle.",
   "etiket-3": "Manevrayı etiketle: orsa, start, dönüş.",

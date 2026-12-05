@@ -78,9 +78,9 @@ export function gunRows({ kanal = {}, log = [], boats = [] } = {}) {
         if (one) one.pen.push(r.k);
       }
       const p = PEN[r.k];
-      ev.push({ at: r.at, who: r.to || one?.label || "Sporcu", what: r.k === "fd" ? "Fodepar" : r.k === "sb" ? "Sarı bayrak" : "Ceza", tag: r.k, det: [p?.t || "", r.back ? "Geri al ile geri geldi" : ""].filter(Boolean).join(" · "), by });
+      ev.push({ at: r.at, who: r.to || one?.label || "Sporcu", what: r.k === "fd" ? "Erken start" : r.k === "sb" ? "Sarı bayrak" : "Ceza", tag: r.k, det: [p?.t || "", r.back ? "Geri al ile geri geldi" : ""].filter(Boolean).join(" · "), by });
     } else if (r.kind === "ceza-off") {
-      ev.push({ at: r.at, who: r.to || one?.label || "Sporcu", what: "Ceza kalktı", tag: "off", det: `${PEN[r.k]?.big || ""} · ${r.auto ? "5 sn sonra kendiliğinden" : "Elle kaldırıldı"}`, by: r.auto ? "" : by });
+      ev.push({ at: r.at, who: r.to || one?.label || "Sporcu", what: "Ceza kalktı", tag: "off", det: `${PEN[r.k]?.name || ""} · ${r.auto ? "5 sn sonra kendiliğinden" : "Elle kaldırıldı"}`, by: r.auto ? "" : by });
     } else if (r.kind === "not") {
       if (one) one.not++;
       ev.push({ at: r.at, who: r.to || one?.label || "Sporcu", what: "Sesli not", det: `${mss(r.dur)} · sporcu ekranında Notlar'da`, by });
@@ -99,7 +99,7 @@ export function gunRows({ kanal = {}, log = [], boats = [] } = {}) {
   const athletes = [...ath.values()]
     .map((a) => ({
       label: a.label,
-      pen: a.pen.map((k) => ({ k, t: PEN[k]?.big || k })),
+      pen: a.pen.map((k) => ({ k, t: PEN[k]?.short || k })),
       sana: a.sana,
       not: a.not,
       vid: a.vid.length ? `${a.vid.length}${a.vid.some(Boolean) ? ` (${[...new Set(a.vid.filter(Boolean))].join(", ")})` : ""}` : "",

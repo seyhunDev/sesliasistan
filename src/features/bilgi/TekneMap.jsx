@@ -164,7 +164,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
       const el = mk.getElement();
       el.querySelector(".tkm-t").textContent = [b.sail, b.name].filter(Boolean).join(" · ");
       el.classList.toggle("talk", !!talk && b.id === talk);
-      // Ceza rozeti (360° / 720° / FD): adın yanında, nokta da renklenir
+      // Ceza rozeti (1 dönüş / 2 dönüş / SB / Erken): adın yanında, nokta da renklenir
       const pen = el.querySelector(".tkm-pen");
       pen.textContent = b.pen ? `${b.pen} ✕` : "";
       pen.setAttribute("role", "button");
