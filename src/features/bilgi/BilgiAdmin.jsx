@@ -1252,7 +1252,7 @@ export function BilgiAdmin() {
     );
   };
   // Ceza (Seyhun 2026-11-26): 5 sn sonra ceza kendiliğinden kalkar. Haritadaki büyük ceza karesi kaldırıldı (Seyhun 2026-12-05
-  // "kime ceza verildiğini kırmızı yapıyoruz, ekstra büyük kareye gerek yok"); sporcu karesi/teknesi kırmızı kalır (Geri al ile geri gelir ve artık kendiliğinden kalkmaz). Dokununca hemen kalkar.
+  // "kime ceza verildiğini kırmızı yapıyoruz, ekstra büyük kareye gerek yok"); sporcu karesi/teknesi kırmızı kalır (Geri al ile geri gelir ve artık kendiliğinden kalkmaz).
   // Sporcu ekranı 10 sn'lik tam ekranını yine de bitirir.
   const penGone = useRef(new Set());
   useEffect(() => {
