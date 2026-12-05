@@ -2,6 +2,7 @@
 // özet kutuları, sporcu özeti tablosu, saatli olaylar tablosu (sayfa taşarsa yeni sayfa, başlık tekrar), altta sayfa numarası.
 // pdf-lib yalnız çıktı alınırken yüklenir; yazı tipleri ve logo raceDocs.loadFonts'tan. Veri lib/gunKaydi.js gunRows.
 import { CLUB } from "@/features/athletes/raceDocs";
+import { PEN as PEN_T } from "@/lib/bilgi";
 
 const W = 595.28;
 const H = 841.89;
@@ -183,9 +184,9 @@ export async function buildGunKaydiPdf(g, fonts) {
       if (i === 2)
         return e.tag
           ? (x, top) => {
-              const t = e.tag === "off" ? "Kalktı" : e.tag === "fd" ? "FD" : e.tag === "sb" ? "Sarı bayrak (720°)" : e.tag === "2" ? "2 ceza dönüşü (720°)" : "1 ceza dönüşü (360°)";
+              const t = e.tag === "off" ? "Kalktı" : e.tag === "sb" ? "Sarı bayrak · 2 ceza dönüşü" : PEN_T[e.tag]?.name || "Ceza";
               const dx = tag(e.tag, t, x, top);
-              text(e.tag === "off" ? "" : e.tag === "fd" ? "Fodepar" : "Ceza", x + dx, top, f.r, 8.5);
+              text(e.tag === "off" || e.tag === "fd" ? "" : "Ceza", x + dx, top, f.r, 8.5);
             }
           : e.what;
       if (i === 3) return wrap(e.det, f.r, 8.5, max, 3);
