@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <base href="/tanitim/">
 <title>Velora Kısa Tanıtım</title>
-<meta name="description" content="Velora kısaca: denizde yönetim, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, yarış ve video.">
+<meta name="description" content="Velora kısaca: denizde yönetim, video, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, ve yarış.">
 <meta property="og:title" content="Velora Kısa Tanıtım">
-<meta property="og:description" content="Velora kısaca: denizde yönetim, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, yarış ve video.">
+<meta property="og:description" content="Velora kısaca: denizde yönetim, video, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, ve yarış.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" href="/favicon.ico">
@@ -304,6 +304,11 @@ const F=[
     {t:4.5,y:'Hepsi · Konuş\'a dokun, konuş: sesin bütün sporculara gider.',say:'Hepsi\'ye dokun ve konuş; sesin bütün sporculara gider.'},
     {t:9.7,y:'Sık kullandığın mesajlar hazır: seç, gönder.',say:'Sık kullandığın mesajlar hazır; seç ve gönder.'},
     {t:14.4,y:'Ceza\'ya dokun, türü ve sporcuyu seç: ceza dönüşü, sarı bayrak ya da erken start anında ona gider.',say:'Cezaya dokun, türünü ve sporcuyu seç. Ceza dönüşü, sarı bayrak ya da erken start; anında ona gider.'}]},
+  {k:'Video',v:'etiket',s:0,e:11.4,r:1.5,h:'Videoyu *sporcuyla* eşleştir.',st:[
+    {t:0.3,y:'Sporcunun karesine basılı tut, Video\'ya dokun.',say:'Sporcunun karesine basılı tut ve videoya dokun.'},
+    {t:4.8,y:'Videoda kimler var? Sporcuları işaretle.'},
+    {t:7.8,y:'Manevrayı etiketle: orsa, start, dönüş.'},
+    {t:9.9,y:'Galeriye kaydet, etiketleriyle birlikte.',say:'Galeriye kaydet; video etiketleriyle birlikte saklanır.'}]},
   {k:'Simülatör',v:'simulator',s:0.3,e:45,r:2.4,h:'Denize çıkmadan *taktik* çalış.',st:[
     {t:0.3,y:'Senaryolar ana sayfada: birini seç, İzle\'ye dokun.',say:'Senaryolar ana sayfada. Birini seç ve izle\'ye dokun.'},
     {t:5.6,y:'Tekneler adım adım ilerler; her adımda ne ve neden yapıldığını oku.',say:'Tekneler adım adım ilerler. Her adımda ne yapıldığını ve nedenini okursun.'},
@@ -333,12 +338,7 @@ const F=[
     {t:0.5,y:'Yarışlar\'da + ile duyurulan yarışları aç.',say:'Yarışlar sayfasında artıya dokun; duyurulan yarışlar listelenir.'},
     {t:2.6,y:'Yarışını ve sınıfını bul, Ekle\'ye dokun.',say:'Yarışını ve sınıfını bul, ekle\'ye dokun.'},
     {t:9,y:'Yarış sayfası hazır: kalan gün ve yapılacaklar.',say:'Yarış sayfası hazır. Kaç gün kaldığı ve yapılacaklar burada.'},
-    {t:13,y:'Gereken evraklar tek listede, tamamladıkça işaretle.',say:'Gereken evraklar tek listede; tamamladıkça işaretle.'}]},
-  {k:'Video',v:'etiket',s:0,e:11.4,r:1.5,h:'Videoyu *sporcuyla* eşleştir.',st:[
-    {t:0.3,y:'Sporcunun karesine basılı tut, Video\'ya dokun.',say:'Sporcunun karesine basılı tut ve videoya dokun.'},
-    {t:4.8,y:'Videoda kimler var? Sporcuları işaretle.'},
-    {t:7.8,y:'Manevrayı etiketle: orsa, start, dönüş.'},
-    {t:9.9,y:'Galeriye kaydet, etiketleriyle birlikte.',say:'Galeriye kaydet; video etiketleriyle birlikte saklanır.'}]}];
+    {t:13,y:'Gereken evraklar tek listede, tamamladıkça işaretle.',say:'Gereken evraklar tek listede; tamamladıkça işaretle.'}]}];
 const N=F.length;let INTRO=8.2;
 const SAY_IN='Antrenör, sporcu ve tekne. Hepsi tek uygulamada: Velora.';
 const SAY_OUT='Sezona hazır mısın? Velora\'ya hemen katıl.';
@@ -478,11 +478,12 @@ const muz=(()=>{let ac=null,duck=null,step=0,next=0,timer=0;const BPM=112,S16=60
     if(s%2===0&&s!==6)tone('sawtooth',hz(BASS[bar]+(s===10?12:0)),t,.005,.22,S16*1.6,duck,520);
     if(s===0)c.forEach(m=>tone('triangle',hz(m),t,.35,.045,S16*15,duck,1800));
     const arp=[0,1,2,1,2,0,1,2];if(s%2===1||s===0)tone('square',hz(c[arp[(s>>1)%8]]+12),t,.004,.035,S16*1.2,duck,2600)}
-  function tick(){while(next<ac.currentTime+.15){play(step,next);step++;next+=S16}}
+  /* Telefonda sayfa bir an takılırsa (video çözme vb.) notalar kaçmasın: 0,6 sn önceden planla; kaçan notaları üst üste çalma, atla */
+  function tick(){const now=ac.currentTime;if(next<now+.02){const k=Math.ceil((now+.05-next)/S16);step+=k;next+=k*S16}while(next<now+.6){play(step,next);step++;next+=S16}}
   function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();
     noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const comp=ac.createDynamicsCompressor();duck=ac.createGain();duck.gain.value=0.0001;duck.connect(comp);comp.connect(ac.destination);
-    next=ac.currentTime+.1;timer=setInterval(()=>{if(ac.state==='running')tick()},25)}
+    next=ac.currentTime+.1;timer=setInterval(()=>{if(ac.state==='running')tick()},100)}
   function set(v){if(!ac)return;if(v>0&&ac.state==='suspended')ac.resume();duck.gain.setTargetAtTime(Math.max(.0001,v),ac.currentTime,v<duck.gain.value?.12:.45)}
   return{init,set}})();
 let muzHedef=-1;setInterval(()=>{const v=!voice||paused||document.hidden?0:talking?.07:.24;if(v!==muzHedef){muzHedef=v;muz.set(v)}},120);
