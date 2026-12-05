@@ -1251,11 +1251,9 @@ export function BilgiAdmin() {
       () => toast("Kaldırılamadı, tekrar dene."),
     );
   };
-  // Ceza bildirimi (Seyhun 2026-11-26 "gösterilsin 5 saniye, geri sayım yapılsın, ceza da kaldırılsın"): haritanın sağ üstünde büyük
-  // kare; 5 sn sayar, sonra ceza kendiliğinden kalkar (Geri al ile geri gelir ve artık kendiliğinden kalkmaz). Dokununca hemen kalkar.
+  // Ceza (Seyhun 2026-11-26): 5 sn sonra ceza kendiliğinden kalkar. Haritadaki büyük ceza karesi kaldırıldı (Seyhun 2026-12-05
+  // "kime ceza verildiğini kırmızı yapıyoruz, ekstra büyük kareye gerek yok"); sporcu karesi/teknesi kırmızı kalır (Geri al ile geri gelir ve artık kendiliğinden kalkmaz). Dokununca hemen kalkar.
   // Sporcu ekranı 10 sn'lik tam ekranını yine de bitirir.
-  const penNew = Object.entries(ceza).reduce((a, [id, c]) => (PEN[c?.k] && !c.keep && c.at > (a?.c.at || 0) ? { id, c } : a), null);
-  const penLeft = penNew ? Math.max(0, Math.ceil((penNew.c.at + 5e3 - now) / 1000)) : 0;
   const penGone = useRef(new Set());
   useEffect(() => {
     for (const [id, c] of Object.entries(ceza)) {
@@ -1406,14 +1404,6 @@ export function BilgiAdmin() {
               <Ic n="more" />
             </button>
           </div>
-          {penLeft > 0 && (
-            <button type="button" className="bzy-penc" data-k={penNew.c.k} onClick={() => (penGone.current.add(`${penNew.id}:${penNew.c.at}`), unPen(penNew.id))} aria-label="Cezayı kaldır" data-press>
-              <small>Ceza verildi</small>
-              <b className="pn">{PEN[penNew.c.k].name}</b>
-              <span>{athTag(chBoats.find((x) => x.id === penNew.id)) || "Sporcu"}</span>
-              <em className="num">{penLeft}</em>
-            </button>
-          )}
           <div className="bzy-rr">
             <div className="bzy-zm">
               <button type="button" className="btn btn-icon" aria-label="Yakınlaştır" onClick={() => mapApi.current?.zoom(1)} data-press>
