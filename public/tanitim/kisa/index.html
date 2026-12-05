@@ -299,11 +299,11 @@ if(APP){document.getElementById('app').classList.add('inapp');document.getElemen
 /* Altı özellik. v: kayıt; s–e: kaydın gösterilen bölümü (sn); r: hız. st: adımlar (t = kayıttaki an; y = yazı; say = seslendirme, yoksa yazı okunur).
    Başlıkta *kelime* limon olur. Yazı modunda her adım okunacak kadar ekranda kalır; seslendirmede cümle bitmeden sonraki adıma geçilmez (kayıt bekler). */
 const F=[
-  {k:'Denizde',v:'yonet',s:0,e:23.3,r:2,h:'Antrenmanı *denizden* yönet.',st:[
+  {k:'Denizde',v:'yonet',s:0,e:22.9,r:2,h:'Antrenmanı *denizden* yönet.',st:[
     {t:0.3,y:'Start süresini tek dokunuşla başlat.'},
-    {t:4.6,y:'Basılı tut, konuş: sesin bütün sporculara gider.',say:'Basılı tut ve konuş; sesin bütün sporculara gider.'},
-    {t:9.6,y:'Sık kullandığın mesajlar hazır: seç, gönder.',say:'Sık kullandığın mesajlar hazır; seç ve gönder.'},
-    {t:13.9,y:'Sporcuyu seç, cezayı ver: 1 ceza dönüşü <small class="sl">360°</small> anında ona gider.',say:'Sporcuyu seç ve cezasını ver. Bir ceza dönüşü, anında ona gider.'}]},
+    {t:4.5,y:'Hepsi · Konuş\'a dokun, konuş: sesin bütün sporculara gider.',say:'Hepsi\'ye dokun ve konuş; sesin bütün sporculara gider.'},
+    {t:9.7,y:'Sık kullandığın mesajlar hazır: seç, gönder.',say:'Sık kullandığın mesajlar hazır; seç ve gönder.'},
+    {t:14.4,y:'Ceza\'ya dokun, sporcuyu seç: 1 ceza dönüşü <small class="sl">360°</small> anında ona gider.',say:'Cezaya dokun ve sporcuyu seç. Bir ceza dönüşü, anında ona gider.'}]},
   {k:'Simülatör',v:'simulator',s:0.3,e:45,r:2.4,h:'Denize çıkmadan *taktik* çalış.',st:[
     {t:0.3,y:'Senaryolar ana sayfada: birini seç, İzle\'ye dokun.',say:'Senaryolar ana sayfada. Birini seç ve izle\'ye dokun.'},
     {t:5.6,y:'Tekneler adım adım ilerler; her adımda ne ve neden yapıldığını oku.',say:'Tekneler adım adım ilerler. Her adımda ne yapıldığını ve nedenini okursun.'},
@@ -335,10 +335,10 @@ const F=[
     {t:9,y:'Yarış sayfası hazır: kalan gün ve yapılacaklar.',say:'Yarış sayfası hazır. Kaç gün kaldığı ve yapılacaklar burada.'},
     {t:13,y:'Gereken evraklar tek listede, tamamladıkça işaretle.',say:'Gereken evraklar tek listede; tamamladıkça işaretle.'}]},
   {k:'Video',v:'etiket',s:0,e:11.4,r:1.5,h:'Videoyu *sporcuyla* eşleştir.',st:[
-    {t:0.3,y:'Sporcuyu seç, Video\'ya dokun.',say:'Sporcuyu seç ve videoya dokun.'},
-    {t:4.6,y:'Videoda kimler var? Sporcuları işaretle.'},
-    {t:7.4,y:'Manevrayı etiketle: orsa, start, dönüş.'},
-    {t:9.8,y:'Galeriye kaydet, etiketleriyle birlikte.',say:'Galeriye kaydet; video etiketleriyle birlikte saklanır.'}]}];
+    {t:0.3,y:'Sporcunun karesine basılı tut, Video\'ya dokun.',say:'Sporcunun karesine basılı tut ve videoya dokun.'},
+    {t:4.8,y:'Videoda kimler var? Sporcuları işaretle.'},
+    {t:7.8,y:'Manevrayı etiketle: orsa, start, dönüş.'},
+    {t:9.9,y:'Galeriye kaydet, etiketleriyle birlikte.',say:'Galeriye kaydet; video etiketleriyle birlikte saklanır.'}]}];
 const N=F.length;let INTRO=8.2;
 const SAY_IN='Antrenör, sporcu ve tekne. Hepsi tek uygulamada: Velora.';
 const SAY_OUT='Sezona hazır mısın? Velora\'ya hemen katıl.';
