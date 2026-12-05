@@ -1,6 +1,7 @@
 // Kalıp çalışması (İngilizce sayfası › Kalıplar): ilerleme destede (orgs/{orgId}/english/deck) iki alanda tutulur:
 //   chunks: { [kalıp id]: { st: "study" | "known", box, due, kd } }  (hiç başlanmamış kalıp yazılmaz)
 //   cdays: kalıp bitirilen günler (en çok 60, eskiden yeniye) → "üst üste gün"
+//   cex: { [kalıp id]: [doğru söylenen örneklerin sırası] } (Seyhun 2026-12-01: kaldığı örnekten devam; Hatırla bitince silinir)
 // Akış: Dinle · Değiştir (boşluğa parçaları dene) · Kur (Türkçesinden blokları dizerek İngilizcesini kur) · Konuş (yapay zeka).
 // Kur'da hepsi ilk denemede doğruysa kalıp bir sonraki aralığa geçer (1, 2, 4, 7, 14 gün; deste aralıklarıyla aynı),
 // aralıklar bitince öğrenildi. Hata varsa yarın yeniden.
@@ -31,6 +32,38 @@ export function cleanChunkState(m) {
   }
   return out;
 }
+export function cleanExDone(m) {
+  const out = {};
+  for (const [id, v] of Object.entries(m && typeof m === "object" ? m : {})) {
+    if (!IDS.has(id)) continue;
+    const list = exList(v);
+    if (list.length) out[id] = list;
+  }
+  return out;
+}
+// Eski kayıt sayıydı (ilk n örnek); şimdi doğru söylenen örneklerin sırası (atlananlar yok, Seyhun 2026-12-01)
+const exList = (v) =>
+  Array.isArray(v)
+    ? [...new Set(v.map((x) => Math.round(Number(x))).filter((x) => Number.isInteger(x) && x >= 0 && x < 20))].sort((a, b) => a - b)
+    : Array.from({ length: Math.max(0, Math.min(20, Math.round(Number(v) || 0))) }, (_, i) => i);
+export const exDoneList = (deck, id) => exList(deck?.cex?.[id]);
+// Biten örnek sayısı (0: hiç başlamamış ya da kalıp bitti)
+export const exDone = (deck, id) => exDoneList(deck, id).length;
+// list: doğru söylenen örnekler (sayı verilirse ilk n örnek)
+export function setExDone(deck, id, list) {
+  if (!IDS.has(id)) return deck;
+  const cex = { ...(deck?.cex || {}) };
+  const l = exList(list);
+  if (l.length) cex[id] = l;
+  else delete cex[id];
+  return { ...deck, cex };
+}
+const dropEx = (deck, id) => {
+  if (!deck?.cex?.[id]) return deck;
+  const cex = { ...deck.cex };
+  delete cex[id];
+  return { ...deck, cex };
+};
 export const cleanDays = (a) => [...new Set((Array.isArray(a) ? a : []).filter((d) => DAY.test(String(d))))].sort().slice(-60);
 
 const addDays = (day, n) => {
@@ -74,14 +107,14 @@ export function finishChunk(deck, id, today, right) {
     const box = cur ? cur.box + 1 : 1;
     next = box > gaps.length ? { st: "known", box, due: "", kd: today } : { st: "study", box, due: addDays(today, gaps[box - 1]), kd: "" };
   }
-  return { ...deck, chunks: { ...(deck?.chunks || {}), [id]: next }, cdays: cleanDays([...(deck?.cdays || []), today]) };
+  return { ...dropEx(deck, id), chunks: { ...(deck?.chunks || {}), [id]: next }, cdays: cleanDays([...(deck?.cdays || []), today]) };
 }
 // Öğrendim (⋯ listesinden): hemen öğrenildi; Yeniden çalış: baştan
-export const knowChunk = (deck, id, today) => (IDS.has(id) ? { ...deck, chunks: { ...(deck?.chunks || {}), [id]: { st: "known", box: GAPS.length + 1, due: "", kd: today } } } : deck);
+export const knowChunk = (deck, id, today) => (IDS.has(id) ? { ...dropEx(deck, id), chunks: { ...(deck?.chunks || {}), [id]: { st: "known", box: GAPS.length + 1, due: "", kd: today } } } : deck);
 export function resetChunk(deck, id) {
   const chunks = { ...(deck?.chunks || {}) };
   delete chunks[id];
-  return { ...deck, chunks };
+  return { ...dropEx(deck, id), chunks };
 }
 
 // Üst üste gün: bugün ya da dün bitenle biten seri
@@ -153,4 +186,13 @@ export function markTr(sentence, part) {
   if (!part) return null;
   const i = sentence.toLocaleLowerCase("tr-TR").indexOf(part.toLocaleLowerCase("tr-TR"));
   return i < 0 ? null : [sentence.slice(0, i), sentence.slice(i, i + part.length), sentence.slice(i + part.length)];
+}
+
+// Pratik (Seyhun 2026-12-01 "çalışılan, yapılanlar için kullanıcı pratik yapabilmeli"): çalışılan ve öğrenilen kalıplardan karışık
+// örnekler; her kalıptan en çok 2, en çok n tane. Türkçesi görünür, İngilizcesi söylenir. Tekrar takvimini değiştirmez.
+export const practiceChunks = (deck) => ALL_CHUNKS.filter((c) => chunkState(deck, c.id));
+export function practiceItems(deck, n = 10, rnd = Math.random) {
+  const mix = (a) => a.map((x) => [rnd(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+  const pool = mix(practiceChunks(deck)).flatMap((c) => mix(c.fills.map((f, i) => ({ c, i }))).slice(0, 2));
+  return mix(pool).slice(0, n);
 }

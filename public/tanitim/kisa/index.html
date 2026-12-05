@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <base href="/tanitim/">
 <title>Velora Kısa Tanıtım</title>
-<meta name="description" content="Velora kısaca: denizde yönetim, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, yarış, video ve hava.">
+<meta name="description" content="Velora kısaca: denizde yönetim, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, yarış ve video.">
 <meta property="og:title" content="Velora Kısa Tanıtım">
-<meta property="og:description" content="Velora kısaca: denizde yönetim, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, yarış, video ve hava.">
+<meta property="og:description" content="Velora kısaca: denizde yönetim, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, yarış ve video.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" href="/favicon.ico">
@@ -299,52 +299,46 @@ if(APP){document.getElementById('app').classList.add('inapp');document.getElemen
 /* Altı özellik. v: kayıt; s–e: kaydın gösterilen bölümü (sn); r: hız. st: adımlar (t = kayıttaki an; y = yazı; say = seslendirme, yoksa yazı okunur).
    Başlıkta *kelime* limon olur. Yazı modunda her adım okunacak kadar ekranda kalır; seslendirmede cümle bitmeden sonraki adıma geçilmez (kayıt bekler). */
 const F=[
-  {k:'Denizde',v:'yonet',s:0,e:23.3,r:2,h:'Antrenmanı *denizden* yönet.',st:[
+  {k:'Denizde',v:'yonet',s:0,e:23.9,r:2,h:'Antrenmanı *denizden* yönet.',st:[
     {t:0.3,y:'Start süresini tek dokunuşla başlat.'},
-    {t:4.6,y:'Basılı tut, konuş: sesin bütün sporculara gider.',say:'Basılı tut ve konuş; sesin bütün sporculara gider.'},
-    {t:9.6,y:'Sık kullandığın mesajlar hazır: seç, gönder.',say:'Sık kullandığın mesajlar hazır; seç ve gönder.'},
-    {t:13.9,y:'Sporcuyu seç, cezayı ver: ceza dönüşü, sarı bayrak ya da erken start anında ona gider.',say:'Sporcuyu seç ve cezasını ver. Ceza dönüşü, sarı bayrak ya da erken start; anında ona gider.'}]},
+    {t:4.5,y:'Hepsi · Konuş\'a dokun, konuş: sesin bütün sporculara gider.',say:'Hepsi\'ye dokun ve konuş; sesin bütün sporculara gider.'},
+    {t:9.7,y:'Sık kullandığın mesajlar hazır: seç, gönder.',say:'Sık kullandığın mesajlar hazır; seç ve gönder.'},
+    {t:14.4,y:'Ceza\'ya dokun, türü ve sporcuyu seç: ceza dönüşü, sarı bayrak ya da erken start anında ona gider.',say:'Cezaya dokun, türünü ve sporcuyu seç. Ceza dönüşü, sarı bayrak ya da erken start; anında ona gider.'}]},
   {k:'Simülatör',v:'simulator',s:0.3,e:45,r:2.4,h:'Denize çıkmadan *taktik* çalış.',st:[
     {t:0.3,y:'Senaryolar ana sayfada: birini seç, İzle\'ye dokun.',say:'Senaryolar ana sayfada. Birini seç ve izle\'ye dokun.'},
     {t:5.6,y:'Tekneler adım adım ilerler; her adımda ne ve neden yapıldığını oku.',say:'Tekneler adım adım ilerler. Her adımda ne yapıldığını ve nedenini okursun.'},
-    {t:18,y:'Kendi taktiğini çiz: tekneleri koy, rotayı çiz.',say:'Kendi taktiğini çiz: tekneleri koy, rotalarını çiz.'},
+    {t:15.4,y:'Kendi taktiğini çiz: tekneleri koy, rotayı çiz.',say:'Kendi taktiğini çiz: tekneleri koy, rotalarını çiz.'},
     {t:33.6,y:'Oynat: tekneler çizdiğin rotada gider.',say:'Oynat; tekneler çizdiğin rotada ilerler.'}]},
-  {k:'Ana sayfa',v:'ev',s:0,e:20.3,r:1.5,h:'Her şey *ana* *sayfada*.',st:[
+  {k:'Ana sayfa',v:'ev',s:0,e:9.6,r:1.5,h:'Her şey *ana* *sayfada*.',st:[
     {t:0.3,y:'Bugünün rüzgârı saat saat, günün planları altında.',say:'Ana sayfada bugünün rüzgârı ve planların bir arada.'},
-    {t:3.2,y:'Bir güne dokun: o günün havası ve planları.',say:'Bir güne dokun; o günün havası ve planları açılır.'},
-    {t:6.8,y:'Kulüp: Yönet ile denize, bir dokunuşla simülatöre.',say:'Kulüp bölümünden tek dokunuşla denizdeki yönetime ya da simülatöre geç.'},
-    {t:10.4,y:'+ ile plan ekle: tür, gün, saat, Ekle.',say:'Artıya dokun ve plan ekle: türü, günü ve saati seç, ekle.'}]},
+    {t:2.7,y:'Bir güne dokun: o günün havası ve planları.',say:'Bir güne dokun; o günün havası ve planları açılır.'},
+    {t:5.9,y:'Kulüp: Yönet ile denize, bir dokunuşla simülatöre.',say:'Kulüp bölümünden denizdeki yönetime ya da simülatöre geç.'}]},
   {k:'Antrenman',v:'toplu',s:0,e:10.6,r:1.4,h:'Antrenmanları *tek* seferde kur.',st:[
     {t:0,y:'Takvimde + ile Toplu antrenman\'ı aç.',say:'Takvimde artıya dokun ve toplu antrenmanı seç.'},
     {t:3,y:'Ayları ve günleri seç: hafta sonu, hafta içi ya da istediğin günler.'},
-    {t:5.4,y:'Grubu ve saati belirle.'},
-    {t:7,y:'Tek dokunuş: 10 antrenman takvime eklendi.',say:'Tek dokunuşla on antrenman takvime eklenir.'}]},
+    {t:4.6,y:'Grubu ve yeri belirle.'},
+    {t:7,y:'10 antrenman birden takvime eklendi.',say:'On antrenman birden takvime eklenir.'}]},
   {k:'Fitness',v:'fit',s:0,e:25.1,r:1.5,h:'Sporcuya *fitness* programı.',st:[
     {t:0.3,y:'Sporcunu seç, + Program\'a dokun.',say:'Sporcunu seç ve program ekle.'},
     {t:4.2,y:'Uzmanla çalış: programı uzman antrenör hazırlar, planlarını paylaşmayı sporcu seçer.',say:'Dilersen uzman bir antrenörle çalış; sporcu, planlarını paylaşıp paylaşmayacağını kendisi seçer.'},
     {t:9.8,y:'Ya da hazır programı seç: saat tam gün ya da gün gün.',say:'Ya da hazır bir program seç; saat tam gün, istersen gün gün.'},
     {t:14.2,y:'Program açılır: günler, saatler ve hareketler hazır.',say:'Program açılır; günler, saatler ve hareketler hazır.'},
-    {t:18.2,y:'Kaydet: bütün antrenmanlar sporcunun takvimine gider.',say:'Kaydet; bütün antrenmanlar sporcunun takvimine gider.'},
-    {t:21.4,y:'Sporcunun haftasını gün gün takip et.'}]},
-  {k:'Sporcu',v:'sporcu',s:0,e:19.1,r:1.4,h:'Sporcu *kendi* *ekranından* takip eder.',st:[
+    {t:18.2,y:'Kaydet: bütün antrenmanlar sporcunun takvimine gider.',say:'Kaydet; bütün antrenmanlar sporcunun takvimine gider.'}]},
+  {k:'Sporcu',v:'sporcu',s:0,e:24.2,r:1.4,h:'Sporcu *kendi* *ekranından* takip eder.',st:[
     {t:0,y:'Sporcu uygulamayı açar: bugünün antrenmanı en üstte.',say:'Sporcu uygulamayı açtığında, bugünün antrenmanı en üstte.'},
-    {t:5.6,y:'Haftasını gün gün görür, her günün hareketleri hazır.',say:'Haftasını gün gün görür; her günün hareketleri hazır.'},
-    {t:10.9,y:'Antrenmana başlar: hareket hareket, fotoğraflı anlatım.',say:'Antrenmana başlar; hareket hareket, fotoğraflı anlatımla.'},
-    {t:13.4,y:'Bitirdikçe işaretler, antrenör ilerlemesini görür.',say:'Bitirdikçe işaretler; antrenör de ilerlemesini görür.'}]},
-  {k:'Yarış',v:'yaris',s:0.4,e:18,r:1.8,h:'Duyurulan yarışı *tek* dokunuşla ekle.',st:[
+    {t:6.8,y:'Haftasını gün gün görür, her günün hareketleri hazır.',say:'Haftasını gün gün görür; her günün hareketleri hazır.'},
+    {t:16,y:'Antrenmana başlar: hareket hareket, fotoğraflı anlatım.',say:'Antrenmana başlar; hareket hareket, fotoğraflı anlatımla.'},
+    {t:19.8,y:'Bitirdikçe işaretler, antrenör ilerlemesini görür.',say:'Bitirdikçe işaretler; antrenör de ilerlemesini görür.'}]},
+  {k:'Yarış',v:'yaris',s:0.4,e:18,r:1.8,h:'Duyurulan yarışı *hemen* ekle.',st:[
     {t:0.5,y:'Yarışlar\'da + ile duyurulan yarışları aç.',say:'Yarışlar sayfasında artıya dokun; duyurulan yarışlar listelenir.'},
-    {t:3.4,y:'Yarışını ve sınıfını bul, Ekle\'ye dokun.',say:'Yarışını ve sınıfını bul, ekle\'ye dokun.'},
+    {t:2.6,y:'Yarışını ve sınıfını bul, Ekle\'ye dokun.',say:'Yarışını ve sınıfını bul, ekle\'ye dokun.'},
     {t:9,y:'Yarış sayfası hazır: kalan gün ve yapılacaklar.',say:'Yarış sayfası hazır. Kaç gün kaldığı ve yapılacaklar burada.'},
     {t:13,y:'Gereken evraklar tek listede, tamamladıkça işaretle.',say:'Gereken evraklar tek listede; tamamladıkça işaretle.'}]},
   {k:'Video',v:'etiket',s:0,e:11.4,r:1.5,h:'Videoyu *sporcuyla* eşleştir.',st:[
-    {t:0.3,y:'Sporcuyu seç, Video\'ya dokun.',say:'Sporcuyu seç ve videoya dokun.'},
-    {t:4.6,y:'Videoda kimler var? Sporcuları işaretle.'},
-    {t:7.4,y:'Manevrayı etiketle: orsa, start, dönüş.'},
-    {t:9.8,y:'Galeriye kaydet, etiketleriyle birlikte.',say:'Galeriye kaydet; video etiketleriyle birlikte saklanır.'}]},
-  {k:'Hava',v:'hava',s:0,e:8.9,r:1,h:'Rüzgârı *saat* *saat* gör.',st:[
-    {t:0,y:'Bugünün rüzgârı saat saat: hız, yön, yağmur.',say:'Bugünün rüzgârı saat saat: hızı, yönü ve yağmur.'},
-    {t:3,y:'Bir güne dokun, o günün havası açılsın.',say:'Bir güne dokun; o günün havası açılır.'},
-    {t:5,y:'O günün planları hemen altında.',say:'O günün planları da hemen altında.'}]}];
+    {t:0.3,y:'Sporcunun karesine basılı tut, Video\'ya dokun.',say:'Sporcunun karesine basılı tut ve videoya dokun.'},
+    {t:4.8,y:'Videoda kimler var? Sporcuları işaretle.'},
+    {t:7.8,y:'Manevrayı etiketle: orsa, start, dönüş.'},
+    {t:9.9,y:'Galeriye kaydet, etiketleriyle birlikte.',say:'Galeriye kaydet; video etiketleriyle birlikte saklanır.'}]}];
 const N=F.length;let INTRO=8.2;
 const SAY_IN='Antrenör, sporcu ve tekne. Hepsi tek uygulamada: Velora.';
 const SAY_OUT='Sezona hazır mısın? Velora\'ya hemen katıl.';

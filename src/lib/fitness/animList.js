@@ -10,9 +10,16 @@ const CDN = "https://d2ol7oe51mr4n9.cloudfront.net/user_3MhQKkyxfjSy1iPjd2Pchp5W
 export const ANIM_HOST = /^https:\/\/d2ol7oe51mr4n9\.cloudfront\.net\/[\w/-]+\.mp4$/;
 
 export const ANIMS = [
-  { id: "f6b793da-b9f0-4c9e-87e2-e2437b589227", name: "Sırt çantalı squat" },
-  { id: "82bc007a-216c-4ab4-abf0-cc1251a8c880", name: "Sırt çantalı split squat" },
-  { id: "7167f861-fd60-446a-9975-1e10a795ba6b", name: "Side plank kısa kol" },
+  { id: "d3b0560c-aee1-4924-a938-c0212987f60b", name: "Sırt çantalı squat" },
+  { id: "00b10595-3b89-42fb-9eb5-543bab8c96cc", name: "Sırt çantalı split squat" },
+  { id: "91a5b67e-e730-4902-a17e-111277722e87", name: "Side plank kısa kol" },
+  { id: "51d511fc-3fce-4378-8143-bfb2eac51af9", name: "Tek bacak Romanian deadlift" },
+  { id: "3226e6b6-7eec-407f-bf51-1f1bf226da18", name: "Band row" },
+  { id: "de9a25b1-2e48-4dd5-94fd-be12fd7e4ea7", name: "Eğimli şınav" },
+  { id: "f24ada6e-3c27-48ce-a2ef-2776cc04922c", name: "Crocodile breathing" },
+  { id: "e8cc25ec-edd6-4ffe-8787-e2a7dbe90cec", name: "Open book" },
+  { id: "87f91bb6-617d-4c54-9384-146864c06e78", name: "Hip hinge drill" },
+  { id: "9781fcfa-8c1c-4694-9fe0-a0fcc1a9799c", name: "Squat to reach" },
 ].map((x) => ({ ...x, url: `${CDN}${x.id}.mp4` }));
 
 // Kütüphanede olup bu animasyonu henüz almamış hareketler: [{ it, anim }]

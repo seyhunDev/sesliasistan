@@ -5,7 +5,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { amt, byMonth, monthText, para } from "@/lib/hesapRows";
 
 // Hesaplar sekmelerinin ortak parçaları (Seyhun 2026-10-17, "sade, kullanışlı"): her sekme tek liste, aylara göre;
-// satır = solda başlık + gün · açıklama, sağda tutar + durum; dokununca ayrıntı penceresi. Ekleme düğmesi alt çubuğun üstünde.
+// satır = solda başlık + gün · açıklama, sağda tutar + durum; dokununca ayrıntı penceresi. Ekleme düğmesi başlıkta (ortak AddButton).
 // Yeni tasarım (2026-11-03): liste kartı ve bölüm başlığı ortak listeyle (Row.jsx RowList / ListHead) aynı görünür
 export const card = "overflow-hidden rounded-[1.25rem] border border-line bg-card";
 export const head = "mb-1.5 flex items-baseline gap-2 px-1 text-[0.8125rem] font-bold tracking-[.04em] text-mut";
@@ -107,17 +107,6 @@ export function Fold({ title, rows, children }) {
         </ul>
       )}
     </section>
-  );
-}
-
-// Sekmenin tek ekleme düğmesi: alt çubuğun hemen üstünde sabit (globals.css body[data-dock] .fixed[data-pagebar])
-export function AddBar({ label, onClick }) {
-  return (
-    <div data-pagebar="" className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-bg via-bg to-transparent px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-6">
-      <button type="button" onClick={onClick} data-press className="btn btn-primary mx-auto flex w-full max-w-[26.25rem]">
-        {label}
-      </button>
-    </div>
   );
 }
 

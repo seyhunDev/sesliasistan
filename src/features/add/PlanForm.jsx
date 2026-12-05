@@ -17,6 +17,8 @@ export const PLAN_TYPES = [
   { cat: "Yarış", sub: "Regatta", color: "#60a5fa", multi: true },
   { cat: "Toplantı", sub: "Veli, yönetim", color: "#a78bfa" },
   { cat: "Kamp", sub: "Birkaç gün", color: "#c8a27a", multi: true },
+  // Kendi tatilin (Seyhun 2026-11-30): okul tatili gibi başlar–biter; takvimde ve veli PDF'inde tatil sayılır (lib/tatiller.js)
+  { cat: "Tatil", sub: "Okul tatili", color: "#ff6b6b", multi: true },
   { cat: "Genel", name: "Diğer", sub: "Adını sen yaz", color: "#a1a1aa" },
 ];
 const NAMES = new Set(PLAN_TYPES.filter((t) => t.cat !== "Genel").map((t) => t.cat));
@@ -69,7 +71,7 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
   const wide = useWide();
   const [more, setMore] = useState(false);
   const put = (patch) => onChange(patch);
-  const type = PLAN_TYPES.find((t) => t.cat === (d.cat || "Genel")) || PLAN_TYPES[4];
+  const type = PLAN_TYPES.find((t) => t.cat === (d.cat || "Genel")) || PLAN_TYPES.at(-1);
   const multi = !!d.endDate || !!type.multi;
   const allDay = !d.time;
   const quick = [["Bugün", todayStr()], ["Yarın", addDays(1)], ["Cmt", saturday()]];

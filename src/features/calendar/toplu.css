@@ -39,3 +39,13 @@
 .tb-ok:disabled { opacity: .4; }
 .tb-del { background: #2a1416; color: #ff6b6b; border: 1px solid #4a1f23; }
 .tb-grp .tb-rn small, .tb-li .tb-rn small { display: block; margin-top: .15rem; font-size: .78rem; font-weight: 500; color: #a1a1aa; white-space: normal; }
+/* Veli takvimi › Fitness programı (Seyhun 2026-11-30): program satırı ve gün kutuları (Ana turuncu, Yardımcı turuncu çerçeve, kapalı gri) */
+.tb-fi { width: 2rem; height: 2rem; border-radius: .6rem; background: #ff7a1a; display: grid; place-items: center; flex-shrink: 0; color: #fff; }
+.tb-fit { display: flex; flex-direction: column; gap: .5rem; padding: .5rem; background: var(--tb-box); border: 1px solid var(--tb-line); border-radius: 1rem; }
+.tb-fit > .tb-row { background: transparent; border: 0; padding: 0 .35rem; }
+.tb-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; }
+.tb-day { min-height: 2.9rem; border-radius: .7rem; background: #26262b; color: #71717a; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: .8125rem; line-height: 1.1; border: 1.5px solid transparent; }
+.tb-day small { font-size: .625rem; font-weight: 700; margin-top: .15rem; }
+.tb-day[data-s="ana"] { background: #ff7a1a; color: #fff; }
+.tb-day[data-s="yrd"] { border-color: #ff7a1a; color: #ffb27a; }
+.tb-day:disabled { opacity: .35; }

@@ -189,7 +189,7 @@ group("Plana özel hatırlatma")([
   ["30 dk önce zamanı", { desc: "09:31'de gider, 09:05'te gitmez", fn: () => [due(RP, 30, "2026-10-05T06:31:00Z", "ali"), due(RP, 30, "2026-10-05T06:05:00Z", "ali")].join(), ok: (r) => r === "1,0" }],
   ["cümleden", { desc: "yarım saat / 1 saat kala / bir gün önceden / hatırlatma olmasın", fn: () => ["yarın 10'da antrenman, Ali'ye ver, yarım saat önce hatırlat", "toplantıyı 1 saat kala hatırlat", "bir gün önceden hatırlat", "hatırlatma olmasın", "tekneleri hazırlamayı hatırlat"].map(RM.remindOf).join(), ok: (r) => r === "30,60,1440,0," }],
   ["taslağa yazılır", { desc: "plan taslağı remind 30 alır, görev almaz", fn: () => AP.applyRepeat([{ type: "plan", title: "A", date: "2026-10-05", time: "10:00" }, { type: "task", title: "B" }], "yarın 10'da antrenman yarım saat önce hatırlat", "2026-10-04").map((x) => x.remind ?? "-").join(), ok: (r) => r === "30,-" }],
-  ["simge sayısı", { desc: "hatırlatma okunmamış atama bildiriminin yerine geçmez, sayı artar", fn: async () => { const NB = await import("@/lib/inbox"); let l = NB.inboxAdd([], { title: "Yeni plan: A", tag: "plan-p1" }, "2026-10-05T05:00:00.000Z"); const n0 = NB.inboxBadge(l, ""); l = NB.inboxAdd(l, RM.reminderText({ ...RP, id: "p1" }, 60, { now: new Date("2026-10-05T06:02:00Z") }), "2026-10-05T06:02:00.000Z"); return `${n0},${NB.inboxBadge(l, "")}`; }, ok: (r) => r === "1,2" }],
+  ["simge sayısı", { desc: "hatırlatma okunmamış atama bildiriminin yerine geçmez, sayı artar", fn: async () => { const NB = await import("@/lib/inbox"); let l = NB.inboxAdd([], { title: "Yeni plan: A", tag: "plan-p1" }, "2026-10-05T05:00:00.000Z"); const n0 = NB.inboxBadge(l, ""); l = NB.inboxAdd(l, RM.reminderText({ ...RP, id: "p1" }, 60, { now: new Date("2026-10-05T06:02:00Z") }), "2026-10-05T06:02:00.000Z"); return `${n0},${NB.inboxBadge(l, "", "2026-10-05T06:03:00.000Z")}`; }, ok: (r) => r === "1,2" }],
   ["var olan plan", { desc: "değişiklik remind'i yazar ve söyler", fn: () => [AL.buildPatch("plan", { remind: 30 }).remind, AL.describeAction({ op: "update", kind: "plan", patch: { remind: 30 } }, { title: "Antrenman" })].join("|"), ok: (r) => r === "30|Güncelle: Antrenman → 30 dk önce hatırlat" }],
 ]);
 
@@ -1501,6 +1501,17 @@ group("Hesaplar arama ve eklenen adlar")([
   ["Hesaplar sekme listesi", F("aylara göre en yeni önce, ay toplamları, kısa gün", () => {
     const g = HR.byMonth([{ id: "a", day: "2026-09-30", amount: 100 }, { id: "b", day: "2026-10-02", sort: "2026-10-02T08:00", amount: -40 }, { id: "c", day: "2026-10-05", amount: 300 }]);
     return g.length === 2 && g[0].ym === "2026-10" && g[0].rows[0].id === "c" && g[0].in === 300 && g[0].out === 40 && g[1].in === 100 && HR.dayText("2026-10-17") === "17 Eki" && HR.monthText("2025-03") === "Mart 2025" && HR.amt(-300) === "−300" && HR.amt(1200).startsWith("+");
+  })],
+  ["Hesaplar: hesapların sırası sabit", F("son özeti gelen öne geçmez: TL önce, sonra ad; aynı gün banka hareketleri kaynaktan bağımsız", () => {
+    const sh = (product, last4, currency, b) => ({ sum: { product, last4, currency, balance: b, count: 1 }, columns: [], rows: [] });
+    const m1 = { at: "2026-12-01T10:00:00Z", sheets: [sh("Vadesiz", "1111", "TL", 100)] };
+    const m2 = { at: "2026-12-01T09:00:00Z", sheets: [sh("Ek hesap", "2222", "TL", 50), sh("Döviz", "3333", "USD", 5)] };
+    const ord = (ms) => MBX.accountsOf(ms).map((a) => a.last4).join(",");
+    const a = { id: "k1", day: "2026-12-01", sort: "2026-12-01", k: "acc|100|B" };
+    const b = { id: "x|zz", day: "2026-12-01", sort: "2026-12-01", k: "acc|100|A" };
+    const c = { id: "aa", day: "2026-12-01", sort: "2026-12-01", k: "acc|100|B" };
+    const rows = (l) => HR.byMonth(l)[0].rows.map((r) => r.k).join(",");
+    return ord([m1, m2]) === "2222,1111,3333" && ord([m2, m1]) === "2222,1111,3333" && rows([a, b]) === "acc|100|A,acc|100|B" && rows([b, c]) === "acc|100|A,acc|100|B";
   })],
   ["Hesaplar sabit sıra", F("aynı gündekiler gelen sıradan bağımsız: önce yeni eklenen, sonra kimlik", () => {
     const rows = [{ id: "b", day: "2026-10-20", sort: "2026-10-20", tie: "2026-10-20T08:00:00Z" }, { id: "a", day: "2026-10-20", sort: "2026-10-20", tie: "2026-10-20T08:00:00Z" }, { id: "c", day: "2026-10-20", sort: "2026-10-20", tie: "2026-10-20T09:00:00Z" }];
@@ -3539,6 +3550,9 @@ group("Ortak düğmeler")([
 {
   const KC = await import("@/lib/englishChunks");
   const KP = await import("@/lib/englishPics");
+  const A = await import("@/lib/englishAnims");
+  const KS = await import("@/lib/englishChunkStudy");
+  const P = await import("@/lib/englishAnimPosters");
   const { readFileSync } = await import("node:fs");
   const src = (p) => readFileSync(new URL(`../../../src/${p}`, import.meta.url), "utf8");
   const cs = src("features/words/ChunkStudy.jsx");
@@ -3548,9 +3562,20 @@ group("Ortak düğmeler")([
     ["her kalıbın sahnesi", F("37 kalıbın hepsinde sahne var, fazlası yok", () => KC.CHUNKS.every((c) => KP.picScene(c.id).length > 40) && Object.keys(KP.PICS).every((id) => KC.CHUNKS.some((c) => c.id === id)))],
     ["tarif", F("tarifte örnek cümle, sahne ve yazısız tarz", () => { const p = KP.picPrompt(KC.CHUNKS[0]); return p.includes("I'm looking forward to seeing you") && p.includes(KP.PICS["look-forward"]) && /no text/i.test(p); })],
     ["bilinmeyen kalıp", F("sahnesi olmayan kalıba tarif yok", () => KP.picPrompt({ id: "yok", head: "x", fills: [] }) === "")],
-    ["Hatırla adımı", F("Kur → Hatırla → Konuş; Göster kalıbı yarına atar", () => /"Kur", "Hatırla", "Konuş"/.test(cs) && /last \? "Hatırla"/.test(cs) && /const show = \(\) => \{[\s\S]*?setMiss\(true\)/.test(cs) && /hearSay\(say0, blob\)/.test(cs))],
+    ["dört adım", F("Başla → Örnekler → Hatırla → Konuş; Değiştir ve Kur yok", () => /const STEPS = \["Başla", "Örnekler", "Hatırla", "Konuş"\]/.test(cs) && !/pickFill|buildTasks|"Kur"|DEĞİŞTİR/.test(cs) && /HATIRLA · 3\/4/.test(src("features/words/Altyazi.jsx")))],
+    ["ses yalnız dokununca", F("açılışta kendiliğinden okuma yok; Konuş'un ilk cümlesi de okunmaz", () => !/useEffect\([^)]*sayEn/.test(cs) && /voiceRef\.current && prev\.length\) sayEn/.test(src("features/words/WordTalk.jsx")))],
+    ["mikrofon beklemesi", F("İngilizce mikrofonu okumadan sonra 0,25 sn bekler (asistan 0,6 sn), her basışta açılıp kapanır", () => { const m = src("features/words/useEnMic.js"); return /const SETTLE_MS = 250;/.test(m) && /settleWait\(Date\.now\(\), SETTLE_MS\)/.test(m) && /s\.stream\?\.getTracks\(\)\.forEach\(\(t\) => t\.stop\(\)\)/.test(m); })],
+    ["okunan satır", F("sayEn okunan satırı ve ilerlemeyi bildirir; SayLine çalarken çizgileri dalgalandırır", () => { const wv = src("features/words/WordView.jsx"); const sl = src("features/words/SayLine.jsx"); return /put\(\{ text: t, p: 0, on: true \}\)/.test(wv) && /export const useEnPlaying/.test(wv) && /if \(now\.on\) put\(\{ on: false \}\)/.test(wv) && /snd \$\{on \? "on" : ""\}/.test(sl) && /text-\[#67e8f9\]/.test(sl); })],
     ["dinleme", F("/api/word hear: önce bağlamsız yazıya döker (scribe), sonra beklenen cümleyle karşılaştırır", () => /if \(body\?\.hear\) return hear\(au, body, audio\)/.test(wr) && /const heard = await scribe\(audio\);[\s\S]*?same\(heard, en\)/.test(wr) && /HEAR_OK/.test(wr))],
     ["Konuş sesli cevap", F("Konuş: sesli cevap konuşmadan ayrı yazıya dökülür, 3 örnek cevap gelir", () => /heard = await scribe\(audio\);[\s\S]*?turns\.push\(\{ me: true, e: heard \}\)/.test(wr) && /hints: \{ type: "array"/.test(wr) && !/TALK_AUDIO/.test(wr))],
+    ["örnekler", F("Velora English yüklemesi, sonra 8 örnek; açılan örnek okunur (önce Türkçesi olan hariç); son 3'te önce Türkçesi; bitince Hatırla", () => /if \(phase === "load"\) return <EnLoad \/>/.test(cs) && /prepareEn\(items\.filter/.test(cs) && /Velora <b[^>]*>English<\/b>/.test(cs) && /if \(item && !item\.hidden\) sayEn\(item\.en\)/.test(cs) && /hidden: i >= hideFrom/.test(cs) && /onFinish=\{\(\) => setPhase\("exdone"\)\}/.test(cs) && /export function prepareEn/.test(src("features/words/WordView.jsx")))],
+    ["yükleme animasyonu", F("halka çizilir, daire oturur; ses dalgası indirme ilerledikçe dolar (loadProgress), yüzde, sonunda Hazır", () => { const wv = src("features/words/WordView.jsx"); const css = src("app/globals.css"); return /export const loadProgress = \(\) => loadP/.test(wv) && /loadP = Math\.max\(loadP, n \/ all\)/.test(wv) && /const want = loadProgress\(\)/.test(cs) && /role="progressbar"/.test(cs) && /"Hazır"/.test(cs) && /\.enl-ring \{/.test(css) && /@keyframes enl-draw/.test(css); })],
+    ["türkçe ipucu", F("önce Türkçesi olan örnekte gri kutu yok; sağda İpucu baloncuğu, balonda kalıbın başı", () => !/select-none rounded-lg bg-white\/14/.test(cs) && /aria-label=\{tip \? "İpucunu kapat" : "İpucu"\}/.test(cs) && /\{hintOf\(item\)\}/.test(cs) && /const tip = tipAt === tok/.test(cs))],
+    ["akan dalga", F("Konuş'a basınca yazı yok, akan çizgi (ListenWave flow) + durdur; sessizlikte kendiliğinden durur", () => { const al = src("features/words/Altyazi.jsx"); const lw = src("features/speech/ListenWave.jsx"); const m = src("features/words/useEnMic.js"); return /<ListenWave flow/.test(al) && !/<span className="relative">\{label\}/.test(al) && /aria-label=\{live \? "Bitti, gönder"/.test(al) && /if \(flow\) \{/.test(lw) && /setMeter\(an, null\)/.test(m) && /setMeter\(null, s\.an\)/.test(m) && /const QUIET_MS = 2000/.test(m) && /const NONE_MS = 8000/.test(m) && /cb\.current\.onLong\?\.\(\)/.test(m); })],
+    ["düğmeler aynı", F("söylenecekken yalnız Konuş; doğruysa Devam; yanlışsa doğrusu okunur, Atla + Konuş; Hatırla da aynı (Göster yok)", () => { const al = src("features/words/Altyazi.jsx"); return /right \? \(\s*<button type="button" onClick=\{next\}/.test(cs) && /\(wrong \|\| res\?\.err\) && st === "idle" && \(\s*<button type="button" onClick=\{skip\}/.test(cs) && /if \(!r\.ok \|\| item\.hidden\) sayEn\(en\)/.test(cs) && /if \(atRef\.current !== t\) return;/.test(cs) && !/onShow|>\s*Göster/.test(al) && /\(wrong \|\| heard\?\.err\) && st === "idle"/.test(al) && /const skip = \(\) => \(mic\.cancel\(\), finish\(false, false\)\)/.test(cs) && /export const pillLabel = /.test(al) && /whitespace-nowrap rounded-full/.test(al); })],
+    ["atlanan geri gelir", F("Atla tamamlanmış saymaz; sıra bitince atlananlar Tekrar ile yeniden gelir; doğru söylenenler destede cex (eski sayı da okunur), kalıp yeniden açılınca kalanlardan", () => { const S = KS; const d = S.setExDone({}, "look-forward", [0, 1, 3]); return /const left = items\.filter\(\(x\) => !doneNow\.has\(x\.key\)\)/.test(cs) && /TEKRAR · \{left\} KALDI/.test(cs) && JSON.stringify(S.exDoneList(d, "look-forward")) === "[0,1,3]" && S.exDone(d, "look-forward") === 3 && JSON.stringify(S.exDoneList({ cex: { "look-forward": 2 } }, "look-forward")) === "[0,1]" && S.exDone(S.finishChunk(d, "look-forward", "2026-12-01", true), "look-forward") === 0 && S.exDone(S.resetChunk(d, "look-forward"), "look-forward") === 0 && /Devam et · \$\{done\.size \+ 1\}\/\$\{n\}/.test(cs) && /onExDone=\{\(k\) => updateDeck\(orgId, \(d\) => setExDone\(d, chunk\.id, k\)\)/.test(pg) && /cex: cleanExDone\(d\?\.cex\)/.test(src("lib/englishWords.js")); })],
+    ["pratik", F("çalışılan kalıplardan karışık 10 örnek (kalıp başı en çok 2), aynı ekran; açılışta Pratik kartı", () => { const S = KS; const deck = { chunks: { "look-forward": { st: "study", box: 1, due: "2026-12-05" }, "used-to": { st: "known", box: 6 } } }; const it = S.practiceItems(deck, 10, () => 0.5); const pr = src("features/words/Practice.jsx"); return it.length === 4 && it.every((x) => ["look-forward", "used-to"].includes(x.c.id)) && S.practiceItems({}, 10).length === 0 && /<ExampleRun key=\{round\} items=\{items\}/.test(pr) && /hidden: true/.test(pr) && /onPractice=\{\(\) => \(primeEn\(\), setPractice\(true\)\)\}/.test(pg) && /PRATİK/.test(src("features/words/EnHome.jsx")); })],
+    ["animasyon", F("50 kalıbın hepsinde döngü videosu; Başla/Örnekler/Hatırla resmin yerine sessiz video; video oynayana kadar gizli, altında bulanık ilk kare (oynat tuşu görünmez)", () => { const al = src("features/words/Altyazi.jsx"); const lv = src("features/words/LoopVid.jsx"); return KC.CHUNKS.every((c) => /^https:\/\/.+\.mp4$/.test(A.chunkVid(c.id))) && A.chunkVid("yok") === "" && /muted\s+loop\s+playsInline/.test(lv) && /onPlaying=\{\(\) => setShown\(src\)\}/.test(lv) && /on \? "opacity-100" : "opacity-0"/.test(lv) && KC.CHUNKS.every((c) => P.chunkPoster(c.id).startsWith("data:image/webp;base64,")) && /poster=\{pic\.poster\}/.test(cs) && /if \(pic\.vid\) return <LoopVid/.test(cs) && /<LoopVid/.test(al); })],
     ["Resimler listesi", F("⋯ içinde yalnız ana hesapta Resimler", () => /\{orgId && \(\s*<Button variant="secondary" onClick=\{\(\) => \(setMenu\(false\), setPics\(true\)\)\}>/.test(pg) && /<ChunkPics orgId=\{orgId\}/.test(pg))],
   ]);
 }
@@ -3592,6 +3617,30 @@ const TBP = [{ date: "2026-12-05", time: "10:30", cat: "Antrenman", title: "Antr
 group("Toplu antrenman")([
   ["2027 bayramları", F("Ramazan 9–11 Mart, Kurban 16–19 Mayıs, arifeler yarım", () => TBT.isHoliday("2027-03-09") && TBT.isHoliday("2027-03-11") && TBT.holidayOn("2027-03-08")?.half && TBT.isHoliday("2027-05-16") && TBT.isHoliday("2027-05-19") && !TBT.isHoliday("2027-05-15"))],
   ["aynı güne iki ad", F("19 Mayıs 2027: Gençlik ve Spor + Kurban tek gün", () => TBT.holidaysOf(2027).filter((h) => h.date === "2027-05-19").length === 1 && /Kurban/.test(TBT.holidayOn("2027-05-19").name))],
+  ["kendi tatilin", F("Tatil planı 3–15 Şubat: tatil sayılır, PDF'te tek satır, toplu antrenmanda atlanır", () => {
+    TBT.setOwnHolidays([{ cat: "Tatil", title: "Yarıyıl tatili", date: "2027-02-03", endDate: "2027-02-15" }, { cat: "Tatil", title: "İptal", date: "2027-03-01", status: "cancelled" }]);
+    try {
+      const mo = TBV.monthOf("2027-02");
+      const r = TBA.bulkPlan({ months: ["2027-02"], mode: "weekend", from: "2026-11-30" }, []);
+      return TBT.isHoliday("2027-02-03") && TBT.holidayOn("2027-02-15")?.own && !TBT.holidayOn("2027-02-16") && !TBT.holidayOn("2027-03-01") && mo.notes.some((n) => n.label === "3–15 Yarıyıl tatili") && r.offHol.includes("2027-02-06") && !r.add.includes("2027-02-14") && TBT.holidayOn("2027-01-01")?.name === "Yılbaşı";
+    } finally {
+      TBT.setOwnHolidays([]);
+    }
+  })],
+  ["canlı takvim verisi", F("bu aydan son yarışa kadar aylar; yalnız antrenman, yarış, tatil; kişisel plan girmez", async () => {
+    const { liveCalendar } = await import("@/lib/canliTakvim");
+    const plans = [
+      { cat: "Antrenman", title: "Antrenman", date: "2026-12-05", time: "10:30", endTime: "13:00", place: "İskele" },
+      { cat: "Yarış", title: "Bahar Kupası", date: "2027-04-10", endDate: "2027-04-11" },
+      { cat: "Tatil", title: "Yarıyıl tatili", date: "2027-02-03", endDate: "2027-02-15" },
+      { cat: "Genel", title: "Diş hekimi", date: "2026-12-06", time: "09:00" },
+      { cat: "Antrenman", title: "İptal", date: "2026-12-12", status: "cancelled" },
+    ];
+    const c = liveCalendar({ plans, today: "2026-12-01", title: "Optimist", fit: { title: "Ev kuvveti", days: [{ dow: 1, name: "A", main: true }] } });
+    const j = JSON.stringify(c);
+    return c.months.join() === "2026-12,2027-01,2027-02,2027-03,2027-04" && c.trainings.length === 1 && c.trainings[0].end === "13:00" && c.races[0].to === "2027-04-11" && c.holidays.some((h) => h.date === "2027-02-10" && h.name === "Yarıyıl tatili") && c.holidays.some((h) => h.date === "2027-01-01") && !j.includes("Diş hekimi") && c.fit.days.length === 1 && c.groups.join() === "Herkes";
+  })],
+  ["sesle tatil", F("'3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle' → Tatil 3–15 Şubat", async () => { const { interpretRules } = await import("@/lib/ai/rules"); const [d] = interpretRules("3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle", "2026-11-30"); return d.cat === "Tatil" && d.date === "2027-02-03" && d.endDate === "2027-02-15" && d.title === "Yarıyıl tatili" && TBT.isHolidayPlan(d); })],
   ["hafta sonları + tatil", F("Ara–Şub 26 gün, 1 Ocak dahil, var olan 5 Aralık atlanır", () => { const r = TBA.bulkPlan({ months: ["2026-12", "2027-01", "2027-02"], mode: "weekend", holidays: true, from: "2026-11-26", time: "10:30" }, TBP); return r.add.length === 26 && r.skip[0] === "2026-12-05" && r.add.includes("2027-01-01"); })],
   ["hafta içi bayram tek", F("Mayıs 2027 hafta içi + bayramlar: aynı gün bir kez", () => { const r = TBA.bulkPlan({ months: ["2027-05"], mode: "weekday", holidays: true, from: "2026-11-26" }, []); return new Set(r.add).size === r.add.length && r.add.includes("2027-05-17") && r.add.includes("2027-05-16"); })],
   ["tatil seçilmedi", F("Temmuz Pzt–Per: 15 Temmuz atlanır", () => { const r = TBA.bulkPlan({ months: ["2027-07"], mode: "days", days: [1, 2, 3, 4], from: "2026-11-26" }, []); return !r.add.includes("2027-07-15") && r.offHol.includes("2027-07-15") && r.add.length === 16; })],
@@ -3602,6 +3651,8 @@ group("Toplu antrenman")([
   ["sesle: tek antrenman değil", F("'yarın 10'da antrenman ekle' toplu değil", () => TBA.bulkCommand("yarın 10'da antrenman ekle", "2026-11-26") === null && TBA.bulkCommand("her salı 16:00 antrenman", "2026-11-26") === null)],
   ["takvim PDF sesle", F("'Aralıktan mayısa takvimin PDF'ini hazırla' → 6 ay", () => TBA.parentsCommand("aralıktan mayısa kadar takvimin pdf'ini hazırla", "2026-11-26")?.months.length === 6 && !TBA.parentsCommand("yarın antrenman ekle", "2026-11-26"))],
   ["veli takvimi sesle", F("Aralık–Mart", () => TBA.parentsCommand("velilere aralıktan marta kadar antrenman takvimi hazırla", "2026-11-26")?.months.length === 4)],
+  ["veli takvimi fitness sesle", F("'veli takvimine yelken ev kuvvetini ekle' → fitness", () => !!TBA.parentsCommand("veli takvimine yelken ev kuvveti fitness programını ekle", "2026-11-30")?.fitness && !TBA.parentsCommand("velilere antrenman takvimi hazırla", "2026-11-30")?.fitness)],
+  ["veli takvimi fitness günleri", F("Yelken ev kuvveti: hafta içi ana, Cmt-Paz yardımcı", () => { const P = { title: "X · 12 hafta", days: [{ dow: 2, name: "Kuvvet A" }, { dow: 6, name: "Yelken sonrası 6 dk" }, { dow: 7, name: "Yelken sonrası 6 dk" }] }; const f = TBV.fitWeek(P); const l = TBV.fitLines(f); return f.title === "X" && f.days[0].main && !f.days[1].main && l.length === 2 && l[1].label === "Cmt, Paz" && TBV.fitDay(f, "2026-12-01")?.main && !TBV.fitOn(f, "2026-12-02") && TBV.fitWeek(P, { 2: "yok", 6: "yok", 7: "yok" }) === null; })],
   ["veli takvimi ay", F("Mart 2027: bayram tek satır, saatler", () => { const tr = ["2027-03-06", "2027-03-13", "2027-03-20"].map((date) => ({ date, time: "10:30", endTime: "13:00", cat: "Antrenman" })); const m = TBV.monthOf("2027-03", tr); return m.count === 3 && m.notes.some((n) => n.label === "9–11 Ramazan Bayramı") && TBV.hoursLines(tr)[0] === "Cumartesi 10:30–13:00"; })],
 ]);
 

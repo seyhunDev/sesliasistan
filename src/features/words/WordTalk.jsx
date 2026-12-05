@@ -8,7 +8,7 @@ import { useTts } from "@/features/speech/TtsProvider";
 import { talkWord } from "./wordData";
 import { primeEn, sayEn } from "./WordView";
 import { useEnMic } from "./useEnMic";
-import { SpeakPill } from "./Altyazi";
+import { pillLabel, SpeakPill } from "./Altyazi";
 import { enHead } from "./fonts";
 
 const TURNS = 5;
@@ -60,7 +60,7 @@ export function WordTalk({ w, onClose, onQuiz }) {
       setLines((l) => [...l.map((x) => (x.wait ? { ...x, e: r.heard || x.e, fix: r.fix, ok: r.ok, wait: false } : x)), { who: "ai", ...r.next }]);
       setHints(r.hints?.length ? r.hints : r.hint?.e ? [r.hint] : []);
       setDone(!!r.done);
-      if (voiceRef.current) sayEn(r.next.e);
+      if (voiceRef.current && prev.length) sayEn(r.next.e); // açılış cümlesi kendiliğinden okunmaz, dokununca (Seyhun 2026-11-30)
     } catch (e) {
       setLines((l) => l.filter((x) => !(x.wait && audio)).map((x) => (x.wait ? { ...x, wait: false } : x)));
       if (!prev.length) setFailed(true);
@@ -108,7 +108,7 @@ export function WordTalk({ w, onClose, onQuiz }) {
     ask(next, blob);
   };
   const st = busy || mic.state === "stopping" ? "wait" : mic.state === "opening" ? "open" : mic.rec ? "rec" : "idle";
-  const label = st === "rec" ? "Dinliyorum · bitince bas" : st === "open" ? "Mikrofon açılıyor…" : st === "wait" ? "Bakıyorum…" : "Bas ve konuş";
+  const label = pillLabel(st);
 
   const toggleVoice = () => {
     primeEn();

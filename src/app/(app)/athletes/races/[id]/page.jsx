@@ -29,7 +29,7 @@ import { goBack } from "@/lib/navTrail";
 import { siteDocBlob } from "@/features/athletes/raceSite";
 import { SiteDocs } from "@/features/athletes/SiteDocs";
 import { addResults, importResults, importToast } from "@/features/athletes/resultsImport";
-import { BilgiBtns, LiveBtn, kickText, racing } from "@/features/athletes/raceUi";
+import { BilgiBtns, kickText, racing } from "@/features/athletes/raceUi";
 import { liveHead } from "@/features/liveScreen/fonts";
 import "@/features/fitness/fitSahne.css";
 import "@/features/athletes/raceSahne.css";
@@ -274,7 +274,7 @@ function Race({ orgId, uid, email, by, mail, coach }) {
   }, [plain]);
 
   // Üst çubuk (Sahne, Seyhun 2026-11-25 "Yap"; örnek project-files/yaris-detay-sahne/ornek.html): yuvarlak geri, ortada küçük büyük harfle
-  // "Yarışlar" ya da yarış günü kırmızı noktalı "Yarışta · 2. gün", sağda (ana hesap, yarış günleri) Ekran · Yönet · Canlı ve ⋯ (Yayın, düzenle,
+  // "Yarışlar" ya da yarış günü kırmızı noktalı "Yarışta · 2. gün", sağda (ana hesap, yarış günleri) Yönet (o yarış, 2026-12-04) ve ⋯ (Yayın, düzenle,
   // siteden bağla, sil). Yarışın adı, tarih ve yer altındaki yarış kartında (RaceHero, RaceEditor).
   const rr = race ? { ...race, ...head0 } : null;
   const on = !!rr && racing(rr);
@@ -282,8 +282,7 @@ function Race({ orgId, uid, email, by, mail, coach }) {
     <header className="rsh-bar">
       <BackButton href="/athletes/races" />
       <span className={`rsh-mid ${on ? "rsh-mid-on" : ""}`}>{on ? kickText(rr) : "Yarışlar"}</span>
-      {on && isOwner && race?.id && <BilgiBtns />}
-      {on && isOwner && race?.id && <LiveBtn id={race.id} />}
+      {on && isOwner && race?.id && <BilgiBtns id={race.id} />}
       {(race?.id || head0) && (
         <button type="button" onClick={() => setMenu(true)} aria-label="Yarış ayarları" data-press className="rz-more btn btn-round">
           <Icon name="more" className="size-6" />

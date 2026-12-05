@@ -7,10 +7,15 @@ import { PdfViewer } from "@/components/ui/PdfViewer";
 import { useData } from "@/features/data/DataProvider";
 import { todayStr } from "@/lib/utils/format";
 import { monthLabel, monthsAhead } from "@/lib/topluAntrenman";
-import { monthOf, parentRaces, parentTrainings, periodTitle } from "@/lib/veliTakvimi";
+import { fitDefault, fitDows, fitSpan, fitWeek, monthOf, parentRaces, parentTrainings, periodTitle } from "@/lib/veliTakvimi";
+import { useOrtak } from "@/features/fitness/useOrtak";
+import { Icon } from "@/components/ui/Icon";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { audLabel } from "@/lib/kimler";
 import { KimlerPick, useKimler } from "./Kimler";
+import { authFetch } from "@/lib/authFetch";
+import { useToast } from "@/components/ui/ToastProvider";
+import { DIKILI, DIKILI_ID } from "@/lib/club";
 
 // Veli takvimi (Seyhun 2026-11-26; örnek project-files/toplu-antrenman/ornek.html): aylar · başlık · not → "PDF hazırla".
 // PDF görüntüleyicide Paylaş: iPhone paylaşım penceresi (Mail, WhatsApp, Dosyalar). Çizim veliPdf.js, veri lib/veliTakvimi.js.
@@ -22,6 +27,14 @@ const saved = () => {
   } catch {
     return {};
   }
+};
+const WK = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+const STATE_NEXT = { ana: "yrd", yrd: "yok", yok: "ana" };
+const STATE_LABEL = { ana: "Ana", yrd: "Yrd", yok: "—" };
+// Sesle gelen istekte hazır programı adından bulur ("yelken ev kuvvetini ekle"); bulunamazsa ilk hazır program
+const findProg = (list, q) => {
+  const t = String(q || "").toLocaleLowerCase("tr-TR");
+  return list.find((x) => t && x.title.toLocaleLowerCase("tr-TR").split(/\s+/).filter((w) => w.length > 3).some((w) => t.includes(w.slice(0, -1)))) || list[0] || null;
 };
 const short = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 const range = (a, b) => (!b || a === b ? short(a) : `${short(a)} – ${short(b)}`);
@@ -36,9 +49,27 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
     const s = saved();
     const start = month && all.includes(month) ? month : today.slice(0, 7);
     const i = all.indexOf(start);
-    return { months: prefill?.months?.length ? prefill.months.filter((m) => all.includes(m)) : all.slice(i, i + 3), title: s.title || "", note: s.note || "", size: s.size === "a4" ? "a4" : "tel" };
+    // fit: { id, title, pick: { dow: "ana" | "yrd" | "yok" } } ya da null (fitness programı; bu cihazda hatırlanır)
+    return { months: prefill?.months?.length ? prefill.months.filter((m) => all.includes(m)) : all.slice(i, i + 3), title: s.title || "", note: s.note || "", size: s.size === "a4" ? "a4" : "tel", fit: s.fit?.id ? s.fit : null };
   });
   const [view, setView] = useState(false);
+  // Fitness programı (Seyhun 2026-11-30): hazır programlar (koddakiler + Velora'nın yayınladıkları); yalnız PDF'e yansır
+  const { hazir } = useOrtak();
+  const [pickOpen, setPickOpen] = useState(false);
+  const prog = f.fit ? hazir.find((x) => x.id === f.fit.id) || null : null;
+  const fit = useMemo(() => (prog ? fitWeek(prog.prog, f.fit.pick, prog.title) : null), [prog, f.fit]);
+  const choose = (t) => {
+    setPickOpen(false);
+    put({ fit: t ? { id: t.id, title: t.title, pick: fitDefault(t.prog) } : null });
+  };
+  const cycle = (dow) => put({ fit: { ...f.fit, pick: { ...f.fit.pick, [dow]: STATE_NEXT[f.fit.pick?.[dow] || "yok"] } } });
+  // Sesli asistandan "fitness programını ekle": pencere program seçili açılır
+  const [askedFit, setAskedFit] = useState(false);
+  if (prefill?.fitness && !askedFit && hazir.length) {
+    setAskedFit(true);
+    const t = findProg(hazir, prefill.fitness);
+    if (t && f.fit?.id !== t.id) setF((x) => ({ ...x, fit: { id: t.id, title: t.title, pick: fitDefault(t.prog) } }));
+  }
   const put = (p) => setF((x) => ({ ...x, ...p }));
   const flip = (m) => put({ months: f.months.includes(m) ? f.months.filter((x) => x !== m) : [...f.months, m] });
   const months = useMemo(() => [...f.months].sort(), [f.months]);
@@ -61,17 +92,47 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
   const nRace = races.length;
   // Yarışın kimleri yarış planına yazılır (Takvim, PDF); yarışa katılacak hesaplar audUids (sporcu tarafında yalnız görünürlük)
   const setRaceAud = (r, aud) => updateRecord("plan", r.id, aud ? { aud, audUids: kim.uidsOf(aud) } : { aud: null, audUids: null }, { name: profile?.name ?? "Kullanıcı" });
-  const hol = useMemo(() => months.reduce((a, ym) => a + monthOf(ym).notes.filter((x) => !x.half).length, 0), [months]);
+  const hol = useMemo(() => months.reduce((a, ym) => a + monthOf(ym).notes.filter((x) => !x.half).length, 0), [months, plans]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Canlı takvim linki (Seyhun 2026-12-01): kulübün sitesindeki /takvim sayfası (dikiliyelken.com/takvim?k=…) uygulamadan canlı okur
+  // (api/veli-takvim). Başlık, not ve fitness haftası linkle birlikte kaydedilir. Şimdilik yalnız Dikili'nin sitesinde sayfa var.
+  const toast = useToast();
+  const [linking, setLinking] = useState(false);
+  const site = profile?.role === "owner" && profile?.clubId === DIKILI_ID ? `https://${DIKILI.web.replace(/^https?:\/\//, "")}/takvim` : "";
+  const copyLink = async () => {
+    if (linking) return;
+    setLinking(true);
+    const url = authFetch("/api/veli-takvim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "save", title: f.title.trim(), note: f.note.trim(), fit }) })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!j.token) throw new Error(j.error || "Link hazırlanamadı");
+        return `${site}?k=${j.token}`;
+      });
+    try {
+      // iPhone: pano izni dokunuşla aynı anda istenir, link sonra gelir (ClipboardItem sözü)
+      if (typeof ClipboardItem === "undefined") throw new Error("eski");
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": url.then((u) => new Blob([u], { type: "text/plain" })) })]);
+      toast("Link kopyalandı");
+    } catch {
+      try {
+        await navigator.clipboard.writeText(await url);
+        toast("Link kopyalandı");
+      } catch (e) {
+        toast(e?.message && !/clipboard|document|denied|eski/i.test(e.message) ? e.message : "Link kopyalanamadı");
+      }
+    }
+    setLinking(false);
+  };
 
   const make = () => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ title: f.title, note: f.note, size: f.size }));
+      localStorage.setItem(KEY, JSON.stringify({ title: f.title, note: f.note, size: f.size, fit: f.fit }));
     } catch {}
     setView(true);
   };
   const load = useCallback(async () => {
     // Telefon (varsayılan, Seyhun 2026-11-27: WhatsApp'tan telefonda açılıyor): her ay ayrı uzun sayfa; A4: yazdırmak için
-    const opts = { plans, months, title: f.title.trim(), note: f.note.trim(), real };
+    const opts = { plans, months, title: f.title.trim(), note: f.note.trim(), real, fit };
     const [{ loadFonts }] = await Promise.all([import("@/features/athletes/raceDocs")]);
     if (f.size === "a4") return (await import("./veliPdf")).buildParentPdf(opts, await loadFonts());
     return (await import("./veliPdfTelefon")).buildPhonePdf(opts, await loadFonts());
@@ -93,6 +154,41 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
                   </button>
                 ))}
               </div>
+            </div>
+            <div>
+              <div className="tb-k">Fitness programı</div>
+              {f.fit ? (
+                <div className="tb-fit">
+                  <button type="button" data-press="row" className="tb-row" onClick={() => setPickOpen(true)}>
+                    <span className="tb-fi" aria-hidden="true">
+                      <Icon name="dumbbell" className="size-4" />
+                    </span>
+                    <span className="tb-rn">
+                      {prog?.title || f.fit.title}
+                      <small>{fit ? fitSpan(fit) : "Gün seç"}</small>
+                    </span>
+                    <b className="text-[0.875rem] font-semibold text-[#a1a1aa]">Değiştir</b>
+                  </button>
+                  <div className="tb-days">
+                    {WK.map((d, k) => {
+                      const dow = k + 1;
+                      const has = prog ? fitDows(prog.prog).includes(dow) : false;
+                      const st = has ? f.fit.pick?.[dow] || "yok" : "yok";
+                      return (
+                        <button key={d} type="button" data-press className="tb-day" data-s={st} disabled={!has} aria-label={`${d}: ${st === "ana" ? "ana antrenman" : st === "yrd" ? "yardımcı" : "yok"}`} onClick={() => cycle(dow)}>
+                          {d}
+                          <small>{STATE_LABEL[st]}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <button type="button" data-press="row" className="tb-row" onClick={() => setPickOpen(true)}>
+                  <span>Fitness programı</span>
+                  <b className="text-[0.9375rem] font-bold text-[#d4ff3a]">Ekle</b>
+                </button>
+              )}
             </div>
             {races.length > 0 && (
               <div>
@@ -131,9 +227,41 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
                 ))}
               </div>
             </div>
+            {site && (
+              <button type="button" data-press="row" className="tb-row" onClick={copyLink} disabled={linking}>
+                <span className="tb-rn">
+                  Canlı takvim
+                  <small>{site.replace(/^https:\/\/(www\.)?/, "")}</small>
+                </span>
+                <b className="text-[0.9375rem] font-bold text-[#d4ff3a]">{linking ? "…" : "Linki kopyala"}</b>
+              </button>
+            )}
             <div className="tb-sum" aria-live="polite">
               <b>{periodTitle(months) || "Ay seç"}</b>
-              {months.length > 0 && <small>{[`${n} antrenman`, nRace > 0 && `${nRace} yarış`, `${hol} tatil`].filter(Boolean).join(" · ")}</small>}
+              {months.length > 0 && <small>{[`${n} antrenman`, nRace > 0 && `${nRace} yarış`, fit && `fitness ${fitSpan(fit)}`, `${hol} tatil`].filter(Boolean).join(" · ")}</small>}
+            </div>
+          </div>
+        </Sheet>
+        <Sheet open={open && !view && pickOpen} onClose={() => setPickOpen(false)} title="Fitness programı" top>
+          <div className="tb pb-3">
+            <div className="tb-list">
+              {hazir.map((t) => (
+                <button key={t.id} type="button" data-press="row" className="tb-row tb-grp" aria-pressed={f.fit?.id === t.id} onClick={() => choose(t)}>
+                  <span className="tb-fi" aria-hidden="true">
+                    <Icon name="dumbbell" className="size-4" />
+                  </span>
+                  <span className="tb-rn">
+                    {t.title}
+                    {t.sub && <small>{t.sub}</small>}
+                  </span>
+                  {f.fit?.id === t.id && <Icon name="check" className="size-5 shrink-0 text-[#d4ff3a]" />}
+                </button>
+              ))}
+              {f.fit && (
+                <button type="button" data-press="row" className="tb-row" onClick={() => choose(null)}>
+                  <span>Fitness yok</span>
+                </button>
+              )}
             </div>
           </div>
         </Sheet>

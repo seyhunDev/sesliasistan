@@ -2,7 +2,7 @@
 
 import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
-import { allPathStats, chunkById, chunkState, chunkStats, patternText, pathStats } from "@/lib/englishChunkStudy";
+import { allPathStats, chunkById, chunkState, chunkStats, exDone, patternText, pathStats } from "@/lib/englishChunkStudy";
 import { PATHS, SIT_INFO, pathById } from "@/lib/englishPaths";
 import { enHead } from "./fonts";
 
@@ -58,13 +58,13 @@ function Shell({ title, onBack, children }) {
   );
 }
 
-// onPath(id): bölümü aç; onResume(c): kaldığın yerden; onAgain(id): bölümü baştan; onWords: eski Kelime/Cümle
-export function EnHome({ deck, today, onPath, onResume, onAgain, onWords }) {
+// onPath(id): bölümü aç; onResume(c): kaldığın yerden; onAgain(id): bölümü baştan; onWords: eski Kelime/Cümle; onPractice: Pratik
+export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPractice }) {
   const st = chunkStats(deck, today);
   const last = lastChunk();
   const rows = allPathStats(deck);
   return (
-    <Shell title="İNGİLİZCE">
+    <Shell title="VELORA ENGLISH">
       <div className="relative flex flex-1 flex-col gap-4 py-5 md:gap-6 md:py-8">
         <div>
           <h1 className="text-balance font-[family-name:var(--en-font)] text-[2rem] font-extrabold leading-[1.05] tracking-[-.01em] md:text-[2.75rem]">Bugün ne çalışalım?</h1>
@@ -79,9 +79,21 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords }) {
               <b className="block truncate font-[family-name:var(--en-font)] text-[1.0625rem] font-extrabold">Kaldığın yer: {chunkLabel(last)}</b>
               <small className="block truncate text-[0.8rem] opacity-75">
                 {pathById(last.path).name} · {last.topic}
+                {exDone(deck, last.id) > 0 && exDone(deck, last.id) < last.fills.length ? ` · Örnek ${exDone(deck, last.id) + 1}/${last.fills.length}` : ""}
               </small>
             </span>
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#1a1505]" style={{ color: Y }}>
+              <Icon name="chev" className="size-5" />
+            </span>
+          </button>
+        )}
+        {onPractice && st.known + st.study > 0 && (
+          <button type="button" onClick={onPractice} className="flex items-center gap-3 rounded-[1.25rem] border border-white/8 bg-[linear-gradient(145deg,rgba(212,255,58,.22),rgba(212,255,58,.05))] px-4 py-3.5 text-left active:scale-[.99]">
+            <span className="min-w-0 flex-1">
+              <small className="block text-[0.7rem] font-bold tracking-[.14em] text-white/60">PRATİK</small>
+              <b className="block truncate font-[family-name:var(--en-font)] text-[1.0625rem] font-extrabold">{st.known + st.study} kalıptan karışık 10 örnek</b>
+            </span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#d4ff3a] text-[#0b0b0c]">
               <Icon name="chev" className="size-5" />
             </span>
           </button>

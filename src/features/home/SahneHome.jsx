@@ -46,13 +46,15 @@ const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const hOf = (t) => (t && /^\d{1,2}:\d{2}/.test(t) ? +t.split(":")[0] + +t.split(":")[1].slice(0, 2) / 60 : null);
 
 // Ana hesabın büyük kutuları (menü) ve + Ekle seçenekleri; normal kullanıcınınki aşağıda
+// İlk kutu (Seyhun 2026-11-30): ana hesapta ve Yönet'i açabilen normal kullanıcıda Yönet; Tekne ekranı yalnız sporcunun menüsünde
+const YONET_BIG = { href: "/bilgi/yonet", label: "Yönet", sub: "Süre · yoklama · günlük", cls: "shm-blue" };
 const OWNER_BIG = (athletes) => [
-  BIG[0],
+  YONET_BIG,
   athletes ? { href: "/athletes", label: "Sporcular", sub: "Liste · yoklama · yarış", cls: "shm-blue" } : BIG[2],
   { ...BIG[1], sub: "Sporcuların programı" },
   BIG[3],
 ];
-const NORMAL_BIG = (coach) => [coach ? { href: "/bilgi/yonet", label: "Yönet", sub: "Sporcularım", cls: "shm-blue" } : BIG[0], BIG[1], BIG[2], BIG[3]];
+const NORMAL_BIG = (yonet) => [yonet ? { ...YONET_BIG, sub: "Sporcularım" } : BIG[0], BIG[1], BIG[2], BIG[3]];
 const addsFor = (kind) => [...ADDS.slice(0, 3), canReceipts(kind) ? { href: "/receipts", label: "Fiş", sub: "Fiş · fatura", icon: "receipt", cls: "shm-a-blue" } : ADDS[3]];
 
 // Ortak çerçeve: koyu sahne, üst çubuk, menü, + Ekle, zil penceresi; children(inbox, onInbox)
@@ -493,7 +495,7 @@ export function NormalSahne() {
   const h = useHesap();
   const fit = useTodayFit();
   return (
-    <SahneFrame big={NORMAL_BIG(h.coach)}>
+    <SahneFrame big={NORMAL_BIG(h.coach || h.athletes)}>
       {(inbox, onInbox) => (
         <Layout
           side={fit ? <FitWide fit={fit} /> : null}

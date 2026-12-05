@@ -13,6 +13,9 @@ import { SkyIcon, WindArrow, WindChart, rainText } from "@/features/weather/WxPa
 import { todayStr } from "@/lib/utils/format";
 import "@/features/home/sporcu.css";
 import { forecastFrom, lastForecastDay, loadRaceDay, raceDays, wxDays } from "./raceWeather";
+import { RacePlaceSheet } from "./RacePlace";
+import { saveRaceSpot } from "./races";
+import { useToast } from "@/components/ui/ToastProvider";
 
 // Yarışın havası, hava sayfasıyla aynı tasarım (Seyhun 2026-10-26: "bizim hava durumu sayfamızda kullandığımız tasarımın aynısı"):
 // üstte sıcaklık, gök, rüzgâr; altında aynı saat saat tablo (HourTable; yarış yerinin ölçümüyle; Seyhun 2026-11-03 "her yerde ortak tasarım"). Veri loadRaceDay (antrenman günü › Hava ile ortak).
@@ -163,7 +166,11 @@ export function RaceWx({ r, day = "", mini = false, pinned = "", onDay = null, m
 // aynı (.sh-wxp, ortak WindChart). Üstte ölçülen (bugün, 2 saatten yeni) ya da tahmin rüzgâr dev rakamla, ok, adı, derece, sağanak; sağda sıcaklık.
 // Birden çok yarış günü varsa altında gün kutuları (sh-day), dokununca o gün. Grafiğe dokununca saat saat tablo yerinde açılır.
 // Altında Harita kutusu (Seyhun 2026-11-09 "harita hava altında"): dokununca bölge haritası açılır. day: açılışta seçili gün (yarış günü akşamı yarın).
-export function RaceSahneWx({ r, day = "" }) {
+export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
+  const toast = useToast();
+  const [picked, setPicked] = useState(null);
+  const [sheet, setSheet] = useState(false);
+  const r = picked ? { ...race0, spot: picked } : race0;
   const today = todayStr();
   const race = raceDays(r);
   const lastFc = lastForecastDay(today);
@@ -189,6 +196,13 @@ export function RaceSahneWx({ r, day = "" }) {
   const rain = rows ? rainText(rows, isToday ? nowH : -1, isToday ? radar : null) : "";
   const dname = (x) => new Date(`${x}T12:00:00`).toLocaleDateString("tr-TR", { weekday: "short", day: "numeric" }).replace(".", "");
   const label = real ? `Ölçülen ${real.hh}:00` : isToday ? "Tahmin" : fc && fc === top ? `Tahmin · ${dname(sel)} · en sert ${top.hh}:00` : `Tahmin · ${dname(sel)}`;
+  const rid0 = !!r.id;
+  const guess = !r.spot && !r.around?.venue; // yer ilçeden tahmin edildi: doğru mu diye sorulur
+  const pickSpot = (x) => {
+    setPicked({ name: x.name, lat: x.lat, lon: x.lon });
+    setSheet(false);
+    if (orgId && r.id) saveRaceSpot(orgId, r.id, x).catch(() => toast("Yer kaydedilemedi"));
+  };
   const flip = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const chips = race.filter((x) => x <= lastFc);
   return (
@@ -245,6 +259,18 @@ export function RaceSahneWx({ r, day = "" }) {
           ))}
         </div>
       )}
+      {rid0 && (
+        <div className="rsh-map">
+          <button type="button" onClick={() => setSheet(true)} data-press="row" className="rsh-map-b">
+            <span className="min-w-0 flex-1">
+              <b>Hava yeri</b>
+              <small>{d.place || (d.err ? "Yer bulunamadı" : "Aranıyor…")}</small>
+            </span>
+            <span className="rsh-pill" style={guess || d.err ? { background: "#d4ff3a", color: "#111" } : undefined}>{guess || d.err ? "Yeri seç" : "Değiştir"}</span>
+          </button>
+        </div>
+      )}
+      <RacePlaceSheet open={sheet} onClose={() => setSheet(false)} r={r} current={d.at} onPick={pickSpot} />
       {!late && d.at && (
         <div className={`rsh-map ${open.map ? "rsh-map-on" : ""}`}>
           <button type="button" onClick={() => flip("map")} aria-expanded={open.map} data-press="row" className="rsh-map-b">

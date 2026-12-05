@@ -805,12 +805,14 @@ body[data-typing] [data-pagebar] {
 .tone-fa { --tbg: #f5e8de; --tfg: #8f5f3e; }
 .tone-fit { --tbg: #fbeadb; --tfg: #a65f20; }
 .tone-gen { --tbg: #eceae5; --tfg: #8a8e94; }
+.tone-hol { --tbg: #fbe4e4; --tfg: #c23a3d; }
 html[data-theme="dark"] .tone-st { --tbg: #22302c; --tfg: #8fc4b3; }
 html[data-theme="dark"] .tone-sp { --tbg: #1f2a36; --tfg: #8fb3d9; }
 html[data-theme="dark"] .tone-ve { --tbg: #2c2433; --tfg: #c3a6d4; }
 html[data-theme="dark"] .tone-fa { --tbg: #33271f; --tfg: #d6ad8c; }
 html[data-theme="dark"] .tone-fit { --tbg: #33261b; --tfg: #e0a46c; }
 html[data-theme="dark"] .tone-gen { --tbg: #26292c; --tfg: #8b8f94; }
+html[data-theme="dark"] .tone-hol { --tbg: #3a2224; --tfg: #ff8a8a; }
 /* Lacivert bölümde tonlar yarı saydam (zeminle bütün), yazısı açık */
 .navy .tone-st { --tbg: rgba(95, 191, 150, .16); --tfg: #8fd8bb; }
 .navy .tone-sp { --tbg: rgba(110, 160, 230, .17); --tfg: #9cc2f0; }
@@ -818,6 +820,7 @@ html[data-theme="dark"] .tone-gen { --tbg: #26292c; --tfg: #8b8f94; }
 .navy .tone-fa { --tbg: rgba(220, 160, 110, .16); --tfg: #e6bc96; }
 .navy .tone-fit { --tbg: rgba(240, 150, 70, .17); --tfg: #f2b07a; }
 .navy .tone-gen { --tbg: rgba(255, 255, 255, .08); --tfg: #b4b7d0; }
+.navy .tone-hol { --tbg: rgba(255, 107, 107, .16); --tfg: #ff9a9a; }
 .tone-chip { background: var(--tbg); color: var(--tfg); }
 .tone-bar { background: var(--tfg); }
 .tone-fg { color: var(--tfg); }
@@ -1055,6 +1058,7 @@ html .acik .tone-ve { --tbg: #efe7f3; --tfg: #7a5a8c; }
 html .acik .tone-fa { --tbg: #f5e8de; --tfg: #8f5f3e; }
 html .acik .tone-fit { --tbg: #fbeadb; --tfg: #a65f20; }
 html .acik .tone-gen { --tbg: #eceae5; --tfg: #8a8e94; }
+html .acik .tone-hol { --tbg: #fbe4e4; --tfg: #c23a3d; }
 /* Sol menü ve alt sekme çubuğu lacivert (Seyhun 2026-11-13, örnek solmenu.html): her sayfada aynı */
 /* Sol menü ve alt çubuk her sayfada tek koyu Sahne (örnek menu-zil-sahne.html, 2026-11-25): seçili satır/sekme limon.
    Telefonda açık (main.acik) sayfalar alt çubukta şimdilik kendi açık rengini korur. */
@@ -1879,3 +1883,30 @@ main.hv-sahne .iph-day[aria-pressed="true"] { border-color: #d4ff3a; box-shadow:
 main.hv-sahne .iph-day[data-past] { background: #121214; }
 main.hv-sahne .iph-live i { background: #d4ff3a; box-shadow: 0 0 0 3px rgba(212, 255, 58, .16); }
 main.hv-sahne .iph-rain em { background: none; color: #7db4ff; padding: 0; }
+
+/* İngilizce cümlenin sonundaki ses çizgileri (SayLine): dururken soluk, okunurken dalgalanır */
+@keyframes snd { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+.snd { display: inline-flex; align-items: center; gap: .1em; height: .62em; margin-left: .3em; vertical-align: .02em; }
+.snd i { width: max(3px, .11em); height: 100%; border-radius: 2px; background: rgba(255, 255, 255, .4); transform: scaleY(.45); }
+.snd i:nth-child(2) { transform: scaleY(.8); }
+.snd i:nth-child(3) { transform: scaleY(.6); }
+.snd.on i { background: #67e8f9; animation: snd .9s ease-in-out infinite; }
+.snd.on i:nth-child(2) { animation-delay: .15s; }
+.snd.on i:nth-child(3) { animation-delay: .3s; }
+
+/* Kalıp animasyonu (LoopVid): iPhone'un ortadaki oynat tuşu hiç görünmesin */
+video.loopvid::-webkit-media-controls,
+video.loopvid::-webkit-media-controls-start-playback-button,
+video.loopvid::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
+/* Velora English yükleme (ChunkStudy.EnLoad, 2026-12-02): halka çizilir, daire oturur, yazı ve dalga belirir */
+.enl-ring { stroke-dasharray: 189; stroke-dashoffset: 189; animation: enl-draw 1s cubic-bezier(.6, 0, .3, 1) forwards; }
+.enl-disc { opacity: 0; transform-origin: 50px 52px; transform: scale(.6); animation: enl-pop .5s .75s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+.enl-up { opacity: 0; animation: enl-up .5s forwards; }
+@keyframes enl-draw { to { stroke-dashoffset: 0; } }
+@keyframes enl-pop { to { opacity: 1; transform: scale(1); } }
+@keyframes enl-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .enl-ring, .enl-disc, .enl-up { animation-duration: .01s; animation-delay: 0s !important; } }

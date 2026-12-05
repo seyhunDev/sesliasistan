@@ -4,6 +4,7 @@ import { adminDb, adminReady } from "@/lib/server/admin";
 import { sendFcm } from "@/lib/server/sendDevice";
 import { badgeMessage } from "@/lib/fcmMessage";
 import { inboxBadge } from "@/lib/inbox";
+import { showInbox } from "@/lib/notifyRules";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,7 @@ export async function POST(request) {
   if (!au.ok) return unauthorized(au);
   if (!adminReady()) return NextResponse.json({ error: "Sunucu anahtarı tanımlı değil" }, { status: 503 });
   const u = (await adminDb().collection("users").doc(au.uid).get()).data() || {};
-  const count = inboxBadge(u.inbox, u.inboxSeen);
+  const count = inboxBadge((u.inbox || []).filter((x) => showInbox(u, x)), u.inboxSeen); // sporcu tarafı: zilde görünenler
   const ios = Object.values(u.push || {}).filter((s) => s?.fcm && s.app === "ios");
   let sent = 0;
   await Promise.all(

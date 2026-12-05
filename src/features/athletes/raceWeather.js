@@ -123,15 +123,18 @@ export async function racePlace(r) {
   if (sp) return sp;
   const v = r?.around?.venue;
   if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon)) return { name: S(v.q) || S(r.district), lat: v.lat, lon: v.lon };
-  const name = S(r?.district) || S(r?.city);
-  if (!name) throw new Error("Önce yarışın ilçesini yaz (Bilgi sekmesi)");
-  const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams({ name, count: "10", language: "tr", format: "json" })}`, { signal: AbortSignal.timeout(10000) });
-  if (!res.ok) throw new Error("Konum aranamadı");
-  const list = (await res.json()).results || [];
+  // İlanda yazan yer (örn. "Yalıkavak Marina") önce, sonra ilçe, sonra il; ilk bulunan alınır (kullanıcı Hava yeri'nden değiştirebilir)
+  const names = [...new Set([S(r?.notice?.venue), S(r?.district), S(r?.city)].filter(Boolean))];
+  if (!names.length) throw new Error("Önce yarışın ilçesini yaz (Bilgi sekmesi)");
   const low = (s) => String(s || "").toLocaleLowerCase("tr-TR");
-  const hit = list.find((x) => r.city && low(x.admin1) === low(r.city)) || list.find((x) => x.country_code === "TR") || list[0];
-  if (!hit) throw new Error(`"${name}" haritada bulunamadı`);
-  return { name: [hit.name, hit.admin1].filter(Boolean).join(", "), lat: hit.latitude, lon: hit.longitude, found: true };
+  for (const name of names) {
+    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams({ name, count: "10", language: "tr", format: "json" })}`, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error("Konum aranamadı");
+    const list = (await res.json()).results || [];
+    const hit = list.find((x) => r.city && low(x.admin1) === low(r.city)) || list.find((x) => x.country_code === "TR") || list[0];
+    if (hit) return { name: [hit.name, hit.admin1].filter(Boolean).join(", "), lat: hit.latitude, lon: hit.longitude, found: true };
+  }
+  throw new Error(`"${names[0]}" haritada bulunamadı`);
 }
 
 // Yarış günlerinin tahmini. today: "YYYY-MM-DD". Ufuk dışındaki günler gelmez (ekranda "henüz tahmin yok").

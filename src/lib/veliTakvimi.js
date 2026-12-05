@@ -163,3 +163,53 @@ export function hoursLines(trainings = []) {
 }
 
 export const fileName = (months) => `Antrenman takvimi ${periodTitle(months)}.pdf`.replace(/[–]/g, "-");
+
+// Veli takviminde fitness programı (Seyhun 2026-11-30, örnek project-files/veli-fitness/ornek.html): hazır programın günleri
+// PDF'te gösterilir; takvime plan yazılmaz. dow: 1 Pzt … 7 Paz. Her gün "ana" (fitness günün asıl antrenmanı: kare turuncu,
+// yelken antrenmanı varsa köşede küçük), "yrd" (yardımcı: yelken antrenmanı asıl, fitness köşede küçük turuncu) ya da "yok".
+// Varsayılan: "Yelken sonrası" seansları yardımcı, diğerleri ana. Aynı güne birden çok seans düşerse adları " · " ile birleşir.
+// Sonuç: { title, days: [{ dow, name, main }] } ya da null.
+const WK = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+const progDays = (prog) => {
+  const by = new Map();
+  for (const d of prog?.days || []) {
+    const dow = Number(d?.dow);
+    if (!(dow >= 1 && dow <= 7)) continue;
+    const name = String(d.name || "").trim() || "Fitness";
+    by.set(dow, [...new Set([...(by.get(dow) || []), name])]);
+  }
+  return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([dow, names]) => ({ dow, name: names.join(" · ") }));
+};
+// Pencerenin başlangıç seçimi: { dow: "ana" | "yrd" }
+export const fitDefault = (prog) => Object.fromEntries(progDays(prog).map((d) => [d.dow, /yelken sonras/iu.test(d.name) ? "yrd" : "ana"]));
+export function fitWeek(prog, pick = null, title = "") {
+  const sel = pick || fitDefault(prog);
+  const days = progDays(prog)
+    .filter((d) => sel[d.dow] === "ana" || sel[d.dow] === "yrd")
+    .map((d) => ({ ...d, main: sel[d.dow] === "ana" }));
+  return days.length ? { title: String(title || prog?.title || "Fitness").replace(/\s*·\s*\d+\s*hafta$/u, ""), days } : null;
+}
+// Programın günleri (pencerede gün kutuları): [dow]
+export const fitDows = (prog) => progDays(prog).map((d) => d.dow);
+const dowOf = (date) => ((D(date).getDay() + 6) % 7) + 1;
+// O günün fitness seansı: { dow, name, main } ya da null
+export const fitDay = (fit, date) => fit?.days?.find((d) => d.dow === dowOf(date)) || null;
+export const fitOn = (fit, date) => !!fitDay(fit, date);
+// Haftalık liste satırları: aynı ad ve tür art arda gelen günler birleşir ("Cmt, Paz · Yelken sonrası 6 dk · yardımcı")
+export function fitLines(fit) {
+  const out = [];
+  for (const d of fit?.days || []) {
+    const last = out.at(-1);
+    if (last && last.name === d.name && last.main === d.main && last.dows.at(-1) === d.dow - 1) last.dows.push(d.dow);
+    else out.push({ dows: [d.dow], name: d.name, main: d.main });
+  }
+  return out.map((x) => ({ label: x.dows.map((n) => WK[n - 1]).join(", "), name: x.main ? x.name : `${x.name} · yardımcı`, main: x.main }));
+}
+// Kısa özet: "her gün", "Pzt–Cum", "Sal, Per"
+export function fitSpan(fit) {
+  const ds = (fit?.days || []).map((d) => d.dow);
+  if (!ds.length) return "";
+  if (ds.length === 7) return "her gün";
+  const run = ds.every((n, i) => !i || n === ds[i - 1] + 1);
+  return run && ds.length > 2 ? `${WK[ds[0] - 1]}–${WK[ds.at(-1) - 1]}` : ds.map((n) => WK[n - 1]).join(", ");
+}

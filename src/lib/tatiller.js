@@ -58,11 +58,35 @@ export function holidaysIn(from, to) {
   if (!from || !to || to < from) return [];
   const out = [];
   for (let y = +from.slice(0, 4); y <= +to.slice(0, 4); y++) out.push(...holidaysOf(y).filter((h) => h.date >= from && h.date <= to));
-  return out;
+  if (!OWN.some((o) => o.from <= to && o.to >= from)) return out;
+  // Kendi tatili olan aralık: gün gün (birleşik adlarla)
+  const all = [];
+  for (let d = from; d <= to; d = plus(d, 1)) {
+    const h = holidayOn(d);
+    if (h) all.push(h);
+  }
+  return all;
 }
 
-// O günün tatili (yoksa null). Arife de döner (half: true)
-export const holidayOn = (date) => (date ? holidaysOf(+date.slice(0, 4)).find((h) => h.date === date) || null : null);
+// Kendi tatillerin (Seyhun 2026-11-30 "3 Şubat'ta başlıyor, 15 Şubat'ta bitiyor... kendim manuel girerek tatil yapabilmeliyim"):
+// takvimdeki "Tatil" türündeki planlar (başlar–biter). DataProvider plan listesi değişince setOwnHolidays ile verir; takvim,
+// toplu antrenman ve veli takvimi PDF'i bunları resmi tatil gibi görür (own: true). O günlere antrenman yine konabilir.
+let OWN = [];
+export const isHolidayPlan = (p) => !!p && (p.cat || p.category) === "Tatil" && p.status !== "cancelled" && !!p.date;
+export function setOwnHolidays(plans = []) {
+  OWN = plans.filter(isHolidayPlan).map((p) => ({ from: p.date, to: p.endDate && p.endDate >= p.date ? p.endDate : p.date, name: String(p.title || "").trim() || "Tatil" }));
+}
+const ownOn = (date) => [...new Set(OWN.filter((o) => o.from <= date && o.to >= date).map((o) => o.name))];
+
+// O günün tatili (yoksa null). Arife de döner (half: true). Kendi tatilin resmiyle aynı güne düşerse adlar birleşir, tam gün sayılır.
+export const holidayOn = (date) => {
+  if (!date) return null;
+  const base = holidaysOf(+date.slice(0, 4)).find((h) => h.date === date) || null;
+  const own = OWN.length ? ownOn(date) : [];
+  if (!own.length) return base;
+  if (!base) return { date, name: own.join(" · "), kind: "ozel", own: true };
+  return { date, name: [base.name, ...own].join(" · "), kind: base.kind };
+};
 // Tam gün tatil mi (arife sayılmaz)
 export const isHoliday = (date) => {
   const h = holidayOn(date);
