@@ -963,6 +963,8 @@ export function BilgiAdmin() {
   const q = useSearchParams();
   const ant = (q.get("ant") || "").replace(/[^\w-]/g, "").slice(0, 60);
   const antAd = (q.get("ad") || "").trim().slice(0, 30);
+  // Yarış detayındaki Yönet'ten gelindi (?yaris=yarış id, Seyhun 2026-12-04 "Yönet o yarış için açılsın"): Sonuçlar, Gruplar, Program o yarışın
+  const yarisId = (q.get("yaris") || "").replace(/[^\w-]/g, "").slice(0, 60);
   const toast = useToast();
   // Ana hesap kulübün alanını, antrenör kendi alanını (orgs/k-{uid}, Seyhun 2026-11-24) yönetir. Antrenörde kulübün yarışı ve
   // antrenman kaydı (yoklama, günlük) yok: onlar kulübün verisi.
@@ -993,7 +995,7 @@ export function BilgiAdmin() {
   const endPick = () => (setPick(null), setSheet("parkur"));
   const ask = useConfirm();
   // Canlı'nın Sonuçlar, Gruplar, Program'ı (Seyhun 2026-11-19 örnek onaylandı): o günün yarışı; pencere açıkken 20 sn, kapalıyken 2 dk'da bir
-  const yaris = useCanliRace(club && !!org, ["sonuc", "grup", "prog"].includes(sheet) ? 20e3 : 120e3);
+  const yaris = useCanliRace(club && !!org, ["sonuc", "grup", "prog"].includes(sheet) ? 20e3 : 120e3, yarisId);
   const [resMsg, setResMsg] = useState("");
   const addRes = (file) => {
     setResMsg("Okunuyor…");

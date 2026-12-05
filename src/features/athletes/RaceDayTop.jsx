@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Icon } from "@/components/ui/Icon";
 import { todayStr } from "@/lib/utils/format";
-import { dayPlan, nextDay, ourPlaces, racePhase } from "@/lib/raceDay";
+import { dayPlan, girlPlaces, nextDay, ourPlaces, racePhase } from "@/lib/raceDay";
 import { ResultCards, ResultsAdd } from "./ResultCards";
 import { loadLive } from "./raceLiveStore";
 import { RaceSahneWx } from "./RaceWx";
@@ -61,6 +63,9 @@ export function dayStats({ r, phase, races, dayAll }) {
 export function RaceDayTop({ r, rid, chosen, phase, track = false, onResultsFile = null, orgId = "" }) {
   const today = todayStr();
   const places = track ? [] : ourPlaces(r.results, chosen);
+  // Kızlar ayrı ve dokununca genel sonuçlar (Seyhun 2026-12-04 "kızlarda kaçıncı onları da görebilmeliyim; tıkladığımda genel sonuç
+  // sıralaması"): Takip'teki gibi KIZLAR bölümü ve "Genel sonuçlar" satırı (Genel · Kızlar · Junior süzgeçli sonuç sayfası)
+  const girls = girlPlaces(places);
   const last = today >= (r.endDate || r.startDate);
   const tom = nextDay(today);
   return (
@@ -74,6 +79,15 @@ export function RaceDayTop({ r, rid, chosen, phase, track = false, onResultsFile
             <ResultsAdd onFile={onResultsFile} />
           </div>
           {places.length > 0 && <ResultCards list={phase === "done" ? places.slice(0, 4) : places} short={phase === "done"} />}
+          {girls.length > 0 && <ResultCards list={girls} short={phase === "done"} title="KIZLAR" />}
+          {places.length > 0 && rid && (
+            <div className="rz-list mt-2">
+              <Link href={`/athletes/races/${rid}/sonuclar`} data-press="row" className="rz-row">
+                <span className="rz-k">Genel sonuçlar</span>
+                <Icon name="chev" className="ml-auto size-4 shrink-0 opacity-60" />
+              </Link>
+            </div>
+          )}
         </div>
       )}
       {phase === "done" && !track && <NextRow r={r} />}
