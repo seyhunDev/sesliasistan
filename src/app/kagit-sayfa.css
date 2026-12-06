@@ -1,0 +1,49 @@
+/* B "KÂĞIT" SAYFALAR (Seyhun 2026-12-06 "diğer sayfaları da aynı tasarım anlayışına geçirelim"; ana sayfa features/home/kagit.css).
+   Koyu Sahne sayfaları (main.sahne-pg, Hava hariç: main.navy) tek yerden kâğıda geçer: zemin #f4f3ef, yazı #26262a, soluk #8a877e,
+   çizgi #e3e0d8, tek yeşil vurgu #2f6f5e; başlık ince (büyük harf ve kalın dar yazı yok), kutular zeminden çok az açık, gölge yok.
+   Değişkenler body'de de değişir: alttan açılan pencereler, alt çubuk ve iPad sol menü de kâğıt olur. Özel alanlar ayrı dosyada/sınıfta. */
+main.sahne-pg:not(.navy), body:has(main.sahne-pg:not(.navy)) {
+  color-scheme: light;
+  --bg: #f4f3ef; --card: #fbfaf7; --fg: #26262a; --fg2: #3d3b36; --mut: #8a877e; --mut2: #b3b0a6; --line: #e3e0d8; --fill: #ebe9e3;
+  --acc: #2f6f5e; --acc2: #2f6f5e; --on-acc: #fff; --accbg: #e3ebe7; --deep: #ebe9e3;
+  --rec: #c2473f; --ok: #2f6f5e; --on-ok: #fff; --warn: #a66a1f; --warnbg: #f3e9d8;
+}
+html:has(main.sahne-pg:not(.navy)), body:has(main.sahne-pg:not(.navy)) { background: #f4f3ef !important; }
+main.sahne-pg:not(.navy) { background: #f4f3ef; color: #26262a; }
+body:has(main.sahne-pg:not(.navy)) .btn { --btn-gray: #ebe9e3; --btn-fg: #26262a; }
+body:has(main.sahne-pg:not(.navy)) :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: #2f6f5e; --btn-fg: #fff; }
+body:has(main.sahne-pg:not(.navy)) .btn-text { --btn-fg: #2f6f5e; color: #2f6f5e; }
+main.sahne-pg:not(.navy) .ck { background: transparent; color: #26262a; }
+main.sahne-pg:not(.navy) .ck .btn-text { color: #2f6f5e; }
+main.sahne-pg:not(.navy) .ck .ring-bg, main.sahne-pg:not(.navy) .ck .btn-round .ring-bg { --tw-ring-color: #f4f3ef; }
+main.sahne-pg:not(.navy) .ck-plan { background: #fbfaf7; border: 1px solid #e3e0d8; }
+main.sahne-pg:not(.navy) :is([aria-pressed="true"], [aria-selected="true"]).bg-white { background: #2f6f5e; border-color: #2f6f5e; color: #fff; }
+main.sahne-pg.chat-view:not(.navy) .bg-deep { background-color: #e3ebe7; }
+/* Başlık: dar kalın büyük harf yerine ince, büyük, normal harf */
+main.sahne-pg:not(.navy) .sahne-t { font-family: inherit; font-weight: 300; text-transform: none; letter-spacing: -.02em; line-height: 1.1; color: #26262a; }
+/* Kartlar: gölge ve kalın çerçeve yok, zeminden çok az açık */
+main.sahne-pg:not(.navy) :is(.bg-card, .bg-white) { background-color: #fbfaf7; box-shadow: none; }
+main.sahne-pg:not(.navy) :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg) { box-shadow: none; }
+/* Sabit koyu renkler (Sahne döneminden kalan) kâğıtta okunur olsun */
+main.sahne-pg:not(.navy) .text-white:not(.bg-acc, .bg-rec, .bg-ok, .bg-black, [class*="bg-[#2"], [class*="bg-[#3"]) { color: #26262a; }
+main.sahne-pg:not(.navy) :is(.bg-\[\#17171a\], .bg-\[\#0b0b0c\], .bg-\[\#1f1f22\], .bg-\[\#111\]) { background-color: #fbfaf7; }
+main.sahne-pg:not(.navy) :is(.border-\[\#26262b\], .border-\[\#1f1f22\], .border-\[\#2e2e33\]) { border-color: #e3e0d8; }
+main.sahne-pg:not(.navy) :is(.text-\[\#d4ff3a\]) { color: #2f6f5e; }
+main.sahne-pg:not(.navy) :is(.bg-\[\#d4ff3a\]) { background-color: #2f6f5e; color: #fff; }
+main.sahne-pg:not(.navy) :is(.text-\[\#a1a1aa\], .text-\[\#a2a2a8\]) { color: #8a877e; }
+/* Alt çubuk ve iPad sol menü bu sayfalarda da kâğıt (ana sayfadaki gibi) */
+body:has(main.sahne-pg:not(.navy)) .atabbar { --card: #f4f3ef; --line: #e3e0d8; background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 #e3e0d8; }
+body:has(main.sahne-pg:not(.navy)) .atabbar a { color: #a5a296; }
+body:has(main.sahne-pg:not(.navy)) .atabbar a[aria-current="page"] { color: #26262a; }
+body:has(main.sahne-pg:not(.navy)) .sidenav { background: #ecebe6; --sn-fg: #4a4843; --sn-on: #26262a; --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: #2f6f5e; --sn-hover: rgba(0, 0, 0, .04); --sn-line: #e0ddd4; --sn-logo: #2f6f5e; color: #26262a; }
+/* Sahne döneminden kalan yarı saydam beyazlar (text-white/60, bg-white/10 …) kâğıtta soluk mürekkep ve çok açık gri olur */
+main.sahne-pg:not(.navy) [class*="text-white/"] { color: #8a877e; }
+main.sahne-pg:not(.navy) [class*="bg-white/"]:not(.bg-acc) { background-color: rgba(38, 38, 42, .05); }
+main.sahne-pg:not(.navy) [class*="border-white/"] { border-color: #e3e0d8; }
+main.sahne-pg:not(.navy) :is(input, textarea)::placeholder { color: #b3b0a6; }
+main.sahne-pg:not(.navy) :is(input, select, textarea) { color: #26262a; }
+/* Asistan düğmesi ana sayfada ve kâğıt sayfalarda tek vurgu yeşil */
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.acenter, .sidenav) .vlight[data-state="idle"] { --vl-a: #2f6f5e; --vl-b: #3f8571; --vl-w: #fff; --vl-h: rgba(47, 111, 94, .3); --brand: #2f6f5e; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .acenter { background: #f4f3ef; box-shadow: 0 -0.5px 0 #e3e0d8; }
+/* Sayfa başlıkları ince */
+main.sahne-pg:not(.navy) h1 { font-weight: 400; letter-spacing: -.015em; }
