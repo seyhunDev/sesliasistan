@@ -32,7 +32,7 @@ main.sahne-pg:not(.navy) :is(.text-\[\#d4ff3a\]) { color: #2f6f5e; }
 main.sahne-pg:not(.navy) :is(.bg-\[\#d4ff3a\]) { background-color: #2f6f5e; color: #fff; }
 main.sahne-pg:not(.navy) :is(.text-\[\#a1a1aa\], .text-\[\#a2a2a8\]) { color: #8a877e; }
 /* Alt çubuk ve iPad sol menü bu sayfalarda da kâğıt (ana sayfadaki gibi) */
-body:has(main.sahne-pg:not(.navy)) .atabbar { --card: #f4f3ef; --line: #e3e0d8; background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 #e3e0d8; }
+body:has(main.sahne-pg:not(.navy)) .atabbar { --tk-fg: #26262a; --tk-bg: #fbfaf7; --card: #f4f3ef; --line: #e3e0d8; background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 #e3e0d8; }
 body:has(main.sahne-pg:not(.navy)) .atabbar a { color: #a5a296; }
 body:has(main.sahne-pg:not(.navy)) .atabbar a[aria-current="page"] { color: #26262a; }
 body:has(main.sahne-pg:not(.navy)) .sidenav { background: #ecebe6; --sn-fg: #4a4843; --sn-on: #26262a; --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: #2f6f5e; --sn-hover: rgba(0, 0, 0, .04); --sn-line: #e0ddd4; --sn-logo: #2f6f5e; color: #26262a; }
@@ -129,7 +129,7 @@ html main.fs .text-\[\#d4ff3a\] { color: #2f6f5e; }
 html main.fs .bg-\[\#d4ff3a\] { background-color: #2f6f5e; color: #fff; }
 html main.fs :is(input, textarea)::placeholder { color: #b3b0a6; }
 html main.fs :is(input, select, textarea) { color: #26262a; }
-html body:has(main.fs) .atabbar { --card: #f4f3ef; --line: #e3e0d8; background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 #e3e0d8; }
+html body:has(main.fs) .atabbar { --tk-fg: #26262a; --tk-bg: #fbfaf7; --card: #f4f3ef; --line: #e3e0d8; background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 #e3e0d8; }
 html body:has(main.fs) .atabbar a { color: #a5a296; }
 html body:has(main.fs) .atabbar a[aria-current="page"] { color: #26262a; }
 html body:has(main.fs) .sidenav { background: #ecebe6; --sn-fg: #4a4843; --sn-on: #26262a; --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: #2f6f5e; --sn-hover: rgba(0, 0, 0, .04); --sn-line: #e0ddd4; --sn-logo: #2f6f5e; color: #26262a; }
@@ -148,3 +148,22 @@ main.en-kg .en-pr { background: transparent; border: 1px solid #e3e0d8; }
 main.en-kg [style*="color: rgb(255, 255, 255)"], main.en-kg [style*="color:#fff"] { color: #26262a !important; }
 main.en-kg button[style*="background"]:not(.en-res) { background: #fbfaf7 !important; border: 1px solid #e3e0d8; }
 main.en-kg .en-card span[style*="color"], main.en-kg .en-card i[style*="background"] { color: #2f6f5e !important; }
+
+/* Alt çubuk C (Seyhun 2026-12-06 örnek AwQodDrTUYqqLuiKbXdvn6): yalnız simgeler, seçili sekmede kısa yeşil çizgi; sağda "Konuş" kapsülü (TabBar TalkPill) */
+.atabbar { --tk-fg: #f4f3ef; --tk-bg: #17171a; }
+.atab[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 0.375rem; width: 1rem; height: 2px; margin-left: -0.5rem; border-radius: 1px; background: #2f6f5e; }
+.atalk { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.75rem; padding: 0 1.125rem 0 0.875rem; border-radius: 1.375rem; border: 1px solid var(--line, #e3e0d8); background: var(--tk-bg, #fbfaf7); color: var(--tk-fg, #26262a); font-size: 0.9375rem; font-weight: 400; letter-spacing: .01em; white-space: nowrap; touch-action: manipulation; transition: transform .15s, background-color .2s, color .2s; }
+.atalk:active { transform: scale(.96); }
+.atalk-bars { display: flex; align-items: center; gap: 2px; height: 1rem; }
+.atalk-bars i { width: 2.5px; border-radius: 2px; background: #2f6f5e; animation: atalkW 1.4s ease-in-out infinite; }
+.atalk-bars i:nth-child(1) { height: 6px; }
+.atalk-bars i:nth-child(2) { height: 12px; animation-delay: .2s; }
+.atalk-bars i:nth-child(3) { height: 16px; animation-delay: .4s; }
+.atalk-bars i:nth-child(4) { height: 10px; animation-delay: .6s; }
+@keyframes atalkW { 50% { transform: scaleY(.45); } }
+.atalk[data-state="listening"] { background: #c2473f; border-color: #c2473f; color: #fff; }
+.atalk[data-state="listening"] .atalk-bars i { background: #fff; animation-duration: .6s; }
+.atalk[data-state="busy"] .atalk-bars i { background: #a66a1f; animation-duration: .8s; }
+.atalk[data-state="speaking"] .atalk-bars i { animation-duration: .7s; }
+.sidenav .atalk { --tk-bg: transparent; --tk-fg: currentColor; border-color: var(--sn-line, #e3e0d8); }
+@media (prefers-reduced-motion: reduce) { .atalk-bars i { animation: none; } }

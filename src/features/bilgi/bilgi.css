@@ -1193,3 +1193,37 @@ textarea.bzy-in { min-height: 5rem; resize: none; line-height: 1.4; }
 html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:has(main.bzy-app), body:has(main.bzy-app) { background: #f4f3ef !important; }
 .bz-go { color: #26262a; --bg: #f4f3ef; --card: #fbfaf7; --fg: #26262a; --mut: #8a877e; --line: #e3e0d8; --acc: #2f6f5e; --on-acc: #fff; }
 .bz-go .btn-primary { --btn-bg: #2f6f5e; --btn-fg: #fff; }
+
+/* Yönet sade üst + kâğıt ceza + canlı Başlat (Seyhun 2026-12-06 "üst tarafı daha sade… ceza kırmızı soluk… günü başlat ilgi çekici, animasyonlu") */
+.bzy-app { --pen: #c2473f; }
+.bzy-app .bzy-tb { gap: 0; padding: 0.25rem; border: 1px solid #e3e0d8; border-radius: 1.625rem; background: rgba(251, 250, 247, .92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 2px 12px rgba(60, 50, 30, .08); }
+.bzy-app .bzy-tb .bzy-fab { width: 2.5rem; height: 2.5rem; min-width: 2.5rem; background: transparent !important; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bzy-app .bzy-tb .bzy-fab:active { background: #ebe9e3 !important; }
+.bzy-app .bzy-dayb { height: 2.5rem; padding: 0 0.5rem; border: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #26262a; }
+.bzy-app .bzy-dayb .bzy-dot { background: #2f6f5e; }
+.bzy-app .bzy-dayb b { font-weight: 500; }
+.bzy-app .bzy-dayb span { font-weight: 400; color: #8a877e; }
+.bzy-app .bzy-endb { height: 2.5rem; padding: 0 0.75rem; border: 0; background: transparent; color: #c2473f; font-weight: 500; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bzy-app .bzy-endb:active { background: #f6e4e2; }
+.bzy-app .bzy-sqb.pen { background: #c2473f; border-color: #c2473f; color: #fff; }
+.bzy-app .bzy-sqb.pen small { color: rgba(255, 255, 255, .82); }
+.bzy-app .bzy-sqb.pen .bzy-i { color: #fff; }
+.bzy-app .bzy-pga .bzy-sqb span, .bzy-app .bzy-sqb small { color: #8a877e; }
+.bzy-app .bzy-pgp .bzy-sqb small { color: rgba(255, 255, 255, .85); }
+.bzy-app .bzy-pgh h3[data-k="ceza"] { color: #c2473f; }
+.bzy-app .bzy-pen, .bzy-app .bzy-penl button { background: #c2473f; }
+.bzy-open.btn { position: relative; overflow: hidden; isolation: isolate; --btn-bg: #2f6f5e; --btn-fg: #fff; color: #fff; font-weight: 500; letter-spacing: .02em; animation: bzyNefes 2.6s ease-in-out infinite; }
+.bzy-open.btn::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .28) 48%, transparent 66%); transform: translateX(-110%); animation: bzyIsik 2.6s ease-in-out infinite; pointer-events: none; }
+.bzy-open.btn[aria-busy="true"], .bzy-open.btn[aria-busy="true"]::after { animation: none; }
+@keyframes bzyIsik { 0%, 35% { transform: translateX(-110%); } 75%, 100% { transform: translateX(110%); } }
+@keyframes bzyNefes { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 111, 94, .35); } 55% { box-shadow: 0 0 0 0.625rem rgba(47, 111, 94, 0); } }
+@media (prefers-reduced-motion: reduce) { .bzy-open.btn, .bzy-open.btn::after { animation: none; } }
+.bzy-app .bzk-k small { color: #8a877e; font-weight: 500; }
+.bzy-app .bzk-k i[data-k="seen"], .bzy-app .bzk-k i[data-k="ok"] { background: #2f6f5e; }
+.bzy-app .bzk-k i[data-k="bad"] { background: #c2473f; }
+.bzy-app .bzk-k[data-hot="rec"], .bzy-app .bzk-hep[data-hot="rec"] { background: #c2473f; border-color: #c2473f; box-shadow: 0 0 0 0.25rem rgba(194, 71, 63, .25); }
+.bzy-app .bzk-k[data-hot="arm"], .bzy-app .bzk-hep[data-hot="arm"] { background: #8f332d; border-color: #8f332d; }
+.bzy-app .bzk-k[data-hot] small { color: rgba(255, 255, 255, .85); }
+.bzy-app .bzk-k[data-cd] { color: #fff; }
+.bzy-app .bzk-k[data-cd] small { color: rgba(255, 255, 255, .85); }
+.bzy-app .bzk-k[data-hot="cancel"] small { color: #26262a; }
