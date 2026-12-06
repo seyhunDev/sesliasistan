@@ -79,13 +79,25 @@ function Card({ href, cls, art, top, title, line, chip }) {
 }
 
 // Yönet kartı: kanal açıkken düğmenin yanında "Açık · 5 tekne" (son 90 sn'de konum veren tekneler; tekneler yalnız kanal açıkken dinlenir)
-function YonetCard({ profile, still }) {
+function YonetCard({ profile, still, kare }) {
   const org = bilgiOrg(profile);
   const b = useBilgi(org);
   const k = b?.kanal?.open ? b.kanal : null;
   const boats = useTekneler(k ? org : "");
   const now = useNow(30000).getTime();
   const n = k ? membersOf(boats, k.id, now).length : 0;
+  if (kare)
+    return (
+      <Link href="/bilgi/yonet" className="kg-app">
+        <span className="kg-art kg-art-yon">
+          <YonetArt still={still} />
+        </span>
+        <span className="kg-app-t">
+          <b>Yönet</b>
+          <small>{k ? (n ? `Açık · ${n} tekne` : "Kanal açık") : "Kanal kapalı"}</small>
+        </span>
+      </Link>
+    );
   return (
     <Card
       href="/bilgi/yonet"
@@ -99,12 +111,13 @@ function YonetCard({ profile, still }) {
   );
 }
 
-export function Vitrin({ yonet, profile }) {
+// kare: B tasarımı (2026-12-06) iki kare yan yana, çerçevesiz, altında ince yazı
+export function Vitrin({ yonet, profile, kare = false }) {
   const still = useStill();
   return (
-    <div className="vt-row">
-      <SailDay />
-      {yonet && <YonetCard profile={profile} still={still} />}
+    <div className={kare ? "kg-apps" : "vt-row"}>
+      <SailDay kare={kare} />
+      {yonet && <YonetCard profile={profile} still={still} kare={kare} />}
     </div>
   );
 }
