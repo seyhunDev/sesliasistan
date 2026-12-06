@@ -1,8 +1,8 @@
-Commit: d4f47bc · Yönet sade üst + geri düzeltmesi + canlı Başlat; alt çubuk C (#1759)
-Zaman: 2026-12-06-2312 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/47693726996
+Commit: 9623569 · Ana sayfa: kaydırınca üst çubuk sabit ve animasyonlu (#1761)
+Zaman: 2026-12-06-2349 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/47697573521
 
-TAM TEST · 06.12.2026 22:49:19
+TAM TEST · 06.12.2026 23:26:18
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1284/1315 geçti · 31 kalan · 1420 sn
+SONUÇ: 1284/1315 geçti · 31 kalan · 1399 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
