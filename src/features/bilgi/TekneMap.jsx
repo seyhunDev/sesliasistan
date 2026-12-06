@@ -283,7 +283,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
     if (m.getSource("pk-line")) m.getSource("pk-line").setData(data);
     else {
       m.addSource("pk-line", { type: "geojson", data });
-      m.addLayer({ id: "pk-line", type: "line", source: "pk-line", paint: { "line-color": "#d4ff3a", "line-width": 2, "line-dasharray": [2, 1.5] } });
+      m.addLayer({ id: "pk-line", type: "line", source: "pk-line", paint: { "line-color": "#2f6f5e", "line-width": 2, "line-dasharray": [2, 1.5] } });
     }
   }, [ck, ready]);
 
