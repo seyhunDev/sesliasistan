@@ -436,10 +436,10 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
       </svg>
     </button>
   ) : null;
-  if (raw === null || kanal === undefined || (acct && !acct.ready)) return <div className="bz-go navy sahne">{x}</div>;
+  if (raw === null || kanal === undefined || (acct && !acct.ready)) return <div className="bz-go">{x}</div>;
   if (!kanal?.open)
     return (
-      <div className="bz-go navy sahne">
+      <div className="bz-go">
         {x}
         <div className="bz-card bz-none" role="status">
           {WHY[why] || (
@@ -452,7 +452,7 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
       </div>
     );
   return (
-    <div className="bz-go navy sahne">
+    <div className="bz-go">
       {x}
       <form
         className="bz-card"
@@ -1110,7 +1110,7 @@ export function BilgiScreen({ pub = "" }) {
   };
 
   const d = new Date(now);
-  const night = isNight(d);
+  // Her zaman gündüz/kâğıt görünüm (Seyhun 2026-12-06 "Her zaman kâğıt"; eskiden gece koyu)
   const sv = startView(b?.timer, now);
   const dur = b?.timer?.dur ?? 300;
   const seq = sv.phase === "down" && dur === 300 ? seqMarks(sv.left) : null;
@@ -1178,7 +1178,7 @@ export function BilgiScreen({ pub = "" }) {
     ) : null;
 
   return (
-    <main className={`bz ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active ? " bz-pton" : ""}${showMap ? " bz-mapon" : ""}${night ? "" : " bz-day"} bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
+    <main className={`bz ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active ? " bz-pton" : ""}${showMap ? " bz-mapon" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
       {active && (
         <button type="button" className="bz-out" data-ask={bye ? "1" : undefined} onClick={exit} disabled={bye === 2} data-press>
           {bye === 2 ? "Çıkılıyor…" : bye ? "Çıkılsın mı?" : "Çıkış"}
