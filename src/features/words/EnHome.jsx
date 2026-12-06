@@ -74,7 +74,7 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
           </p>
         </div>
         {last && (
-          <button type="button" onClick={() => onResume(last)} style={{ background: Y }} className="flex items-center gap-3 rounded-[1.25rem] px-4 py-3.5 text-left text-[#1a1505] active:scale-[.99]">
+          <button type="button" onClick={() => onResume(last)} style={{ background: Y }} className="en-res flex items-center gap-3 rounded-[1.25rem] px-4 py-3.5 text-left text-[#1a1505] active:scale-[.99]">
             <span className="min-w-0 flex-1">
               <b className="block truncate font-[family-name:var(--en-font)] text-[1.0625rem] font-extrabold">Kaldığın yer: {chunkLabel(last)}</b>
               <small className="block truncate text-[0.8rem] opacity-75">
@@ -88,7 +88,7 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
           </button>
         )}
         {onPractice && st.known + st.study > 0 && (
-          <button type="button" onClick={onPractice} className="flex items-center gap-3 rounded-[1.25rem] border border-white/8 bg-[linear-gradient(145deg,rgba(212,255,58,.22),rgba(212,255,58,.05))] px-4 py-3.5 text-left active:scale-[.99]">
+          <button type="button" onClick={onPractice} className="en-pr flex items-center gap-3 rounded-[1.25rem] border border-white/8 bg-[linear-gradient(145deg,rgba(212,255,58,.22),rgba(212,255,58,.05))] px-4 py-3.5 text-left active:scale-[.99]">
             <span className="min-w-0 flex-1">
               <small className="block text-[0.7rem] font-bold tracking-[.14em] text-white/60">PRATİK</small>
               <b className="block truncate font-[family-name:var(--en-font)] text-[1.0625rem] font-extrabold">{st.known + st.study} kalıptan karışık 10 örnek</b>
@@ -100,7 +100,7 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
         )}
         <div className="grid gap-3 md:grid-cols-3 md:gap-4">
           {rows.map(({ path: p, done, total, complete }) => (
-            <div key={p.id} className="relative flex min-h-[9.5rem] flex-col gap-2 overflow-hidden rounded-[1.5rem] border border-white/8 p-[1.125rem] md:min-h-[15rem] md:p-[1.375rem]" style={{ background: `linear-gradient(145deg, ${p.color}38, ${p.color}0a)` }}>
+            <div key={p.id} className="en-card relative flex min-h-[9.5rem] flex-col gap-2 overflow-hidden rounded-[1.5rem] border border-white/8 p-[1.125rem] md:min-h-[15rem] md:p-[1.375rem]" style={{ background: `linear-gradient(145deg, ${p.color}38, ${p.color}0a)` }}>
               <button type="button" onClick={() => onPath(p.id)} aria-label={p.name} className="absolute inset-0" />
               <span className="text-[0.7rem] font-bold tracking-[.14em] text-white/60">{p.name.toLocaleUpperCase("tr-TR")}</span>
               <span className="font-[family-name:var(--en-font)] text-[2rem] font-extrabold leading-none tracking-[-.02em] md:text-[2.25rem]">{p.big}</span>
