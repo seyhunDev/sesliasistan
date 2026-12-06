@@ -87,9 +87,9 @@ export default function LoginPage() {
   if (step === "sent") {
     return (
       <div key={step} {...stepProps}>
-        <h1 className="text-[1.25rem] font-semibold text-fg">E-postanı kontrol et</h1>
-        <p className="mt-2 text-[0.9375rem] leading-relaxed text-mut">
-          <b className="font-semibold text-fg">{cleanLogin(id)}</b> adresine kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderdik. Gelmediyse gereksiz (spam) klasörüne de bak.
+        <h1 className="kg-h1">E-postanı kontrol et</h1>
+        <p className="kg-sub">
+          <b className="font-medium text-fg">{cleanLogin(id)}</b> adresine kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderdik. Gelmediyse gereksiz (spam) klasörüne de bak.
         </p>
         <Button className="mt-6" onClick={() => go("pw", true)}>Girişe dön</Button>
       </div>
@@ -99,11 +99,11 @@ export default function LoginPage() {
   if (step === "pw") {
     return (
       <form onSubmit={onSubmit} key={step} {...stepProps}>
-        <h1 className="mb-3.5 text-[1.25rem] font-semibold text-fg">Şifre</h1>
+        <h1 className="kg-h1 mb-4">Şifre</h1>
         {/* Şifre yöneticisi hangi hesap olduğunu bilsin */}
         <input type="text" name="username" autoComplete="username" value={cleanLogin(id)} readOnly tabIndex={-1} aria-hidden="true" className="sr-only" />
-        <div className="mb-3 border border-line bg-card flex h-12 items-center gap-2 rounded-[0.875rem] pl-3.5 pr-1">
-          <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{cleanLogin(id)}</span>
+        <div className="kg-box mb-2.5 flex items-center gap-2 pl-3.5 pr-1">
+          <span className="min-w-0 flex-1 truncate text-[0.9375rem]">{cleanLogin(id)}</span>
           <Button type="button" variant="text" size="sm" onClick={() => { setPassword(""); go("id", true); }}>Değiştir</Button>
         </div>
         <div className="relative">
@@ -124,7 +124,7 @@ export default function LoginPage() {
           </Button>
         </div>
         {errorBox}
-        <Button type="submit" loading={busy} aria-busy={busy} disabled={!password} className="mt-3.5 h-[3.375rem]">
+        <Button type="submit" loading={busy} aria-busy={busy} disabled={!password} className="mt-4 h-[3.25rem]">
           Giriş yap
         </Button>
         <div className="mt-2 text-right">
@@ -136,7 +136,7 @@ export default function LoginPage() {
 
   return (
     <form onSubmit={onSubmit} key={step} {...stepProps}>
-      <h1 className="mb-3.5 text-[1.25rem] font-semibold text-fg">Giriş yap</h1>
+      <h1 className="kg-h1 mb-4">Giriş yap</h1>
       <div className="relative">
         <input
           className={`auth-in ${ok ? "pr-14" : ""}`}
@@ -158,12 +158,12 @@ export default function LoginPage() {
         {ok && <Check />}
       </div>
       {errorBox}
-      <Button type="submit" disabled={!ok} className="mt-3.5 h-[3.375rem]">
+      <Button type="submit" disabled={!ok} className="mt-4 h-[3.25rem]">
         Devam
       </Button>
       {/* Her zaman: kayıt kapalıyken /register başvuru formunu açar (tanıtımdaki Katıl ile aynı) */}
-      <p className="mt-5 text-center text-[0.875rem] text-mut">
-        Hesabın yok mu? <Link href="/register" className="font-semibold text-acc">Kayıt ol</Link>
+      <p className="kg-alt mt-6">
+        Hesabın yok mu? <Link href="/register">Kayıt ol</Link>
       </p>
     </form>
   );

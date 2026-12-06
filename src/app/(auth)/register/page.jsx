@@ -13,8 +13,8 @@ import { Basvuru } from "@/features/auth/Basvuru";
 
 const SIGNUP = process.env.NEXT_PUBLIC_ALLOW_SIGNUP === "1";
 
-// Giriş ekranı açık zemin; kayıt formu onun içinde beyaz kartta durur
-const CARD = "rounded-3xl bg-card p-6 text-fg";
+// B kâğıt görünüm (2026-12-06, features/auth/kagit-auth.css): kart yok, form doğrudan zeminde
+const CARD = "text-fg";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -59,8 +59,8 @@ export default function RegisterPage() {
           {sportName(sport)} · Değiştir
         </button>
       )}
-      <h1 className="text-[1.375rem] font-semibold tracking-tight">Hesap oluştur</h1>
-      <p className="mt-1 text-[0.875rem] text-mut">Birkaç bilgiyle hemen başla.</p>
+      <h1 className="kg-h1">Hesap oluştur</h1>
+      <p className="kg-sub">Birkaç bilgiyle hemen başla.</p>
 
       <div className="mt-6 space-y-4">
         <Field label="Ad soyad" autoComplete="name" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
@@ -72,8 +72,8 @@ export default function RegisterPage() {
 
       <Button type="submit" loading={busy} className="mt-5">Hesap oluştur</Button>
 
-      <p className="mt-5 text-center text-[0.875rem] text-mut">
-        Zaten hesabın var mı? <Link href="/login" className="font-semibold text-acc">Giriş yap</Link>
+      <p className="kg-alt mt-5">
+        Zaten hesabın var mı? <Link href="/login">Giriş yap</Link>
       </p>
     </form>
   );

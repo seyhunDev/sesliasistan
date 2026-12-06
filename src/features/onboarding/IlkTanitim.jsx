@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { isNativeApp } from "@/lib/nativePush";
 import { enableReminders, needsInstall, pushSupported } from "@/lib/push";
+import "@/features/auth/kagit-auth.css";
 
 // İlk giriş (Seyhun 2026-11-27, örnek https://claude.ai/artifact/VthKvT3KXJ2W7CkGYcsK3a): eski izin slaytları yerine
 // 1) sitedeki kısa tanıtım (/tanitim/kisa?app) tam ekran; yazı ve ses o sayfada, tek kaynak (içeriği Tanıtım çalışması değiştirir).
 //    Seslendirme kapalı başlar, sağ üstte Atla; Atla ya da son sahne "velora-tanitim-bitti" iletisi gönderir, Katıl/Giriş yok.
 // 2) "Velora'da ayrıca": tanıtımda gösterilmeyen özellikler, hesabın görünümüne göre. "Başla" → ana sayfa.
 // Veli tanıtımı görmez (antrenör işlerini anlatıyor), yalnız kendi listesini görür. Sporcu/öğrenci: AthleteWelcome (Onboarding.jsx).
+// Görünüm (2026-12-06): ana sayfa ve giriş ekranıyla aynı B kâğıt (features/auth/kagit-auth.css .kg-ilk): düz liste, ince yeşil simgeler, tek yeşil düğme.
 // Bildirim izni "Başla" dokunuşunda bir kez istenir (iPhone izni yalnız dokunuşla sorar); mikrofon asistan ilk açılınca sorulur.
 
 const HER_GUN = "Her gün";
@@ -73,24 +75,20 @@ export function IlkTanitim({ profile, kim, onDone }) {
   const list = ozellikler(kim);
   const gruplar = [HER_GUN, KULUP].map((g) => [g, list.filter((x) => x[3] === g)]).filter(([, l]) => l.length);
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-[#0b0b0c] text-white" role="dialog" aria-modal="true" aria-label="Velora'da ayrıca">
+    <div className="kg-ilk fixed inset-0 z-[80] flex flex-col" role="dialog" aria-modal="true" aria-label="Velora'da ayrıca">
       <div className="mx-auto flex min-h-0 w-full max-w-[27.5rem] flex-1 flex-col px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))] md:max-w-[52rem]">
-        <h1 className="sahne-t fade-in shrink-0 text-[2.5rem]">
-          Velora&apos;da <span className="text-[#d4ff3a]">ayrıca</span>
-        </h1>
-        <div className="-mx-6 mt-4 min-h-0 flex-1 overflow-y-auto px-6 md:grid md:grid-cols-2 md:gap-x-10">
+        <h1 className="kg-h1 fade-in shrink-0">Velora&apos;da ayrıca</h1>
+        <div className="-mx-6 mt-2 min-h-0 flex-1 overflow-y-auto px-6 md:grid md:grid-cols-2 md:gap-x-10">
           {gruplar.map(([g, l]) => (
             <div key={g}>
-              {gruplar.length > 1 && <p className="mt-3 text-[0.75rem] font-extrabold uppercase tracking-[.1em] text-[#a2a2a8]">{g}</p>}
+              {gruplar.length > 1 && <p className="kg-lab">{g}</p>}
               <ul>
                 {l.map(([ic, ad, alt], k) => (
-                  <li key={ad} className="step-in flex items-center gap-3.5 border-b border-[#1f1f22] py-3 last:border-0" style={{ animationDelay: `${80 + k * 60}ms` }}>
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#1a1d10] text-[#d4ff3a]">
-                      <Icon name={ic} className="size-5" />
-                    </span>
+                  <li key={ad} className="step-in" style={{ animationDelay: `${80 + k * 60}ms` }}>
+                    <Icon name={ic} />
                     <span className="min-w-0">
-                      <b className="block text-[1rem] font-semibold">{ad}</b>
-                      <small className="block text-[0.875rem] leading-snug text-[#a2a2a8]">{alt}</small>
+                      <b>{ad}</b>
+                      <small>{alt}</small>
                     </span>
                   </li>
                 ))}
@@ -103,7 +101,7 @@ export function IlkTanitim({ profile, kim, onDone }) {
           onClick={basla}
           disabled={busy}
           data-press
-          className="mt-4 h-[3.375rem] w-full shrink-0 rounded-2xl bg-[#d4ff3a] text-[1.0625rem] font-bold text-[#0f0f11] transition active:scale-[.98] disabled:opacity-60 md:ml-auto md:w-64"
+          className="kg-go mt-4 w-full shrink-0 transition active:scale-[.98] disabled:opacity-60 md:ml-auto md:w-64"
         >
           Başla
         </button>
