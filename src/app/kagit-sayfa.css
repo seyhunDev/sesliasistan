@@ -80,3 +80,18 @@ body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .caret-\[\#d4ff3a\] { ca
 /* Seçili sekme/düğme (eski lacivert mavi) yeşil */
 main.sahne-pg:not(.navy) .ck .raised.ck-sel, main.sahne-pg:not(.navy) .raised.ck-sel { background: #2f6f5e; color: #fff; }
 main.sahne-pg:not(.navy) .raised:not(.ck-sel) { color: #26262a; }
+
+/* HAVA SAYFASI kâğıt (main.iph.acik.sahne-pg.hv-kg; WeatherTop + weather/page): açık temanın (.acik) grafik renkleri, vurgu yeşil;
+   paneller kutusuz (ince çizgi), başlık ince, seçili gün yeşil çizgi */
+main.hv-kg { --wx-acc: #2f6f5e; --wx-obs: #2f6f5e; --wx-strong: #26262a; --wx-t2: #3d3b36; --wx-t3: #6d6a62; --wx-mut: #8a877e; --wx-faint: #b3b0a6;
+  --wx-line: #e3e0d8; --wx-line2: #d6d3ca; --wx-grid: #ebe9e3; --wx-axis: #b3b0a6; --wx-fc: #3d3b36; --wx-area: rgba(38, 38, 42, .1); --wx-gust: #b3b0a6;
+  --wc0: #b3b0a6; --wc1: #8a877e; --wc2: #3d3b36; --wc3: #26262a; --wc4: #a66a1f; }
+main.hv-kg .iph-pn, main.hv-kg .iph-wx { background: transparent; border: 0; border-top: 1px solid #e3e0d8; border-radius: 0; box-shadow: none; }
+main.hv-kg .iph-me { background: #ebe9e3; }
+main.hv-kg .iph-date b { font-weight: 300; letter-spacing: -.02em; text-transform: none; }
+main.hv-kg .iph-day { background: transparent; border-color: #e3e0d8; box-shadow: none; }
+main.hv-kg .iph-day[aria-pressed="true"] { background: #fbfaf7; border-color: #2f6f5e; box-shadow: inset 0 0 0 .5px #2f6f5e; }
+main.hv-kg .iph-day[data-past] { background: transparent; opacity: .6; }
+main.hv-kg .iph-live i { background: #2f6f5e; box-shadow: 0 0 0 3px rgba(47, 111, 94, .16); }
+main.hv-kg .iph-rain em { color: #3b6590; }
+main.sahne-pg:not(.navy) .ck .btn-danger { --btn-bg: #f3e1de; --btn-fg: #c2473f; }

@@ -71,7 +71,7 @@ export function WeatherTop({ w, err, refresh }) {
   const links = compareLinks(place);
   const dname = isToday ? "Bugün" : new Date(`${sel}T12:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric" });
   return (
-    <main className="iph iph-page navy sahne-pg hv-sahne" aria-label="Hava durumu">
+    <main className="iph iph-page acik sahne-pg hv-kg" aria-label="Hava durumu">
       <header className="iph-hd">
         <BackButton href="/" />
         <h1 className="iph-date sahne-t">
@@ -91,7 +91,7 @@ export function WeatherTop({ w, err, refresh }) {
       <div className="iph-wxg">
         <section className="iph-pn" aria-label="Saat saat">
           <span className="iph-pt">Saat saat · {dname}</span>
-          {rows.length > 0 && <HourTable key={sel} rows={rows} next={dayHours(w, nextDay(sel))} date={sel} flat maxKn={windTop(w)} />}
+          {rows.length > 0 && <HourTable key={sel} rows={rows} next={dayHours(w, nextDay(sel))} date={sel} tone="acik" flat maxKn={windTop(w)} />}
           {isToday && <NowRain place={place} rows={fcRows} radar={radar} />}
         </section>
         <section className="iph-pn" aria-label="Bölge">

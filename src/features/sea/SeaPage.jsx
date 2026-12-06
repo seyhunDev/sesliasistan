@@ -46,9 +46,9 @@ export function SeaPage() {
             <b className="text-[1rem] font-semibold">Teknem</b>
             <small className="w-full truncate text-center text-[0.75rem] text-white/65">{myState(me)}</small>
           </button>
-          <button type="button" data-press onClick={() => setSos(true)} className="btn btn-primary h-[3.75rem] min-w-0 flex-col gap-0.5 rounded-2xl px-2">
+          <button type="button" data-press onClick={() => setSos(true)} className="btn btn-danger h-[3.75rem] min-w-0 flex-col gap-0.5 rounded-2xl px-2">
             <b className="text-[1rem] font-semibold">Acil</b>
-            <small className="text-[0.75rem] font-semibold text-[var(--rec)]">158 · Kanal 16</small>
+            <small className="text-[0.75rem] font-semibold opacity-80">158 · Kanal 16</small>
           </button>
         </div>
       </div>
