@@ -76,7 +76,7 @@ const PLAY = (
   </svg>
 );
 
-export function SailDay() {
+export function SailDay({ kare = false } = {}) {
   const [list, setList] = useState(null);
   const [step, setStep] = useState(0);
   const [seen, setSeen] = useState([]);
@@ -123,6 +123,25 @@ export function SailDay() {
     write(SEEN_KEY, s);
   };
   if (list && !scn) return null;
+  // Kare (B tasarımı, Seyhun 2026-12-06): kartın kendisi animasyon, çerçeve yok; altında ince ad ve senaryonun adı.
+  // Kareye dokununca senaryo açılır, ada dokununca Velora Sailing ana sayfası.
+  if (kare)
+    return (
+      <div className="kg-app">
+        <Link href={id ? `/sailing?s=${id}` : "/sailing"} onClick={watch} className="kg-art kg-art-sail" aria-label={scn ? `İzle: ${scnTitle(scn.title)}` : "Velora Sailing"}>
+          <span ref={box} className="kg-thumb" aria-hidden="true" />
+        </Link>
+        <button type="button" className="kg-other" onClick={other} disabled={!scn} aria-label="Başka senaryo">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <Link href="/sailing" className="kg-app-t">
+          <b>Velora Sailing</b>
+          <small>{scn ? scnTitle(scn.title) : "\u00a0"}</small>
+        </Link>
+      </div>
+    );
   return (
     <div className="vt vt-sail vt-day">
       <div ref={box} className="vt-art vt-thumb" aria-hidden="true" />

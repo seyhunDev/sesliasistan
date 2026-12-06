@@ -2,6 +2,7 @@
 
 import "./sporcu.css";
 import "./pano.css";
+import "./kagit.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -79,12 +80,12 @@ export function SporcuHome() {
     window.history.replaceState(null, "", "/");
   }, [setSheet]);
   useEffect(() => {
-    document.body.classList.add("sh-body", "sh-pro");
-    return () => document.body.classList.remove("sh-body", "sh-pro");
+    document.body.classList.add("sh-body", "sh-pro", "sh-kg");
+    return () => document.body.classList.remove("sh-body", "sh-pro", "sh-kg");
   }, []);
   return (
     <>
-      <main data-theme="dark" className={`sh pro sp ${liveHead.variable}`} data-home-sporcu>
+      <main data-theme="light" className={`sh pro sp kg ${liveHead.variable}`} data-home-sporcu>
         <SahneTop inbox={inbox} onInbox={() => setSheet(true)} onMenu={() => setMenu(true)} onAdd={() => setAdd(true)} />
         <Hello tr={tr} now={now} />
         <div className="sp-grid">
