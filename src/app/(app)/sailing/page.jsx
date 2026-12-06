@@ -8,7 +8,7 @@ import { SIMULATOR_URL, sailingToken } from "@/lib/externalLinks";
 // Velora Sailing Velora'nın içinde gömülü sayfa (Seyhun 2026-11-22: "web açılınca yukarıdaki kısım rahatsız edici… Velora
 // uygulamasının içine dahil edebilir miyiz?"). /sanal ile aynı yol: ayrı site (velora-sailing.netlify.app) TAM EKRAN çerçevede,
 // sekme çubuğu ve başlık yok. Giriş anahtarı (/api/sailing-giris) adresin # kısmında gider; Sailing onunla Velora hesabıyla açılır.
-// Çerçeve güvenli alanın içinde durur (çentik / Dynamic Island / alt çizgi payı lacivert kalır), çünkü çerçevenin içine
+// Çerçeve güvenli alanın içinde durur (çentik / Dynamic Island / alt çizgi payı Sailing zemini #0b0b0c, 2026-12-03 üst bar aynı renk), çünkü çerçevenin içine
 // safe-area gelmez ve Sailing telefonda yatay kullanılır. Geri: Sailing çerçevede olduğunu anlar, üst çubuğunda "Velora'ya dön"
 // düğmesi gösterir ve { type: "velora-sailing", event: "close" } gönderir; burada ana sayfaya dönülür.
 const ORIGIN = new URL(SIMULATOR_URL).origin;
@@ -41,7 +41,7 @@ export default function Sailing() {
     return () => window.removeEventListener("message", onMsg);
   }, [router]);
   return (
-    <main className="fixed inset-0 z-30 bg-[#17171a]">
+    <main className="fixed inset-0 z-30 bg-[#0b0b0c]">
       <div className="absolute inset-0 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]">
         {src && (
           <iframe
