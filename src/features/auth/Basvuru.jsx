@@ -120,7 +120,7 @@ export function Basvuru() {
           {alt("mail")}
         </div>
         <div>
-          <Field label="Kulüp ve şehir" placeholder="Örnek: Didim Yelken, Aydın" value={kulup} onChange={(e) => setKulup(e.target.value)} />
+          <Field label="Kulüp ve şehir" placeholder="Kulübün adı ve ili" value={kulup} onChange={(e) => setKulup(e.target.value)} />
           {alt("kulup")}
         </div>
         <input type="text" name="web" tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" value={web} onChange={(e) => setWeb(e.target.value)} />
