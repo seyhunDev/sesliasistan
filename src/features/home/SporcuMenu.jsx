@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { useHesap } from "@/features/auth/useHesap";
@@ -23,18 +23,42 @@ export const BIG = [
 ];
 
 // Üst çubuk (Seyhun 2026-11-25 "karman çorman, menü ikonu koyalım; Ekle diğer düğmelerle aynı, sadece artı"): ☰ · tarih · ＋ · zil · profil
+// Kaydırınca üst sabit (Seyhun 2026-12-06 "scroll olunca üst tarafı sabitliyorduk, animasyonlu; tekrar yapalım"): çubuk üstte
+// yapışır, zemini buzlu kâğıda döner, alt çizgi belirir; selam ekrandan çıkınca tarih yerine kısa selam yumuşakça gelir.
+function useScrollTop() {
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    const on = () => {
+      const y = window.scrollY || document.scrollingElement?.scrollTop || 0;
+      setS(y > 90 ? 2 : y > 4 ? 1 : 0);
+    };
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  return s;
+}
+
 export function SahneTop({ inbox, onInbox, onMenu, onAdd }) {
   const { profile } = useHesap();
   const d = new Date();
   const n = inbox.count || 0;
+  const s = useScrollTop();
+  const h = d.getHours();
+  const hi = `${h < 12 ? "Günaydın" : h < 18 ? "Selam" : "İyi akşamlar"}${profile?.name ? ` ${profile.name.split(" ")[0]}` : ""}`;
   return (
-    <header className="sh-top">
+    <header className="sh-top" data-s={s || undefined}>
       <button type="button" data-press onClick={onMenu} aria-label="Menü" className="sh-rb sh-burg">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
         </svg>
       </button>
-      <span className="sh-date">{d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</span>
+      <span className="sh-date">
+        <span className="sh-d1">{d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</span>
+        <span className="sh-d2" aria-hidden="true">
+          {hi}
+        </span>
+      </span>
       <button type="button" data-press onClick={onAdd} aria-label="Ekle" className="sh-rb">
         <Icon name="plus" className="size-5" />
       </button>
