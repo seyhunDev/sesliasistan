@@ -9,7 +9,8 @@ import { ROLLER, adHata, kulupHata, mailHata, telHata, telYaz } from "@/lib/basv
 // "Kayıt ol" = başvuru (Seyhun 2026-11-27, kart "Başvuru formu (Katıl ile aynı)"): kayıt kapalıyken giriş ekranındaki Kayıt ol
 // tanıtımdaki "Velora'ya katıl" formunun aynısını açar. Aynı kurallar (lib/basvuru), aynı yer (/api/basvuru › Ayarlar › Admin ›
 // Başvurular, kaynak "Uygulama"). Hesabı ana hesap Başvurular'dan açar; giriş bilgileri ondan gelir.
-const CARD = "rounded-3xl bg-card p-6 text-fg";
+// B kâğıt görünüm (2026-12-06, kagit-auth.css): kart yok, form doğrudan zeminde
+const CARD = "text-fg";
 const metin = (h) => (h && typeof h === "object" ? h.t : h);
 
 export function Basvuru() {
@@ -27,14 +28,14 @@ export function Basvuru() {
   if (bitti) {
     return (
       <div className={CARD}>
-        <span className="grid size-14 place-items-center rounded-full bg-[#d4ff3a]">
-          <svg viewBox="0 0 24 24" className="size-7 fill-none stroke-[#0f0f11]" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <span className="kg-ok">
+          <svg viewBox="0 0 24 24" className="size-7 fill-none stroke-acc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </span>
-        <h1 className="mt-4 text-[1.375rem] font-semibold tracking-tight">Başvurun alındı</h1>
-        <p className="mt-2 text-[0.9375rem] leading-relaxed text-mut">Hesabın açılınca giriş bilgilerini alacaksın.</p>
-        <Link href="/login" className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl bg-acc text-base font-semibold text-white active:scale-[.98]">
+        <h1 className="kg-h1 mt-6">Başvurun alındı</h1>
+        <p className="kg-sub">Hesabın açılınca giriş bilgilerini alacaksın.</p>
+        <Link href="/login" className="mt-7 inline-block font-medium text-acc">
           Girişe dön
         </Link>
       </div>
@@ -72,16 +73,15 @@ export function Basvuru() {
 
   return (
     <form onSubmit={gonder} className={CARD} noValidate>
-      <h1 className="text-[1.375rem] font-semibold tracking-tight">Velora&apos;ya katıl</h1>
+      <h1 className="kg-h1">Velora&apos;ya katıl</h1>
 
-      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Kimsin">
+      <div className="kg-tabs mt-5" role="group" aria-label="Kimsin">
         {ROLLER.map((r) => (
           <button
             key={r}
             type="button"
             aria-pressed={rol === r}
             onClick={() => setRol(r)}
-            className={`rounded-full border px-3.5 py-1.5 text-[0.875rem] font-semibold transition active:scale-[.97] ${rol === r ? "border-[#d4ff3a] bg-[#d4ff3a] text-[#0f0f11]" : "border-line text-mut"}`}
           >
             {r}
           </button>
@@ -94,11 +94,11 @@ export function Basvuru() {
           {alt("ad")}
         </div>
         <div>
-          <span className="text-[0.8125rem] font-medium text-mut">Cep telefonu</span>
+          <span className="text-[0.8125rem] text-mut">Cep telefonu</span>
           <div className="mt-1.5 flex items-center gap-2">
-            <span className="flex h-12 shrink-0 items-center rounded-xl border border-line px-3 text-[0.9375rem] text-mut">+90</span>
+            <span className="kg-box flex shrink-0 items-center px-3 text-[0.9375rem] text-mut">+90</span>
             <input
-              className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-card px-3.5 text-[1rem] text-fg outline-none focus:border-acc"
+              className="kg-in min-w-0 flex-1 px-3.5"
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
@@ -130,8 +130,8 @@ export function Basvuru() {
 
       <Button type="submit" loading={busy} className="mt-5">Başvur</Button>
 
-      <p className="mt-5 text-center text-[0.875rem] text-mut">
-        Hesabın var mı? <Link href="/login" className="font-semibold text-acc">Giriş yap</Link>
+      <p className="kg-alt mt-5">
+        Hesabın var mı? <Link href="/login">Giriş yap</Link>
       </p>
     </form>
   );

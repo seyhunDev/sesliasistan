@@ -589,14 +589,15 @@ html[data-warm] .boot:not([data-phase="out"]) { animation: bootwarm .3s ease-out
 .boot-sub { margin-top: .7rem; font-size: .75rem; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: rgba(230, 240, 250, .5);
   animation: bootin .7s cubic-bezier(.2, .9, .3, 1) .9s both, bootpulse 1.8s ease-in-out 1.6s infinite; }
 /* Koyu Sahne açılış (Seyhun 2026-11-26 "eski Velora kalmasın, şu anki uygulama arka planı"): Sahne siyahı zemin, limon daire içinde oyulmuş V, beyaz yazı */
-.boot { color: #f4f4f5; }
-.boot-bg { background: #0b0b0c; }
+/* B kâğıt açılış (Seyhun 2026-12-06, ana sayfa ve giriş ekranıyla aynı): kâğıt zemin, koyu daire içinde limon V, ince koyu yazı */
+.boot { color: #26262a; }
+.boot-bg { background: #f4f3ef; }
 .boot::before { display: none; }
-.boot-disc { fill: #d4ff3a; }
-.boot-disc.boot-under { fill: #0b0b0c; }
+.boot-disc { fill: #0f0f11; }
+.boot-disc.boot-under { fill: #d4ff3a; }
 .boot-disc-glow { display: none; }
-.boot-word { color: #f4f4f5; }
-.boot-sub { color: #a1a1aa; }
+.boot-word { color: #26262a; font-weight: 300; letter-spacing: -.02em; font-size: 2.125rem; }
+.boot-sub { color: #8a877e; font-weight: 400; letter-spacing: .02em; text-transform: none; font-size: .875rem; }
 .boot[data-phase="out"] { pointer-events: none; animation: bootout .55s cubic-bezier(.4, 0, .2, 1) forwards; }
 .boot[data-phase="out"] .boot-mark { animation: bootzoom .55s cubic-bezier(.4, 0, .2, 1) forwards; }
 /* Giriş ekranına uçuş (BootSplash flyTo): logo giriş ekranındaki yerine kayıp küçülür, zemin ve yazılar solar, alttaki (açık) giriş ekranı görünür */
