@@ -66,7 +66,7 @@ export function SharedRaceView({ id, club }) {
   const btn = "btn btn-secondary h-11 text-[0.9375rem]";
 
   return (
-    <main className="mx-auto max-w-[30rem] px-5 pb-[calc(8rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg mx-auto max-w-[30rem] px-5 pb-[calc(8rem+env(safe-area-inset-bottom))]">
       <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={s?.name || "Yarış"}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/races" />
@@ -137,7 +137,7 @@ function Results({ s, sheets, onBack }) {
   const chips = [...fleets.map((f) => ["c", f.cls]), ...filters.map((f) => ["f", f])];
 
   return (
-    <main className="mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
       <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Sonuçlar">
         <header className="flex items-center gap-2.5">
           <BackButton onClick={onBack} />

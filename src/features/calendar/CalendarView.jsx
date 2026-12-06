@@ -2,6 +2,8 @@
 
 import "@/features/home/sporcu.css";
 import "./calSahne.css";
+import "@/features/home/kagit.css";
+import "./calKagit.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ImpTag } from "@/components/ui/ImpTag";
@@ -128,7 +130,7 @@ export function CalendarView({ initial }) {
   };
 
   return (
-    <main data-theme="dark" className={`sh cal-sh ${liveHead.variable}`}>
+    <main data-theme="light" className={`sh cal-sh kg ${liveHead.variable}`}>
       <header className="sh-top">
         <Link href="/" aria-label="Geri" data-press className="sh-rb">
           <Icon name="back" className="size-5" />

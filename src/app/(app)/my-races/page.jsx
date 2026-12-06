@@ -34,7 +34,7 @@ export default function MyRaces() {
     <Row key={r.id} title={r.name} sub={[span(r), r.place, r.who?.length ? r.who.join(", ") : ""].filter(Boolean).join(" · ")} right={soon ? left(daysTo(r, today)) : null} />
   );
   return (
-    <main className="acik mx-auto min-h-dvh max-w-[40rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]">
+    <main className="sahne-pg mx-auto min-h-dvh max-w-[40rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]">
       <div className="flex items-center gap-2.5 pb-4 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <BackButton href="/" className="-my-0.5 touch-manipulation" />
         <h1 className="min-w-0 flex-1 truncate text-[1.875rem] font-bold leading-tight tracking-[-.02em]">Yarışlarım</h1>
