@@ -1,8 +1,8 @@
-Commit: d06e666 · Tekne ekranı ve Yönet her zaman kâğıt (adım 7) (#1758)
-Zaman: 2026-12-06-2237 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/47690121038
+Commit: d4f47bc · Yönet sade üst + geri düzeltmesi + canlı Başlat; alt çubuk C (#1759)
+Zaman: 2026-12-06-2312 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/47693726996
 
-TAM TEST · 06.12.2026 22:14:19
+TAM TEST · 06.12.2026 22:49:19
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,14 +21,14 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1284/1315 geçti · 31 kalan · 1406 sn
+SONUÇ: 1284/1315 geçti · 31 kalan · 1420 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
   ✗ Birim testleri: 0/1
       ✗ “4736 test”
           beklenen: hepsi geçer
-          olan:     4680/4736 geçti
+          olan:     4679/4736 geçti
       ✗ “istem” → - Senin işlerin: Plan / takvime ekleme ("yarın 10'da antrenman ekle"); Tekrarlayan plan ("her salı 16:00 antrenman"); Görev ekleme (birine atama) ("Ali'ye motoru kontrol etmesini hatırlat"); Not alma (yalnız istenince) ("not al: malzeme odası dolu"); Görevi tamamlama ("motor yağı görevini tamamla"); Görevi yeniden açma ("motor yağı görevini yeniden aç"); Notu yapıldı yapma (Arşiv'e gider, silinmez) ya da geri alma ("malzeme odası notu yapıldı"); Planı bitirme (Arşiv'e) ("antrenman planını bitir"); Değiştirme / erteleme ("antrenmanı 11'e al"); Silme ("yarınki toplantıyı sil"); Plan iptali ve haber verme ("yarınki antrenmanı iptal et"); Tek cümlede sıralı işler ("Gökhan'a yarın bakım var diye yaz, takvime ekle ve not al"); Uygulama içi mesaj (kişi ya da grup) ("Ali'ye yaz, yarın 9'da iskelede olsun"); Gruba mesaj (Ekip, Sporcular, kurulan gruplar) ("sporculara söyle antrenman iptal"); WhatsApp mesajı ("Ali'ye WhatsApp'tan yaz, yarın gelsin"); Plan, görev, not, fiş soruları ve özet ("bu hafta neler var"); Hava ve rüzgâr ("yarın rüzgâr kaç knot")
       ✗ “bugünün antrenmanı Yönet'te” → false (beklenen: bugünkü plan Bilgi Yönet (kanal adı, ant), başka gün günlük listesi; Yönet'te Antrenman penceresi, eski sayfa Yönet'e gider (Seyhun 2026-11-17, 2026-11-23))
       ✗ “yarışta açıldı › geri › geri” → {"races":true,"roll":true,"live":false} (beklenen: Yarışlar, sonra ana sayfa (Sporcular değil); Yoklama da ana sayfaya; Yayın yarışın üstüne açılır)
@@ -46,6 +46,7 @@ SONUÇ: 1284/1315 geçti · 31 kalan · 1406 sn
       ✗ “açık market siparişi” → HATA: shop is not defined (beklenen: teslim / iptal açık sayılmaz)
       ✗ “sağ uçta büyük” → false (beklenen: dört sekme solda, küre sağda 4.75rem)
       ✗ “kısa dokunuş sınırı” → false (beklenen: SHORT_MS 200 (tek kelimelik cevap atılmasın, 2026-11-04), AWAY_PX 90)
+      ✗ “küre kesilmez” → false (beklenen: sekme çubuğunun üst payı küre taşmasından büyük)
       ✗ “Resimler listesi” → false (beklenen: ⋯ içinde yalnız ana hesapta Resimler)
       ✗ “yayın: bugünün startları tek liste” → [true,false,true,false] (beklenen: Seyhun 2026-11-01: sınıf/grup/bayrak seçimi ile start sırası tek listede (plan.order [{cls,grp,prep}]); ilk bekleyen Sıradaki, Başlat onu rounds[start]'a yazıp listeden düşer; satıra dokununca çipler + Yukarı/Aşağı/Çıkar; herkese açık ekran plan.order'ı olduğu gibi sıradaki gösterir)
       ✗ “yayın sıralaması: ilk 5 sabit, kızlar ayrı” → [true,false,true,true] (beklenen: Seyhun 2026-11-04: sol alt grup listesinde ilk 5 sabit, altı sayfa sayfa akar; ortadaki genel sıralama yalnız ilk 10 (Seyhun 2026-11-04 'genel sıralamada ilk 10'); kızlar kendi içinde ayrı sayfa (catsOf/onlyCat, yarış sayfasıyla aynı), listede K işareti; hepsi Junior ise yazılmaz; tablo Canlı rozetinin altında başlar; /api/canli sonuç satırında cinsiyet/kategori)
@@ -212,7 +213,7 @@ SONUÇ: 1284/1315 geçti · 31 kalan · 1406 sn
   ✗ Sekme çubuğundaki yeşil düğme: 1/2
       ✗ “ana sayfa”
           beklenen: tek asistan düğmesi sağ uçta, solda 4 sekme
-          olan:     1 düğme · 0 sekme · küre x 300 / 390 · 76 px
+          olan:     1 düğme · 0 sekme · küre x 275 / 390 · 103 px
   ✗ Ana sayfa: 0/1
       ✗ “iş düğmeleri”
           beklenen: dört sütun, iki satır (en çok 8), her düğmede ikon ve ad
@@ -220,10 +221,10 @@ SONUÇ: 1284/1315 geçti · 31 kalan · 1406 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: değişen: g×1812
+          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×1812
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: değişen: g×1812
+          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: I:atalkW · değişen: g×1812
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
