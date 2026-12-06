@@ -1069,7 +1069,7 @@ html .acik .tone-hol { --tbg: #fbe4e4; --tfg: #c23a3d; }
 .atabbar a[aria-current="page"] { color: #d4ff3a; }
 .acenter { background: #0b0b0c; box-shadow: 0 -1px 0 #1f1f22; }
 .sidenav { --sn-fg: #d4d4d8; --sn-on: #d4ff3a; --sn-on-bg: rgba(212, 255, 58, .12); --sn-bar: #d4ff3a; --sn-hover: rgba(255, 255, 255, .04); --sn-line: #1f1f22; --sn-logo: #d4ff3a; }
-body:has(main.acik) .atabbar { --card: #fbfbfd; --line: #e5e5ea; background: rgba(251, 251, 253, .94); box-shadow: 0 -1px 0 #e5e5ea; }
+body:has(main.acik) .atabbar { --tk-fg: #26262a; --tk-bg: #fbfaf7; --card: #fbfbfd; --line: #e5e5ea; background: rgba(251, 251, 253, .94); box-shadow: 0 -1px 0 #e5e5ea; }
 body:has(main.acik) .atabbar a { color: #6e6e73; }
 body:has(main.acik) .atabbar a[aria-current="page"] { color: #1d1d1f; }
 body:has(main.acik) .acenter { background: #fbfbfd; box-shadow: 0 -1px 0 #e5e5ea; }

@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { bilgiOrg } from "@/lib/kinds";
 import { Button } from "@/components/ui/Button";
+import { BackLink } from "@/components/ui/BackLink";
 import { RecPick } from "@/features/raceMedia/RecPick";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
@@ -1377,9 +1378,9 @@ export function BilgiAdmin() {
       {/* Ekran belgesi gelmeden Günü başlat gösterilmez (gün açıkken bir an görünüp kaybolmasın, Seyhun 2026-11-26) */}
       {!izK && !open && b !== undefined && (
         <>
-          <Link href="/" className="btn btn-round bzy-fab bzy-back" aria-label="Geri" data-press>
+          <BackLink href="/" className="btn btn-round bzy-fab bzy-back" aria-label="Geri" data-press>
             <Ic n="back" />
-          </Link>
+          </BackLink>
           <div className="bzy-veil" />
           <DayStart key={kanal?.id || "yok"} org={org} kanal={kanal} kanallar={kanallar} names={names} onList={() => setSheet("kanallar")} onIz={(k) => setIzK(k)} hidden={hidden} onDel={delK} onArc={arcK} onLog={setGunK} />
         </>
@@ -1387,14 +1388,15 @@ export function BilgiAdmin() {
       {!izK && open && (
         <>
           <div className="bzy-tb">
-            <Link href="/" className="btn btn-round bzy-fab" aria-label="Geri" data-press>
+            <BackLink href="/" className="btn btn-round bzy-fab" aria-label="Geri" data-press>
               <Ic n="back" />
-            </Link>
+            </BackLink>
             <button type="button" className="bzy-dayb" onClick={() => setSheet("kanal")} data-press>
               <i className="bzy-dot" aria-hidden="true" />
               <b>{kanal.name}</b>
               <span className="num">
-                {dayLabel(kday)} · {members.length} kişi
+                {kday === dayKey(now) ? "" : `${dayLabel(kday)} · `}
+                {members.length} kişi
               </span>
             </button>
             <button type="button" className="bzy-endb" onClick={endDay} data-press>

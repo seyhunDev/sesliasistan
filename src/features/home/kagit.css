@@ -127,7 +127,7 @@ main.sh.kg .sh-wide small { color: var(--kg-mut); }
 main.sh.kg .sh-wide-b { background: none !important; color: var(--kg-acc); padding: 0; font-weight: 500; font-size: .95rem; }
 
 /* Ana sayfadayken alt çubuk ve iPad sol menüsü açık renk */
-body:has(main.kg) .atabbar { --card: #f4f3ef; --line: #e3e0d8; background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 #e3e0d8; }
+body:has(main.kg) .atabbar { --tk-fg: #26262a; --tk-bg: #fbfaf7; --card: #f4f3ef; --line: #e3e0d8; background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 #e3e0d8; }
 body:has(main.kg) .atabbar a { color: #a5a296; }
 body:has(main.kg) .atabbar a[aria-current="page"] { color: #26262a; }
 body:has(main.kg) .sidenav { background: #ecebe6; --sn-fg: #4a4843; --sn-on: #26262a; --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: #2f6f5e; --sn-hover: rgba(0, 0, 0, .04); --sn-line: #e0ddd4; --sn-logo: #2f6f5e; color: #26262a; }
