@@ -630,11 +630,29 @@ function KanalInfo({ kanal, link, count, onList }) {
 // Sporcu kareleri (Seyhun 2026-11-28 "Hangisine basarsam onunla konuşurum", örnek 2 "Yap"): sayıya göre alttan dolar (kareSpans,
 // 6 sütunlu ızgara), en çok 3 satır görünür, fazlası kaydırılır. Kayıttaki kare kırmızı; basılı tutunca sporcu penceresi.
 const sailNo = (m) => String(m?.sail || "").match(/\d+/)?.[0] || (m?.name || "?").slice(0, 3);
-function Kareler({ list, ceza, hot, cd, stOf, hold, onTap }) {
-  const sp = kareSpans(list.length);
+// all: Yönet C (Seyhun 2026-12-06): ilk kare "Hepsi" (koyu, mikrofonlu); dokununca herkese konuşur
+function Kareler({ list, ceza, hot, cd, stOf, hold, onTap, all = null }) {
+  const n0 = all ? 1 : 0;
+  const sp = kareSpans(list.length + n0);
   return (
-    <div className="bzk-g" data-c={list.length <= 4 ? "2" : "3"}>
-      {list.map((m, i) => {
+    <div className="bzk-g" data-c={list.length + n0 <= 4 ? "2" : "3"}>
+      {all && (
+        <button
+          type="button"
+          className="bzk-k bzk-all2"
+          style={{ gridColumn: `span ${sp[0]}` }}
+          data-hot={hot?.key === "all" ? hot.st : undefined}
+          aria-label={hot?.key === "all" ? "Bitir ve gönder · Hepsi" : "Konuş · Hepsi"}
+          onClick={(e) => onTap(e, null)}
+          data-press
+        >
+          <Ic n="mic" />
+          <small>{hot?.key === "all" ? (hot.st === "arm" ? "Açılıyor" : "Gönder") : "Hepsi"}</small>
+          {all.st ? <i data-k={all.st.k} /> : null}
+        </button>
+      )}
+      {list.map((m, i0) => {
+        const i = i0 + n0;
         const st = stOf?.(m);
         return (
           <button
@@ -1436,15 +1454,25 @@ export function BilgiAdmin() {
                   setMini((m) => (Math.abs(dy) < 12 ? !m : dy > 0));
                 }}
               />
-              {pg && !mini && (
-                <div className="bzy-pgh">
-                  <h3 data-k={pg}>
-                    <small>{pg === "ceza" ? "Sporcuya dokun · 3 sn" : `Hazır · ${to?.name || "Hepsi"}`}</small>
-                    {pg === "ceza" ? "Ceza ver" : "Kalıp"}
-                  </h3>
-                  <button type="button" className="bzy-pgx" onClick={() => setPg("")} aria-label="Kapat" data-press>
-                    ✕
+              {/* Yönet C (Seyhun 2026-12-06 örnek Mgx1pHNZu2TNXBbhh1rDP8): üstte ince süre, altında Konuş · Ceza · Kalıp sekmeleri (+ Yaz, Video) */}
+              {!mini && <PanelClock org={org} />}
+              {!mini && (
+                <div className="bzy-tabs" data-dim={ptt.rec ? "1" : undefined}>
+                  <div className="bzy-seg3" role="tablist" aria-label="Panel">
+                    {[
+                      ["", "Konuş"],
+                      ["ceza", "Ceza"],
+                      ["kalip", "Kalıp"],
+                    ].map(([k, l]) => (
+                      <button key={k || "konus"} type="button" role="tab" aria-selected={pg === k} data-k={k || undefined} disabled={k === "ceza" && !members.length} onClick={() => (k ? openPg(k) : setPg(""))} data-press>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" className="bzy-tbi" aria-pressed={typing} onClick={() => (setPg(""), setTyping((x) => !x))} aria-label="Yazarak mesaj" data-press>
+                    <Ic n="kb" />
                   </button>
+                  <VideoTile app={app} onDone={shot(sel.map(athTag))} />
                 </div>
               )}
               {!pg && !mini && last?.kind === "ses" && last.yazi !== undefined && now - (last.at || 0) < 120e3 && (
@@ -1515,53 +1543,15 @@ export function BilgiAdmin() {
                   </div>
                 </div>
               ) : (
-                !pg && (
-                  <>
-                    <PanelClock org={org} />
-                    <button
-                      type="button"
-                      className="bzk-hep"
-                      data-hot={hot?.key === "all" ? hot.st : undefined}
-                      aria-label={hot?.key === "all" ? "Bitir ve gönder · Hepsi" : "Konuş · Hepsi"}
-                      onClick={(e) => talkTo(e, null)}
-                      data-press
-                    >
-                      {hot?.key === "all" ? (hot.st === "arm" ? "Mikrofon açılıyor" : "Gönder · Hepsi") : "Hepsi · konuş"}
-                      {allSt(dl0, last) && !last?.to ? <i data-k={allSt(dl0, last).k} /> : null}
-                    </button>
-                    {members.length ? (
-                      <Kareler list={members} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={talkTo} />
-                    ) : null}
-                  </>
-                )
+                !pg && <Kareler list={members} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={talkTo} all={{ st: allSt(dl0, last) && !last?.to ? allSt(dl0, last) : null }} />
               )}
               {pg === "ceza" && !mini && <PenPage org={org} members={members} ceza={ceza} ctx={ctx} onDone={() => setPg("")} />}
               {pg === "kalip" && !mini && (
                 <KalipRow page list={kaliplar} rep={repeat.rep} now={now} onSend={(k) => (setPg(""), sendK(k))} onHold={(k) => setSheet(`ktek:${k.id}`)} onStop={repeat.stop} onAll={() => setSheet("kkayit")} />
               )}
-              {/* Küçük kareler (Seyhun 2026-11-26 örnek A "konuş butonu tarzında, daha küçük, kare"): Ceza · Kalıp · Video · Yaz;
-                  Kalıp açıkken yerlerini kalıp kareleri alır; konuşurken soluklaşır */}
-              {!mini &&
-                !pg &&
-                (kShow ? (
-                  <KalipRow list={kaliplar} rep={repeat.rep} now={now} onSend={(k) => (setKOpen(0), sendK(k))} onHold={(k) => setSheet(`ktek:${k.id}`)} onStop={repeat.stop} onAll={() => (setKOpen(0), setSheet("kaliplar"))} onClose={() => setKOpen(0)} />
-                ) : (
-                  <div className="bzy-sq" data-n={app ? "4" : "3"} data-dim={ptt.rec ? "1" : undefined}>
-                    <button type="button" className="bzy-sqb pen" disabled={!members.length} onClick={() => openPg("ceza")} data-press>
-                      <small>Sporcu</small>
-                      <b>Ceza</b>
-                    </button>
-                    <button type="button" className="bzy-sqb" aria-expanded={false} onClick={() => openPg("kalip")} data-press>
-                      <small>Hazır</small>
-                      <b>Kalıp</b>
-                    </button>
-                    <VideoTile app={app} onDone={shot(sel.map(athTag))} />
-                    <button type="button" className="bzy-sqb" aria-pressed={typing} onClick={() => setTyping((x) => !x)} aria-label="Yazarak mesaj" data-press>
-                      <Ic n="kb" />
-                      <b>Yaz</b>
-                    </button>
-                  </div>
-                ))}
+              {!mini && !pg && kShow && (
+                <KalipRow list={kaliplar} rep={repeat.rep} now={now} onSend={(k) => (setKOpen(0), sendK(k))} onHold={(k) => setSheet(`ktek:${k.id}`)} onStop={repeat.stop} onAll={() => (setKOpen(0), setSheet("kaliplar"))} onClose={() => setKOpen(0)} />
+              )}
             </section>
           </div>
         </>
