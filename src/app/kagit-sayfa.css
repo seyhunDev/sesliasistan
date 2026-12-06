@@ -95,3 +95,56 @@ main.hv-kg .iph-day[data-past] { background: transparent; opacity: .6; }
 main.hv-kg .iph-live i { background: #2f6f5e; box-shadow: 0 0 0 3px rgba(47, 111, 94, .16); }
 main.hv-kg .iph-rain em { color: #3b6590; }
 main.sahne-pg:not(.navy) .ck .btn-danger { --btn-bg: #f3e1de; --btn-fg: #c2473f; }
+
+/* FITNESS ve YARIŞ SAYFALARI (main.fs; fitSahne.css): kâğıt. Antrenman oynatıcı (.fs-root, body.fs-body) koyu kalır;
+   turuncu antrenman kartı (.fs-hero) kendi rengini korur */
+html main.fs, html body:has(main.fs) {
+  color-scheme: light;
+  --bg: #f4f3ef; --card: #fbfaf7; --fg: #26262a; --fg2: #3d3b36; --mut: #8a877e; --mut2: #b3b0a6; --line: #e3e0d8; --fill: #ebe9e3;
+  --acc: #2f6f5e; --acc2: #2f6f5e; --on-acc: #fff; --accbg: #e3ebe7; --deep: #ebe9e3;
+  --rec: #c2473f; --ok: #2f6f5e; --on-ok: #fff; --warn: #a66a1f; --warnbg: #f3e9d8; --fs-lime: #2f6f5e;
+}
+html:has(main.fs), html body:has(main.fs) { background: #f4f3ef !important; }
+html main.fs { background: #f4f3ef; color: #26262a; }
+html body:has(main.fs) .btn { --btn-gray: #ebe9e3; --btn-fg: #26262a; }
+html body:has(main.fs) :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: #2f6f5e; --btn-fg: #fff; }
+html body:has(main.fs) .btn-text { --btn-fg: #2f6f5e; color: #2f6f5e; }
+html main.fs .fs-c { font-family: inherit; font-weight: 300; text-transform: none; letter-spacing: -.02em; line-height: 1.1; }
+html main.fs .fs-k { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: .8rem; }
+html main.fs .fs-rb { background: transparent; border: 0; color: #26262a; }
+html main.fs .fs-rb.fs-add { background: transparent; color: #2f6f5e; }
+html main.fs .fs-date { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: .9rem; }
+html main.fs .fs-list { background: transparent; border: 0; border-radius: 0; }
+html main.fs .fs-pill { border-width: 1px; font-weight: 500; }
+html main.fs .fs-pill.fs-g { border-color: #e3e0d8; color: #26262a; }
+html main.fs :is(.bg-card, .bg-white) { background-color: #fbfaf7; box-shadow: none; }
+html main.fs .text-white:not(.bg-acc, .bg-rec, .bg-ok, .fs-hero *) { color: #26262a; }
+html main.fs [class*="text-white/"]:not(.fs-hero *) { color: #8a877e; }
+html main.fs [class*="bg-white/"]:not(.fs-hero *) { background-color: rgba(38, 38, 42, .05); }
+html main.fs [class*="border-white/"] { border-color: #e3e0d8; }
+html main.fs :is(.bg-\[\#17171a\], .bg-\[\#1f1f22\], .bg-\[\#0b0b0c\], .bg-\[\#141416\]) { background-color: #fbfaf7; }
+html main.fs :is(.bg-\[\#26262b\], .bg-\[\#3f3f46\]) { background-color: #ebe9e3; }
+html main.fs :is(.border-\[\#26262b\], .border-\[\#2e2e33\], .border-\[\#1f1f22\]) { border-color: #e3e0d8; }
+html main.fs .text-\[\#d4ff3a\] { color: #2f6f5e; }
+html main.fs .bg-\[\#d4ff3a\] { background-color: #2f6f5e; color: #fff; }
+html main.fs :is(input, textarea)::placeholder { color: #b3b0a6; }
+html main.fs :is(input, select, textarea) { color: #26262a; }
+html body:has(main.fs) .atabbar { --card: #f4f3ef; --line: #e3e0d8; background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 #e3e0d8; }
+html body:has(main.fs) .atabbar a { color: #a5a296; }
+html body:has(main.fs) .atabbar a[aria-current="page"] { color: #26262a; }
+html body:has(main.fs) .sidenav { background: #ecebe6; --sn-fg: #4a4843; --sn-on: #26262a; --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: #2f6f5e; --sn-hover: rgba(0, 0, 0, .04); --sn-line: #e0ddd4; --sn-logo: #2f6f5e; color: #26262a; }
+html body:has(main.fs) :is(.acenter, .sidenav) .vlight[data-state="idle"] { --vl-a: #2f6f5e; --vl-b: #3f8571; --vl-w: #fff; --vl-h: rgba(47, 111, 94, .3); --brand: #2f6f5e; }
+html body:has(main.fs) .acenter { background: #f4f3ef; box-shadow: 0 -0.5px 0 #e3e0d8; }
+
+/* VELORA ENGLISH menü ekranları (english/page main.en-kg: Bugün ne çalışalım, bölüm sayfası): kâğıt, kartlar ince çizgili düz;
+   bölüm rengi yalnız küçük yazıda kalır. Çalışma ekranları (kalıp, pratik) koyu ve kendi tasarımında kalır */
+main.en-kg [class*="font-[family-name:var(--en-font)]"] { font-family: inherit !important; font-weight: 300 !important; letter-spacing: -.02em; }
+main.en-kg h1 { font-weight: 300 !important; }
+main.en-kg .en-card { background: transparent !important; border: 0 !important; border-top: 1px solid #e3e0d8 !important; border-radius: 0; padding-left: 0; padding-right: 0; min-height: 0; }
+main.en-kg .en-card > span:first-of-type { font-weight: 400; letter-spacing: 0; color: #8a877e; }
+main.en-kg .en-res { background: #2f6f5e !important; color: #fff; }
+main.en-kg .en-res > span:last-child { background: rgba(255, 255, 255, .16); color: #fff !important; }
+main.en-kg .en-pr { background: transparent; border: 1px solid #e3e0d8; }
+main.en-kg [style*="color: rgb(255, 255, 255)"], main.en-kg [style*="color:#fff"] { color: #26262a !important; }
+main.en-kg button[style*="background"]:not(.en-res) { background: #fbfaf7 !important; border: 1px solid #e3e0d8; }
+main.en-kg .en-card span[style*="color"], main.en-kg .en-card i[style*="background"] { color: #2f6f5e !important; }
