@@ -47,3 +47,36 @@ body:has(main.kg, main.sahne-pg:not(.navy)) :is(.acenter, .sidenav) .vlight[data
 body:has(main.kg, main.sahne-pg:not(.navy)) .acenter { background: #f4f3ef; box-shadow: 0 -0.5px 0 #e3e0d8; }
 /* Sayfa başlıkları ince */
 main.sahne-pg:not(.navy) h1 { font-weight: 400; letter-spacing: -.015em; }
+/* Kâğıt sayfalardan açılan koyu "Sahne" pencereleri (SheetTone "sahne": + Ekle, Yönet araçları) de kâğıt */
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne {
+  color-scheme: light;
+  --bg: #f4f3ef; --card: #fbfaf7; --fill: #ebe9e3; --fg: #26262a; --fg2: #3d3b36; --mut: #8a877e; --mut2: #b3b0a6; --line: #e3e0d8;
+  --acc: #2f6f5e; --acc2: #2f6f5e; --on-acc: #fff; --accbg: #e3ebe7; --wx-acc: #2f6f5e; --deep: #ebe9e3;
+  background: #f4f3ef; color: #26262a;
+}
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .btn { --btn-gray: #ebe9e3; --btn-fg: #26262a; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: #2f6f5e; --btn-fg: #fff; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .btn-text { --btn-fg: #2f6f5e; color: #2f6f5e; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne :is(.bg-bg, .bg-card, .bg-white) { background-color: #fbfaf7; color: inherit; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne :is(input, select, textarea) { color: #26262a; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne [class*="text-white/"] { color: #8a877e; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .text-white:not(.bg-acc, .bg-rec, .bg-ok) { color: #26262a; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne [class*="bg-white/"] { background-color: rgba(38, 38, 42, .05); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne [class*="border-white/"] { border-color: #e3e0d8; }
+/* Kâğıt sayfalarda (ana sayfa, takvim) pencereler için body değişkenleri */
+body:has(main.kg) {
+  --bg: #f4f3ef; --card: #fbfaf7; --fg: #26262a; --fg2: #3d3b36; --mut: #8a877e; --mut2: #b3b0a6; --line: #e3e0d8; --fill: #ebe9e3;
+  --acc: #2f6f5e; --acc2: #2f6f5e; --on-acc: #fff; --accbg: #e3ebe7;
+}
+/* Pencerelerde ve sayfalarda Sahne döneminden kalan sabit koyu dolgular (PlanForm kutuları, çipler) kâğıtta açık */
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg, main.kg) :is(.bg-\[\#141416\], .bg-\[\#26262b\], .bg-\[\#3f3f46\]) { background-color: #ebe9e3; }
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg) :is(.bg-\[\#17171a\], .bg-\[\#1f1f22\], .bg-\[\#111\]) { background-color: #fbfaf7; }
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg, main.kg) .text-\[\#e4e4e7\] { color: #26262a; }
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg, main.kg) .bg-acc.text-\[\#111\] { color: #fff; }
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg) .bg-\[\#141416\].border-line { background-color: #fbfaf7; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .sahne-t { font-family: inherit; font-weight: 300; text-transform: none; letter-spacing: -.02em; color: #26262a; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .placeholder\:text-\[\#52525b\]::placeholder { color: #b3b0a6; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .caret-\[\#d4ff3a\] { caret-color: #2f6f5e; }
+/* Seçili sekme/düğme (eski lacivert mavi) yeşil */
+main.sahne-pg:not(.navy) .ck .raised.ck-sel, main.sahne-pg:not(.navy) .raised.ck-sel { background: #2f6f5e; color: #fff; }
+main.sahne-pg:not(.navy) .raised:not(.ck-sel) { color: #26262a; }

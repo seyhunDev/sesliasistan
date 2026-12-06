@@ -1,0 +1,52 @@
+/* Takvim B "kâğıt" (Seyhun 2026-12-06 "diğer sayfaları da aynı tasarım anlayışına"; ana sayfa features/home/kagit.css main.sh.kg).
+   calSahne.css yerleşimi aynı kalır, yalnız renk ve yazı: kâğıt zemin, kutu yok (ince çizgiler), ince rakamlar, tek yeşil vurgu.
+   Plan türü renkleri (sol ince çizgi, nokta) korunur ama kâğıtta okunur koyu tonlarda. */
+html:has(main.cal-sh.kg), body:has(main.cal-sh.kg) { background: #f4f3ef !important; }
+main.cal-sh.kg { --cs-box: transparent; --cs-line: #e3e0d8; --cs-line2: #e3e0d8; --cs-task: #a66a1f; --cs-late: #c2473f; --cs-bday: #b4487f; }
+main.cal-sh.kg .tone-st { --tfg: #2f8a57; } main.cal-sh.kg .tone-sp { --tfg: #3b6590; } main.cal-sh.kg .tone-ve { --tfg: #7a5a8c; }
+main.cal-sh.kg .tone-fa { --tfg: #8f5f3e; } main.cal-sh.kg .tone-fit { --tfg: #c9641c; } main.cal-sh.kg .tone-gen { --tfg: #a5a296; } main.cal-sh.kg .tone-hol { --tfg: #c2473f; }
+main.cal-sh.kg [data-c="plan"] { --tfg: #26262a; } main.cal-sh.kg [data-c="fit"] { --tfg: #c9641c; }
+main.cal-sh.kg .sh-date { font-size: .9rem; text-transform: none; letter-spacing: 0; }
+main.cal-sh.kg .cal-sh-add { background: transparent; border: 0; color: var(--kg-acc); }
+main.cal-sh.kg .sh-pill { background: transparent; border: 1px solid #e3e0d8; color: #26262a; font-weight: 400; }
+.cal-sh.kg .cal-sh-menu { background: #fbfaf7; border-color: #e3e0d8; box-shadow: 0 10px 30px -12px rgba(60, 50, 30, .25); }
+.cal-sh.kg .cal-sh-menu button { color: #26262a; font-weight: 400; }
+
+/* Ay: büyük ince ad, ızgara kutusuz */
+main.cal-sh.kg .cal-sh-mh h2 { font-size: 2.6rem; font-weight: 300; letter-spacing: -.03em; }
+main.cal-sh.kg .cal-sh-mh h2 small { font-weight: 300; color: #8a877e; }
+main.cal-sh.kg .cal-sh-mo { border: 0; border-radius: 0; padding: .25rem 0; }
+main.cal-sh.kg .cal-sh-wk { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: .7rem; color: #8a877e; }
+main.cal-sh.kg .cal-sh-cl { color: #26262a; }
+main.cal-sh.kg .cal-sh-cl > b { font-family: inherit; font-weight: 400; font-size: 1.05rem; }
+main.cal-sh.kg .cal-sh-cl[data-out] > b { color: #c9c6bc; }
+main.cal-sh.kg .cal-sh-cl[data-today] > b { box-shadow: none; color: #2f6f5e; font-weight: 600; }
+main.cal-sh.kg .cal-sh-cl[data-on] > b { background: #2f6f5e; color: #fff; }
+
+/* Gün: ince başlık, düz liste */
+main.cal-sh.kg .cal-sh-dh h3 { font-family: inherit; text-transform: none; font-weight: 300; font-size: 1.9rem; letter-spacing: -.02em; }
+main.cal-sh.kg .cal-sh-dh small { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: .85rem; color: #8a877e; }
+main.cal-sh.kg .cal-sh-dh small em { color: #2f6f5e; }
+main.cal-sh.kg .cal-sh-ls { border: 0; border-radius: 0; padding: 0; }
+main.cal-sh.kg .cal-sh-none { font-weight: 400; color: #8a877e; }
+main.cal-sh.kg .cal-sh-it { color: #26262a; }
+main.cal-sh.kg .cal-sh-t { font-weight: 400; color: #8a877e; }
+main.cal-sh.kg .cal-sh-it > i { width: 2px; }
+main.cal-sh.kg .cal-sh-x b { font-weight: 400; }
+main.cal-sh.kg .cal-sh-x small, main.cal-sh.kg .cal-sh-off { color: #8a877e; }
+main.cal-sh.kg .cal-sh-it[data-imp] .cal-sh-t { color: #3b6590; }
+main.cal-sh.kg .cal-sh-it[data-now] { background: rgba(47, 111, 94, .07); margin: 0 -.6rem; padding-left: .6rem; padding-right: .6rem; width: calc(100% + 1.2rem); }
+main.cal-sh.kg .cal-sh-it[data-now] .cal-sh-t { color: #2f6f5e; }
+main.cal-sh.kg .cal-sh-tg { font-weight: 400; background: #ebe9e3; color: #6d6a62; }
+main.cal-sh.kg .cal-sh-ok { background: #e3ebe7; color: #2f6f5e; }
+main.cal-sh.kg .cal-sh-live { background: #2f6f5e; color: #fff; }
+main.cal-sh.kg .cal-sh-ck { border-color: #b3b0a6; }
+main.cal-sh.kg .cal-sh-ck[data-done] { background: #2f6f5e; border-color: #2f6f5e; color: #fff; }
+main.cal-sh.kg .cal-sh-bt { font-weight: 500; background: transparent; border: 1px solid #e3e0d8; color: #26262a; }
+main.cal-sh.kg .cal-sh-p { background: #2f6f5e; border-color: #2f6f5e; color: #fff; }
+@media (min-width: 48rem) {
+  main.cal-sh.kg .cal-sh-cl[data-on] { background: rgba(47, 111, 94, .06); }
+  main.cal-sh.kg .cal-sh-evs i { font-weight: 400; background: #ebe9e3; border-left-width: 2px; color: #26262a; }
+  main.cal-sh.kg .cal-sh-evs i em { font-weight: 400; color: #8a877e; }
+  main.cal-sh.kg .cal-sh-evs i[data-c="more"] { background: none; }
+}

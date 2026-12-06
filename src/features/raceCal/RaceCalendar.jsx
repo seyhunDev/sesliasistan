@@ -101,7 +101,7 @@ export function RaceCalendar() {
   const pill = "flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[0.875rem] font-semibold";
 
   return (
-    <main className="race-wide mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg race-wide mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
       <section className="ck race-top -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Yarış takvimi">
         {/* Yarış kart (Seyhun 2026-11-08 "Oluşturabilmeliyim"): takvime Yarışlar › Diğer'den gelinir; geri Yarışlar'a döner, kulüp hesabında
             sağda beyaz + Yarış (yeni yarış), Kulübüm | Takvim seçicisi yok */}
