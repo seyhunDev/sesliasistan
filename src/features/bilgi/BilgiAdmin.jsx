@@ -8,6 +8,8 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { bilgiOrg } from "@/lib/kinds";
 import { Button } from "@/components/ui/Button";
+import { useWeather } from "@/features/weather/useWeather";
+import { nowOf, windName } from "@/features/weather/weather";
 import { BackLink } from "@/components/ui/BackLink";
 import { RecPick } from "@/features/raceMedia/RecPick";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -221,6 +223,23 @@ function Tekneler({ boats: all, ch, now }) {
 // Süre kutusu (Seyhun 2026-11-28 örnek "Yönet yeni düzen 2" "Yap": çok sık kullanılır, büyük): solda büyük süre, sağda büyük BAŞLAT
 // (işlerken DURDUR), altında 1–5 dk tek dokunuşla. Geri sayımda 5·4·1·0, start sonrası start saati.
 const DURS = [60, 120, 180, 240, 300];
+function LiveChip({ on, of }) {
+  const { w } = useWeather();
+  const n = nowOf(w);
+  return (
+    <div className="bzy-live" aria-label="Durum">
+      <span className="num">{of ? `${on}/${of} bağlı` : "Tekne yok"}</span>
+      {n?.wind != null && (
+        <>
+          <i>·</i>
+          <span className="num">
+            {Math.round(n.wind)} kn {n.dir != null ? windName(n.dir)[0] : ""}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
 function PanelClock({ org, mini = false }) {
   const { t, now, running, rem, up } = useTimerRun();
   const time = up ? `+${mmss(Math.max(0, Math.floor((now - t.end) / 1000)))}` : mmss(Math.max(0, running ? rem : (t.left ?? t.dur)));
@@ -631,7 +650,8 @@ function KanalInfo({ kanal, link, count, onList }) {
 // 6 sütunlu ızgara), en çok 3 satır görünür, fazlası kaydırılır. Kayıttaki kare kırmızı; basılı tutunca sporcu penceresi.
 const sailNo = (m) => String(m?.sail || "").match(/\d+/)?.[0] || (m?.name || "?").slice(0, 3);
 // all: Yönet C (Seyhun 2026-12-06): ilk kare "Hepsi" (koyu, mikrofonlu); dokununca herkese konuşur
-function Kareler({ list, ceza, hot, cd, stOf, hold, onTap, all = null }) {
+// now: verilirse kopan (LIVE_MS) kare soluk ve "koptu", bağlıysa hızı (Yönet ikinci tur, Seyhun 2026-12-07); cdLeft: cezada karede 3-2-1
+function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = null, now = 0 }) {
   const n0 = all ? 1 : 0;
   const sp = kareSpans(list.length + n0);
   return (
@@ -662,6 +682,7 @@ function Kareler({ list, ceza, hot, cd, stOf, hold, onTap, all = null }) {
             style={{ gridColumn: `span ${sp[i]}` }}
             data-hot={hot?.key === m.id ? hot.st : undefined}
             data-cd={cd === m.id ? "1" : undefined}
+            data-off={now && now - (m.t || 0) >= LIVE_MS ? "1" : undefined}
             aria-label={`${m.sail || ""} ${m.name || ""}`.trim() || "Sporcu"}
             onPointerDown={hold ? () => hold.on(m.id) : undefined}
             onPointerUp={hold?.off}
@@ -672,7 +693,11 @@ function Kareler({ list, ceza, hot, cd, stOf, hold, onTap, all = null }) {
             data-press
           >
             <b className="num">{sailNo(m)}</b>
-            <small>{m.name || m.sail || "Sporcu"}</small>
+            <small>
+              <span>{m.name || m.sail || "Sporcu"}</span>
+              {now ? now - (m.t || 0) >= LIVE_MS ? <span className="bzk-sp">koptu</span> : m.spd != null ? <span className="bzk-sp num">{(Math.round(m.spd * 10) / 10).toFixed(1).replace(".", ",")}</span> : null : null}
+            </small>
+            {cd === m.id && cdLeft ? <span className="bzk-cn num">{cdLeft}</span> : null}
             {st && <i data-k={st.k} aria-label={st.t} />}
             {ceza[m.id] ? <em data-k={ceza[m.id].k}>{PEN[ceza[m.id].k].short}</em> : null}
           </button>
@@ -690,6 +715,7 @@ function RecBar({ ptt, name, now }) {
       <span>
         {rec ? `● ${name} · ${Math.floor(sec / 60)}:${pad(sec % 60)}${ptt.max - sec <= 10 ? ` · ${ptt.max - sec} sn kaldı` : ""}` : `${name} · mikrofon açılıyor…`}
       </span>
+      {rec && !rec.cancel && <Wave />}
       {rec && (
         <button type="button" onClick={ptt.cancel} data-press>
           Vazgeç
@@ -739,21 +765,11 @@ function PenPage({ org, members, ceza, ctx, onDone }) {
           </button>
         ))}
       </div>
-      {cd ? (
-        <div className="bzk-cd" data-k={cd.v || "off"} aria-live="polite">
-          <b className="num">{left}</b>
-          <span>
-            {cm?.name || cm?.sail || "Sporcu"} · {cd.v ? PEN[cd.v].name : "ceza kaldırılıyor"}
-          </span>
-          <button type="button" onClick={() => setCd(null)} data-press>
-            İptal
-          </button>
-        </div>
-      ) : null}
       <Kareler
         list={members}
         ceza={ceza}
         cd={cd?.id}
+        cdLeft={left}
         onTap={(e, m) => {
           if (cd) return;
           const t = Date.now();
@@ -761,6 +777,12 @@ function PenPage({ org, members, ceza, ctx, onDone }) {
           setCd({ id: m.id, v: ceza[m.id]?.k === k ? "" : k, end: t + 3000 });
         }}
       />
+      {/* Yönet ikinci tur (2026-12-07): sayım karede, altta büyük İptal */}
+      {cd ? (
+        <button type="button" className="bzk-cdx" aria-live="polite" onClick={() => setCd(null)} data-press>
+          İptal · {cm?.name || cm?.sail || "Sporcu"} · {cd.v ? PEN[cd.v].name : "ceza kaldırılıyor"}
+        </button>
+      ) : null}
     </>
   );
 }
@@ -1424,15 +1446,9 @@ export function BilgiAdmin() {
               <Ic n="more" />
             </button>
           </div>
+          {/* Haritada tek satır durum (Yönet ikinci tur, Seyhun 2026-12-07): kaç tekne bağlı · rüzgâr */}
+          <LiveChip on={members.length} of={chBoats.length} />
           <div className="bzy-rr">
-            <div className="bzy-zm">
-              <button type="button" className="btn btn-icon" aria-label="Yakınlaştır" onClick={() => mapApi.current?.zoom(1)} data-press>
-                <Ic n="plus" />
-              </button>
-              <button type="button" className="btn btn-icon" aria-label="Uzaklaştır" onClick={() => mapApi.current?.zoom(-1)} data-press>
-                <Ic n="minus" />
-              </button>
-            </div>
             <button type="button" className="btn btn-round bzy-fab" aria-label={mini ? "Haritayı küçült" : "Haritayı büyüt"} onClick={() => (setMini((x) => !x), setPg(""))} data-press>
               {mini ? "⤡" : "⤢"}
             </button>
@@ -1456,8 +1472,9 @@ export function BilgiAdmin() {
               />
               {/* Yönet C (Seyhun 2026-12-06 örnek Mgx1pHNZu2TNXBbhh1rDP8): üstte ince süre, altında Konuş · Ceza · Kalıp sekmeleri (+ Yaz, Video) */}
               {!mini && <PanelClock org={org} />}
-              {!mini && (
-                <div className="bzy-tabs" data-dim={ptt.rec ? "1" : undefined}>
+              {!mini && (ptt.rec || ptt.arm) && <RecBar ptt={ptt} name={hotName} now={now} />}
+              {!mini && !(ptt.rec || ptt.arm) && (
+                <div className="bzy-tabs">
                   <div className="bzy-seg3" role="tablist" aria-label="Panel">
                     {[
                       ["", "Konuş"],
@@ -1485,7 +1502,6 @@ export function BilgiAdmin() {
                   )}
                 </div>
               )}
-              {!pg && !mini && (ptt.rec || ptt.arm) && <RecBar ptt={ptt} name={hotName} now={now} />}
               {!pg && !(ptt.rec || ptt.arm) && <div className="bzy-kl">
                 {tst ? (
                   <span className="bzy-tst" data-k={tst[0] || undefined} aria-live="polite">
@@ -1543,7 +1559,7 @@ export function BilgiAdmin() {
                   </div>
                 </div>
               ) : (
-                !pg && <Kareler list={members} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={talkTo} all={{ st: allSt(dl0, last) && !last?.to ? allSt(dl0, last) : null }} />
+                !pg && <Kareler list={[...members, ...chBoats.filter((x) => !members.some((m) => m.id === x.id))]} now={now} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={talkTo} all={{ st: allSt(dl0, last) && !last?.to ? allSt(dl0, last) : null }} />
               )}
               {pg === "ceza" && !mini && <PenPage org={org} members={members} ceza={ceza} ctx={ctx} onDone={() => setPg("")} />}
               {pg === "kalip" && !mini && (
