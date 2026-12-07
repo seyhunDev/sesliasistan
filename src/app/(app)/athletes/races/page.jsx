@@ -16,6 +16,8 @@ import { shareAll } from "@/features/athletes/sharedRaces";
 import { sweepLive } from "@/features/athletes/raceWipe";
 import { RaceAddSheet } from "@/features/athletes/RaceAddSheet";
 import { liveHead } from "@/features/liveScreen/fonts";
+import { TakipBolum } from "@/features/liveScreen/Takip";
+import "@/features/liveScreen/takip.css";
 import "@/features/fitness/fitSahne.css";
 import "@/features/athletes/raceSahne.css";
 import "@/features/athletes/raceListSahne.css";
@@ -90,6 +92,13 @@ function Races({ orgId, me }) {
       )}
     </header>
   );
+  // Takibe açık yarışlar (Yarış Yönet › Takip) listenin en üstünde "Canlı"
+  const headAll = (
+    <>
+      {head}
+      <TakipBolum />
+    </>
+  );
   const extra = (
     <Link href="/races" data-press="row" className="rsl-row">
       <span className="rsl-k">
@@ -101,7 +110,7 @@ function Races({ orgId, me }) {
 
   return (
     <main className={`rz rzc rzla fs rsh rsl ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
-      <RaceList races={races} head={head} extra={extra} onOpen={(r) => router.push(`/athletes/races/${r.id}`)}>
+      <RaceList races={races} head={headAll} extra={extra} onOpen={(r) => router.push(`/athletes/races/${r.id}`)}>
         {error && <p className="text-center text-[0.875rem] text-rec">{error}</p>}
         {!races && <Loading label="Yarışlar yükleniyor" />}
       </RaceList>

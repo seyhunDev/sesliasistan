@@ -20,7 +20,7 @@ export const runtime = "nodejs";
 // Firestore kuralları değişmedi, kulübün geri kalanı açılmaz. Yalnız ana hesabın "Canlı ekran"ı açtığı yarış okunur
 // (canliEkran/{yarış} = { org }). Sayfa 4 sn'de bir sorar; aynı cevap 2 sn bellekte ve CDN'de tutulur (okuma az kalsın).
 // GET ?id=<yarış>&y=<start>  → { race, starts, timer, rounds, screen, stream, media, wind, course, fleets, boats, entries, groups, plan, forecast, forecastNext, now }
-// POST { race } (ana hesap) → yarışı canlı ekrana açar, { id }
+// POST { race, takip? } (ana hesap) → yarışı canlı ekrana açar; takip true/false: Yarış Yönet › Takip, { id }
 // GET (id yok) → { list: [{ id, name, startDate, endDate, place }] } açık yarışlar (bitmemiş), genel sayfa /canli için
 // DELETE { race } (ana hesap) → yarış silinince (raceWipe.js) işaret ve yarışın bütün yayın verisi silinir; link "yarış kaldırıldı" der
 // DELETE { sweep: true } (ana hesap) → yarışı silinmiş ama yayın verisi kalmış (yetim) kayıtları bulur ve siler, { n, ids }
@@ -268,7 +268,7 @@ async function openList() {
       const grp = cur ? cur.grp || cleanRounds(ld.rounds)?.[cur.id]?.grp || "" : "";
       const w = [...cleanCourse(ld.course || {}).obs].reverse().find((o) => o.kind === "wind");
       const first = todayRace ? pl.at : dayTime(pl, S(x.startDate, 10)) || pl.daily || "";
-      return { id: d.id, name: S(x.name, 120), startDate: S(x.startDate, 10), endDate: S(x.endDate, 10), place: [x.district, x.city].filter(Boolean).join(", ").slice(0, 80), live, today: todayRace, status: pl.status, now: live ? [raceName(cur), grp ? `${grp} grup` : ""].filter(Boolean).join(" · ") : "", at: S(first, 5), wind: w ? { deg: w.deg, kn: w.kn ?? null } : null };
+      return { id: d.id, takip: d.data()?.takip === true, name: S(x.name, 120), startDate: S(x.startDate, 10), endDate: S(x.endDate, 10), place: [x.district, x.city].filter(Boolean).join(", ").slice(0, 80), live, today: todayRace, status: pl.status, now: live ? [raceName(cur), grp ? `${grp} grup` : ""].filter(Boolean).join(" · ") : "", at: S(first, 5), wind: w ? { deg: w.deg, kn: w.kn ?? null } : null };
     }),
   );
   const list = rows.filter(Boolean).sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -286,7 +286,9 @@ export async function GET(request) {
   if (!adminReady()) return NextResponse.json({ error: "nokey" }, { status: 503 });
   if (!id) {
     try {
-      return NextResponse.json({ list: await openList(), now: Date.now() }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10", "Netlify-Vary": "query" } });
+      // ?takip=1: yalnız Yarış Yönet'te takibe açılanlar (ana sayfa ve Yarışlar'daki "Canlı", Seyhun 2026-12-07)
+      const all = await openList();
+      return NextResponse.json({ list: q.get("takip") ? all.filter((r) => r.takip) : all, now: Date.now() }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10", "Netlify-Vary": "query" } });
     } catch (e) {
       console.warn("[canli]", e?.message?.slice(0, 160));
       return NextResponse.json({ error: "fail" }, { status: 502 });
@@ -334,10 +336,13 @@ export async function POST(request) {
   const ref = adminDb().collection("canliEkran").doc(race);
   const was = await ref.get();
   if (was.exists && was.data()?.org && was.data().org !== org) return NextResponse.json({ error: "Bu yarış başka kulüpte açık." }, { status: 409 });
-  if (!was.exists) await ref.set({ org, at: new Date().toISOString() });
+  // takip (true/false) verilirse: Yarış Yönet › ⋯ › Takip (herkesin ana sayfasında ve Yarışlar'da "Canlı")
+  const tk = typeof body?.takip === "boolean" ? { takip: body.takip } : {};
+  if (!was.exists) await ref.set({ org, at: new Date().toISOString(), ...tk });
+  else if ("takip" in tk) await ref.set(tk, { merge: true });
   ptrMemo.set(race, { t: Date.now(), org });
   listMemo = null;
-  return NextResponse.json({ id: race });
+  return NextResponse.json({ id: race, ...tk });
 }
 
 // Yarışın bütün yayın verisi (Seyhun 2026-11-03 "yarışı silince datalar silinmiyor; veri belki lazım olur diye tutulmasın"):

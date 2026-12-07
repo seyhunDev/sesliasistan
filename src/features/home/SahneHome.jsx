@@ -1,5 +1,7 @@
 "use client";
 
+import { TakipSatir } from "@/features/liveScreen/Takip";
+import "@/features/liveScreen/takip.css";
 import "./sporcu.css";
 import "./pano.css";
 import "./kagit.css";
@@ -112,6 +114,7 @@ function Layout({ side, inbox, onInbox, vitrin }) {
   return (
     <div className="kg-g">
       <Hello now={now} today={today} />
+      <TakipSatir />
       <div className="kg-l">
         <section className="kg-blk" aria-label="Hava">
           <KgHava date={date} today={today} nowH={nowH} />
