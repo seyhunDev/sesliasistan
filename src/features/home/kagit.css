@@ -49,6 +49,12 @@ main.sh.kg .kg-lab { margin: 0 0 .7rem; font-size: .78rem; font-weight: 400; let
 .kg-wx-big { font-size: 3.6rem; font-weight: 200; line-height: .9; letter-spacing: -.04em; }
 .kg-wx-info { font-size: .9rem; color: #6d6a62; line-height: 1.4; }
 .kg-wx-wait { font-size: .9rem; color: var(--kg-mut); padding: 1rem 0; }
+/* Hava yüklenirken iskelet: dev rakam (3.6rem × .9), bilgi iki satırı, çubuklar ve saat satırı aynı yükseklikte */
+.kg-wx-sk { display: flex; flex-direction: column; }
+.kg-wx-sk i { display: block; border-radius: 6px; }
+.kg-sk-big { width: 3.4rem; height: 3.24rem; }
+.kg-sk-info { width: 7rem; height: 2.52rem; }
+.kg-sk-bars { height: 2.2rem; margin-top: 1rem; }
 .kg-bars { display: flex; gap: .4rem; margin-top: 1rem; align-items: flex-end; height: 2.2rem; }
 .kg-bars i { flex: 1; background: #d9d6cc; border-radius: 2px; }
 .kg-bars i[data-on] { background: var(--kg-acc); }
