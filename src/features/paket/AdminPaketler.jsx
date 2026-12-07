@@ -155,7 +155,7 @@ function Paketler() {
           <Liste>
             {kisiler.map((k) => {
               const limit = limitOf(k.paket, { admin: k.admin });
-              const paket = k.admin ? "Sınırsız" : limit === Infinity ? "Sınırsız" : limit === UCRETSIZ ? "Ücretsiz" : `${limit} sporcu${k.paket?.until ? ` · ${gun(k.paket.until)}` : ""}`;
+              const paket = k.admin ? "Sınırsız" : limit === Infinity ? "Sınırsız" : limit === UCRETSIZ ? "Başlangıç" : `${limit} sporcu${k.paket?.until ? ` · ${gun(k.paket.until)}` : ""}`;
               const dolu = limit !== Infinity && k.count >= limit;
               return (
                 <button key={k.uid} type="button" disabled={k.admin} onClick={() => setSec(k)} className="flex min-h-[3.5rem] w-full items-center gap-3 px-4 py-2 text-left active:bg-white/5">
@@ -222,7 +222,7 @@ function ElleSheet({ k, kapat, ver, bekle }) {
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Sporcu sayısı">
           {[...SIZES, 0].map((s) => (
             <button key={s} type="button" role="radio" aria-checked={size === s} onClick={() => setSize(s)} className={`h-10 rounded-xl px-4 text-[0.9375rem] font-semibold ${size === s ? "bg-acc text-[#111]" : "bg-[#1f1f22] text-white"}`}>
-              {s === 0 ? "Sınırsız" : s === UCRETSIZ ? "3 · Ücretsiz" : s}
+              {s === 0 ? "Sınırsız" : s === UCRETSIZ ? "3 · Başlangıç" : s}
             </button>
           ))}
         </div>

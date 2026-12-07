@@ -8,7 +8,7 @@ import { ListLoading } from "@/components/ui/Loader";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { liveHead } from "@/features/liveScreen/fonts";
-import { DURUM, PAKETLER, UCRETSIZ, fiyatOf, ibanYazi, paketGecerli } from "@/lib/paket";
+import { BASLANGIC, DURUM, PAKETLER, UCRETSIZ, fiyatOf, ibanYazi, paketGecerli } from "@/lib/paket";
 import { istekIptal, odemeYaptim, paketGetir, paketIste } from "./paketApi";
 import { PaketSayac } from "./PaketKart";
 
@@ -23,7 +23,7 @@ export function PaketSayfasi() {
   const [v, setV] = useState(null);
   const [hata, setHata] = useState(false);
   const [period, setPeriod] = useState("ay");
-  const [sec, setSec] = useState(15);
+  const [sec, setSec] = useState(10);
   const [bekle, setBekle] = useState(false);
   const [n, setN] = useState(0);
 
@@ -60,9 +60,7 @@ export function PaketSayfasi() {
       <section className="pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <header className="flex items-center gap-2.5">
           <BackButton href="/settings" />
-          <h1 className="sahne-t truncate text-[2rem]">
-            Paket <span className="text-acc">seç</span>
-          </h1>
+          <h1 className="sahne-t truncate text-[2rem]">Paketim</h1>
         </header>
       </section>
       {hata ? (
@@ -76,18 +74,18 @@ export function PaketSayfasi() {
             <Havale v={v} ist={ist} bekle={bekle} odedim={() => is(odemeYaptim, "Bildirildi, onay bekliyor")} iptal={() => is(istekIptal, "İstek geri alındı")} />
           ) : (
             <>
-              <div className="grid grid-cols-2 rounded-xl bg-[#1f1f22] p-[3px] text-[0.8125rem] font-semibold" role="tablist">
+              <div className="grid grid-cols-2 rounded-xl border border-line bg-card p-[3px] text-[0.8125rem] font-semibold" role="tablist">
                 {[
                   ["ay", "Aylık"],
                   ["yil", "Yıllık · 2 ay bedava"],
                 ].map(([k, ad]) => (
-                  <button key={k} type="button" role="tab" aria-selected={period === k} onClick={() => setPeriod(k)} className={`rounded-[9px] py-2 ${period === k ? "bg-white text-[#111]" : "text-mut"}`}>
+                  <button key={k} type="button" role="tab" aria-selected={period === k} onClick={() => setPeriod(k)} className={`rounded-[9px] py-2 ${period === k ? "bg-fg text-bg" : "text-mut"}`}>
                     {ad}
                   </button>
                 ))}
               </div>
               <div className="space-y-2" role="radiogroup" aria-label="Paketler">
-                <Secenek n={UCRETSIZ} ad="Ücretsiz" alt={!paket ? "Şu anki paketin" : ""} fiyat="0 ₺" on={false} />
+                <Secenek n={UCRETSIZ} ad={BASLANGIC} alt={!paket ? "Şu anki paketin" : ""} fiyat="0 ₺" on={false} />
                 {PAKETLER.map((p) => (
                   <Secenek
                     key={p.size}
@@ -102,7 +100,7 @@ export function PaketSayfasi() {
                 ))}
               </div>
               <button type="button" data-press disabled={bekle} onClick={() => is(() => paketIste(sec, period))} className={buttonClass({ variant: "primary" })}>
-                {bekle ? "…" : paket?.size === sec ? "Paketi yenile" : `${sec} sporcuya geç`}
+                {bekle ? "…" : paket?.size === sec ? "Paketi yenile" : "Paketi yükselt"}
               </button>
             </>
           )}
@@ -120,7 +118,7 @@ function Secenek({ n, ad, alt, fiyat, per, on, onClick }) {
       aria-checked={on}
       disabled={!onClick}
       onClick={onClick}
-      className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left ${on ? "border-acc bg-[rgba(212,255,58,.12)]" : "border-line bg-card"} ${onClick ? "active:scale-[.99]" : ""}`}
+      className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left ${on ? "border-acc bg-acc/10" : "border-line bg-card"} ${onClick ? "active:scale-[.99]" : ""}`}
     >
       <span className="sahne-t w-10 text-[1.6rem]">{n}</span>
       <span className="min-w-0 flex-1">
