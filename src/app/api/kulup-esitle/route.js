@@ -20,11 +20,10 @@ export async function POST(request) {
   const clubId = typeof u.kulupHesap === "string" ? u.kulupHesap : "";
   if (!clubId || u.role !== "owner") return NextResponse.json({ n: 0 });
   const { tyfDurum, tyfdenAktar } = await import("@/lib/server/tyfSunucu");
-  const { havuzdanAktar } = await import("@/lib/server/kulupHesap");
   const tyf = (await tyfDurum(db)).at;
   const e = u.kulupEsit || {};
   if (e.tyf === tyf && Date.now() - Date.parse(e.at || 0) < ARA) return NextResponse.json({ n: 0 });
-  const n = (await tyfdenAktar(db, au.uid, clubId)) + (await havuzdanAktar(db, au.uid, clubId));
+  const n = await tyfdenAktar(db, au.uid, clubId);
   await ref.set({ kulupEsit: { tyf, at: new Date().toISOString() } }, { merge: true });
   return NextResponse.json({ n });
 }

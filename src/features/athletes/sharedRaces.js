@@ -115,7 +115,8 @@ export async function pullSheets({ orgId, race, sharedId, ids, pool }) {
     got = true;
   }
   if (!got) return null;
-  const extra = Object.keys(res.rows || {}).filter((id) => !(race.athleteIds || []).includes(id) && !(race.cikan || []).includes(id));
+  // Kafileye kendiliğinden sporcu eklenmez (Seyhun 2026-12-07 "kafileyi liste açıklanmadan önce kuruyoruz"): sonuçlar yalnız sıralamaya yazılır
+  const extra = [];
   return { results: res, extra };
 }
 

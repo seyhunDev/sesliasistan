@@ -57,7 +57,7 @@ async function readAndSave({ orgId, race, athletes, club = [], file, replace = "
   if (race.id) await saveSheet(orgId, race.id, meta.id, fleets).then(() => replace && dropSheetDoc(orgId, race.id, replace)).catch((e) => console.warn("[sonuç] genel liste kaydedilemedi", e));
   // Ortak yarışa da (yalnız ekleyen kulüp ve ana hesap yazabilir; diğerlerinde kural reddeder)
   if (race.shared) saveSharedSheet(race.shared, meta, fleets).catch(() => {});
-  const extra = Object.keys(ranked).filter((id) => !(race.athleteIds || []).includes(id) && !(race.cikan || []).includes(id)); // elle çıkarılan geri gelmez
+  const extra = []; // kafileye kendiliğinden sporcu eklenmez (Seyhun 2026-12-07); sonuç yalnız sıralamaya yazılır
   return {
     results: keepFiles(mergeSheet(res, ranked, meta), res, rankOurs(fleets, pool)),
     ranked,

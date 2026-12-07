@@ -374,7 +374,7 @@ function KulupHesap({ k, hesap, degisti }) {
   const ac = () =>
     confirm({
       title: `${k.name} için hesap açılsın mı?`,
-      text: `Kullanıcı adı ${ad} olur, şifre üretilir. Kulübün yarış listelerindeki sporcuları hesaba eklenir.`,
+      text: `Kullanıcı adı ${ad} olur, şifre üretilir. Kulübün TYF listesindeki sporcuları hesaba eklenir.`,
       yes: "Hesabı aç",
       danger: false,
       run: async () => {
