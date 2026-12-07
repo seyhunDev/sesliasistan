@@ -192,3 +192,23 @@ main.kg .sh-d2 { opacity: 0; transform: translateY(0.5rem); color: #26262a; font
 main.kg .sh-top[data-s="2"] .sh-d1 { opacity: 0; transform: translateY(-0.5rem); }
 main.kg .sh-top[data-s="2"] .sh-d2 { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { main.kg .sh-top, main.kg .sh-d1, main.kg .sh-d2 { transition: none; } }
+
+/* Menü (☰) da kâğıt (Seyhun 2026-12-07 "menü butonuna tıklanarak açılan alan da yeni tasarıma göre"): kırık beyaz zemin, kart yok,
+   büyük renkli kutular yerine ince çizgili satırlar (ad solda, kısa açıklama sağda soluk), simgeler çerçevesiz, ince yazı. */
+.shm.kg-m { background: #f4f3ef; color: #26262a; --sh-mut: #8a877e; --sh-line: #e3e0d8; font-weight: 300; }
+.shm.kg-m .shm-in { gap: .9rem; }
+.shm.kg-m .shm-av { background: #e8e5dc; color: #26262a; font-weight: 500; }
+.shm.kg-m .shm-me b { font-weight: 400; font-size: 1.1rem; }
+.shm.kg-m .shm-me small { color: #8a877e; }
+.shm.kg-m .sh-rb { background: transparent; border: 0; color: #26262a; }
+.shm.kg-m .sh-tiles { display: flex; flex-direction: column; gap: 0; border-top: 1px solid #e3e0d8; border-bottom: 1px solid #e3e0d8; }
+.shm.kg-m .sh-tile { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: .8rem; min-height: 0; padding: .95rem .2rem; background: none; border: 0; border-radius: 0; color: #26262a; }
+.shm.kg-m .sh-tile + .sh-tile { border-top: 1px solid #e3e0d8; }
+.shm.kg-m .sh-tile .sh-t { font-family: inherit; font-size: 1.15rem; font-weight: 400; text-transform: none; letter-spacing: -.01em; }
+.shm.kg-m .sh-tile .sh-s { color: #8a877e; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shm.kg-m .shm-g { font-size: .8rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: #8a877e; margin: .6rem 0 .1rem .2rem; }
+.shm.kg-m .shm-row { border-bottom: 1px solid #e3e0d8; padding: .65rem .2rem; color: #26262a; }
+.shm.kg-m .shm-row i { background: none; width: 1.6rem; color: #8a877e; }
+.shm.kg-m .shm-row b { font-weight: 400; }
+.shm.kg-m .shm-row > svg:last-child { color: #b3b0a6; opacity: 1; }
+.shm.kg-m .shm-last { border-bottom: 0; }
