@@ -397,6 +397,7 @@ function Kokpit() {
       <h3 className="kg-lab sh-sec">Kulüp</h3>
       <div className="sh-tiles">
         {sport && <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={race.open} />}</div> : <NextRace open={race.open} today={today} />}</div>}
+        {h.owner && <YarisTile open={race.open} today={today} />}
         {sport && <AttTile today={today} />}
         {fw.n > 0 && (
           <Link href={`/fitness?sporcular=1&gun=${today}`} data-press className="sh-tile">
@@ -413,6 +414,22 @@ function Kokpit() {
         {isVeloraAdmin(h.profile?.email) && <MoneyTile />}
       </div>
     </>
+  );
+}
+
+// Yarış Yönet girişi (Seyhun 2026-12-07 üç model): yarış bugün sürüyorsa ya da yarın başlıyorsa; antrenman Yönet'inden ayrı satır
+function YarisTile({ open, today }) {
+  const tom = new Date(Date.parse(`${today}T12:00`) + 864e5).toLocaleDateString("sv-SE");
+  const r = (open || []).filter((x) => x?.startDate && x.startDate <= tom && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+  if (!r) return null;
+  return (
+    <Link href={`/yaris?r=${r.id}`} data-press className="sh-tile">
+      <span className="sh-k">Yarış Yönet</span>
+      <small className="sh-s">
+        {r.name || "Yarış"} · {r.startDate > today ? "yarın" : "bugün"}
+      </small>
+      <b className="sh-c sh-kn">›</b>
+    </Link>
   );
 }
 
