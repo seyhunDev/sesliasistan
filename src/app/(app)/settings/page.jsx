@@ -168,64 +168,60 @@ export default function SettingsPage() {
   const admin = isVeloraAdmin(profile.email);
   // Kayıt olan antrenör (Velora sahibi olmayan ana hesap): sade Ayarlar
   if (!admin) return <SadeSettings profile={profile} n={n} label="Ana hesap" owner />;
+  // SADE (Seyhun 2026-12-07 "benim ayarlar sayfamı da sadeleştirelim, gereksizleri kaldıralım"; örnek
+  // https://claude.ai/artifact/5mwxzLcyvW9PAhzjppphzt "Yap"): 30 satırdan 15'e. Bildirimler ve "… gibi gör" tek satır;
+  // Paketim kartı kalktı (sende hep Sınırsız); seyrekler silinmedi, Geliştirici › Arşivlenenler'e indi.
   return (
     <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 md:max-w-[52rem] md:px-8 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label="Ana hesap" />
       <Body>
-        <PaketKart />
-        {admin && <Durum />}
+        <Durum />
 
-        <Sec title="Görünüm">
+        <Sec title="Genel">
           <SizeRow />
-          <ThemeRow />
-          <WeatherPlaceRow />
-          <TekneKimRow />
-        </Sec>
-
-        <Sec title="Bildirimler">
-          <NotifyRow n={n} />
-          <NotifyMoreRow n={n} />
-          <SummaryRow />
-        </Sec>
-
-        <Sec title="Ses ve asistan">
+          <Fold title="Bildirimler" sub={n.on ? "Açık" : "Kapalı"}>
+            <NotifyRow n={n} />
+            <NotifyMoreRow n={n} />
+            <SummaryRow />
+          </Fold>
           <VoiceRow />
-          <TtsQuotaRow />
-          <PowerRow />
-          <PastChatsRow />
-          <PermissionsRow />
+          <WeatherPlaceRow />
         </Sec>
 
         {/* Üç hesap görünümü (Seyhun 2026-11-25 "ben her şeye hakim olmalıyım"): ötekilerin ana sayfası, alt çubuğu, menüsü; veri yine senin */}
         <Sec title="Kişiler ve hesaplar">
-          {admin && <AdminRow org={profile.orgId} />}
-          {admin && <TanitimLinkRow />}
+          <AdminRow org={profile.orgId} />
           <Row title="Kişiler" sub={members.length ? `${members.length} kişi` : ""} href="/staff" />
-          <Row title="Normal kullanıcı gibi gör" onClick={() => (setGibiGor("normal"), router.push("/"))} chevron />
-          <Row title="Sporcu gibi gör" onClick={() => (setGibiGor("sporcu"), router.push("/"))} chevron />
-          <CleanAccountsRow />
-        </Sec>
-
-        <Sec title="Bağlantılar ve yedek">
-          {admin && <Row title="Gmail ve banka mailleri" href="/mail/setup" />}
-          <CalendarFeedRow />
-          <BackupRow />
+          <Row title="Gmail ve banka mailleri" href="/mail/setup" />
+          <TanitimLinkRow />
+          <Fold title="… gibi gör" sub="Normal · Sporcu">
+            <Row title="Normal kullanıcı gibi gör" onClick={() => (setGibiGor("normal"), router.push("/"))} chevron />
+            <Row title="Sporcu gibi gör" onClick={() => (setGibiGor("sporcu"), router.push("/"))} chevron />
+          </Fold>
         </Sec>
 
         <Sec title="Hesap">
           <ClubRow />
           <PasswordRow />
           <FaceIdRow />
-          <KullanimRow />
           <Row title="Çıkış yap" danger onClick={() => logout()} />
         </Sec>
 
-        {admin && (
         <Sec title="Geliştirici">
           <Row title="Testler" href="/settings/tests" />
-          <AndroidApkRow />
-          <SheetRow title="Arşivlenenler" sub="5">
+          <SheetRow title="Arşivlenenler">
             <Group>
+              <ThemeRow />
+              <TekneKimRow />
+              <TtsQuotaRow />
+              <PowerRow />
+              <PastChatsRow />
+              <PermissionsRow />
+              <CleanAccountsRow />
+              <CalendarFeedRow />
+              <BackupRow />
+              <KullanimRow />
+              <AndroidApkRow />
               <LedgerRow />
               <Fold title="Öğrenme" sub={profile.brainOff ? "Kapalı" : "Açık"}>
                 <BrainCard bare owner />
@@ -236,7 +232,6 @@ export default function SettingsPage() {
             </Group>
           </SheetRow>
         </Sec>
-        )}
 
         <VersionLine />
       </Body>
