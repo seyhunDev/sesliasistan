@@ -245,13 +245,12 @@ CH.forEach((c,i)=>{
     s.innerHTML=`<div class="full">${vid(c)}</div>`;
   }else if(c.type==='join'){
     s.innerHTML=`<div class="jn"><div class="in"><section><span class="lg">${LOGO}</span><span class="k">Kulübün için</span><h2>Velora'ya <em>katıl</em></h2>
-      <p class="ld">Antrenör, sporcu ve tekne tek uygulamada. Bilgilerini bırak, hesabını açalım.</p></section>
-      <form novalidate><h3>Başvuru</h3>
-      <div class="lb"><span id="jrl">Sen kimsin?</span><div class="rl" role="group" aria-labelledby="jrl"><button type="button" aria-pressed="true">Antrenör</button><button type="button" aria-pressed="false">Kulüp</button><button type="button" aria-pressed="false">Sporcu</button><button type="button" aria-pressed="false">Veli</button></div></div>
-      <div class="fd"><label for="j-ad">Ad soyad</label><input id="j-ad" name="ad" autocomplete="name" maxlength="60" aria-describedby="e-ad"><p class="fe" id="e-ad" hidden></p></div>
+      <p class="ld">Antrenör, sporcu ve tekne tek uygulamada. Kulübünü ekle, hesabını açalım. Antrenör ve sporcu hesaplarını kulüp açar.</p></section>
+      <form novalidate><h3>Kulübünü ekle</h3>
+      <div class="fd"><label for="j-kl">Kulüp</label><input id="j-kl" name="kulup" type="search" maxlength="80" autocomplete="off" placeholder="Kulüp, il ya da ilçe ara" aria-describedby="e-kl" aria-controls="j-kll" aria-autocomplete="list"><ul class="kl" id="j-kll" role="listbox" aria-label="Kulüpler" hidden></ul><p class="fe" id="e-kl" hidden></p></div>
+      <div class="fd"><label for="j-ad">Yetkili ad soyad</label><input id="j-ad" name="ad" autocomplete="name" maxlength="60" aria-describedby="e-ad"><p class="fe" id="e-ad" hidden></p></div>
       <div class="fd"><label for="j-tel">Cep telefonu</label><div class="ph"><span class="cc" aria-hidden="true">🇹🇷 +90</span><input id="j-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="5xx xxx xx xx" maxlength="13" aria-describedby="e-tel"></div><p class="fe" id="e-tel" hidden></p></div>
       <div class="fd"><label for="j-mail">E-posta</label><input id="j-mail" name="mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="ornek@mail.com" aria-describedby="e-mail"><p class="fe" id="e-mail" hidden></p></div>
-      <div class="fd"><label for="j-kl">Kulüp</label><input id="j-kl" name="kulup" type="search" maxlength="80" autocomplete="off" placeholder="Kulüp, il ya da ilçe ara" aria-describedby="e-kl" aria-controls="j-kll" aria-autocomplete="list"><ul class="kl" id="j-kll" role="listbox" aria-label="Kulüpler" hidden></ul><p class="fe" id="e-kl" hidden></p></div>
       <button class="go" type="submit">Başvur</button>
       <input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p class="fe gen" role="alert" hidden></p>
@@ -274,8 +273,7 @@ document.querySelectorAll('.pills li').forEach((li,i)=>li.style.setProperty('--j
 
 
 /* katıl formu: telefon şimdilik yalnız Türkiye cep (+90, başında 0 yok, 5 ile başlar, 10 hane); e-posta biçim ve yazım kontrolü */
-(function(){const f=vpt.querySelector('.jn form');if(!f)return;const rl=f.querySelector('.rl');
-  rl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+(function(){const f=vpt.querySelector('.jn form');if(!f)return;
   const dig=v=>v.replace(/\D/g,'');
   const fmt=d=>[d.slice(0,3),d.slice(3,6),d.slice(6,8),d.slice(8,10)].filter(Boolean).join(' ');
   const TYPO={'gmial.com':'gmail.com','gmal.com':'gmail.com','gmail.co':'gmail.com','gmail.con':'gmail.com','gamil.com':'gmail.com','hotmial.com':'hotmail.com','hotmal.com':'hotmail.com','hotmail.co':'hotmail.com','outlok.com':'outlook.com','yaho.com':'yahoo.com','icloud.co':'icloud.com','iclod.com':'icloud.com'};
@@ -283,7 +281,7 @@ document.querySelectorAll('.pills li').forEach((li,i)=>li.style.setProperty('--j
     ad:v=>{v=v.trim().replace(/\s+/g,' ');if(!v)return'Adını ve soyadını yaz.';if(!/^[\p{L}][\p{L}' .-]*$/u.test(v))return'Yalnız harf kullan.';const w=v.split(' ').filter(x=>x.length>=2);return w.length<2?'Adını ve soyadını birlikte yaz.':''},
     tel:(v,raw)=>{const d=dig(v);if(!d)return'Cep telefonunu yaz.';if(/^\s*\+/.test(raw)||d.startsWith('90')&&d.length>10)return'+90 zaten var, numaranın kendisini yaz.';if(d[0]==='0')return'Başındaki 0 olmadan yaz: 5xx xxx xx xx';if(d[0]!=='5')return'Cep numarası 5 ile başlar.';if(d.length<10)return`Numara 10 hane olmalı, ${d.length} hane yazdın.`;if(d.length>10)return'Numara 10 haneden uzun.';if(/^5(\d)\1{8}$/.test(d)||d==='5123456789')return'Gerçek bir numara yaz.';return''},
     mail:v=>{v=v.trim();if(!v)return'E-postanı yaz.';if(/\s/.test(v))return'E-postada boşluk olmaz.';const m=v.match(/^([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})$/);if(!m||/\.\./.test(v)||/^\.|\.@/.test(v))return'E-posta ornek@mail.com gibi olmalı.';const dm=m[2].toLowerCase();if(TYPO[dm])return{t:`${dm} mi? Doğrusu ${TYPO[dm]} olabilir.`,fix:m[1]+'@'+TYPO[dm]};return''},
-    kulup:()=>KS===null?'Kulübünü listeden seç.':''};
+    kulup:()=>!KS?'Kulübünü listeden seç.':''};
   /* kulüp: uygulamadaki aynı hazır listeden seçilir (/api/kulupler, lib/kulupListe.js; Seyhun 2026-12-07); KS null = seçilmedi, '' = Kulüpsüz */
   let KS=null,KL=null;const kl=f.querySelector('.kl');
   const low=v=>v.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
@@ -293,7 +291,7 @@ document.querySelectorAll('.pills li').forEach((li,i)=>li.style.setProperty('--j
     const q=low(f.kulup.value.trim());const w=q.split(/\s+/).filter(Boolean);
     const m=(KL||[]).filter(c=>{const t=low(c.slice(1).join(' '));return w.every(x=>t.includes(x))}).slice(0,30);
     kl.innerHTML=(KL?m.map(c=>`<li><button type="button" role="option" data-id="${esc(c[0])}">${esc(c[1])}${c[3]||c[2]?`<small>${esc([c[3],c[2]].filter(Boolean).join(', '))}</small>`:''}</button></li>`).join('')||'<li><button type="button" disabled>Bu adla kulüp yok.</button></li>':'<li><button type="button" disabled>Liste açılamadı.</button></li>')
-      +'<li><button type="button" class="ks" data-id="">Kulüpsüz devam et</button></li>';kl.hidden=false};
+      ;kl.hidden=false};
   f.kulup.addEventListener('focus',liste);
   f.kulup.addEventListener('input',()=>{KS=null;liste()});
   kl.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;KS=b.dataset.id;const c=(KL||[]).find(x=>x[0]===KS);f.kulup.value=yaz(c);kl.hidden=true;seen.kulup=1;show('kulup',true)});
@@ -311,7 +309,7 @@ document.querySelectorAll('.pills li').forEach((li,i)=>li.style.setProperty('--j
   f.addEventListener('submit',async e=>{e.preventDefault();if(btn.disabled)return;let first=null;gen.hidden=true;
     for(const n of ['ad','tel','mail','kulup']){seen[n]=1;if(!show(n,true)&&!first)first=f[n]}
     if(first){first.focus();return}
-    const rol=(rl.querySelector('[aria-pressed="true"]')||{}).textContent||'Antrenör';
+    const rol='Kulüp'; /* kulüp sistemi (Seyhun 2026-12-07): yalnız kulüp başvurur */
     btn.disabled=true;btn.textContent='Gönderiliyor…';
     let ok=false,err='';
     try{const r=await fetch('/api/basvuru',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({rol,ad:f.ad.value.trim(),tel:f.tel.value,mail:f.mail.value.trim(),kulupId:KS,kaynak:KAYNAK,web:f.web.value})});
