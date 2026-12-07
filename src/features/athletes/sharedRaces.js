@@ -115,7 +115,7 @@ export async function pullSheets({ orgId, race, sharedId, ids, pool }) {
     got = true;
   }
   if (!got) return null;
-  const extra = Object.keys(res.rows || {}).filter((id) => !(race.athleteIds || []).includes(id));
+  const extra = Object.keys(res.rows || {}).filter((id) => !(race.athleteIds || []).includes(id) && !(race.cikan || []).includes(id));
   return { results: res, extra };
 }
 

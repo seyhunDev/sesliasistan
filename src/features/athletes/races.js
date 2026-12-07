@@ -24,6 +24,9 @@ export const RACE_FIELDS = [
   // docsKey: evrak hazırlandığındaki bilgilerin özeti (RaceEditor docsHash); bilgi değişince farklılaşır, her cihazda "evrak eski" anlaşılır
   "docsKey",
   "signer", "signerTitle", "travel", "vehicle", "drivers", "athleteIds", "note", "checks", "planAdded",
+  // cikan: kafileden elle çıkarılan sporcular (Seyhun 2026-12-07 "çıkartamıyorum… bazı sporcular ekli geldi"): yarış listesinden gelen
+  // sonuç/grup listesi bunları yeniden eklemez; Sporcu seç'te yeniden işaretlenince listeden düşer
+  "cikan",
   // Yolculuk: çıkış günü/saati, çıkış yeri, buluşma noktası (boşsa çıkış yeri), dönüş günü/saati (tripText)
   "departDate", "departTime", "departFrom", "meetPoint", "returnDate", "returnTime",
   // Kulüp izin yazısı (boş olanlar yarıştan gelir; bkz. raceDocs clubInfo)
@@ -252,6 +255,8 @@ const clean = (r) =>
       k,
       k === "athleteIds"
         ? r[k] || []
+        : k === "cikan"
+          ? (Array.isArray(r[k]) ? r[k] : []).filter((x) => typeof x === "string").slice(0, 400)
         : k === "checks"
           ? Object.fromEntries(Object.entries(r.checks || {}).filter(([c, v]) => typeof v === "boolean" && /^[\p{L}\p{N}:-]{1,48}$/u.test(c)).slice(0, 60))
           : k === "planAdded" || k === "abroad"
