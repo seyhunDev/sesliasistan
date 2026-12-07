@@ -97,17 +97,17 @@ export function RollPanel({ inSheet = false, day = "", onSaved }) {
     const days = Array.from({ length: 7 }, (_, i) => shift(last, i - 6));
     const marked = (d) => active.some((a) => stateOf(a, d));
     const pill0 = "flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[0.8125rem] font-semibold";
-    const glass = "ck-glass data-[pressed]:translate-y-px";
+    const glass = "bg-fill data-[pressed]:translate-y-px";
     const close = (f) => () => {
       setMenu(false);
       f();
     };
     return (
-      <main data-theme="dark" className="sahne-pg navy page-navy mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-        <section className="ck -mx-5 px-5 pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]" style={{ background: "radial-gradient(120% 70% at 88% 0%, rgba(61, 123, 255, .38), transparent 62%)" }} aria-label="Yoklama">
+      <main className="sahne-pg yk-kg mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+        <section className="-mx-5 px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Yoklama">
           <header className="flex items-center gap-2.5">
             <BackButton href="/" />
-            <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">Yoklama</h1>
+            <h1 className="min-w-0 flex-1 truncate text-center text-[1.0625rem] font-medium">Yoklama</h1>
             {ok && (
               <button type="button" onClick={() => setMenu(true)} data-press aria-label="Yoklama seçenekleri" className="btn btn-round relative size-10">
                 <Icon name="more" className="size-5" />
@@ -122,10 +122,10 @@ export function RollPanel({ inSheet = false, day = "", onSaved }) {
                 const dt = new Date(`${d}T12:00:00`);
                 const on = d === date;
                 return (
-                  <button key={d} type="button" data-press disabled={d > today} aria-pressed={on} onClick={() => setDate(d)} className={`raised flex flex-col items-center gap-1 rounded-2xl py-2 disabled:opacity-30 ${on ? "act-main" : ""}`}>
-                    <small className={`text-[0.75rem] font-semibold capitalize ${on ? "" : "text-white/60"}`}>{d === today ? "Bugün" : dt.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "")}</small>
-                    <b className="text-[1.375rem] font-bold leading-none tracking-[-.03em] tabular-nums">{dt.getDate()}</b>
-                    <span className={`size-1.5 rounded-full ${marked(d) ? "bg-ok" : ""}`} />
+                  <button key={d} type="button" data-press disabled={d > today} aria-pressed={on} onClick={() => setDate(d)} className={`flex flex-col items-center gap-1 rounded-[0.875rem] py-2 disabled:opacity-35 ${on ? "bg-fg text-bg" : ""}`}>
+                    <small className={`text-[0.75rem] capitalize ${on ? "opacity-75" : "text-mut"}`}>{d === today ? "Bugün" : dt.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "")}</small>
+                    <b className="text-[1.375rem] font-light leading-none tracking-[-.02em] tabular-nums">{dt.getDate()}</b>
+                    <span className={`size-1.5 rounded-full ${marked(d) ? (on ? "bg-[#9fd3c3]" : "bg-ok") : ""}`} />
                   </button>
                 );
               })}
@@ -144,20 +144,20 @@ export function RollPanel({ inSheet = false, day = "", onSaved }) {
           <>
             <div className="mb-2.5 flex items-center gap-2.5 px-0.5 text-[0.875rem] text-mut">
               <span className="shrink-0">
-                <b className="font-semibold tabular-nums text-fg">{done}</b> / {list.length} işaretli{cls && ` · ${classes[cls] || ""}`}
+                <b className="font-medium tabular-nums text-fg">{done}</b> / {list.length} işaretli{cls && ` · ${classes[cls] || ""}`}
               </span>
-              <span className="flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
+              <span className="flex h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
                 <span className="h-full bg-ok" style={{ width: pct("present") }} />
                 <span className="h-full bg-rec" style={{ width: pct("absent") }} />
                 <span className="h-full bg-amber-500" style={{ width: pct("excused") }} />
               </span>
             </div>
-            <RollRows list={list} classes={classes} cls={cls} stateOf={stateOf} onTap={tap} />
+            <RollRows plain list={list} classes={classes} cls={cls} stateOf={stateOf} onTap={tap} />
             <AbsentNotice key={date} absent={list.filter((a) => stateOf(a) === "absent")} date={date} today={today} members={members} />
           </>
         )}
 
-        <Sheet navy open={menu} onClose={() => setMenu(false)} title="Yoklama seçenekleri">
+        <Sheet open={menu} onClose={() => setMenu(false)} title="Yoklama">
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={close(() => bulk("present"))} disabled={!list.length} data-press className={`${glass} h-11 rounded-xl text-[0.9375rem] font-semibold disabled:opacity-40`}>
               Hepsi geldi
@@ -171,7 +171,7 @@ export function RollPanel({ inSheet = false, day = "", onSaved }) {
               <p className="mb-2 mt-4 px-0.5 text-[0.75rem] font-semibold uppercase tracking-wide text-mut">Sınıf</p>
               <div className="flex flex-wrap gap-2">
                 {[{ id: "", name: "Tümü" }, ...usedClasses].map((c) => (
-                  <button key={c.id || "all"} type="button" onClick={close(() => setCls(c.id))} aria-pressed={cls === c.id} data-press className={`${pill0} ${cls === c.id ? "border-white bg-white text-[#0b1a33]" : "ck-glass text-white"}`}>
+                  <button key={c.id || "all"} type="button" onClick={close(() => setCls(c.id))} aria-pressed={cls === c.id} data-press className={`${pill0} ${cls === c.id ? "border-fg bg-fg text-bg" : "border-line"}`}>
                     {c.name}
                   </button>
                 ))}
