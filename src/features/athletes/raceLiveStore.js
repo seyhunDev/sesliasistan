@@ -297,6 +297,13 @@ export async function loadSheets(orgId, id) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.at).localeCompare(String(b.at)));
 }
 
+// Yalnız yarışlar (startlar, dönüşler, cezalar) ve sayaç silinir; gruplar, program, medya, parkur kalır (Yarış Yönet › ⋯ › Yarışları sil)
+export async function clearStarts(orgId, id) {
+  await setDoc(live(orgId, id), { starts: [], rounds: {}, timer: { ...pickTimer({}), at: Date.now() } }, { mergeFields: ["starts", "rounds", "timer"] });
+  const k = `${orgId}/${id}`;
+  if (known.has(k)) known.set(k, { ...known.get(k), starts: [] });
+}
+
 // Denemeleri sıfırla: patch (lib/raceLive.js resetPatch) belgeye yazılır; media boşaltılıyorsa dosyalar da silinir
 export async function resetLive(orgId, id, patch, media = []) {
   // mergeFields: her alan bütünüyle yazılır (rounds ve plan iç içe birleşmez, boşalır); günün grup listeleri de silinir

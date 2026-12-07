@@ -3,7 +3,7 @@
 // Sesle şamandıra dönüşü (lib/roundSay.js): yarışın kayıt listesi ve yapay zeka çağrıları.
 // Kayıt listesi orgs/{org}/raceLive/{yarış}/entries/list belgesinde { rows: [{ sail, name, club, cls }], at } (yalnız ana hesap; kural değişmedi).
 // Dönüşlerin kendisi canlı ekranın kaydında (raceLiveStore.saveRounds, lib/raceRounds.js).
-import { FieldPath, doc } from "firebase/firestore";
+import { FieldPath, deleteField, doc } from "firebase/firestore";
 import { readServer } from "@/lib/firebase/fastRead";
 import { setDoc } from "@/lib/firebase/write";
 import { db } from "@/lib/firebase/clientApp";
@@ -29,6 +29,9 @@ export const saveGroups = (orgId, id, day, list) => {
   const g = Object.fromEntries(cleanGroups({ [day]: list })[day] || []);
   return setDoc(ref(orgId, id), { groups: { [day]: g } }, { mergeFields: [new FieldPath("groups", day)] });
 };
+// Grup listesini sil (Seyhun 2026-12-07 "denemeler yapıyorum, eklediklerimi silebilmeliyim"): gün verilirse yalnız o gün, yoksa bütün günler
+export const dropGroups = (orgId, id, day = "") =>
+  day ? setDoc(ref(orgId, id), { groups: { [day]: deleteField() } }, { merge: true }) : setDoc(ref(orgId, id), { groups: {} }, { mergeFields: ["groups"] });
 
 const MAX = 4 * 1024 * 1024;
 const toBase64 = (file) =>

@@ -6,19 +6,20 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useData } from "@/features/data/DataProvider";
 import { AccessSheet } from "@/features/athletes/AccessSheet";
 import { createAthlete, loadAthletes } from "@/features/athletes/data";
 import { isPast } from "@/features/athletes/RaceList";
-import { loadRaces } from "@/features/athletes/races";
-import { loadRoundsOf, saveRounds } from "@/features/athletes/raceLiveStore";
+import { loadRaces, saveRaceResults } from "@/features/athletes/races";
+import { clearStarts, dropSheetDoc, loadRoundsOf, loadSheets, saveRounds } from "@/features/athletes/raceLiveStore";
 import { PenSheet } from "@/features/broadcast/PenSheet";
 import { YarisKontrol } from "./YarisKontrol";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { EntriesView } from "@/features/rounds/EntriesView";
-import { loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
+import { dropGroups, loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
 import { cleanStarts, raceName } from "@/lib/raceLive";
 import { PEN_NAME } from "@/lib/raceRounds";
 import { GROUP_PICK, cleanGroups, dayGroups, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
@@ -67,6 +68,27 @@ export function YarisYonet() {
   const [pickOpen, setPickOpen] = useState(false);
   const [more, setMore] = useState(false);
   const [tab, setTab] = useState("yonet");
+  const [rev, setRev] = useState(0);
+  const ask = useConfirm();
+  const toast = useToast();
+  // Denemeleri sil (Seyhun 2026-12-07 "denemeler yapıyorum, eklediklerimi silebilmeliyim"): her biri ayrı, onaylı
+  const wipe = (title, text, job) => {
+    setMore(false);
+    ask({
+      title,
+      text,
+      run: async () => {
+        try {
+          await job();
+          setRev((n) => n + 1);
+          toast("Silindi");
+        } catch (e) {
+          toast("Silinemedi. İnterneti kontrol et.");
+          throw e;
+        }
+      },
+    });
+  };
 
   useEffect(() => {
     if (!owner || !orgId) return;
@@ -120,7 +142,7 @@ export function YarisYonet() {
               </button>
             ))}
           </div>
-          <Race key={race.id} orgId={orgId} race={race} today={today} tab={tab} />
+          <Race key={`${race.id}:${rev}`} orgId={orgId} race={race} today={today} tab={tab} />
         </>
       )}
       <Sheet open={more} onClose={() => setMore(false)} title="Yarış">
@@ -137,6 +159,26 @@ export function YarisYonet() {
                 <span className="yy-ch">›</span>
               </Link>
             ))}
+            <p className="yy-sec">Denemeleri sil</p>
+            <button type="button" className="yy-row yy-del" onClick={() => wipe("Bütün gruplar silinsin mi?", "Bütün günlerin grup listeleri silinir. Kayıt listesi kalır.", () => dropGroups(orgId, race.id))} data-press>
+              <span className="yy-n">Grupları sil</span>
+            </button>
+            <button type="button" className="yy-row yy-del" onClick={() => wipe("Yarışlar silinsin mi?", "Verilen startlar, dönüşler, bitişler ve cezalar silinir. Gruplar kalır.", () => clearStarts(orgId, race.id))} data-press>
+              <span className="yy-n">Yarışları ve cezaları sil</span>
+            </button>
+            <button
+              type="button"
+              className="yy-row yy-del"
+              onClick={() =>
+                wipe("Sonuçlar silinsin mi?", "Yüklenen sonuç listeleri ve sporcuların sıraları silinir.", async () => {
+                  for (const x of await loadSheets(orgId, race.id).catch(() => [])) await dropSheetDoc(orgId, race.id, x.id);
+                  await saveRaceResults(orgId, race.id, null);
+                })
+              }
+              data-press
+            >
+              <span className="yy-n">Sonuçları sil</span>
+            </button>
           </div>
         )}
       </Sheet>
@@ -347,6 +389,7 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, busy, onApp, onLi
 // Altın, Gümüş, Bronz da aynı şekilde; final listesi sonraki günlerde kendiliğinden geçerli (lib/roundScore groupsOn).
 function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) {
   const toast = useToast();
+  const ask = useConfirm();
   const file = useRef(null);
   const [day, setDay] = useState(() => (days.includes(today) ? today : days[0] || today));
   const [busy, setBusy] = useState(false);
@@ -381,6 +424,30 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
     setBusy(false);
   };
   const who = Object.fromEntries(rows.map((r) => [r.sail, r]));
+  const fail = (e) => {
+    toast("Silinemedi. İnterneti kontrol et.");
+    throw e;
+  };
+  const delGroup = (g) =>
+    ask({
+      title: `${g} grubu silinsin mi?`,
+      text: `${dayLbl(day)} listesinden ${counts[g]} yarışmacı çıkar.`,
+      run: () => writeDay(day, dayList.filter(([, x]) => x !== g)).then(() => setOpen(""), fail),
+    });
+  const delDay = () =>
+    ask({
+      title: `${dayLbl(day)} grup listesi silinsin mi?`,
+      text: "Kayıt listesi kalır.",
+      run: () =>
+        dropGroups(orgId, race.id, day).then(() => {
+          setOpen("");
+          setD((x) => {
+            const groups = { ...x.groups };
+            delete groups[day];
+            return { ...x, groups };
+          });
+        }, fail),
+    });
   return (
     <>
       <div className="yy-chips yy-days">
@@ -411,11 +478,21 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
                       <span className="yy-n">{title(who[s]?.name) || "—"}</span>
                     </div>
                   ))}
+                {own && (
+                  <button type="button" className="yy-link yy-red" onClick={() => delGroup(g)} data-press>
+                    Grubu sil
+                  </button>
+                )}
               </div>
             )}
           </div>
         ))}
       </div>
+      {own && (
+        <button type="button" className="yy-link yy-red" onClick={delDay} data-press>
+          {dayLbl(day)} listesini sil
+        </button>
+      )}
       {!gs.length && <p className="yy-empty">{dayLbl(day)} için grup listesi yok.</p>}
       {gs.length > 0 && !own && <p className="yy-note">Önceki günün final listesi geçerli.</p>}
       {!rows.length && (
