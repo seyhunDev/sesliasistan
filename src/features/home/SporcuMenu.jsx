@@ -13,6 +13,7 @@ import { usePages } from "./usePages";
 
 // Sahne ana sayfalarının (sporcu, ana hesap, normal kullanıcı; Seyhun 2026-11-25) üst çubuğu, menüsü ve + Ekle penceresi (Seyhun 2026-11-25 "menü ikonu koyalım, tıklanınca menü; Ekle'ye basınca açılan alan
 // yeni tasarıma uygun, daha modern"; örnek velora-tarama/sporcu-ana-sira.html 4 ve 5). Sahne dili: koyu, limon vurgu (sporcu.css .shm-*).
+// 2026-12-07: menü kâğıt (kagit.css .shm.kg-m); + Ekle penceresi hâlâ koyu.
 // Menü tam ekran: üstte kişi (dokununca Ayarlar), dört büyük kutu (Tekne ekranı, Fitness, İngilizce, Velora Sailing), altında Tümü'nün
 // grupları liste halinde (lib/hesapGorunum.js homeActions; büyük kutudakiler listede tekrar yok), en altta Ayarlar.
 export const BIG = [
@@ -96,7 +97,7 @@ export function SporcuMenu({ open, onClose, big = BIG }) {
   const bigHref = new Set(big.map((b) => b.href));
   const groups = (pages || []).map((g) => ({ ...g, items: g.items.filter((i) => (i.href || i.onClick) && !bigHref.has(i.href)) })).filter((g) => g.items.length);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Menü" data-theme="dark" className={`shm ${liveHead.variable}`}>
+    <div role="dialog" aria-modal="true" aria-label="Menü" data-theme="light" className={`shm kg-m ${liveHead.variable}`}>
       <div className="shm-in">
         <div className="shm-head">
           <Link href="/settings" onClick={onClose} className="shm-me">
