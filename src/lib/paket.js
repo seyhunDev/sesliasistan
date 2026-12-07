@@ -5,6 +5,8 @@
 // Velora ana hesabı sınırsız; Admin "Sınırsız" (size 0) da verebilir. Saf modül: React ve Firebase yok (testlerde de kullanılır).
 
 export const UCRETSIZ = 3;
+// Ücretsiz paketin adı (Seyhun 2026-12-07 "başlangıçta başlangıç paketi olsun, sonra kendisi yükseltebilir")
+export const BASLANGIC = "Başlangıç";
 // [sporcu sayısı, aylık ₺, yıllık ₺] (yıllık = 10 ay)
 export const PAKETLER = [
   { size: 10, ay: 149, yil: 1490 },
@@ -46,11 +48,11 @@ export const fiyatOf = (size, period = "ay") => {
 const tl = (n) => `${n.toLocaleString("tr-TR")} ₺`;
 export const fiyatYazi = (size, period = "ay") => (fiyatOf(size, period) ? `${tl(fiyatOf(size, period))} / ${period === "yil" ? "yıl" : "ay"}` : "Ücretsiz");
 
-// Ekrandaki kısa ad: "Ücretsiz · 3 sporcu", "15 sporcu", "Sınırsız"
+// Ekrandaki kısa ad: "Başlangıç · 3 sporcu", "15 sporcu", "Sınırsız"
 export function paketAdi(paket, opts) {
   const l = limitOf(paket, opts);
   if (l === Infinity) return "Sınırsız";
-  return l === UCRETSIZ ? `Ücretsiz · ${UCRETSIZ} sporcu` : `${l} sporcu`;
+  return l === UCRETSIZ ? `${BASLANGIC} · ${UCRETSIZ} sporcu` : `${l} sporcu`;
 }
 // Kalan hak (sınırsızda Infinity)
 export const kalanOf = (count, limit) => (limit === Infinity ? Infinity : Math.max(0, limit - (Number(count) || 0)));

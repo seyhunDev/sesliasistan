@@ -41,7 +41,7 @@ export const CIHAZ = [
     "Bağlantıya dokun, Doğruladım'a bas; uygulama açılıyor.",
     "Kulüp sorusunda kulübünü listeden seç.",
     "Çıkış yap, Şifremi unuttum ile yeni şifre koy ve gir.",
-    "3 sporcu ekle; 4.'de '3 sporcu hakkın doldu' çıkıyor.",
+    "3 sporcu ekle; 4.'de 'Başlangıç paketi doldu' çıkıyor.",
     "Paketim › 10 sporcu: IBAN, tutar ve açıklama kodu doğru.",
     "Ödemeyi yaptım'a bas; sana bildirim geliyor.",
     "Admin › Paketler › Onayla; antrenörde 10 sporcu oluyor.",
@@ -93,7 +93,7 @@ export const OTO_TARIH = "27 Kasım 2026";
 export const OTO = [
   { ad: "Velora ana hesabı: havale bilgisi", m: ["Admin › Paketler açılır, IBAN kaydedilir"] },
   { ad: "Yeni antrenör: kayıt ve ilk açılış", m: ["Kayıt olunca ana sayfaya girer", "Kayıttan sonra 'E-postanı doğrula' ekranı", "Doğrulama e-postası gönderildi", "Doğrulanmadan sunucu sporcu almaz (403)", "Bağlantıya dokunmadan 'Doğruladım' yetmez", "Bağlantıdan sonra 'Doğruladım' ile uygulama açılır", "Kulüp sorusu gelir, listeden Foça seçilir", "Ana sayfada Hesaplar para kutusu yok", "Ana sayfada güncelleme notu yok", "Ana sayfada Yönet ve Velora Sailing var"] },
-  { ad: "Ayarlar", m: ["Ayarlar › Paketim: Ücretsiz · 3 sporcu, 0 / 3", "Uygulamanın harcamaları ve Geliştirici yok"] },
+  { ad: "Ayarlar", m: ["Ayarlar › Paketim: Başlangıç · 0 / 3", "Uygulamanın harcamaları ve Geliştirici yok"] },
   { ad: "Takvim", m: ["Takvime plan eklenir"] },
   { ad: "Sporcular ve sınır", m: ["Boş listede 'Henüz sporcu yok'", "3 sporcu eklenir", "4. sporcuda '3 sporcu hakkın doldu' penceresi", "Sunucu 4. sporcuyu reddeder (402)", "Kurallar: istemci Firestore'a doğrudan sporcu yazamaz", "Kurallar: kullanıcı kendine paket yazamaz"] },
   { ad: "Sporcuya uygulama hesabı", m: ["Sporcuya hesap açılır (kullanıcı adı ve şifre gösterilir)", "Sporcu kendi hesabıyla girer, karşılamayı görür"] },
