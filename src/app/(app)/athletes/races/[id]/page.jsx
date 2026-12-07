@@ -29,11 +29,11 @@ import { goBack } from "@/lib/navTrail";
 import { siteDocBlob } from "@/features/athletes/raceSite";
 import { SiteDocs } from "@/features/athletes/SiteDocs";
 import { addResults, importResults, importToast } from "@/features/athletes/resultsImport";
-import { kickText, racing } from "@/features/athletes/raceUi";
 import { YarisBtn } from "@/features/yarisYonet/YarisBtn";
 import { liveHead } from "@/features/liveScreen/fonts";
 import "@/features/fitness/fitSahne.css";
 import "@/features/athletes/raceSahne.css";
+import "@/features/athletes/raceDetayKagit.css";
 
 // Tek yarış (yeni yarış için /athletes/races/new)
 export default function RacePage() {
@@ -277,12 +277,10 @@ function Race({ orgId, uid, email, by, mail, coach }) {
   // Üst çubuk (Sahne, Seyhun 2026-11-25 "Yap"; örnek project-files/yaris-detay-sahne/ornek.html): yuvarlak geri, ortada küçük büyük harfle
   // "Yarışlar" ya da yarış günü kırmızı noktalı "Yarışta · 2. gün", sağda (ana hesap, yarış günleri) Yönet (o yarış, 2026-12-04) ve ⋯ (Yayın, düzenle,
   // siteden bağla, sil). Yarışın adı, tarih ve yer altındaki yarış kartında (RaceHero, RaceEditor).
-  const rr = race ? { ...race, ...head0 } : null;
-  const on = !!rr && racing(rr);
   const head = (
     <header className="rsh-bar">
       <BackButton href="/athletes/races" />
-      <span className={`rsh-mid ${on ? "rsh-mid-on" : ""}`}>{on ? kickText(rr) : "Yarışlar"}</span>
+      <span className="rsh-mid" />
       {(race?.id || head0) && (
         <button type="button" onClick={() => setMenu(true)} aria-label="Yarış ayarları" data-press className="rz-more btn btn-round">
           <Icon name="more" className="size-6" />
@@ -293,12 +291,12 @@ function Race({ orgId, uid, email, by, mail, coach }) {
   const title = (head0 || race)?.name || (id === "new" ? "Yeni yarış" : "Yarış");
 
   return (
-    <main className={`rz rzc rzd fs rsh ${liveHead.variable} split split-even mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
+    <main className={`rz rzc rzd fs rsh rsk ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
       {!race || missingRace ? (
         <>
-          <section className="rzt split-top pb-4 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+          <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]">
             {head}
-            <h1 className="rsh-c rsh-title">{title}</h1>
+            <h1 className="rsk-name">{title}</h1>
           </section>
           <div className="rzc-body bg-bg pb-4">
             {missingRace ? <p className="mt-6 text-center text-[0.875rem] text-mut">Yarış bulunamadı.</p> : fail && !race ? <LoadFail onRetry={() => (setFail(false), setRetry((n) => n + 1))} /> : <Loading label="Yarış yükleniyor" />}

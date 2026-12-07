@@ -89,6 +89,28 @@ export function RaceHero({ r, sub = "", now = null }) {
   );
 }
 
+// Yarış başlığı (Seyhun 2026-12-07 sade detay; örnek https://claude.ai/artifact/MA1rzRVH3aVuvk5vT7w1fz): üstte tarih · yer (yarış günü kırmızı
+// noktalı "Yarışta · N. gün"), ince büyük ad, altında kalan gün (yeşil) ya da Bitti ve sınıflar (sub). Koyu yarış kartının (RaceHero) yerine.
+export function RaceTitle({ r, sub = "" }) {
+  const t = todayStr();
+  const n = r.startDate ? gap(t, r.startDate) : null;
+  const over = !!r.startDate && t > (r.endDate || r.startDate);
+  const on = racing(r);
+  const where = whereText(r);
+  const left = over ? "Bitti" : n > 1 ? `${n} gün kaldı` : n === 1 ? "Yarın" : n === 0 ? "Bugün başlıyor" : "";
+  return (
+    <div className="rsk-ttl">
+      {on ? <span className="rsk-on">{kickText(r)}</span> : where && <span className="rsk-when">{where}</span>}
+      <h1 className="rsk-name">{r.name || "Yarış"}</h1>
+      {(on ? where : left || sub) && (
+        <p className="rsk-left">
+          {on ? where : [left && <b key="l" className={over ? "rsk-over" : ""}>{left}</b>, left && sub && " · ", sub].filter(Boolean)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // "12 Kas"
 const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 const gap = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 864e5);

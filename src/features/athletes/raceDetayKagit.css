@@ -1,0 +1,45 @@
+/* Yarış detayı sade kâğıt (Seyhun 2026-12-07 "çok karışık, çok tekrar var"; örnek https://claude.ai/artifact/MA1rzRVH3aVuvk5vT7w1fz "Yap").
+   Sayfa: main.rz.rzc.rzd.fs.rsh.rsk (athletes/races/[id]/page.jsx, RaceEditor.jsx). Sekme kutuları ve koyu yarış kartı yok; üstte kâğıt başlık
+   (RaceTitle), altında tek sayfa bölümler: Sporcular, Yapılacaklar | Evrak, Yolculuk, Yarış. Kartlar yerine ince çizgili düz listeler.
+   iPad ve Mac: üst tam genişlik, bölümler iki sütun (rsh-colA | rsh-colB). Renkler kagit-sayfa.css (main.fs). */
+main.rsk .rsk-top { padding-bottom: .5rem; }
+main.rsk .rsh-bar { gap: .5rem; }
+main.rsk .rsk-ttl { margin-top: .75rem; }
+main.rsk .rsk-when { display: block; font-size: .875rem; color: var(--mut); }
+main.rsk .rsk-on { display: block; font-size: .8125rem; font-weight: 600; color: var(--fg); }
+main.rsk .rsk-on::before { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-right: .4rem; border-radius: 50%; background: var(--rec); vertical-align: .08rem; }
+main.rsk .rsk-name { margin: .2rem 0 .3rem; font-size: 2rem; font-weight: 300; letter-spacing: -.02em; line-height: 1.12; overflow-wrap: anywhere; color: var(--fg); }
+main.rsk .rsk-left { font-size: .9375rem; color: var(--mut); }
+main.rsk .rsk-left b { font-weight: 600; color: var(--acc); }
+main.rsk .rsk-left b.rsk-over { color: var(--fg); }
+main.rsk .rzc-body { margin-top: 0; padding-top: 0; border-radius: 0; background: transparent; }
+
+/* Bölüm başlıkları sade (Label: büyük harf ve aralık yok) */
+main.rsk .tracking-\[\.08em\] { letter-spacing: 0; text-transform: none; font-size: .8125rem; font-weight: 600; color: var(--mut); }
+main.rsk .rsk-h { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 1.5rem .25rem .5rem; }
+main.rsk .rsk-h h2 { font-size: .8125rem; font-weight: 600; color: var(--mut); }
+main.rsk .rsk-h h2 span { margin-left: .4rem; font-weight: 400; }
+main.rsk .rsk-act { padding: .35rem 0 .35rem .75rem; font-size: .9375rem; font-weight: 600; color: var(--acc); }
+main.rsk .rsk-av { display: grid; width: 2rem; height: 2rem; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--fill); font-size: .6875rem; font-weight: 600; color: var(--mut); }
+main.rsk .rz-k small.rsk-warn { color: var(--warn); }
+
+/* Kart kutuları düz çizgili listeye */
+main.rsk .race-body :is(ul, div).bg-card { border-radius: 0; background: transparent !important; box-shadow: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+/* Kafile penceresi: Ekle / Çıkar */
+.rsk-add, .rsk-rem { flex-shrink: 0; border-radius: 999px; padding: .4rem .9rem; font-size: .8125rem; font-weight: 600; }
+.rsk-add { border: 1.5px solid var(--acc); color: var(--acc); }
+.rsk-rem { background: var(--fill); color: var(--fg2, #3d3b36); }
+
+/* iPad ve Mac: üst tam genişlik, bölümler iki sütun */
+@media (min-width: 48rem) {
+  main.rsk.max-w-\[30rem\] { max-width: 64rem; padding-left: 2rem; padding-right: 2rem; }
+  main.rsk .rsk-name { font-size: 2.6rem; }
+  main.rsk .race-body:has(> .rsh-colA) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.25rem; align-items: start; }
+  main.rsk .race-body:has(> .rsh-colA) > * { grid-column: 1 / -1; }
+  main.rsk .race-body > .rsh-colA { grid-column: 1; }
+  main.rsk .race-body > .rsh-colB { grid-column: 2; }
+}
+main.rsk .rz-res-h { color: var(--mut); }
+/* Yeşil düğmede beyaz yazı (raceSahne.css'teki limon için koyu yazı kuralı kâğıtta geçerli değil) */
+html main.rsk :is(.bg-acc, .bg-ok).text-white, html body:has(main.rsk) :is(.bg-acc, .bg-ok).text-white { color: #fff; }

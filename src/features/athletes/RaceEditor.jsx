@@ -35,7 +35,7 @@ import { tl, totals } from "./budget";
 import { BUDGET_ONLY, buildAthleteSheet, sheetParts } from "./athleteSheet";
 import { AroundView } from "./AroundView";
 import { RaceSahneWx } from "./RaceWx";
-import { Fold, RaceHero, RaceTiles } from "./raceUi";
+import { Fold, RaceTitle } from "./raceUi";
 import { ResultsAdd } from "./ResultCards";
 import { RaceTrack } from "./RaceTrack";
 import { RaceAdd } from "./RaceAddSheet";
@@ -178,7 +178,7 @@ const tripDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { w
 // onNoticePlan(yarış) → eklenen plan sayısı (talimattaki son tarihler), onSaveAthlete(sporcu, değişiklik)
 // coach: hesabın antrenör bilgileri (users/{uid}.coach), onCoach(bilgi) kaydeder
 // ⋯ menüsünün bölümleri (?sec=) ve multimedya işleri (?do=); liste lib/raceMenu.js
-const PREP = ["sum", "docs", "trip", "budget"]; // Hazırlık sekmesinin bölümleri
+const PEOPLE_N = 4; // Sporcular bölümünde ilk gösterilen (gerisi "N sporcu daha")
 const SECS = [...RACE_SECS.map(([k]) => k), "site", "belge"]; // site: Takip (?sec=site); belge: siteden gelen belgelerin tamamı
 
 export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert = null, sharedList = [], orgId, start, athletes, classes = [], athletesErr, onRetryAthletes, onSave, onDelete, plans = [], onOpenPlan, menu = false, onMenu, onPlan, onNoticePlan, onSyncPlan, onSaveAthlete, onMail, mailTo, onMailTo, coach: savedCoach, onCoach, siteDocs = null, siteNew = 0, onResultsFile = null }) {
@@ -202,11 +202,17 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   // Sitesi bağlı yarış yarış günü dışında Takip ile açılır (Seyhun 2026-11-05)
   // Hazırlık her zaman "sum" (yeni görünüm 2026-11-06: yarış günü de sekmeler sayfada; eski ?sec=prep bağlantıları Hazırlık'ı açar)
   // Sade (Seyhun 2026-11-09 "Yap", örnek yaris-tasarim öneri): yarış günü ve sonrası Takip, yarıştan önce Hazırlık açılır
-  const [tab, setTab] = useState(() => (sec0 === "prep" ? "sum" : SECS.includes(sec0) ? sec0 : siteDocs && start.startDate && todayStr() >= start.startDate ? "site" : "sum"));
+  // tab: tek sayfada kayılacak bölüm (eski sekme adları; 2026-12-07); açılışta ?sec= varsa o bölüm
+  const [tab, setTab] = useState(() => (SECS.includes(sec0) ? sec0 : "sum"));
   const [edit, setEdit] = useState(sec0 === "edit"); // yarışın adı, tarihi, yeri (başlık kartına dokununca)
   // Sekmeye ya da yarış bilgisi penceresine git
   const go = (t) => (t === "edit" ? setEdit(true) : setTab(t));
   const [pick, setPick] = useState(false);
+  const [allPeople, setAllPeople] = useState(false);
+  const [docsMore, setDocsMore] = useState(false); // Evrak › Belgeler ve ayarlar
+  const [wxOpen, setWxOpen] = useState(false); // Yarış › Hava
+  // Yarış › Takip / Belgeler (sitesi bağlı yarış): yarış günü ve sonrası Takip açık gelir
+  const [trk, setTrk] = useState(() => (siteDocs && (sec0 === "site" || sec0 === "belge" || (start.startDate && todayStr() >= start.startDate)) ? (sec0 === "belge" ? "belge" : "site") : ""));
   const [fix, setFix] = useState(null); // bilgisi tamamlanacak sporcu
   // Seçili belgeler yarışta saklanır (yeni yarışta hepsi, kulüp izin yazısı kapalı)
   const [startDocs] = useState(() => cleanDocs(start.docs));
@@ -362,9 +368,16 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const tripRef = useRef(null);
   const docsRef = useRef(null);
   // Hazırlık'ın içindeki bölüme kayar: "budget" Bütçe'ye, "trip" Yolculuk'a, "docs" Evrak'a (⋯, asistan, Sporcular › Evraka git)
+  // Tek sayfa (2026-12-07): eski sekme bağlantıları (?sec=, Evraka git, asistan) o bölüme kayar; Bütçe açılır, Takip/Belgeler Yarış'ta açılır
+  const peopleRef = useRef(null);
+  const raceRef = useRef(null);
   useEffect(() => {
-    const ref = { budget: budgetRef, trip: tripRef, docs: docsRef }[tab];
-    if (ref) setTimeout(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    if (tab === "sum") return;
+    if (tab === "budget") setFold("budget");
+    if (tab === "site" || tab === "belge") setTrk(tab);
+    const ref = { budget: budgetRef, trip: tripRef, docs: docsRef, people: peopleRef, site: raceRef, belge: raceRef }[tab];
+    const t = setTimeout(() => (ref?.current?.scrollIntoView({ behavior: "smooth", block: "start" }), setTab("sum")), 80);
+    return () => clearTimeout(t);
   }, [tab]);
   // Yetkili adı eksikken Eksikler'de yazılır; yazarken kutu yer değiştirmesin diye bu açılışta orada kalır
   const [signerAsk] = useState(() => !(start.signer || "").trim());
@@ -932,6 +945,11 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const span = (a, b) => (!b || b === a ? shortDay(a) : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}–${shortDay(b)}` : `${shortDay(a)}–${shortDay(b)}`);
   const planSub = (p) => [p.date && span(p.date, p.endDate), p.time && `çıkış ${p.time}`].filter(Boolean).join(" · ");
   const raceRows = [
+    // Hava tek satır (2026-12-07 sade detay): dokununca saatlik tablo ve harita (RaceSahneWx); yarış günü Bugün'de
+    rid && !over && !(r.startDate && todayStr() >= r.startDate) && { k: "wx", title: "Hava", main: wxOpen ? "Kapat" : "Rüzgâr ve harita", onClick: () => setWxOpen((v) => !v) },
+    // Sitesi bağlı yarış (eski Takip ve Belgeler sekmeleri): satıra dokununca altında açılır
+    siteDocs && rid && { k: "site", title: "Takip", main: trk === "site" ? "Kapat" : siteNew ? `${siteNew} yeni` : "Sonuçlar, duyurular", act: !!siteNew && trk !== "site", onClick: () => setTrk((v) => (v === "site" ? "" : "site")) },
+    siteDocs && rid && { k: "belge", title: "Belgeler", main: trk === "belge" ? "Kapat" : "Siteden gelenler", onClick: () => setTrk((v) => (v === "belge" ? "" : "belge")) },
     inPlan
       ? { k: "plan", title: "Plan", main: "Planda", sub: links.main ? planSub(links.main) : "", onClick: () => (links.main ? onOpenPlan?.(links.main.id) : toast("Yarış planlarda")) }
       : { k: "plan", title: "Plan", main: "Plana ekle", act: true, onClick: toPlan },
@@ -1021,51 +1039,42 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const { phase, races: dayRaces } = useRacePhase(r, orgId, rid, raceDay);
   // iPad yatay ve Mac (sol menü, Seyhun 2026-11-05 "iPad için daha özel bir tasarım"): solda lacivert (başlık, hava, harita, Yayına git),
   // sağda sekmeler ve sekmenin içi (CSS split); Takip (sonuçlar) hep görünür
-  const tabs = [
-    // Yarış günü (Seyhun 2026-10-29): hazırlık, plan ve not altta görünmez; "Hazırlık" sekmesine dokununca açılır, yeniden dokununca kapanır.
-    // Yarıştan önce eskisi gibi Özet.
-    // Yarış takip (Seyhun 2026-11-05): sitesi bağlı yarışta ilk sekme Takip (sonuçlar, duyurular, talimatlar; RaceTrack), Özet'in adı Hazırlık.
-    // Bizim hazırladığımız evrak Evrak'ta (2026-11-04 "ayrı tutmamız lazım")
-    ...(siteDocs ? [["site", "Takip", siteNew ? `${siteNew} yeni` : "", false, siteNew || 0]] : []),
-    // Dört sekme (Seyhun 2026-11-09 sade öneri): Hazırlık'ın içinde Yapılacaklar, Yolculuk (Bütçe) ve Evrak; eski "docs"/"trip"/"budget"
-    // bağlantıları Hazırlık'ı açıp o bölüme kayar
-    ["sum", over ? "Özet" : "Hazırlık", over ? "Bitti" : todoList.length ? `${todoList.length} iş` : "Tamam", !over && (!stat[1][4] || !stat[2][4] || !stat[3][4])],
-    ["people", "Sporcu", !chosen.length ? "Seçilmedi" : incomplete.length ? `${incomplete.length} eksik` : `${chosen.length} kişi`, !stat[0][4]],
-    ...(siteDocs ? [["belge", "Belgeler", "", false]] : []),
-  ];
-  const prep = PREP.includes(tab);
-  // Seyhun 2026-10-26 (örnek A, yaris-tasarim/ozet-liste): üstte kalan gün + yanında Multimedya (ayrı, açık renk), altında tek satır
-  // kaydırılabilir sekmeler (eksikse sarı nokta). Talimat yüklüyse düğme yok, ⋯ içinde "Talimatı gör".
-  // Sekmeler: telefonda lacivertin altında, geniş ekranda sağdaki açık gövdenin başında
-  // Sekmeler tek parça seçici (yeni görünüm 2026-11-06); telefonda üstte, geniş ekranda sağ bölümün başında
-  // Yarış kart (2026-11-07): sekmeler her ekranda açık gövdenin başında, lacivertin altında
-  // Sahne (Seyhun 2026-11-25 "Yap"): sekmeler kısa durumlu kutular (RaceTiles); eski Hazırlık · Sporcu · Evrak bilgi şeridi kalktı
-  const nav = <RaceTiles tabs={tabs} value={prep ? "sum" : tab} onChange={setTab} className="mb-1" />;
-  // Üst (Sahne, Seyhun 2026-11-25 "Yap"; örnek project-files/yaris-detay-sahne/ornek.html): yarış kartı (tarih · yer, büyük ad; önce kalan gün,
-  // yarış günü Bugün · Sıradaki), altında ana sayfadaki hava paneli ve Harita. Geniş ekranda solda sabit sütun (split-top), sekmeler sağda.
-  const hero = (
-    <RaceHero
-      r={r}
-      sub={raceDay ? "" : [autoClasses.slice(0, 2).join(", "), chosen.length ? `${chosen.length} sporcu` : ""].filter(Boolean).join(" · ")}
-      now={raceDay && rid ? dayStats({ r, phase, races: dayRaces, dayAll }) : null}
-    />
-  );
-  const top = raceDay && rid ? (
-    <RaceDayTop orgId={orgId} r={r} rid={rid} chosen={chosen} phase={phase} track={!!siteDocs} onResultsFile={onResultsFile} />
-  ) : rid && !over ? (
-    <RaceSahneWx orgId={orgId} r={{ ...r, id: rid }} />
-  ) : null;
-  const navy = (body, card = true) => (
-    <section className="rzt split-top pb-4 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
+  const prep = true; // Hazırlık bölümleri hep açık (tek sayfa, 2026-12-07)
+  // Üst (Seyhun 2026-12-07 sade detay; örnek MA1rzRVH3aVuvk5vT7w1fz): koyu yarış kartı yerine kâğıt başlık (tarih · yer, ince büyük ad, kalan gün
+  // ya da "Yarışta · N. gün"); yarış günü altında Bugün (dayStats satırları) ve RaceDayTop (rüzgâr, sonuçlar, Kızlar, Genel sonuçlar)
+  const now = raceDay && rid ? dayStats({ r, phase, races: dayRaces, dayAll }).filter(([, v]) => v !== "" && v != null) : null;
+  const top = (
+    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
       {head}
-      {card ? hero : <h1 className="rsh-c rsh-title">{title || r.name || "Yarış"}</h1>}
+      <RaceTitle r={r} sub={autoClasses.slice(0, 3).join(", ")} />
+      {now && (
+        <>
+          <Label>Bugün</Label>
+          {now.length > 0 && (
+            <div className="rz-list mb-3">
+              {now.map(([k, v, x]) => (
+                <div key={k} className="rz-row">
+                  <span className="rz-k">{k}</span>
+                  <span className="rz-v">{[v, x].filter(Boolean).join(" · ")}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <RaceDayTop orgId={orgId} r={r} rid={rid} chosen={chosen} phase={phase} track={!!siteDocs} onResultsFile={onResultsFile} />
+        </>
+      )}
+    </section>
+  );
+  const navy = (body) => (
+    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
+      {head}
+      <h1 className="rsk-name">{title || r.name || "Yarış"}</h1>
       {body}
     </section>
   );
   const light = "rzc-body bg-bg pb-4";
   const secWrap = (body) => (
     <div className={`${light} race-body`}>
-      {nav}
       {body}
     </div>
   );
@@ -1074,7 +1083,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     const form = !!r.notice;
     return (
       <>
-        {navy(null, false)}
+        {navy(null)}
         <div className={light}>
         {!form ? (
           <>
@@ -1295,13 +1304,69 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         </button>
       </Sheet>
 
-      {navy(top)}
+      {top}
       {secWrap(<>
         {alert}
-      {/* iPad (Sahne, Seyhun 2026-11-25 "Yap"): Hazırlık iki sütun, solda Yapılacaklar ve Yarış (rsh-colA), sağda Yolculuk ve Evrak (rsh-colB) */}
-      {prep && (
+      {/* Tek sayfa (Seyhun 2026-12-07 "çok karışık, çok tekrar var"; örnek MA1rzRVH3aVuvk5vT7w1fz "Yap"): sekmeler yok; solda (iPad) Sporcular ve
+          Yapılacaklar, sağda Evrak, Yolculuk ve Yarış (hava, Takip, talimat, plan, not). Telefonda alt alta. */}
         <div className="rsh-colA">
           {over && <RaceDone r={r} chosen={chosen} money={money} steps={steps} doneCount={doneList.length} onTab={setTab} onMark={(st) => markStep(st, true)} resHref={rid ? `/athletes/races/${rid}/sonuclar` : ""} track={!!siteDocs} onResultsFile={onResultsFile} />}
+        {/* Sporcular (Seyhun 2026-12-07 "sporcu gösteriyoruz ama ekleme çıkarma yapıldığı anlaşılmıyor"; örnek MA1rzRVH3aVuvk5vT7w1fz):
+            başlıkta sayı ve açık "Ekle / çıkar"; satıra dokununca o sporcunun eksik bilgileri; uzun listede ilk dördü, gerisi "N sporcu daha" */}
+        <div ref={peopleRef} className="scroll-mt-4">
+          <div className="rsk-h">
+            <h2>
+              Sporcular{chosen.length > 0 && <span>{chosen.length}</span>}
+            </h2>
+            {!athletesErr && athletes.length > 0 && chosen.length > 0 && (
+              <button type="button" onClick={() => setPick(true)} data-press className="rsk-act">
+                Ekle / çıkar
+              </button>
+            )}
+          </div>
+          {athletesErr ? (
+            <button type="button" onClick={onRetryAthletes} className={`${card} w-full px-4 py-3.5 text-left text-[0.875rem]`}>
+              <b className="block font-semibold text-rec">{athletesErr.text}</b>
+              <span className="text-mut">Sporcular sayfasından kulüp hesabına bağlan, sonra tekrar dene</span>
+            </button>
+          ) : !athletes.length ? (
+            <Loading label="Sporcular yükleniyor" className="py-8" />
+          ) : !chosen.length ? (
+            <button type="button" onClick={() => setPick(true)} data-press className="btn btn-primary w-full">
+              Sporcu ekle
+            </button>
+          ) : (
+            <div className="rz-list">
+              {(allPeople ? chosen : chosen.slice(0, PEOPLE_N)).map((a) => {
+                const miss = missing(a, docs);
+                const gone = raceExpired(a, r);
+                const sub = gone.length
+                  ? gone.map((x) => `${x.label} ${x.date.slice(8, 10)}.${x.date.slice(5, 7)}’de biter`).join(" · ")
+                  : miss.length
+                    ? miss.join(", ")
+                    : [a.licenseNo && `Lisans ${a.licenseNo}`, a.studentSchool || a.studentSchoolAndClass].filter(Boolean).join(" · ");
+                return (
+                  <button key={a.id} type="button" onClick={() => setFix(a)} data-press="row" className="rz-row w-full text-left">
+                    <span className="rsk-av" aria-hidden="true">{initials(a.studentName)}</span>
+                    <span className="rz-k">
+                      {a.studentName}
+                      {sub && <small className={gone.length || miss.length ? "rsk-warn" : ""}>{sub}</small>}
+                    </span>
+                    <span className={`rz-v font-semibold ${gone.length ? "rz-rec" : miss.length ? "rz-warn" : "rz-ok"}`}>{gone.length ? "Geçersiz" : miss.length ? `${miss.length} eksik` : "Tamam"}</span>
+                    <span className="rz-chev" aria-hidden="true" />
+                  </button>
+                );
+              })}
+              {chosen.length > PEOPLE_N && (
+                <button type="button" onClick={() => setAllPeople((v) => !v)} aria-expanded={allPeople} data-press="row" className="rz-row w-full text-left">
+                  <span className="rz-k text-mut">{allPeople ? "Daha az" : `${chosen.length - PEOPLE_N} sporcu daha`}</span>
+                  <span className={`rz-chev ${allPeople ? "rz-up" : "rz-dn"}`} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+          {lost > 0 && <p className="mt-2 px-1 text-[0.75rem] text-mut">{lost} sporcu artık listede yok, belgeye girmez.</p>}
+        </div>
           {!over && (
             <>
               <Label right={todoList.length ? `${todoList.length} iş` : ""}>Yapılacaklar</Label>
@@ -1325,122 +1390,8 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               )}
             </>
           )}
-
-          <Label>Yarış</Label>
-          <ul className={`${card} divide-y divide-line overflow-hidden`}>
-            {raceRows.map(linkRow)}
-            <li className="flex items-start gap-3 px-4 py-2">
-              <span className="w-[5.5rem] shrink-0 pt-[0.4375rem] text-[0.875rem] text-mut">Not</span>
-              <textarea
-                value={r.note}
-                onChange={(e) => put("note", e.target.value)}
-                aria-label="Not"
-                placeholder="Not ekle"
-                rows={Math.max(1, Math.min(8, (r.note || "").split("\n").length + (r.note ? 1 : 0)))}
-                className="block min-h-[1.875rem] min-w-0 flex-1 resize-none bg-transparent py-1 text-[0.9375rem] leading-relaxed outline-none placeholder:text-mut/60"
-              />
-            </li>
-          </ul>
-
         </div>
-      )}
-
-
-      {tab === "people" && (
-        <>
-          <Label right={chosen.length ? `${chosen.length} sporcu` : ""}>KAFİLE</Label>
-          {athletesErr ? (
-            <button type="button" onClick={onRetryAthletes} className={`${card} w-full px-4 py-3.5 text-left text-[0.875rem]`}>
-              <b className="block font-semibold text-rec">{athletesErr.text}</b>
-              <span className="text-mut">Sporcular sayfasından kulüp hesabına bağlan, sonra tekrar dene</span>
-            </button>
-          ) : !athletes.length ? (
-            <Loading label="Sporcular yükleniyor" className="py-8" />
-          ) : !chosen.length ? (
-            <button type="button" onClick={() => setPick(true)} data-press className="btn btn-primary w-full">
-              Sporcu ekle
-            </button>
-          ) : (
-            /* Yeni görünüm (2026-11-06, yeni-dil/ornek.png 3): satırda ad, altında eksik ya da lisans, sağda tek durum; satıra dokununca bilgi penceresi */
-            <div className="rz-list">
-              {chosen.map((a) => {
-                const miss = missing(a, docs);
-                const gone = raceExpired(a, r);
-                const sub = gone.length
-                  ? gone.map((x) => `${x.label} ${x.date.slice(8, 10)}.${x.date.slice(5, 7)}’de biter`).join(" · ")
-                  : miss.length
-                    ? miss.join(", ")
-                    : [a.licenseNo && `Lisans ${a.licenseNo}`, a.studentSchool || a.studentSchoolAndClass].filter(Boolean).join(" · ");
-                return (
-                  <button key={a.id} type="button" onClick={() => setFix(a)} data-press="row" className="rz-row w-full text-left">
-                    <span className="rz-k">
-                      {a.studentName}
-                      {sub && <small>{sub}</small>}
-                    </span>
-                    <span className={`rz-v font-semibold ${gone.length ? "rz-rec" : miss.length ? "rz-warn" : "rz-ok"}`}>{gone.length ? "Geçersiz" : miss.length ? `${miss.length} eksik` : "Tamam"}</span>
-                    <span className="rz-chev" aria-hidden="true" />
-                  </button>
-                );
-              })}
-              <button type="button" onClick={() => setPick(true)} data-press="row" className="rz-row w-full text-left text-[1rem] font-medium text-acc">
-                Sporcu ekle ya da çıkar
-              </button>
-            </div>
-          )}
-          {lost > 0 && <p className="mt-2 px-1 text-[0.75rem] text-mut">{lost} sporcu artık listede yok, belgeye girmez.</p>}
-          {chosen.length > 0 && (
-            <button type="button" onClick={() => setTab("docs")} data-press className="btn btn-primary mt-3 w-full">
-              {file ? "Evraka git" : "Evrakı hazırla"}
-              <Icon name="chev" className="size-4" />
-            </button>
-          )}
-        </>
-      )}
-
-      {siteDocs && rid && (
-        <div hidden={tab !== "site" && tab !== "belge"}>
-          <RaceTrack orgId={orgId} race={{ ...r, id: rid }} chosen={chosen} view={tab === "belge" ? "docs" : "track"} onAll={() => setTab("belge")} more={siteDocs(tab === "site" || tab === "belge")} onResultsFile={onResultsFile} />
-        </div>
-      )}
-      {prep && (
         <div className="rsh-colB">
-      {/* Yolculuk ve bütçe (yeni görünüm 2026-11-06, yeni-dil/ornek.png 4): uzun form yerine özet satırlar, dokununca yerinde açılır */}
-        <div ref={tripRef} className="scroll-mt-4">
-          <Label>Yolculuk</Label>
-          <Fold label="Gidiş" value={[r.departDate && tripDay(r.departDate), r.departTime].filter(Boolean).join(" · ") || "Yazılmadı"} open={fold === "go"} onToggle={() => flipFold("go")}>
-            <Group>
-              <Pair>
-                <Row label="Çıkış günü">{tripField("departDate", "", "date")}</Row>
-                <Row label="Çıkış saati">{tripField("departTime", "", "time")}</Row>
-              </Pair>
-              <Row label="Çıkış yeri">{tripField("departFrom", "Dikili, kulüp önü")}</Row>
-              <Row label="Buluşma noktası">{tripField("meetPoint", "Çıkış yeriyle aynıysa boş bırak")}</Row>
-            </Group>
-          </Fold>
-          <Fold label="Dönüş" value={[r.returnDate && tripDay(r.returnDate), r.returnTime].filter(Boolean).join(" · ") || "Yazılmadı"} open={fold === "back"} onToggle={() => flipFold("back")}>
-            <Group>
-              <Pair>
-                <Row label="Dönüş günü">{tripField("returnDate", "", "date")}</Row>
-                <Row label="Dönüş saati">{tripField("returnTime", "", "time")}</Row>
-              </Pair>
-            </Group>
-          </Fold>
-          <Fold label="Otel" value={raceHotels(r).map((h) => h.name).filter(Boolean).join(", ") || "Yok"} open={fold === "hotel"} onToggle={() => flipFold("hotel")}>
-            <RaceHotels hotels={raceHotels(r)} onChange={(list) => put("hotels", list)} onRooms={r.noticeFile ? rereadRooms : null} roomsBusy={roomsBusy} />
-          </Fold>
-          <Fold label="Yarış alanı" value={r.around?.venue?.name || r.notice?.venue || ""} open={fold === "area"} onToggle={() => flipFold("area")}>
-            <AroundView r={r} onChange={(a) => put("around", a)} />
-          </Fold>
-
-          <div ref={budgetRef} className="scroll-mt-4">
-            <div className="h-6" />
-            <Fold label="Bütçe" value={[money.total ? tl(money.total) : "", chosen.length ? `${chosen.filter((a) => r.budget?.paid?.[a.id]).length}/${chosen.length} ödedi` : ""].filter(Boolean).join(" · ") || "Yok"} open={fold === "budget" || tab === "budget"} onToggle={() => (tab === "budget" ? setTab("trip") : flipFold("budget"))}>
-              <BudgetView r={r} athletes={chosen} onChange={(b) => put("budget", b)} />
-            </Fold>
-          </div>
-        </div>
-
-      {/* Siteden gelen belgeler Dokümanlar sekmesinde (2026-11-04); sekme kapalıyken de bağlı (yeni gelenler işlenir) */}
         <div ref={docsRef} className="scroll-mt-4">
           <Label>Evrak</Label>
           {/* Evrak tek satır (Seyhun 2026-11-12 "belgeleri hazırla butonu daha iyi bir yerde"; örnek ev-*.png "Yap"): alttaki yapışık çubuk
@@ -1538,6 +1489,16 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             </>
           )}
 
+          {/* Belgeler, ayarları ve eklenen evrak (Seyhun 2026-12-07 sade detay): varsayılan kapalı, tek satırla açılır */}
+          <div className="rz-list mt-2">
+            <button type="button" onClick={() => setDocsMore((v) => !v)} aria-expanded={docsMore} data-press="row" className="rz-row w-full text-left">
+              <span className="rz-k">Belgeler ve ayarlar</span>
+              <span className="rz-v">{docs.length} belge</span>
+              <span className={`rz-chev ${docsMore ? "rz-up" : "rz-dn"}`} aria-hidden="true" />
+            </button>
+          </div>
+          {docsMore && (
+            <>
           {/* Belgeler kategorilere göre: seçim, durum, ayarlar ve sporcular tek satırda */}
           {DOC_GROUPS.map(([gTitle, keys]) => (
             <div key={gTitle}>
@@ -1826,10 +1787,71 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               />
             </li>
           </ul>
+            </>
+          )}
+        </div>
+        <div ref={tripRef} className="scroll-mt-4">
+          <Label>Yolculuk</Label>
+          <Fold label="Gidiş" value={[r.departDate && tripDay(r.departDate), r.departTime].filter(Boolean).join(" · ") || "Yazılmadı"} open={fold === "go"} onToggle={() => flipFold("go")}>
+            <Group>
+              <Pair>
+                <Row label="Çıkış günü">{tripField("departDate", "", "date")}</Row>
+                <Row label="Çıkış saati">{tripField("departTime", "", "time")}</Row>
+              </Pair>
+              <Row label="Çıkış yeri">{tripField("departFrom", "Dikili, kulüp önü")}</Row>
+              <Row label="Buluşma noktası">{tripField("meetPoint", "Çıkış yeriyle aynıysa boş bırak")}</Row>
+            </Group>
+          </Fold>
+          <Fold label="Dönüş" value={[r.returnDate && tripDay(r.returnDate), r.returnTime].filter(Boolean).join(" · ") || "Yazılmadı"} open={fold === "back"} onToggle={() => flipFold("back")}>
+            <Group>
+              <Pair>
+                <Row label="Dönüş günü">{tripField("returnDate", "", "date")}</Row>
+                <Row label="Dönüş saati">{tripField("returnTime", "", "time")}</Row>
+              </Pair>
+            </Group>
+          </Fold>
+          <Fold label="Otel" value={raceHotels(r).map((h) => h.name).filter(Boolean).join(", ") || "Yok"} open={fold === "hotel"} onToggle={() => flipFold("hotel")}>
+            <RaceHotels hotels={raceHotels(r)} onChange={(list) => put("hotels", list)} onRooms={r.noticeFile ? rereadRooms : null} roomsBusy={roomsBusy} />
+          </Fold>
+          <Fold label="Yarış alanı" value={r.around?.venue?.name || r.notice?.venue || ""} open={fold === "area"} onToggle={() => flipFold("area")}>
+            <AroundView r={r} onChange={(a) => put("around", a)} />
+          </Fold>
 
+          <div ref={budgetRef} className="scroll-mt-4">
+            <div className="h-6" />
+            <Fold label="Bütçe" value={[money.total ? tl(money.total) : "", chosen.length ? `${chosen.filter((a) => r.budget?.paid?.[a.id]).length}/${chosen.length} ödedi` : ""].filter(Boolean).join(" · ") || "Yok"} open={fold === "budget" || tab === "budget"} onToggle={() => (tab === "budget" ? setTab("trip") : flipFold("budget"))}>
+              <BudgetView r={r} athletes={chosen} onChange={(b) => put("budget", b)} />
+            </Fold>
+          </div>
+        </div>
+        <div ref={raceRef} className="scroll-mt-4">
+          <Label>Yarış</Label>
+          <ul className={`${card} divide-y divide-line overflow-hidden`}>
+            {raceRows.map(linkRow)}
+            <li className="flex items-start gap-3 px-4 py-2">
+              <span className="w-[5.5rem] shrink-0 pt-[0.4375rem] text-[0.875rem] text-mut">Not</span>
+              <textarea
+                value={r.note}
+                onChange={(e) => put("note", e.target.value)}
+                aria-label="Not"
+                placeholder="Not ekle"
+                rows={Math.max(1, Math.min(8, (r.note || "").split("\n").length + (r.note ? 1 : 0)))}
+                className="block min-h-[1.875rem] min-w-0 flex-1 resize-none bg-transparent py-1 text-[0.9375rem] leading-relaxed outline-none placeholder:text-mut/60"
+              />
+            </li>
+          </ul>
+          {wxOpen && rid && !over && !raceDay && (
+            <div className="mt-3">
+              <RaceSahneWx orgId={orgId} r={{ ...r, id: rid }} />
+            </div>
+          )}
+          {siteDocs && rid && (
+            <div hidden={!trk} className="mt-3">
+              <RaceTrack orgId={orgId} race={{ ...r, id: rid }} chosen={chosen} view={trk === "belge" ? "docs" : "track"} onAll={() => setTrk("belge")} more={siteDocs(!!trk)} onResultsFile={onResultsFile} />
+            </div>
+          )}
         </div>
         </div>
-      )}
       </>)}
 
       <div>
@@ -1860,7 +1882,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         )}
       </Sheet>
       {onMail && <MailTo open={mailPick} onClose={() => setMailPick(false)} saved={mailTo} onSaved={onMailTo} onSend={mail} />}
-      <Pick open={pick} athletes={athletes} value={r.athleteIds} onClose={() => setPick(false)} onChange={(ids) => set("athleteIds")(ids)} />
+      <Pick open={pick} athletes={athletes} cls={className} value={r.athleteIds} onClose={() => setPick(false)} onChange={(ids) => set("athleteIds")(ids)} />
       <Sheet open={!!fix} onClose={() => setFix(null)} title={fix ? fix.studentName : ""}>
         {fix && (
           <DocFields
@@ -1893,38 +1915,52 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
 }
 
 // Sporcu seçimi (aktif sporcular; arama)
-function Pick({ open, athletes, value, onClose, onChange }) {
+// Kafile (Seyhun 2026-12-07 "ona tıklanınca ekleme çıkarma yapıldığı anlaşılmıyor"; örnek MA1rzRVH3aVuvk5vT7w1fz): üstte Kafilede (yanında Çıkar),
+// altında Diğer sporcular (yanında Ekle). Sıra pencere açılınca bir kez kurulur: dokununca satır yer değiştirmez, düğme Ekle/Çıkar olur.
+function Pick({ open, athletes, value, onClose, onChange, cls = {} }) {
   const [q, setQ] = useState("");
   const sel = new Set(value);
   const term = low(q).trim();
-  // Seçili olanlar en üstte (çıkarmak için uzun listede aramak gerekmez); sıra pencere açılınca bir kez kurulur, dokununca satır kaymaz
   const [ust, setUst] = useState(() => new Set(value));
   const [acik, setAcik] = useState(open);
   if (open !== acik) {
     setAcik(open);
     if (open) setUst(new Set(value));
   }
-  const list = athletes
-    .filter((a) => (isActive(a) || sel.has(a.id)) && (!term || low(a.studentName).includes(term)))
-    .sort((a, b) => (ust.has(b.id) ? 1 : 0) - (ust.has(a.id) ? 1 : 0));
+  const list = athletes.filter((a) => (isActive(a) || sel.has(a.id)) && (!term || low(a.studentName).includes(term)));
   const toggle = (id) => onChange(sel.has(id) ? value.filter((x) => x !== id) : [...value, id]);
+  const row = (a) => (
+    <li key={a.id} className="flex items-center gap-3 py-2.5">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-acc/10 text-[0.6875rem] font-semibold text-acc">{initials(a.studentName)}</span>
+      <span className="min-w-0 flex-1 break-words text-[0.9375rem]">
+        {a.studentName}
+        {cls[a.currentClassId] && <small className="block text-[0.8125rem] text-mut">{cls[a.currentClassId]}</small>}
+      </span>
+      <button type="button" onClick={() => toggle(a.id)} aria-pressed={sel.has(a.id)} data-press className={sel.has(a.id) ? "rsk-rem" : "rsk-add"}>
+        {sel.has(a.id) ? "Çıkar" : "Ekle"}
+      </button>
+    </li>
+  );
+  const inTeam = list.filter((a) => ust.has(a.id));
+  const rest = list.filter((a) => !ust.has(a.id));
   return (
-    <Sheet open={open} onClose={onClose} title={`Sporcu seç · ${value.length}`}>
+    <Sheet open={open} onClose={onClose} title={`Kafile · ${value.length} sporcu`}>
       <label className="flex h-11 items-center gap-2 rounded-xl bg-bg px-3">
         <Icon name="search" className="size-[1.125rem] shrink-0 text-mut" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ara" inputMode="search" className="min-w-0 flex-1 bg-transparent text-[0.9375rem] outline-none placeholder:text-mut" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sporcu ara" inputMode="search" className="min-w-0 flex-1 bg-transparent text-[0.9375rem] outline-none placeholder:text-mut" />
       </label>
-      <ul className="mt-2 divide-y divide-line">
-        {list.map((a) => (
-          <li key={a.id}>
-            <button type="button" onClick={() => toggle(a.id)} aria-pressed={sel.has(a.id)} data-press="row" className="flex w-full items-center gap-3 py-2.5 text-left">
-              <Check on={sel.has(a.id)} tone="acc" />
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-acc/10 text-[0.6875rem] font-semibold text-acc">{initials(a.studentName)}</span>
-              <span className="min-w-0 flex-1 break-words text-[0.9375rem]">{a.studentName}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {inTeam.length > 0 && (
+        <>
+          <Label>Kafilede</Label>
+          <ul className="divide-y divide-line">{inTeam.map(row)}</ul>
+        </>
+      )}
+      {rest.length > 0 && (
+        <>
+          <Label>{inTeam.length ? "Diğer sporcular" : "Sporcular"}</Label>
+          <ul className="divide-y divide-line">{rest.map(row)}</ul>
+        </>
+      )}
       <button type="button" onClick={onClose} className="sticky bottom-0 mt-3 h-12 w-full rounded-xl bg-acc text-[0.9375rem] font-semibold text-white">
         Tamam
       </button>
