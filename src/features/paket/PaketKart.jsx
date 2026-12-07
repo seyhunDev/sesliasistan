@@ -8,7 +8,7 @@ import { paketGetir } from "./paketApi";
 import { Row } from "@/features/settings/ui";
 
 // Paket sayacı (örnek: "Paketim · 15 sporcu", "11 / 15", "4 hak kaldı", limon çubuk); sınırsızda "Sınırsız"
-export function PaketSayac({ count, limit, paket }) {
+export function PaketSayac({ count, limit, paket, kulup = false }) {
   const sinirsiz = limit === Infinity;
   const kalan = kalanOf(count, limit);
   const ad = sinirsiz ? "Sınırsız" : limit === UCRETSIZ ? `${BASLANGIC} · ${UCRETSIZ} sporcu` : `${limit} sporcu`;
@@ -18,7 +18,7 @@ export function PaketSayac({ count, limit, paket }) {
       <p className="text-[0.75rem] font-semibold text-mut">Paketim · {ad}</p>
       <div className="flex items-baseline justify-between gap-3">
         <b className="sahne-t text-[1.9rem] tabular-nums">{sinirsiz ? count : `${count} / ${limit}`}</b>
-        <span className="text-[0.875rem] text-mut">{sinirsiz ? "sporcu" : kalan ? `${kalan} hak kaldı` : "Hak doldu"}</span>
+        <span className="text-[0.875rem] text-mut">{sinirsiz ? "sporcu" : kalan ? `${kalan} hak kaldı` : "Hak doldu"}{kulup ? " · antrenöre verilen" : ""}</span>
       </div>
       {!sinirsiz && (
         <div className="h-1.5 overflow-hidden rounded-full bg-fill">
