@@ -1326,7 +1326,7 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 .bzy-otoh { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin-bottom: .3rem; font-size: .82rem; opacity: .7; }
 .bzy-otoh button { color: #2f6f5e; font-size: .9rem; flex-shrink: 0; }
 .bzy-otor { display: flex; width: 100%; align-items: center; gap: .8rem; padding: .7rem .1rem; border-bottom: 1px solid rgba(138, 135, 126, .3); text-align: left; color: inherit; }
-.bzy-otos { width: 3rem; opacity: .6; font-size: .88rem; flex-shrink: 0; }
+.bzy-otos { width: var(--sw, 4ch); max-width: 40%; opacity: .6; font-size: .88rem; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .bzy-oton { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bzy-otor i { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1.5px solid #b3b0a6; flex-shrink: 0; display: grid; place-items: center; }
 .bzy-otor[aria-checked="true"] i { background: #2f6f5e; border-color: #2f6f5e; }
