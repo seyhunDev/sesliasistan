@@ -260,6 +260,11 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     if (!same(v, latest.current[k])) dropFile();
     setR((p) => {
       const n = { ...p, [k]: v };
+      // Elle çıkarılan sporcu yarış listesinden yeniden eklenmesin (races.js cikan); yeniden seçilen listeden düşer
+      if (k === "athleteIds") {
+        const gitti = (p.athleteIds || []).filter((id) => !v.includes(id));
+        n.cikan = [...new Set([...(p.cikan || []).filter((id) => !v.includes(id)), ...gitti])];
+      }
       // İzin aralığı varsayılan olarak yarıştan bir gün önce başlar, bir gün sonra biter
       if (k === "startDate" && (!p.leaveStart || p.leaveStart === shiftDay(p.startDate, -1))) n.leaveStart = shiftDay(v, -1);
       if (k === "endDate" && (!p.leaveEnd || p.leaveEnd === shiftDay(p.endDate, 1))) n.leaveEnd = shiftDay(v, 1);
@@ -1346,7 +1351,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                   ? gone.map((x) => `${x.label} ${x.date.slice(8, 10)}.${x.date.slice(5, 7)}’de biter`).join(" · ")
                   : miss.length
                     ? miss.join(", ")
-                    : [a.licenseNo && `Lisans ${a.licenseNo}`, a.studentSchool || a.studentSchoolAndClass].filter(Boolean).join(" · ");
+                    : [r.results?.rows?.[a.id] && "Yarış listesinden", a.licenseNo && `Lisans ${a.licenseNo}`, a.studentSchool || a.studentSchoolAndClass].filter(Boolean).join(" · ");
                 return (
                   <button key={a.id} type="button" onClick={() => setFix(a)} data-press="row" className="rz-row w-full text-left">
                     <span className="rz-k">
@@ -1873,7 +1878,16 @@ function Pick({ open, athletes, value, onClose, onChange }) {
   const [q, setQ] = useState("");
   const sel = new Set(value);
   const term = low(q).trim();
-  const list = athletes.filter((a) => (isActive(a) || sel.has(a.id)) && (!term || low(a.studentName).includes(term)));
+  // Seçili olanlar en üstte (çıkarmak için uzun listede aramak gerekmez); sıra pencere açılınca bir kez kurulur, dokununca satır kaymaz
+  const [ust, setUst] = useState(() => new Set(value));
+  const [acik, setAcik] = useState(open);
+  if (open !== acik) {
+    setAcik(open);
+    if (open) setUst(new Set(value));
+  }
+  const list = athletes
+    .filter((a) => (isActive(a) || sel.has(a.id)) && (!term || low(a.studentName).includes(term)))
+    .sort((a, b) => (ust.has(b.id) ? 1 : 0) - (ust.has(a.id) ? 1 : 0));
   const toggle = (id) => onChange(sel.has(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
     <Sheet open={open} onClose={onClose} title={`Sporcu seç · ${value.length}`}>
