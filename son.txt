@@ -1,8 +1,8 @@
-Commit: 4fde2ee · Yönet: video düğmesindeki kırmızı nokta ortada (#1767)
-Zaman: 2026-12-07-1507 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/47813011637
+Commit: 5b2895c · Velora Sailing sayfası: kâğıt zemin rengi ve Konuş düğmesi (#1768)
+Zaman: 2026-12-07-1607 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/47823013146
 
-TAM TEST · 07.12.2026 14:44:47
+TAM TEST · 07.12.2026 15:43:58
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1284/1315 geçti · 31 kalan · 1389 sn
+SONUÇ: 1284/1315 geçti · 31 kalan · 1399 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -221,10 +221,10 @@ SONUÇ: 1284/1315 geçti · 31 kalan · 1389 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 59.6/sn · yerleşim 59.6/sn · süren: I:atalkW · değişen: g×25330
+          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×25500
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: I:atalkW · değişen: g×25670
+          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×25500
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
