@@ -262,6 +262,7 @@ function KulupForm({ k, list, kapat, bitti, hesap, hesapDegisti }) {
       footer={<SheetActions onCancel={kapat} onDelete={!yeni ? sil : undefined} onYes={kaydet} yes={bekle ? "Kaydediliyor…" : "Kaydet"} disabled={bekle} />}
     >
       <div className="space-y-4 pb-2">
+        {!yeni && <KulupSporcular clubId={k.id} />}
         {CLUB_FIELDS.map(([x, ad, type]) => (
           <div key={x} className="space-y-1.5">
             <label htmlFor={`kulup-${x}`} className="block text-[0.8125rem] font-medium text-mut">
@@ -283,6 +284,52 @@ function KulupForm({ k, list, kapat, bitti, hesap, hesapDegisti }) {
         {!yeni && <KulupHesap k={k} hesap={hesap} degisti={hesapDegisti} />}
       </div>
     </Sheet>
+  );
+}
+
+// Kulübün sporcuları (Seyhun 2026-12-07 "kulübü seçtiğimde sporcuları da görmek istiyorum"): hesabı olan kulüpte kulübün kendi listesi,
+// olmayanda TYF listesi + yarış listeleri. Sade liste; satırda doğum yılı, sınıf, Lisanssız, Arşivde.
+function KulupSporcular({ clubId }) {
+  const [d, setD] = useState(null);
+  const [hepsi, setHepsi] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    hesapApi({ op: "sporcular", clubId }).then(
+      (j) => alive && setD(j),
+      () => alive && setD({ rows: [], err: true }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [clubId]);
+  if (!d) return <ListLoading height="6rem" />;
+  const rows = d.rows || [];
+  const goster = hepsi ? rows : rows.slice(0, 12);
+  return (
+    <section className="space-y-1">
+      <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-mut">Sporcular · {rows.length}</p>
+      {d.err ? (
+        <p className="py-2 text-[0.9375rem] text-mut">Liste alınamadı.</p>
+      ) : !rows.length ? (
+        <p className="py-2 text-[0.9375rem] text-mut">Sporcu yok.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {goster.map((r, i) => (
+            <li key={`${r.ad}-${i}`} className={`py-2 ${r.arsiv ? "opacity-60" : ""}`}>
+              <span className="block truncate text-[0.9375rem]">{r.ad}</span>
+              {(r.yil || r.sinif || !r.lisans || r.arsiv) && (
+                <span className="block truncate text-[0.8125rem] text-mut">{[r.yil, r.sinif, !r.lisans && "Lisanssız", r.arsiv && "Arşivde"].filter(Boolean).join(" · ")}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {rows.length > 12 && (
+        <button type="button" onClick={() => setHepsi((v) => !v)} className="h-10 w-full text-[0.9375rem] font-semibold text-acc">
+          {hepsi ? "Daha az" : `Hepsini göster (${rows.length})`}
+        </button>
+      )}
+    </section>
   );
 }
 
