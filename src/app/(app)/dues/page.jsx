@@ -15,6 +15,7 @@ import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { canSeeAthletes } from "@/features/athletes/access";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { isActive, loadAthletes, useDikili } from "@/features/athletes/data";
 import { monthLabel } from "@/features/athletes/attendanceReport";
 import { EXCEL_UPLOAD } from "@/features/bank/LedgerCard";
@@ -44,7 +45,9 @@ export default function DuesPage() {
     if (profile && !allowed) router.replace("/");
   }, [profile, allowed, router]);
   if (!allowed) return null;
-  return <Dues uid={profile.uid} duesAt={profile.duesAt} />;
+  // Kulüp hesapları ve öteki ana hesaplar (Seyhun 2026-12-07 "banka şimdilik olmasın, hep manuel giriş", örnek
+  // https://claude.ai/artifact/YDNJwJ9ACYGmooMcdWVYYw): banka düğmesi, eşleştirme, banka maili ve ödeme türü yok. Velora ana hesabı aynı.
+  return <Dues uid={profile.uid} duesAt={profile.duesAt} sade={!isVeloraAdmin(profile.email)} />;
 }
 
 const day = (s) => String(s || "").slice(0, 10);
@@ -64,7 +67,7 @@ const monthsText = (list) => list.map(shortMonth).join(", ");
 // "Eylül, Ekim" (ödemenin yazıldığı aylar, uzun ad)
 const monthsLong = (list) => list.map((ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString("tr-TR", { month: "long" })).join(", ");
 
-function Dues({ uid, duesAt }) {
+function Dues({ uid, duesAt, sade = false }) {
   const toast = useToast();
   const { members } = useData();
   // Ana hesaba "Aidat: N sporcu ödemedi" bildirimi (son günün ertesi, plan-reminders.mjs): varsayılan açık, bir kez yazılır
@@ -107,23 +110,23 @@ function Dues({ uid, duesAt }) {
   }, [uid, yms, fresh]);
   useEffect(() => {
     let live = true;
-    loadMovementsRange(uid, yms[0], yms.at(-1)).then(
+    (sade ? Promise.resolve({ movements: [] }) : loadMovementsRange(uid, yms[0], yms.at(-1))).then(
       (x) => live && setMv(x),
       () => live && setMv({ movements: [], error: true }),
     );
     return () => {
       live = false;
     };
-  }, [uid, yms, tick]);
+  }, [uid, yms, tick, sade]);
 
   // Sunucunun eşleştirme listesi (yalnız adlar): sporcular değişince yazılır
   useEffect(() => {
-    if (!data?.athletes || !d || d.error) return;
+    if (sade || !data?.athletes || !d || d.error) return;
     const roster = rosterOf(data.athletes.filter(isActive), d.cfg);
     if (roster.length && JSON.stringify(roster) !== JSON.stringify(d.cfg.roster || [])) {
       saveRoster(uid, roster).then(() => setD((p) => ({ ...p, cfg: { ...p.cfg, roster } })), () => {});
     }
-  }, [data, d, uid]);
+  }, [data, d, uid, sade]);
 
   // Ana sayfadaki Aidatlar kartı için bu ayın özeti bu cihazda saklanır (ek okuma yok)
   useEffect(() => {
@@ -320,7 +323,7 @@ function Dues({ uid, duesAt }) {
           </p>
         </div>
       )}
-      <div className="mt-4">
+      <div className={sade ? "hidden" : "mt-4"}>
         <button type="button" onClick={() => setMatchOpen(true)} data-press className="btn btn-secondary h-10 w-full gap-1.5 text-[0.9375rem]">
           Banka
           {pending.length > 0 && <span className="rounded-full bg-warnbg px-1.5 text-[0.75rem] font-bold tabular-nums text-warn">{pending.length}</span>}
@@ -341,7 +344,7 @@ function Dues({ uid, duesAt }) {
   return (
     <Shell sub={sub} top={top} onMore={() => setSetOpen(true)} add={<AddButton ref={addRef} onClick={() => setPickOpen(true)}>Ödeme</AddButton>}>
       <div className="space-y-6">
-        {mv?.error && <p className="px-1 text-[0.8125rem] text-rec">Banka mailleri okunamadı. Gmail bağlantısı kurulu mu?</p>}
+        {!sade && mv?.error && <p className="px-1 text-[0.8125rem] text-rec">Banka mailleri okunamadı. Gmail bağlantısı kurulu mu?</p>}
         {group("Borcu var", oweRows)}
         {group("Borcu yok", okRows)}
         {group("Burslu", bursRows)}
@@ -364,7 +367,7 @@ function Dues({ uid, duesAt }) {
       <Sheet open={!!payFor} onClose={() => setPayFor(null)} title={payFor ? `${payFor.studentName} · ödeme ekle` : ""}>
         {payFor && (
           <div className="overflow-y-auto px-5 pb-2">
-            <PayForm key={payFor.id} a={payFor} cfg={cfg} months={months} yms={yms} onSave={(x) => (addPayment(payFor, x), setPayFor(null))} />
+            <PayForm key={payFor.id} sade={sade} a={payFor} cfg={cfg} months={months} yms={yms} onSave={(x) => (addPayment(payFor, x), setPayFor(null))} />
           </div>
         )}
       </Sheet>
@@ -418,6 +421,7 @@ function Dues({ uid, duesAt }) {
       <Sheet open={setOpen} onClose={() => setSetOpen(false)} title="Aidat ayarları">
         <div className="overflow-y-auto px-5 pb-2">
           <Settings
+            sade={sade}
             cfg={cfg}
             athletes={active}
             fees={fees}
@@ -436,7 +440,7 @@ function Dues({ uid, duesAt }) {
             onRemind={() => (setSetOpen(false), setWarnOpen(true))}
             onMonth={() => (setSetOpen(false), setMonthOpen(thisMonth))}
           />
-          {EXCEL_UPLOAD && <BankFiles uid={uid} onChange={() => setTick((t) => t + 1)} />}
+          {EXCEL_UPLOAD && !sade && <BankFiles uid={uid} onChange={() => setTick((t) => t + 1)} />}
         </div>
       </Sheet>
     </Shell>
@@ -592,7 +596,7 @@ function AthleteView({ a, info, hist, cfg, yms, onPay, onDrop, onMove, onStart, 
 }
 
 // Ödeme ekle: tutar, tarih (geçmiş olabilir), Nakit/Banka, hangi aylar (kendiliğinden en eski borçtan; elle değişir)
-function PayForm({ a, cfg, months, yms, onSave }) {
+function PayForm({ a, cfg, months, yms, onSave, sade = false }) {
   const info = athleteDues(a, cfg, months, yms);
   const [amt, setAmt] = useState(String(info.debt || info.fee || ""));
   const [date, setDate] = useState(todayStr());
@@ -626,7 +630,7 @@ function PayForm({ a, cfg, months, yms, onSave }) {
         <span className="w-16 text-mut">Tarih</span>
         <input type="date" value={date} min={`${yms[0]}-01`} max={todayStr()} onChange={(e) => setDate(e.target.value || todayStr())} className="h-10 min-w-0 flex-1 appearance-none rounded-xl bg-bg px-3 outline-none" />
       </label>
-      <div className="flex gap-2">
+      <div className={sade ? "hidden" : "flex gap-2"}>
         {seg("cash", "Nakit")}
         {seg("eft", "Banka")}
       </div>
@@ -682,7 +686,7 @@ function Shell({ children, sub, top, onMore, add }) {
 }
 
 // Ayarlar: Tutar, Hatırlatma, Banka
-function Settings({ cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onDropFee, onDay, onNotify, onMatch, onRemind, onMonth }) {
+function Settings({ sade = false, cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onDropFee, onDay, onNotify, onMatch, onRemind, onMonth }) {
   const [v, setV] = useState(cfg.fee ? String(cfg.fee) : "");
   const [showFees, setShowFees] = useState(false);
   const save = () => {
@@ -745,12 +749,14 @@ function Settings({ cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onD
         </div>
       </div>
 
-      {head("Banka")}
+      {head(sade ? "Ödemeler" : "Banka")}
       <div className={`divide-y divide-line ${card}`}>
-        <button type="button" onClick={onMatch} className={line}>
-          <span className="min-w-0 flex-1">Eşleşmeyi bekleyen</span>
-          <span className="text-mut">{pending} ›</span>
-        </button>
+        {!sade && (
+          <button type="button" onClick={onMatch} className={line}>
+            <span className="min-w-0 flex-1">Eşleşmeyi bekleyen</span>
+            <span className="text-mut">{pending} ›</span>
+          </button>
+        )}
         <button type="button" onClick={onRemind} className={line}>
           <span className="min-w-0 flex-1">
             Velilere hatırlat
@@ -953,7 +959,7 @@ function Payments({ list, ym, error }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2 px-1 text-[0.75rem] text-mut">“Öneri” olanları Sporcular sekmesindeki Bankadan gelenler bölümünden onayla.</p>
+      {list.some((p) => p.state === "guess") && <p className="mt-2 px-1 text-[0.75rem] text-mut">“Öneri” olanları Sporcular sekmesindeki Bankadan gelenler bölümünden onayla.</p>}
     </section>
   );
 }
