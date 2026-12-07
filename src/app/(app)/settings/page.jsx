@@ -104,10 +104,10 @@ function PersonSettings({ profile, n }) {
 
 // SADE AYARLAR (Seyhun 2026-12-07 "Ayarlar kısmını daha da sadeleştirelim, gereksiz şeyleri koymayalım"; örnek
 // https://claude.ai/artifact/Gk37Mbn5UAvYqkQs5hz7XZ): kayıt olan antrenör (Velora sahibi olmayan ana hesap) ve normal kullanıcı
-// (çalışan, aile, diğer). İki grup; üç bildirim satırı tek "Bildirimler" satırında; seyrek olanlar "⋯ Diğer" penceresinde.
-// Bu hesaplarda gizli (silinmedi): Görünüm (her yer kâğıt), Seslendirme kotası, Normal kullanıcı gibi gör, Kişiler (☰ menüde).
+// (çalışan, aile, diğer). İki grup; üç bildirim satırı tek "Bildirimler" satırında. "⋯ Diğer" yok (Seyhun 2026-12-07 "diğerleri diye bir
+// alan olmasın, tüm ayarlar gösterilmesin"): Görünüm, Tekne ekranı, Güçlü yapay zeka, İzinler, Geçmiş sohbetler, iPhone takvimi, Yedek,
+// Seslendirme kotası, … gibi gör, Kişiler, Hesapları temizle bu hesaplarda görünmez (silinmedi; ana hesap Ayarlar'ında duruyor).
 function SadeSettings({ profile, n, label, owner }) {
-  const router = useRouter();
   return (
     <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label={label} />
@@ -127,19 +127,7 @@ function SadeSettings({ profile, n, label, owner }) {
           {owner && <ClubRow />}
           <PasswordRow />
           <FaceIdRow />
-          <SheetRow title="⋯ Diğer">
-            <Group>
-              {owner && <TekneKimRow />}
-              {owner && <PowerRow />}
-              {owner && <PermissionsRow />}
-              {owner && <PastChatsRow />}
-              {owner && <CalendarFeedRow />}
-              {owner && <BackupRow />}
-              {owner && <Row title="Sporcu gibi gör" onClick={() => (setGibiGor("sporcu"), router.push("/"))} chevron />}
-              <KullanimRow />
-              {owner && <CleanAccountsRow />}
-            </Group>
-          </SheetRow>
+          <KullanimRow />
           <Row title="Çıkış yap" danger onClick={() => logout()} />
         </Sec>
       </Body>
