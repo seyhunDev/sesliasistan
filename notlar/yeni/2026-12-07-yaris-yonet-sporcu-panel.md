@@ -6,3 +6,5 @@
 ## Sıradaki işler
 - Telefonda deneme. Yarış Takip (diğer antrenörler, sporcular), sporcu yarış ekranı.
 - Ara (Seyhun 2026-12-07): Kareler ve Harita üstünde arama kutusu; numara, ad ya da kulüp; bugünkü tüm gruplarda arar, bulunanlar karede ve haritada kalır.
+- Ayarlar (Seyhun 2026-12-07): seçili grubun satırında "Ayarlar": süre (her zaman değiştirilir; önceden yalnız sırada/durmuşken görünüyordu), hazırlık bayrağı, Tehir, Abandone, X, Genel geri çağırma, Dönüş, Bitiş, Mesaj; geri sayımda Baştan başlat, İptal. Alttaki Hepsi işlem alanı kalktı, yerine tek "Hepsiyle konuş". Seçili sporcu paneli aynı.
+- Denemeleri sil: "Hepsini sil" (sporcu listesi, gruplar, startlar, cezalar, sonuçlar) ve "Sporcu listesini sil" (roundsStore dropEntries). Havuzdan yalnız bu yarıştan gelen, bağlanmamış kayıtlar düşer (/api/havuz op yarisSil).

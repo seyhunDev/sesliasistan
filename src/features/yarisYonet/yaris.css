@@ -156,3 +156,17 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yy-q { display: block; width: 100%; height: 2.375rem; margin: 0 0 .5rem; padding: 0 .85rem; border: 1px solid #e3e0d8; border-radius: .75rem; background: #fbfaf7; color: #26262a; font: inherit; font-size: 1rem; }
 .yy-qn { position: static; display: inline-block; margin: 0 0 .5rem; }
 @media (min-width: 64rem) { .yy-yon > .yy-q { grid-column: 1; grid-row: 1; margin-top: 2.25rem; } .yy-yon > .yy-sq, .yy-yon > .yy-map { margin-top: 5.25rem; } }
+/* Ayarlar (Seyhun 2026-12-07 "her yarış için bir ayarlar olsun"): süre, hazırlık bayrağı, bayraklar, yarış */
+.yk-h .yk-flag { display: inline-flex; margin-left: auto; }
+.yk-h .yk-flag svg { width: 1.6rem; height: 1.1rem; }
+.yk-set { margin-left: auto; height: 1.875rem; padding: 0 .75rem; border: 0; border-radius: .6rem; background: #ebe9e3; color: #26262a; font: inherit; font-size: .75rem; }
+.yk-h .yk-flag + .yk-set { margin-left: .4rem; }
+.yk-set-sh { display: flex; flex-direction: column; gap: .4rem; padding-bottom: .75rem; }
+.yk-set-sh .yk-kk { margin-top: .5rem; }
+.yk-set-sh .yk-durl { padding-bottom: 0; }
+.yk-ops2 { grid-template-columns: 1fr 1fr; }
+.yk-ops2 button { justify-content: center; min-height: 2.75rem; }
+.yk-one { padding-top: .6rem; }
+.yk-all { width: 100%; height: 2.75rem; border: 0; border-radius: .875rem; background: #26262a; color: #fff; font: inherit; font-size: .9375rem; }
+.yk-set-sh .yk-prepl { grid-template-columns: 1fr 1fr; padding-bottom: 0; }
+.yk-set-sh .yk-prepl button { min-height: 2.75rem; font-size: .875rem; }
