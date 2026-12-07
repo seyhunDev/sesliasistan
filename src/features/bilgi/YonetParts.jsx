@@ -305,8 +305,42 @@ export function KalipRow({ list, rep, now, onSend, onHold, onStop, onAll, onClos
     if (rep?.kid === k.id) onStop();
     else onSend(k);
   };
+  // Kalıp sekmesi liste (Yönet ikinci tur, Seyhun 2026-12-07): satıra dokun gönder (tekrarlanıyorsa durdur), ↻ tekrar ayarı, basılı tut ayar
+  if (page)
+    return (
+      <div className="bzy-kl2">
+        {top.map((k) => {
+          const on = rep?.kid === k.id;
+          const left = on ? Math.max(0, Math.ceil((rep.next - now) / 1000)) : 0;
+          return (
+            <div key={k.id} className="bzy-klr" data-rep={on ? "1" : undefined}>
+              <button
+                type="button"
+                className="bzy-klm"
+                onPointerDown={() => down(k)}
+                onPointerUp={() => up(k)}
+                onPointerLeave={() => clearTimeout(t.current)}
+                onPointerCancel={() => clearTimeout(t.current)}
+                onContextMenu={(e) => e.preventDefault()}
+                aria-label={on ? `${k.name}: durdur` : `${k.name}: gönder`}
+              >
+                <span>{k.name}</span>
+                <small className="num">{on ? `↻ ${rep.n}/${rep.times} · 0:${pad(left)}` : k.text ? "" : `Ses · ${k.dur} sn`}</small>
+                <i aria-hidden="true">{on ? "■" : "▶"}</i>
+              </button>
+              <button type="button" className="bzy-klx" aria-label={`${k.name}: tekrarla`} onClick={() => onHold(k)} data-press>
+                ↻
+              </button>
+            </div>
+          );
+        })}
+        <button type="button" className="bzy-kladd" onClick={onAll} data-press>
+          + Yeni kalıp
+        </button>
+      </div>
+    );
   return (
-    <div className={page ? "bzy-kpg" : "bzy-kp"}>
+    <div className="bzy-kp">
       {!page && (
         <button type="button" className="bzy-sqb on" onClick={onClose} aria-expanded="true" data-press>
           <small>Kapat</small>
@@ -678,17 +712,17 @@ export function KalipKayit({ org, list, onDone, save: saveTo = null, max = KAYIT
 export function ToolsSheet({ open, onClose, tools, Ic, onPick, onEnd }) {
   return (
     <Sheet open={open} onClose={onClose} title="Araçlar">
-      <div className="bzy-tg">
+      {/* Liste (Yönet ikinci tur, Seyhun 2026-12-07): simge yok, en altta kırmızı Günü bitir */}
+      <div className="bzy-tl">
         {tools.map(([k, l]) => (
-          <button key={k} type="button" className="bzy-tgb" onClick={() => onPick(k)} data-press>
-            <Ic n={k} />
-            <small>{l}</small>
+          <button key={k} type="button" onClick={() => onPick(k)} data-press>
+            {l}
           </button>
         ))}
       </div>
-      <Button variant="danger" full className="mt-3" onClick={onEnd}>
+      <button type="button" className="bzy-tend" onClick={onEnd} data-press>
         Günü bitir
-      </Button>
+      </button>
     </Sheet>
   );
 }
