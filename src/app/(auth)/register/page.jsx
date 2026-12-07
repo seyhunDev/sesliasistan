@@ -10,6 +10,7 @@ import { Field, PasswordField } from "@/components/ui/Field";
 import { authErrorMessage, register } from "@/lib/auth";
 import { goToSailing, sailingBusy, useSailingReturn } from "@/lib/sailingReturn";
 import { Basvuru } from "@/features/auth/Basvuru";
+import { KulupSec } from "@/features/auth/KulupSec";
 
 const SIGNUP = process.env.NEXT_PUBLIC_ALLOW_SIGNUP === "1";
 
@@ -23,6 +24,7 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [sport, setSport] = useState(""); // önce "Hangi spor?" (src/sports), sonra form
+  const [kulupId, setKulupId] = useState(null); // Velora'ya katıl formundaki aynı kulüp seçimi (KulupSec; null = seçilmedi)
   const router = useRouter();
   // Velora Sailing'den gelen (?sailing=…, Seyhun 2026-11-24): kayıt kapalı olsa da açık, spor yelken seçili gelir,
   // kayıt bitince geldiği Sailing sayfasına döner. Profilde via:"sailing" → Sailing'de rolü "kayitli" (sahip değil).
@@ -37,10 +39,12 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
     if (password.length < 6) return setError("Şifre en az 6 karakter olmalı.");
+    if (!sailing && kulupId === null) return setError("Kulübünü listeden seç.");
     setBusy(true);
     if (sailing) sailingBusy(true);
     try {
-      await register(name, email, password, sport || "sailing", sailing ? { via: "sailing" } : undefined);
+      // Kulüp kayıtta seçildiyse ClubGate bir daha sormaz (clubAsked)
+      await register(name, email, password, sport || "sailing", sailing ? { via: "sailing" } : { clubId: kulupId || "", clubAsked: true });
       if (sailing) {
         sailingBusy(false);
         await goToSailing();
@@ -66,6 +70,7 @@ export default function RegisterPage() {
         <Field label="Ad soyad" autoComplete="name" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
         <Field label="E-posta" type="email" autoComplete="email" inputMode="email" placeholder="ornek@eposta.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <PasswordField autoComplete="new-password" hint="En az 6 karakter" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        {!sailing && <KulupSec value={kulupId} onChange={setKulupId} />}
       </div>
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-rec/10 px-3.5 py-2.5 text-[0.875rem] text-rec">{error}</p>}

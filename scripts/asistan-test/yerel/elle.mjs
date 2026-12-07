@@ -3791,6 +3791,7 @@ group("Başvuru ve kullanım kaydı")([
   ["e-posta biçimi", F("boşluk ve @ yok", () => /boşluk/.test(BV.mailHata("a b@c.com")) && /ornek@/.test(BV.mailHata("ali.gmail.com")))],
   ["e-posta yazım hatası", F("gmial.com -> Düzelt önerisi, sunucuda engel değil", () => BV.mailHata("ali@gmial.com").fix === "ali@gmail.com" && BV.basvuruTemizle({ ...iyi, mail: "ali@gmial.com" }).ok)],
   ["tek kelime ad", F("ad ve soyad birlikte", () => /birlikte/.test(BV.adHata("Elif")) && BV.adHata("Ayşe Nur Öztürk") === "")],
+  ["kulüp listeden", F("kulupId hazır listede olmalı; '' = Kulüpsüz; ad listeden yazılır", () => { const a = BV.basvuruTemizle({ ...iyi, kulupId: "dikili-yelken" }); const b = BV.basvuruTemizle({ ...iyi, kulupId: "" }); return a.ok && /Dikili/.test(a.veri.kulup) && a.veri.kulupId === "dikili-yelken" && b.ok && b.veri.kulup === "Kulüpsüz" && !BV.basvuruTemizle({ ...iyi, kulupId: "uydurma-kulup" }).ok; })],
   ["rol yok", F("rol seçilmeli", () => !BV.basvuruTemizle({ ...iyi, rol: "Hacker" }).ok)],
   ["telefon gösterimi", F("+90 532 418 27 90", () => BV.telGoster("+905324182790") === "+90 532 418 27 90")],
   ["sayfa adı", F("adresteki kimlik tutulmaz", () => KU.sayfaAdi("/athletes/abc123?x=1") === "Sporcular" && KU.sayfaAdi("/athletes/races/r9") === "Yarışlar" && KU.sayfaAdi("/") === "Ana sayfa" && KU.sayfaAdi("/settings/admin") === "Admin")],
