@@ -110,17 +110,19 @@ export function YarisYonet() {
   return (
     <main className={`sahne-pg yy ${liveHead.variable}`}>
       <header className="yy-hd">
-        <BackButton href={race ? `/athletes/races/${race.id}` : "/"} />
+        <Link href={race ? `/athletes/races/${race.id}` : "/"} className="yy-exit" data-press>
+          Çıkış
+        </Link>
         <button type="button" className="yy-tt" onClick={() => races?.length > 1 && setPickOpen(true)} data-press>
           <b>{race?.name || "Yarış Yönet"}</b>
           <small className={live ? "yy-live" : ""}>
-            Yarış Yönet{race ? ` · ${gunText(race, today)}` : ""}
+            {race ? gunText(race, today) : "Yarış Yönet"}
             {races?.length > 1 && " ▾"}
           </small>
         </button>
         {race && (
-          <button type="button" className="btn btn-round" aria-label="Yarış ayarları" onClick={() => setMore(true)} data-press>
-            <Icon name="more" className="size-6" />
+          <button type="button" className="yy-more" aria-label="Yarış ayarları" onClick={() => setMore(true)} data-press>
+            <Icon name="more" className="size-5" />
           </button>
         )}
       </header>
@@ -339,29 +341,36 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, busy, onApp, onLi
   const setGroup = (sail, g) => writeDay(today, [...dayList.filter(([x]) => String(x) !== sail), ...(g ? [[sail, g]] : [])]);
   return (
     <>
-      <div className="yy-chips" role="tablist" aria-label="Gruplar">
-        {chips.map((c) => (
-          <button key={c.g || "-"} type="button" role="tab" aria-selected={cur?.g === c.g} onClick={() => setSel(c.g)} data-press>
-            {c.g && <i style={{ background: groupColor(c.g) || "#8a877e" }} aria-hidden="true" />}
-            {label(c)} <span className="num">{c.n}</span>
-          </button>
-        ))}
-      </div>
       <div className="yy-yon">
-        <div className="yy-sq">
-          {shown.map((r) => {
-            const pen = st.pen[r.sail];
-            const fin = st.fin[r.sail];
-            return (
-              <button key={`${r.cls}|${r.sail}`} type="button" className="yy-k" data-off={inApp(r.sail) ? undefined : "1"} data-pen={pen ? "1" : undefined} data-fin={!pen && fin ? "1" : undefined} onClick={() => setRow(r)} data-press>
-                {pen ? <em>{pen}</em> : fin ? <em>{fin}.</em> : null}
-                <b className="num">{r.sail}</b>
-                <span>{title(r.name).split(" ")[0] || "—"}</span>
-              </button>
-            );
-          })}
-        </div>
-        <YarisKontrol orgId={orgId} race={race} today={today} grp={cur?.g || ""} cls={cur?.top || ""} groups={d.groups} entries={rows} onStatus={setSt} />
+        <YarisKontrol
+          orgId={orgId}
+          race={race}
+          today={today}
+          grp={cur?.g || ""}
+          cls={cur?.top || ""}
+          groups={d.groups}
+          entries={rows}
+          onStatus={setSt}
+          chips={chips.map((c) => ({ g: c.g, label: label(c) }))}
+          onSel={setSel}
+        >
+          <p className="yy-cnt">
+            {label(cur || { g: NONE })} · {shown.length} tekne
+          </p>
+          <div className="yy-sq">
+            {shown.map((r) => {
+              const pen = st.pen[r.sail];
+              const fin = st.fin[r.sail];
+              return (
+                <button key={`${r.cls}|${r.sail}`} type="button" className="yy-k" data-off={inApp(r.sail) ? undefined : "1"} data-pen={pen ? "1" : undefined} data-fin={!pen && fin ? "1" : undefined} onClick={() => setRow(r)} data-press>
+                  {pen ? <em>{pen}</em> : fin ? <em>{fin}.</em> : null}
+                  <b className="num">{r.sail}</b>
+                  <span>{title(r.name).split(" ")[0] || "—"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </YarisKontrol>
       </div>
       <Sheet open={!!row} onClose={() => setRow(null)} title={row ? `${row.sail} · ${title(row.name)}` : ""}>
         {row && (
