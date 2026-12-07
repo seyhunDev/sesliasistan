@@ -28,7 +28,9 @@ service cloud.firestore {
                     // E-posta doğrulama işareti (kayıtta yazılır, lib/auth.js) sonradan silinemez
                     && request.resource.data.get("dogrula", null) == resource.data.get("dogrula", null)
                     // Kulüp hesabı işareti (lib/server/kulupHesap.js, 2026-12-07): yalnız sunucu yazar
-                    && request.resource.data.get("kulupHesap", null) == resource.data.get("kulupHesap", null);
+                    && request.resource.data.get("kulupHesap", null) == resource.data.get("kulupHesap", null)
+                    // Kulüp hesabının kulübü sabit (başka kulübün sporcu listesine geçemez)
+                    && (resource.data.get("kulupHesap", null) == null || request.resource.data.get("clubId", null) == resource.data.get("clubId", null));
       allow delete: if false;
     }
 

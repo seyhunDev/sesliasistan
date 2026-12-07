@@ -41,10 +41,12 @@ export async function POST(request) {
     const u = (await db.collection("users").doc(au.uid).get()).data() || {};
     if (!own && (u.role !== "staff" || (u.kind && u.kind !== "staff"))) return bad("Ana hesap gerekir.", 403);
     if (!admin && dogrulanmadi(u, au)) return bad(DOGRULA, 403, { dogrula: true });
-    let club = typeof u.clubId === "string" ? u.clubId : "";
-    if (!club && !own && typeof u.orgId === "string" && u.orgId) {
+    // Kulüp hesabı (lib/server/kulupHesap.js) ve onun antrenörleri yalnız kendi kulübünü görür: profildeki seçilebilir clubId değil kulupHesap
+    let club = typeof u.kulupHesap === "string" && u.kulupHesap ? u.kulupHesap : typeof u.clubId === "string" ? u.clubId : "";
+    if (!own && typeof u.orgId === "string" && u.orgId) {
       const o = (await db.collection("users").doc(u.orgId).get()).data() || {};
-      club = typeof o.clubId === "string" ? o.clubId : "";
+      if (typeof o.kulupHesap === "string" && o.kulupHesap) club = o.kulupHesap;
+      else if (!club) club = typeof o.clubId === "string" ? o.clubId : "";
     }
     if (!club) return NextResponse.json({ club: "", rows: [], view: !own });
     const snap = await db.collection(HAVUZ).where("clubId", "==", club).limit(600).get();

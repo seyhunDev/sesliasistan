@@ -12,6 +12,8 @@ export function ClubRow() {
   const club = useClub();
   const [open, setOpen] = useState(false);
   if (!profile) return null;
+  // Kulüp hesabının kulübü sabit (Admin'de açılır; firestore.rules değiştirmeye izin vermez)
+  if (profile.kulupHesap) return <Row title="Kulübüm" sub={club.name || ""} />;
   return (
     <>
       <Row title="Kulübüm" sub={club.name || "Kulüpsüz"} onClick={() => setOpen(true)} chevron />
