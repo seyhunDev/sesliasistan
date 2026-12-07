@@ -418,7 +418,7 @@ export function AddSheet({ open, onClose, seed }) {
               >
                 <Icon name="clock" className="size-5 shrink-0 text-acc" />
                 <span className="min-w-0 flex-1">
-                  <b className="block text-[0.9375rem] font-medium">Yönet</b>
+                  <b className="block text-[0.9375rem] font-medium">Antrenmanı yönet</b>
                   <small className="block truncate text-[0.8125rem] text-mut">Süre, yoklama, günlük</small>
                 </span>
                 <Icon name="chev" className="size-4 text-mut" />

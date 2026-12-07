@@ -62,10 +62,10 @@ export function homeActions(o) {
       full && { href: "/archive", icon: "archive", label: "Arşiv" },
     ]],
     ["Kulüp", [
-      o.coach && !o.athletes && { href: "/bilgi/yonet", icon: "clock", label: "Yönet" }, // antrenörün kendi Yönet'i (kendi sporcuları, kendi linki)
+      o.coach && !o.athletes && { href: "/bilgi/yonet", icon: "clock", label: "Antrenmanı yönet" }, // antrenörün kendi Yönet'i (kendi sporcuları, kendi linki)
       o.athletes && { href: "/athletes", icon: "anchor", label: "Sporcular" },
       o.athletes && { href: "/athletes/attendance", icon: "checks", label: "Yoklama" },
-      o.athletes && !o.side && { href: "/bilgi/yonet", icon: "clock", label: "Yönet" }, // süre, yoklama, günlük (2026-11-23; adı Seyhun 2026-11-25)
+      o.athletes && !o.side && { href: "/bilgi/yonet", icon: "clock", label: "Antrenmanı yönet" }, // süre, yoklama, günlük (2026-11-23; adı Seyhun 2026-11-25)
       !o.athletes && !o.side && full && o.training && { href: "/training", icon: "clock", label: "Antrenman" },
       o.side && { href: "/sailing", icon: "anchor", label: "Velora Sailing" }, // sporcu kendi Velora hesabıyla girer (/api/sailing-giris)
       o.side

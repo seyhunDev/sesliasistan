@@ -93,7 +93,7 @@ function YonetCard({ profile, still, kare }) {
           <YonetArt still={still} />
         </span>
         <span className="kg-app-t">
-          <b>Yönet</b>
+          <b>Antrenmanı yönet</b>
           <small>{k ? (n ? `Açık · ${n} tekne` : "Kanal açık") : "Kanal kapalı"}</small>
         </span>
       </Link>
@@ -104,7 +104,7 @@ function YonetCard({ profile, still, kare }) {
       cls="vt-yon"
       art={<YonetArt still={still} />}
       top="Su üstü"
-      title="Yönet"
+      title="Antrenmanı yönet"
       line="Tekneler ve parkur tek haritada."
       chip={k ? <em className="vt-live">{n ? `${n} tekne` : "Açık"}</em> : null}
     />

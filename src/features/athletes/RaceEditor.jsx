@@ -1119,7 +1119,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         <ul className={`${card} divide-y divide-line overflow-hidden`}>
           {[
             // Yayın yerine Yarış Yönet (Seyhun 2026-12-07 "yayın butonu artık yönet olsun"); Yayın kurulumu Yarış Yönet ⋯ içinde
-            isOwner && start.id && (isVeloraAdmin(me?.email) ? ["Yönet", () => router.push(`/yaris?r=${start.id}`)] : ["Yayın", () => router.push(`/athletes/races/${start.id}/yayin`)]),
+            isOwner && start.id && (isVeloraAdmin(me?.email) ? ["Yarış Yönet", () => router.push(`/yaris?r=${start.id}`)] : ["Yayın", () => router.push(`/athletes/races/${start.id}/yayin`)]),
             ["Bilgileri düzenle", () => setEdit(true)],
             // Kendi açtığın yarışı sitedeki yarışa bağla (Seyhun 2026-11-07 "hem kendim oluşturabilmeliyim hem siteden ekleyebilmeliyim")
             isOwner && start.id && !r.site?.act && ["Siteden bağla", () => router.push(`/athletes/races/site?into=${start.id}`)],

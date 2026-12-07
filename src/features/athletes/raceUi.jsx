@@ -123,7 +123,7 @@ export function BilgiBtns({ id = "" }) {
   if (!isVeloraAdmin(profile?.email)) return null;
   return (
     <Link href={id ? `/yaris?r=${encodeURIComponent(id)}` : "/bilgi/yonet"} data-press className="rz-pill">
-      Yönet
+      Yarış Yönet
     </Link>
   );
 }

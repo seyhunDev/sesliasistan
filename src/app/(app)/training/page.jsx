@@ -77,7 +77,7 @@ export default function TrainingPage() {
           </button>
           {racer && (
             <Link href="/bilgi/yonet" data-press className="btn btn-primary tw-hb">
-              Yönet
+              Antrenmanı yönet
             </Link>
           )}
         </header>
@@ -173,7 +173,7 @@ export default function TrainingPage() {
           <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">Antrenman günlüğü</h1>
           {racer && (
             <Link href="/bilgi/yonet" data-press className="btn btn-primary btn-sm shrink-0">
-              Yönet
+              Antrenmanı yönet
             </Link>
           )}
         </header>
