@@ -106,6 +106,7 @@ export function AdminPage() {
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Paketler" href="/settings/admin/paketler" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Kulüpler" href="/settings/admin/kulupler" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Kullanıcılar" href="/settings/admin/kullanicilar" />}
+            {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="TYF listesi" href="/settings/admin/tyf" />}
           </div>
           <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-card p-1" role="tablist">
             {[

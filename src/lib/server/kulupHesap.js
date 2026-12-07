@@ -60,7 +60,10 @@ export async function kulupHesapAc(db, auth, { adminOrg, club, kullanici, extra 
   });
   const hesap = { uid: user.uid, kullanici: k, sifre, at, ad: club.name || "" };
   await ref.set(hesap);
-  const n = await havuzdanAktar(db, user.uid, club.id).catch(() => 0);
+  // Önce TYF listesi (sicil, lisans, doğum yılı; lib/server/tyfSunucu.js), sonra yarış listeleri (tam ad, yelken no) aynı sporcuya bağlanır
+  const { tyfdenAktar } = await import("./tyfSunucu");
+  const t = await tyfdenAktar(db, user.uid, club.id).catch(() => 0);
+  const n = t + (await havuzdanAktar(db, user.uid, club.id).catch(() => 0));
   return { hesap: { ...hesap, sporcu: n } };
 }
 
@@ -68,14 +71,25 @@ export async function kulupHesapAc(db, auth, { adminOrg, club, kullanici, extra 
 export async function havuzdanAktar(db, uid, clubId) {
   if (!uid || !clubId) return 0;
   const { Timestamp } = await import("firebase-admin/firestore");
+  const { adUyar } = await import("@/lib/tyfListe");
   const snap = await db.collection(HAVUZ).where("clubId", "==", clubId).limit(1500).get();
   const yeni = snap.docs.filter((d) => !d.data()?.by?.[uid] && d.data()?.name);
   const col = db.collection("orgs").doc(uid).collection("athletes");
+  // TYF'den gelmiş (soyadı gizli) sporcu aynı kişiyse yeni kayıt açılmaz, ona bağlanır ve tam ad yazılır
+  const var_ = yeni.length ? (await col.select("studentName", "tyfNo", "havuz").get()).docs.map((d) => ({ ref: d.ref, ad: d.get("studentName") || "", tyf: d.get("tyfNo") || "", havuz: d.get("havuz") || "" })) : [];
   let n = 0;
   for (let i = 0; i < yeni.length; i += 200) {
     const b = db.batch();
     for (const d of yeni.slice(i, i + 200)) {
       const x = d.data();
+      const es = var_.find((a) => a.tyf && !a.havuz && adUyar(a.ad, x.name));
+      if (es) {
+        es.havuz = d.id;
+        b.update(es.ref, { havuz: d.id, ...(es.ad.includes("*") ? { studentName: x.name } : {}), ...(x.sail ? { sailNo: x.sail } : {}), ...(x.cls ? { sinif: x.cls } : {}) });
+        b.set(d.ref, { by: { [uid]: es.ref.id } }, { merge: true });
+        n++;
+        continue;
+      }
       const ref = col.doc();
       const sex = x.sex === "K" ? "Kız" : x.sex === "E" ? "Erkek" : "";
       b.set(ref, {
