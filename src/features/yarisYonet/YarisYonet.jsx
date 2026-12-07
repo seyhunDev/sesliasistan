@@ -163,7 +163,6 @@ export function YarisYonet() {
         {race && (
           <div className="yy-list">
             {[
-              [`/bilgi/yonet?yaris=${race.id}`, "Sporcularımla yönet"],
               [`/athletes/races/${race.id}/yayin`, "Yayın ayarları"],
               [`/athletes/races/${race.id}/sonuclar`, "Sonuçlar"],
               [`/athletes/races/${race.id}`, "Yarış sayfası"],
