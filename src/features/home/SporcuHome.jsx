@@ -31,6 +31,7 @@ import { DersCard } from "./DersCard";
 import { SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
 import { SporcuHava } from "./SahneHome";
 import { SailDay } from "./SailDay";
+import { OtoKatil } from "./OtoKatil";
 import { useStill } from "./Vitrin";
 import { lastChunk } from "@/features/words/EnHome";
 
@@ -105,6 +106,7 @@ export function SporcuHome() {
       <InboxSheet inbox={inbox} open={inbox.open} onClose={() => setSheet(false)} />
       <SporcuMenu open={menu} onClose={() => setMenu(false)} />
       <SporcuAdd open={add} onClose={() => setAdd(false)} />
+      {live && <OtoKatil key={live.id} kanal={live} />}
     </>
   );
 }

@@ -410,24 +410,36 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
   const edit = editing || (raw !== null && !who);
   const [sail, setSail] = useState("");
   const [name, setName] = useState("");
-  const go = () => {
+  const go = (oto = false) => {
     if (acct) {
       const s = acct.sail || sail.trim();
       if (!s) return;
       if (!acct.sail && uid) saveTekneKim(uid, { sail: s, name: acct.name }).catch(() => {});
-      return onGo({ sail: s, name: acct.name });
+      return onGo({ sail: s, name: acct.name }, oto);
     }
     if (edit) {
       if (!sail.trim() && !name.trim()) return;
       saveWho({ sail, name });
-      onGo(readWho());
-    } else onGo(who);
+      onGo(readWho(), oto);
+    } else onGo(who, oto);
   };
   const change = () => {
     setSail(who?.sail || "");
     setName(who?.name || "");
     setEditing(true);
   };
+  // Otomatik katılma (Seyhun 2026-12-07; ana sayfa OtoKatil.jsx /bilgi?oto=1 açar): kimlik hazırsa (hesapta yelken no ya da bu telefonda
+  // saklı kimlik) dokunmadan katılır; yelken no yoksa bu form kalır. Bir kez çalışır, adres ?oto'dan temizlenir.
+  const ready = kanal?.open && raw !== null && (acct ? acct.ready : true);
+  const autoOk = acct ? !!acct.sail : !!who && !edit;
+  useEffect(() => {
+    if (!ready || !/[?&]oto=1/.test(window.location.search)) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    if (!autoOk) return;
+    const t = setTimeout(() => go(true), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, autoOk]);
   const close = editing && who ? () => setEditing(false) : onClose;
   const x = close ? (
     <button type="button" className="btn btn-round bz-x" onClick={close} aria-label={editing && who ? "Vazgeç" : "Kapat"} data-press>
@@ -682,7 +694,9 @@ function useVoice(on, msg, ses, loadKalip) {
     else if (ses.kalip && loadKalip) loadKalip(ses.kalip).then((x) => x?.data && seen.current.ses === key && play(x.data, x.type || ses.type));
   }, [on, ses]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tarayıcı sesi yalnız dokunuştan sonra çalar: aynı ses öğesi dokunuşta bir kez sessizce çalınır, sonra gelen kayıtlar onunla çalar
+  // Ses açıldı mı döner: dokunuşsuz (otomatik katılma) iPhone sesi açmayabilir, o zaman ekranda "Sesi aç" çıkar
   const unlock = async () => {
+    let ok = true;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC && !ACTX) ACTX = new AC();
@@ -691,11 +705,17 @@ function useVoice(on, msg, ses, loadKalip) {
     try {
       const a = AUDIO || (AUDIO = new Audio());
       a.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
-      await a.play().catch(() => {});
-    } catch {}
+      ok = await a.play().then(
+        () => true,
+        () => false,
+      );
+    } catch {
+      ok = false;
+    }
     try {
       if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
     } catch {}
+    return ok;
   };
   return [talk, unlock];
 }
@@ -1055,12 +1075,20 @@ export function BilgiScreen({ pub = "" }) {
   const ptt = usePtt({ send: (blob, sec) => sendGelen(dev, { org: pub ? porg : org, k: pub, ch: kanal?.id || "", sail: who?.sail, name: who?.name, uid: profile?.uid }, blob, sec), max: 60 });
 
   // Tek dokunuş: pusula izni (iPhone), sesin açılması ve ekranın açık kalması tarayıcının dokunuş istediği işler
-  const start = async (w) => {
+  // Otomatik katılmada (dokunuşsuz) iPhone sesi ya da pusulayı açmazsa üstte tek "Sesi aç" düğmesi; dokununca ikisi de açılır
+  const [sesAc, setSesAc] = useState(false);
+  const izin = async () => {
+    try {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") return (await DeviceOrientationEvent.requestPermission()) === "granted";
+    } catch {
+      return false;
+    }
+    return true;
+  };
+  const start = async (w, oto = false) => {
     setWho(w);
     setJoined(kanal?.id || "");
-    try {
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") await DeviceOrientationEvent.requestPermission();
-    } catch {}
+    const pus = await izin();
     // Konum izni dokunuşla istensin (bazı tarayıcılar dokunuşsuz isteği göstermiyor)
     try {
       navigator.geolocation?.getCurrentPosition(
@@ -1069,7 +1097,8 @@ export function BilgiScreen({ pub = "" }) {
         { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 },
       );
     } catch {}
-    await unlock();
+    const ses = await unlock();
+    if (oto && (!ses || !pus)) setSesAc(true);
     // Tam ekran yalnız tarayıcıda: uygulamada (iPhone kabuğu, ana ekran uygulaması) iOS üstte site adresli "tam ekran" şeridi gösteriyordu
     // (Seyhun 2026-11-15); uygulama zaten tam ekran
     const app = !!window.Capacitor?.isNativePlatform?.() || window.navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches;
@@ -1271,6 +1300,20 @@ export function BilgiScreen({ pub = "" }) {
       )}
       {showMap && map}
       {dev && <Notlar org={org} pub={pub} dev={dev} now={now} />}
+      {active && sesAc && (
+        <button
+          type="button"
+          data-press
+          className="bz-sesac"
+          onClick={async () => {
+            await izin();
+            await unlock();
+            setSesAc(false);
+          }}
+        >
+          Sesi aç
+        </button>
+      )}
       {!active && <StartCard onGo={start} onClose={!pub || canBack ? leave : null} kanal={kanal} why={pub ? pwhy : ""} acct={acct} uid={profile?.uid || ""} />}
     </main>
   );
