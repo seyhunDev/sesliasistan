@@ -245,7 +245,7 @@ function AthleteList() {
                     <span className="min-w-0 flex-1">
                       <b className={`block truncate text-[0.9375rem] font-semibold ${isActive(a) ? "" : "text-mut"}`}>{a.studentName}</b>
                       <small className="block truncate text-[0.8125rem] text-mut">
-                        {[classes[a.currentClassId], coaches[a.currentCoachId], !isActive(a) && "Arşivde"].filter(Boolean).join(" · ") || "Sınıf atanmamış"}
+                        {[classes[a.currentClassId], coaches[a.currentCoachId], kulup && !a.tyfNo && !a.licenseNo && "Lisanssız", !isActive(a) && "Arşivde"].filter(Boolean).join(" · ") || "Sınıf atanmamış"}
                       </small>
                     </span>
                     {isActive(a) && alertsOf(a, todayStr()).some((x) => x.state === "expired") ? (

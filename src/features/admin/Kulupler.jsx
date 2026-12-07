@@ -316,6 +316,8 @@ function IceriAl({ open, list, kapat, bekle, al }) {
 // Kulübün hesabı (Seyhun 2026-12-07): kulüp kendi antrenörlerini ekler, sporcularını atar. Kullanıcı adı kısa ad, şifre üretilir
 // ve şimdilik burada görünür. Hesap açılınca yarış listelerinden gelen kulüp sporcuları kulübün listesine kendiliğinden girer.
 function KulupHesap({ k, hesap, degisti }) {
+  const { profile } = useAuth();
+  const benim = !!k.id && profile?.clubId === k.id; // kendi kulübü: ana hesaptaki sporcular buraya kopyalanabilir
   const toast = useToast();
   const confirm = useConfirm();
   const [ad, setAd] = useState(() => String(k.id || "").slice(0, 30).replace(/-+$/, ""));
@@ -354,6 +356,25 @@ function KulupHesap({ k, hesap, degisti }) {
       setBekle(false);
     }
   };
+  const anadan = () =>
+    confirm({
+      title: "Sporcularını kulübe kopyala?",
+      text: `Ana hesabındaki sporcular ${k.name} hesabına kopyalanır. Senin listen değişmez. Kulüpte zaten olan sporcu ikinci kez eklenmez; lisansı olmayanlar "Lisanssız" görünür.`,
+      yes: "Kopyala",
+      danger: false,
+      run: async () => {
+        setBekle(true);
+        try {
+          const j = await hesapApi({ op: "anadan", clubId: k.id });
+          toast(j.yeni || j.birlesen ? `${j.yeni} sporcu eklendi${j.birlesen ? ` · ${j.birlesen} sporcu tamamlandı` : ""}` : "Hepsi zaten kulüpte");
+          degisti?.();
+        } catch (e) {
+          toast(e.message);
+        } finally {
+          setBekle(false);
+        }
+      },
+    });
   const kopya = async () => {
     const t = `${k.name} Velora hesabı açıldı.\nAdres: ${location.origin}/login\nKullanıcı adı: ${h.kullanici}\nŞifre: ${h.sifre}\nGirince Sporcular › Antrenörler'den antrenörlerini ekleyip sporcularını atayabilirsin.`;
     try {
@@ -385,6 +406,11 @@ function KulupHesap({ k, hesap, degisti }) {
           <button type="button" disabled={bekle} onClick={aktar} className="h-11 w-full rounded-xl border border-line text-[0.9375rem] font-semibold text-acc active:scale-[0.98] disabled:opacity-60">
             {bekle ? "Bekle…" : "Yeni sporcuları ekle"}
           </button>
+          {benim && (
+            <button type="button" disabled={bekle} onClick={anadan} className="h-11 w-full rounded-xl border border-line text-[0.9375rem] font-semibold text-acc active:scale-[0.98] disabled:opacity-60">
+              Sporcularımı kopyala
+            </button>
+          )}
         </>
       ) : (
         <>

@@ -7,6 +7,7 @@ export const runtime = "nodejs";
 // Kulüp hesapları (lib/server/kulupHesap.js; Admin › Kulüpler). Yalnız Velora ana hesabı. POST { op }:
 //  "liste" → { hesaplar: { [kulüp]: { uid, kullanici, sifre, at, sporcu, antrenor, tyf (TYF listesindeki etkin sporcu) } } }
 //  "ac" { clubId, kullanici? } → { hesap }
+//  "anadan" { clubId } → { yeni, birlesen } ana hesabın sporcu listesini kendi kulübünün hesabına kopyalar (kulupHesap.anadanAktar)
 //  "aktar" { clubId } → { n } TYF listesindeki ve havuzdaki sporcuları kulübün listesine işler (var olanı günceller)
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
@@ -55,6 +56,13 @@ export async function POST(request) {
     const { tyfdenAktar } = await import("@/lib/server/tyfSunucu");
     const t = await tyfdenAktar(db, uid, clubId);
     return NextResponse.json({ n: t + (await K.havuzdanAktar(db, uid, clubId)) });
+  }
+  if (op === "anadan") {
+    // Yalnız ana hesabın kendi kulübü (users.clubId): kendi sporcu listesini kulüp hesabına kopyalar
+    if (clubId !== me.clubId) return bad("Yalnız kendi kulübüne aktarabilirsin.", 403);
+    const uid = await K.kulupUid(db, clubId);
+    if (!uid) return bad("Bu kulübün hesabı yok.", 404);
+    return NextResponse.json(await K.anadanAktar(db, adminOrg, uid));
   }
   return bad("Bilinmeyen işlem.");
 }
