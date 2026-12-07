@@ -63,6 +63,7 @@ export function homeActions(o) {
     ]],
     ["Kulüp", [
       o.coach && !o.athletes && { href: "/bilgi/yonet", icon: "clock", label: "Antrenmanı yönet" }, // antrenörün kendi Yönet'i (kendi sporcuları, kendi linki)
+      o.coach && !o.athletes && { href: "/sporcularim", icon: "anchor", label: "Sporcularım" }, // kulübün bu antrenöre verdiği sporcular (2026-12-07)
       o.athletes && { href: "/athletes", icon: "anchor", label: "Sporcular" },
       o.athletes && { href: "/athletes/attendance", icon: "checks", label: "Yoklama" },
       o.athletes && !o.side && { href: "/bilgi/yonet", icon: "clock", label: "Antrenmanı yönet" }, // süre, yoklama, günlük (2026-11-23; adı Seyhun 2026-11-25)
@@ -112,7 +113,7 @@ const SAILING = { href: "/sailing", icon: "anchor", label: "Velora Sailing" };
 function sadeMenu(all, o) {
   const items = all.flatMap((g) => g.items);
   const races = o.races ? "/athletes/races" : "/races";
-  const keep = ["/bilgi/yonet", "/athletes", "/sailing", "/fitness", "/plans", o.plain && "/tasks", "/notes", "/athletes/attendance", "/dues", races, "/weather", "/english"].filter(Boolean);
+  const keep = ["/bilgi/yonet", "/athletes", "/sporcularim", "/sailing", "/fitness", "/plans", o.plain && "/tasks", "/notes", "/athletes/attendance", "/dues", races, "/weather", "/english"].filter(Boolean);
   const by = (h) => (h === "/sailing" ? SAILING : items.find((a) => a.href === h));
   const main = keep.map(by).filter(Boolean);
   return [{ title: "Sayfalar", bare: true, items: main }].filter((g) => g.items.length);

@@ -58,6 +58,8 @@ async function fetchAthletes() {
     return plain({
       id: d.id, studentName: a.studentName || "", studentTc: a.studentTc || "", status: a.status || "",
       currentClassId: a.currentClassId || "", currentCoachId: a.currentCoachId || "",
+      // Kulüp sistemi (2026-12-07): kulübün atadığı antrenörler (uid), yarış listesinden gelen sınıf ve doğum yılı
+      antrenorlar: Array.isArray(a.antrenorlar) ? a.antrenorlar.filter((x) => typeof x === "string") : [], sinif: a.sinif || "", dogumYili: a.dogumYili || "",
       parentName: a.parentName || "", parentPhone: a.parentPhone || "", parentEmail: a.parentEmail || "", studentGender: a.studentGender || "", studentBirthDate: a.studentBirthDate || null,
       // Yarış evrakı için (raceDocs.js)
       ...Object.fromEntries(DOC_FIELDS.map((k) => [k, a[k] || ""])),

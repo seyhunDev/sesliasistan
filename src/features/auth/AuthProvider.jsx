@@ -93,6 +93,7 @@ export function AuthProvider({ children }) {
             courierOf: doc_?.role === "courier" ? doc_?.courierOf || "" : "", // kuryenin çalıştığı işletme (sunucu yazar)
             kind: doc_?.role === "staff" ? doc_?.kind || "staff" : "owner", // kişi türü (lib/kinds): staff | family | athlete | student | parent | other
             clubId: typeof doc_?.clubId === "string" ? doc_.clubId : "", // resmi kulüp listesinden kulübü (clubs/{id}; lib/club.js), boş: kulüpsüz
+            kulupHesap: doc_?.role !== "staff" && typeof doc_?.kulupHesap === "string" ? doc_.kulupHesap : "", // kulüp hesabı: kulübün kimliği (yalnız sunucu yazar; lib/server/kulupHesap.js)
             clubAsked: !!doc_?.clubAsked, // "Kulübün?" bir kez soruldu (ClubGate)
             paket: doc_?.paket && typeof doc_.paket === "object" ? doc_.paket : null, // sporcu paketi (lib/paket.js; yalnız sunucu yazar)
             dogrula: doc_?.dogrula === true, // kayıtla açılan hesap: e-posta doğrulanana kadar DogrulaGate (2026-11-27)

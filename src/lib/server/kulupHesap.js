@@ -1,0 +1,112 @@
+// Kulüp hesabı (Seyhun 2026-12-07 "önce kulüp kurulur, kulüp kendi antrenörlerini atar"; plan MPw1df6MxSQUgqmw9ZwVpR):
+// Velora ana hesabı Admin › Kulüpler'de resmi listedeki kulübe hesap açar. Kulüp hesabı kendi alanı olan ana hesaptır
+// (role owner, orgId = uid) ve profilinde kulupHesap = kulüp kimliği durur. Kullanıcı adı kısa ad (…@kullanici.sesliasistan.app),
+// şifre burada üretilir. Şifre ŞİMDİLİK Velora ana hesabının alanında orgs/{admin}/kulupHesap/{kulüp} belgesinde durur ve Admin'de
+// görünür (Seyhun: "şimdilik şifre de gözüksün, sonra gizleyeceğiz"); clubs/{id} herkese açık olduğu için oraya yazılmaz.
+// Hesap açılınca ve sonra yarış listeleri havuza eklendikçe (havuzSunucu.poolAdd) kulübün havuzdaki sporcuları kulübün sporcu
+// listesine (orgs/{uid}/athletes) kendiliğinden girer; aynı havuz kaydı ikinci kez eklenmez (havuz by.{uid}).
+import { randomInt } from "node:crypto";
+import { HAVUZ } from "@/lib/havuz";
+import { loginEmail, validUsername } from "@/lib/kinds";
+
+const HARF = "abcdefghjkmnpqrstuvwxyz";
+export const sifreUret = () => {
+  const h = (n) => Array.from({ length: n }, () => HARF[randomInt(HARF.length)]).join("");
+  return `${h(1).toUpperCase()}${h(4)}-${String(randomInt(1000, 10000))}`;
+};
+
+// Kulüp kimliğinden önerilen kullanıcı adı ("foca-yelken-ve-su-sporlari" → "foca-yelken-ve-su-spor"; en çok 30 harf)
+export const kullaniciOner = (clubId) => String(clubId || "").replace(/[^a-z0-9-]/g, "").slice(0, 30).replace(/-+$/, "");
+
+export const hesapRef = (db, adminOrg, clubId) => db.collection("orgs").doc(adminOrg).collection("kulupHesap").doc(clubId);
+
+// Kulübün hesabı olan kullanıcı (yoksa null)
+export async function kulupUid(db, clubId) {
+  if (!clubId) return null;
+  const s = await db.collection("users").where("kulupHesap", "==", clubId).limit(1).get();
+  return s.empty ? null : s.docs[0].id;
+}
+
+// Hesap aç. club: { id, name }. kullanici: kullanıcı adı ya da e-posta. extra: profile eklenecek alanlar (başvuru kimliği, yetkili).
+// Dönüş { hesap } ya da { error, status }
+export async function kulupHesapAc(db, auth, { adminOrg, club, kullanici, extra = {} }) {
+  if (!club?.id) return { error: "Kulüp yok.", status: 400 };
+  const ref = hesapRef(db, adminOrg, club.id);
+  const eski = (await ref.get()).data();
+  if (eski?.uid) return { hesap: eski };
+  if (await kulupUid(db, club.id)) return { error: "Bu kulübün hesabı var.", status: 409 };
+  const k = String(kullanici || kullaniciOner(club.id)).trim().toLocaleLowerCase("tr-TR");
+  if (k.includes("@") ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(k) : !validUsername(k)) return { error: "Kullanıcı adı geçersiz (en az 3 harf; harf, rakam, nokta, tire).", status: 400 };
+  const sifre = sifreUret();
+  let user;
+  try {
+    user = await auth.createUser({ email: loginEmail(k), password: sifre, displayName: club.name || "", emailVerified: true });
+  } catch (e) {
+    if (e?.code === "auth/email-already-exists") return { error: "Bu kullanıcı adıyla bir hesap var.", status: 409 };
+    return { error: "Hesap açılamadı.", status: 500 };
+  }
+  const at = new Date().toISOString();
+  await db.collection("users").doc(user.uid).set({
+    name: club.name || "",
+    email: loginEmail(k),
+    role: "owner",
+    orgId: user.uid,
+    sport: "sailing",
+    clubId: club.id,
+    clubAsked: true,
+    kulupHesap: club.id,
+    createdAt: at,
+    ...extra,
+  });
+  const hesap = { uid: user.uid, kullanici: k, sifre, at, ad: club.name || "" };
+  await ref.set(hesap);
+  const n = await havuzdanAktar(db, user.uid, club.id).catch(() => 0);
+  return { hesap: { ...hesap, sporcu: n } };
+}
+
+// Havuzdaki kulüp sporcuları → kulübün sporcu listesi (eklenmemiş olanlar). Dönüş: eklenen sayı
+export async function havuzdanAktar(db, uid, clubId) {
+  if (!uid || !clubId) return 0;
+  const { Timestamp } = await import("firebase-admin/firestore");
+  const snap = await db.collection(HAVUZ).where("clubId", "==", clubId).limit(1500).get();
+  const yeni = snap.docs.filter((d) => !d.data()?.by?.[uid] && d.data()?.name);
+  const col = db.collection("orgs").doc(uid).collection("athletes");
+  let n = 0;
+  for (let i = 0; i < yeni.length; i += 200) {
+    const b = db.batch();
+    for (const d of yeni.slice(i, i + 200)) {
+      const x = d.data();
+      const ref = col.doc();
+      const sex = x.sex === "K" ? "Kız" : x.sex === "E" ? "Erkek" : "";
+      b.set(ref, {
+        status: "active",
+        currentClassId: "",
+        currentCoachId: "",
+        studentName: x.name,
+        sailNo: x.sail || "",
+        sinif: x.cls || "",
+        studentGender: sex,
+        dogumYili: x.born || "",
+        tyfNo: "",
+        studentBirthDate: null,
+        havuz: d.id,
+        kaynak: "yaris",
+        createdAt: Timestamp.now(),
+      });
+      b.set(d.ref, { by: { [uid]: ref.id } }, { merge: true });
+      n++;
+    }
+    await b.commit();
+  }
+  return n;
+}
+
+// Havuza yeni satırlar gelince: bu kulüplerden hesabı olanlara aktar
+export async function kuluplereAktar(db, clubIds) {
+  let n = 0;
+  for (const id of new Set(clubIds)) {
+    const uid = await kulupUid(db, id).catch(() => null);
+    if (uid) n += await havuzdanAktar(db, uid, id).catch(() => 0);
+  }
+  return n;
+}

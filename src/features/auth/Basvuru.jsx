@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { ROLLER, adHata, kulupHata, mailHata, telHata, telYaz } from "@/lib/basvuru";
+import { adHata, kulupHata, mailHata, telHata, telYaz } from "@/lib/basvuru";
 import { KulupSec } from "@/features/auth/KulupSec";
 
 // "Kayıt ol" = başvuru (Seyhun 2026-11-27, kart "Başvuru formu (Katıl ile aynı)"): kayıt kapalıyken giriş ekranındaki Kayıt ol
@@ -15,7 +15,9 @@ const CARD = "text-fg";
 const metin = (h) => (h && typeof h === "object" ? h.t : h);
 
 export function Basvuru() {
-  const [rol, setRol] = useState(ROLLER[0]);
+  // Kulüp sistemi (Seyhun 2026-12-07 "kayıt olda kullanıcı kaydını kaldıralım, kulüp kaydı olsun"): yalnız kulüp başvurur;
+  // antrenör, sporcu ve veli hesabını kulüp açar. Tanıtımdaki Katıl formu (public/tanitim) ayrı.
+  const rol = "Kulüp";
   const [ad, setAd] = useState("");
   const [tel, setTel] = useState("");
   const [mail, setMail] = useState("");
@@ -35,7 +37,7 @@ export function Basvuru() {
           </svg>
         </span>
         <h1 className="kg-h1 mt-6">Başvurun alındı</h1>
-        <p className="kg-sub">Hesabın açılınca giriş bilgilerini alacaksın.</p>
+        <p className="kg-sub">Kulübünün hesabı açılınca giriş bilgilerini alacaksın.</p>
         <Link href="/login" className="mt-7 inline-block font-medium text-acc">
           Girişe dön
         </Link>
@@ -46,7 +48,7 @@ export function Basvuru() {
   async function gonder(e) {
     e.preventDefault();
     setGenel("");
-    const h = { ad: metin(adHata(ad)), tel: telHata(tel), kulup: kulupId === null ? "Kulübünü listeden seç." : kulupHata("", kulupId) };
+    const h = { ad: metin(adHata(ad)), tel: telHata(tel), kulup: !kulupId ? "Kulübünü listeden seç." : kulupHata("", kulupId) };
     const mh = mailHata(mail);
     if (typeof mh === "string") h.mail = mh;
     Object.keys(h).forEach((k) => !h[k] && delete h[k]);
@@ -74,24 +76,16 @@ export function Basvuru() {
 
   return (
     <form onSubmit={gonder} className={CARD} noValidate>
-      <h1 className="kg-h1">Velora&apos;ya katıl</h1>
-
-      <div className="kg-tabs mt-5" role="group" aria-label="Kimsin">
-        {ROLLER.map((r) => (
-          <button
-            key={r}
-            type="button"
-            aria-pressed={rol === r}
-            onClick={() => setRol(r)}
-          >
-            {r}
-          </button>
-        ))}
-      </div>
+      <h1 className="kg-h1">Kulübünü ekle</h1>
+      <p className="kg-sub">Antrenör ve sporcu hesaplarını kulüp açar.</p>
 
       <div className="mt-5 space-y-4">
         <div>
-          <Field label="Ad soyad" autoComplete="name" autoCapitalize="words" value={ad} onChange={(e) => setAd(e.target.value)} />
+          <KulupSec value={kulupId} onChange={(id) => (setKulupId(id), setHata((h) => ({ ...h, kulup: undefined })))} />
+          {alt("kulup")}
+        </div>
+        <div>
+          <Field label="Yetkili ad soyad" autoComplete="name" autoCapitalize="words" value={ad} onChange={(e) => setAd(e.target.value)} />
           {alt("ad")}
         </div>
         <div>
@@ -119,10 +113,6 @@ export function Basvuru() {
             </button>
           )}
           {alt("mail")}
-        </div>
-        <div>
-          <KulupSec value={kulupId} onChange={(id) => (setKulupId(id), setHata((h) => ({ ...h, kulup: undefined })))} />
-          {alt("kulup")}
         </div>
         <input type="text" name="web" tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" value={web} onChange={(e) => setWeb(e.target.value)} />
       </div>
