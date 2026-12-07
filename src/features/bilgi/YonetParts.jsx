@@ -131,7 +131,8 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
         {have ? "Devam et" : "Başlat"}
       </Button>
       <Sheet open={otoOpen} onClose={() => setOtoOpen(false)} title="Otomatik katılım">
-        <div className="bzy-otol">
+        {/* Yelken numarası tek satır (Seyhun 2026-12-07 "6 sayı da yan yana… TUR gibi kodlar da"): sütun en uzun numara kadar */}
+        <div className="bzy-otol" style={{ "--sw": `${Math.max(3, ...(sporcular || []).map((r) => String(r.sail || "").length)) + 1}ch` }}>
           <div className="bzy-otoh">
             <span>Seçilmeyenler ana sayfadaki Katıl ile girer.</span>
             <button type="button" onClick={() => setAll(yokHere.length > 0)} data-press>
