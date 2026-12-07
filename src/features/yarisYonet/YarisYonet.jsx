@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BackButton } from "@/components/ui/BackButton";
@@ -13,135 +13,138 @@ import { AccessSheet } from "@/features/athletes/AccessSheet";
 import { createAthlete, loadAthletes } from "@/features/athletes/data";
 import { isPast } from "@/features/athletes/RaceList";
 import { loadRaces } from "@/features/athletes/races";
+import { loadRoundsOf, saveRounds } from "@/features/athletes/raceLiveStore";
+import { PenSheet } from "@/features/broadcast/PenSheet";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { EntriesView } from "@/features/rounds/EntriesView";
-import { loadEntryDoc, saveGroups } from "@/features/rounds/roundsStore";
-import { GROUP_PICK, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
-import { sailOf } from "@/lib/roundSay";
+import { loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
+import { cleanStarts, raceName } from "@/lib/raceLive";
+import { PEN_NAME } from "@/lib/raceRounds";
+import { GROUP_PICK, cleanGroups, dayGroups, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
+import { mergeEntries, sailOf } from "@/lib/roundSay";
 import { todayStr } from "@/lib/utils/format";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import "./yaris.css";
 
-// Yarış Yönet (Seyhun 2026-12-07 "3 farklı model", örnek ShUFw9XykoA57ATaJ4VbUi onaylandı "Yap"): antrenman Yönet'inden ayrı, yalnız ana hesap.
-// Sporcularım: bu yarıştaki kendi sporcuların (Yönet ?yaris= ile açılır). Genel: kayıt listesindeki bütün yarışmacılar grup grup;
-// grupları sen eklersin (günün grup listesi, lib/roundScore). Her yarışmacının yanında "Uygulamada" ya da "+ Uygulamaya ekle":
-// sporcularını eklediğin yöntemin aynısı (AccessSheet). Kulübün sporcusu değilse önce sporcu kaydı açılır (pasif: yoklama ve aidata girmez).
+// Yarış Yönet (Seyhun 2026-12-07, örnek VhHRMZDj1XQdzAsC8bnFGf "Yap"): yarış detayının altındaki "Yarışı yönet" ile açılan ayrı sayfa,
+// yalnız Seyhun. Üç sekme aynı yerde: Yönet (grup kareleri; süre, bayrak, ceza, dönüş, bitiş sıradaki parçada), Gruplar (gün gün, grup
+// listesi PDF'i), Cezalar (aramalı, yarış yarış). Ana düğme her sekmede en altta. Veri yarış detayı ve Yayın ile aynı
+// (orgs/{org}/raceLive/{yarış}: kayıt listesi + günün grupları entries/list, startlar ve cezalar canlı kayıtta).
+// Karede dokununca grubu değişir ve uygulamaya eklenir: sporcularını eklediğin yöntemin aynısı (AccessSheet); kulübün sporcusu değilse
+// önce pasif sporcu kaydı (yoklama ve aidata girmez).
 const NONE = "";
 const short = (c) => String(c || "").replace(/^optimist\b/i, "Opt");
 const title = (s) =>
   String(s || "")
     .toLocaleLowerCase("tr-TR")
     .replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase("tr-TR"));
-const gun = (r, today) => {
+const AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+const dayLbl = (d) => `${+d.slice(8)} ${AY[+d.slice(5, 7) - 1]}`;
+const addDay = (d, n) => new Date(Date.parse(`${d}T12:00`) + n * 864e5).toLocaleDateString("sv-SE");
+// Yarışın günleri (başlangıç → bitiş, en çok 10)
+const raceDays = (r) => {
+  const out = [];
+  for (let d = r.startDate; d && d <= (r.endDate || r.startDate) && out.length < 10; d = addDay(d, 1)) out.push(d);
+  return out;
+};
+const gunText = (r, today) => {
   if (!r?.startDate) return "";
   const n = Math.round((Date.parse(`${today}T12:00`) - Date.parse(`${r.startDate}T12:00`)) / 864e5);
-  return n < 0 ? (n === -1 ? "yarın" : `${-n} gün sonra`) : `bugün ${n + 1}. gün`;
+  if (r.endDate && today > r.endDate) return "bitti";
+  return n < 0 ? (n === -1 ? "yarın" : `${-n} gün sonra`) : `${n + 1}. gün`;
 };
 
 export function YarisYonet() {
   const { profile } = useAuth();
   const orgId = profile?.orgId || "";
-  const owner = profile?.role === "owner" && isVeloraAdmin(profile?.email); // yalnız Seyhun; diğer antrenörlere Yarış Takip gelecek
+  const owner = profile?.role === "owner" && isVeloraAdmin(profile?.email); // yalnız Seyhun; diğer antrenörlere Yarış Takip
   const q = useSearchParams();
   const router = useRouter();
   const today = todayStr();
+  const want = (q.get("r") || "").replace(/[^\w-]/g, "");
   const [races, setRaces] = useState(null);
   const [pickOpen, setPickOpen] = useState(false);
-  const [tab, setTab] = useState("genel");
   const [more, setMore] = useState(false);
-  const want0 = (q.get("r") || "").replace(/[^\w-]/g, "");
+  const [tab, setTab] = useState("yonet");
 
   useEffect(() => {
     if (!owner || !orgId) return;
     let on = true;
     loadRaces(orgId).then(
       // Yaklaşan ve süren yarışlar; yarış detayından (?r=) geçmiş bir yarış da açılır
-      (l) => on && setRaces(l.filter((r) => r.startDate && (!isPast(r) || r.id === want0)).sort((a, b) => a.startDate.localeCompare(b.startDate))),
+      (l) => on && setRaces(l.filter((r) => r.startDate && (!isPast(r) || r.id === want)).sort((a, b) => a.startDate.localeCompare(b.startDate))),
       () => on && setRaces([]),
     );
     return () => {
       on = false;
     };
-  }, [owner, orgId, want0]);
+  }, [owner, orgId, want]);
 
-  const want = want0;
   const race = races ? races.find((r) => r.id === want) || races.find((r) => r.startDate <= today) || races[0] || null : null;
-
-  const head = (
-    <header className="yy-hd">
-      <BackButton href="/" />
-      <div className="min-w-0 flex-1">
-        <h1 className="yy-t">Yarış Yönet</h1>
-        {race && (
-          <button type="button" className="yy-race" onClick={() => races.length > 1 && setPickOpen(true)} data-press>
-            {race.name || "Yarış"} · {gun(race, today)}
-            {races.length > 1 && " ›"}
-          </button>
-        )}
-      </div>
-      {race && (
-        <button type="button" className="btn btn-round" aria-label="Yarış ayarları" onClick={() => setMore(true)} data-press>
-          <Icon name="more" className="size-6" />
-        </button>
-      )}
-    </header>
-  );
+  const live = race && race.startDate <= today && (race.endDate || race.startDate) >= today;
 
   return (
     <main className={`sahne-pg yy ${liveHead.variable}`}>
-      {head}
+      <header className="yy-hd">
+        <BackButton href={race ? `/athletes/races/${race.id}` : "/"} />
+        <button type="button" className="yy-tt" onClick={() => races?.length > 1 && setPickOpen(true)} data-press>
+          <b>{race?.name || "Yarış Yönet"}</b>
+          <small className={live ? "yy-live" : ""}>
+            Yarış Yönet{race ? ` · ${gunText(race, today)}` : ""}
+            {races?.length > 1 && " ▾"}
+          </small>
+        </button>
+        {race && (
+          <button type="button" className="btn btn-round" aria-label="Yarış ayarları" onClick={() => setMore(true)} data-press>
+            <Icon name="more" className="size-6" />
+          </button>
+        )}
+      </header>
       {!owner ? (
         <p className="yy-empty">Yarış Yönet yalnız yarışı yöneten hesapta açılır.</p>
       ) : !races ? (
-        <div className="yy-sk" aria-label="Yükleniyor">
-          <i />
-          <i />
-          <i />
-        </div>
+        <Skel />
       ) : !race ? (
         <p className="yy-empty">Yaklaşan yarış yok.</p>
       ) : (
         <>
-          <div className="yy-seg" role="tablist">
+          <div className="yy-seg" role="tablist" aria-label="Yarış Yönet">
             {[
-              ["sporcu", "Sporcularım"],
-              ["genel", "Genel"],
+              ["yonet", "Yönet"],
+              ["grup", "Gruplar"],
+              ["ceza", "Cezalar"],
             ].map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-press>
                 {l}
               </button>
             ))}
           </div>
-          {tab === "sporcu" ? <Sporcularim race={race} /> : <Genel key={race.id} orgId={orgId} race={race} today={today} />}
+          <Race key={race.id} orgId={orgId} race={race} today={today} tab={tab} />
         </>
       )}
       <Sheet open={more} onClose={() => setMore(false)} title="Yarış">
-        <div className="yy-list">
-          {race && (
-            <>
-              <Link href={`/athletes/races/${race.id}/yayin`} className="yy-row" data-press>
-                <span className="yy-n">Yayın ayarları</span>
+        {race && (
+          <div className="yy-list">
+            {[
+              [`/bilgi/yonet?yaris=${race.id}`, "Sporcularımla yönet"],
+              [`/athletes/races/${race.id}/yayin`, "Yayın ayarları"],
+              [`/athletes/races/${race.id}/sonuclar`, "Sonuçlar"],
+              [`/athletes/races/${race.id}`, "Yarış sayfası"],
+            ].map(([h, l]) => (
+              <Link key={h} href={h} className="yy-row" data-press>
+                <span className="yy-n">{l}</span>
+                <span className="yy-ch">›</span>
               </Link>
-              <Link href={`/athletes/races/${race.id}`} className="yy-row" data-press>
-                <span className="yy-n">Yarış sayfası</span>
-              </Link>
-            </>
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </Sheet>
       <Sheet open={pickOpen} onClose={() => setPickOpen(false)} title="Yarış">
         <div className="yy-list">
           {(races || []).map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className="yy-row"
-              data-on={r.id === race?.id ? "1" : undefined}
-              onClick={() => (setPickOpen(false), router.replace(`/yaris?r=${r.id}`))}
-              data-press
-            >
+            <button key={r.id} type="button" className="yy-row" data-on={r.id === race?.id ? "1" : undefined} onClick={() => (setPickOpen(false), router.replace(`/yaris?r=${r.id}`))} data-press>
               <span className="yy-n">{r.name || "Yarış"}</span>
-              <span className="yy-s">{gun(r, today)}</span>
+              <span className="yy-s">{gunText(r, today)}</span>
             </button>
           ))}
         </div>
@@ -150,56 +153,37 @@ export function YarisYonet() {
   );
 }
 
-// Sporcularım: yarışa kayıtlı kendi sporcuların; Yönet bu yarışla açılır (konuş, kalıp, ceza)
-function Sporcularim({ race }) {
-  const [ath, setAth] = useState(null);
-  useEffect(() => {
-    let on = true;
-    loadAthletes().then(
-      (d) => on && setAth(d.athletes),
-      () => on && setAth([]),
-    );
-    return () => {
-      on = false;
-    };
-  }, []);
-  const ids = new Set(race.athleteIds || []);
-  const mine = (ath || []).filter((a) => ids.has(a.id)).sort((a, b) => a.studentName.localeCompare(b.studentName, "tr"));
+function Skel() {
   return (
-    <>
-      <Link href={`/bilgi/yonet?yaris=${race.id}`} className="btn btn-primary yy-go" data-press>
-        Sporcularımla yönet
-      </Link>
-      <div className="yy-list">
-        {mine.map((a) => (
-          <div key={a.id} className="yy-row">
-            <span className="yy-sl num">{sailOf(a.sailNo) || "—"}</span>
-            <span className="yy-n">{a.studentName}</span>
-          </div>
-        ))}
-      </div>
-    </>
+    <div className="yy-sk" aria-label="Yükleniyor">
+      <i />
+      <i />
+      <i />
+    </div>
   );
 }
 
-// Genel: grup şeridi (+ Grup), seçili grubun yarışmacıları; satıra dokununca grup ve uygulama
-function Genel({ orgId, race, today }) {
+// Bir yarışın verisi: kayıt listesi + gruplar, canlı kayıt (startlar, cezalar), kulübün sporcuları; üç sekme bunu paylaşır
+function Race({ orgId, race, today, tab }) {
   const toast = useToast();
   const { members } = useData();
+  const days = useMemo(() => raceDays(race), [race]);
   const [d, setD] = useState(null); // { rows, groups }
+  const [L, setL] = useState(null); // canlı kayıt { starts, rounds }
   const [ath, setAth] = useState([]);
-  const [sel, setSel] = useState(null);
-  const [row, setRow] = useState(null);
-  const [grp, setGrp] = useState(null); // + Grup penceresi: { g, cls, on: Set }
+  const [list, setList] = useState(false);
   const [acc, setAcc] = useState(null);
   const [busy, setBusy] = useState("");
-  const [list, setList] = useState(false);
 
   useEffect(() => {
     let on = true;
     loadEntryDoc(orgId, race.id).then(
       (x) => on && setD(x),
       () => on && setD({ rows: [], groups: {} }),
+    );
+    loadRoundsOf(orgId, race.id).then(
+      (x) => on && setL(x),
+      () => on && setL({ starts: [], rounds: {} }),
     );
     loadAthletes().then(
       (x) => on && setAth(x.athletes),
@@ -210,46 +194,18 @@ function Genel({ orgId, race, today }) {
     };
   }, [orgId, race.id]);
 
-  const dayList = useMemo(() => (d ? groupsOn(d.groups, today) : []), [d, today]);
-  const gm = useMemo(() => groupMap(dayList), [dayList]);
+  const rows = useMemo(() => d?.rows || [], [d]);
   const bySail = useMemo(() => new Map(ath.filter((a) => sailOf(a.sailNo)).map((a) => [sailOf(a.sailNo), a])), [ath]);
   const linked = useMemo(() => new Set(members.filter((m) => m.athleteId && m.account !== false && m.status !== "left").map((m) => m.athleteId)), [members]);
-  const rows = useMemo(() => d?.rows || [], [d]);
-  const classes = [...new Set(rows.map((r) => r.cls))];
-  const many = classes.length > 1;
-  const grpOf = (r) => gm[r.sail] || NONE;
-  const chips = useMemo(() => {
-    const m = new Map();
-    for (const r of rows) {
-      const g = gm[r.sail] || NONE;
-      const c = m.get(g) || { g, n: 0, cls: {} };
-      c.n++;
-      c.cls[r.cls] = (c.cls[r.cls] || 0) + 1;
-      m.set(g, c);
-    }
-    const order = (g) => (g === NONE ? 99 : GROUP_PICK.indexOf(g) < 0 ? 50 : GROUP_PICK.indexOf(g));
-    return [...m.values()].sort((a, b) => order(a.g) - order(b.g)).map((c) => ({ ...c, top: Object.entries(c.cls).sort((a, b) => b[1] - a[1])[0]?.[0] || "" }));
-  }, [rows, gm]);
-  const cur = chips.find((c) => c.g === sel) || chips[0];
-  const label = (c) => `${many && c.g !== NONE ? `${short(c.top)} ` : ""}${c.g || "Grupsuz"}`;
-  const shown = cur ? rows.filter((r) => grpOf(r) === cur.g).sort((a, b) => Number(a.sail) - Number(b.sail)) : [];
-
-  const writeDay = async (next) => {
-    await saveGroups(orgId, race.id, today, next);
-    setD((x) => ({ ...x, groups: { ...x.groups, [today]: next } }));
-  };
-  const setGroupOf = async (sails, g) => {
-    const s = new Set(sails);
-    const next = [...dayList.filter(([x]) => !s.has(String(x))), ...(g ? sails.map((x) => [x, g]) : [])];
-    setBusy("grp");
-    try {
-      await writeDay(next);
-    } catch {
-      toast("Kaydedilemedi");
-    }
-    setBusy("");
+  const inApp = (sail) => {
+    const a = bySail.get(sail);
+    return !!a && linked.has(a.id);
   };
 
+  const writeDay = async (day, next) => {
+    await saveGroups(orgId, race.id, day, next);
+    setD((x) => ({ ...x, groups: { ...x.groups, ...cleanGroups({ [day]: next }) } }));
+  };
   const addApp = async (r) => {
     let a = bySail.get(r.sail);
     if (!a) {
@@ -266,53 +222,72 @@ function Genel({ orgId, race, today }) {
       }
       setBusy("");
     }
-    setRow(null);
     setAcc(a);
   };
 
   if (list)
     return (
       <div className="yy-entries">
-        <EntriesView onClose={() => setList(false)} orgId={orgId} raceId={race.id} rows={rows} setRows={(rs) => setD((x) => ({ ...x, rows: typeof rs === "function" ? rs(x.rows) : rs }))} groups={d?.groups || {}} setGroups={(f) => setD((x) => ({ ...x, groups: typeof f === "function" ? f(x.groups) : f }))} />
+        <EntriesView
+          onClose={() => setList(false)}
+          orgId={orgId}
+          raceId={race.id}
+          rows={rows}
+          setRows={(rs) => setD((x) => ({ ...x, rows: typeof rs === "function" ? rs(x.rows) : rs }))}
+          groups={d?.groups || {}}
+          setGroups={(f) => setD((x) => ({ ...x, groups: typeof f === "function" ? f(x.groups) : f }))}
+        />
       </div>
     );
-  if (!d)
-    return (
-      <div className="yy-sk" aria-label="Yükleniyor">
-        <i />
-        <i />
-        <i />
-      </div>
-    );
+  if (!d) return <Skel />;
+
+  const common = { orgId, race, today, days, rows, d, setD, writeDay, inApp, onList: () => setList(true) };
+  return (
+    <>
+      {tab === "yonet" && <Yonet {...common} busy={busy} onApp={addApp} />}
+      {tab === "grup" && <Gruplar {...common} />}
+      {tab === "ceza" && <Cezalar {...common} L={L} setL={setL} />}
+      <AccessSheet key={acc?.id || "-"} open={!!acc} onClose={() => setAcc(null)} athletes={acc ? [acc] : []} />
+    </>
+  );
+}
+
+// Grupların sırası: Sarı, Mavi, Kırmızı… sonra diğerleri, en sonda grupsuz
+const gOrder = (g) => (g === NONE ? 99 : GROUP_PICK.indexOf(g) < 0 ? 50 : GROUP_PICK.indexOf(g));
+function chipsOf(rows, gm) {
+  const m = new Map();
+  for (const r of rows) {
+    const g = gm[r.sail] || NONE;
+    const c = m.get(g) || { g, n: 0, cls: {} };
+    c.n++;
+    c.cls[r.cls] = (c.cls[r.cls] || 0) + 1;
+    m.set(g, c);
+  }
+  return [...m.values()].sort((a, b) => gOrder(a.g) - gOrder(b.g)).map((c) => ({ ...c, top: Object.entries(c.cls).sort((a, b) => b[1] - a[1])[0]?.[0] || "" }));
+}
+
+// Yönet: grubun yarışmacıları kare kare (soluk = uygulaması yok). Süre, bayraklar, ceza, dönüş, bitiş sıradaki parçada alta gelir.
+function Yonet({ today, rows, d, writeDay, inApp, busy, onApp, onList }) {
+  const [sel, setSel] = useState(null);
+  const [row, setRow] = useState(null);
+  const dayList = useMemo(() => groupsOn(d.groups, today), [d, today]);
+  const gm = useMemo(() => groupMap(dayList), [dayList]);
+  const classes = [...new Set(rows.map((r) => r.cls))];
+  const many = classes.length > 1;
+  const chips = useMemo(() => chipsOf(rows, gm), [rows, gm]);
+  const cur = chips.find((c) => c.g === sel) || chips[0];
+  const label = (c) => `${many && c.g !== NONE ? `${short(c.top)} ` : ""}${c.g || "Grupsuz"}`;
+  const shown = cur ? rows.filter((r) => (gm[r.sail] || NONE) === cur.g).sort((a, b) => Number(a.sail) - Number(b.sail)) : [];
   if (!rows.length)
     return (
       <div className="yy-none">
         <p>Kayıt listesi yok.</p>
-        <button type="button" className="btn btn-primary" onClick={() => setList(true)} data-press>
+        <button type="button" className="btn btn-primary" onClick={onList} data-press>
           Kayıt listesi ekle
         </button>
-        <Link href={`/athletes/races/${race.id}/sonuclar`} className="btn btn-secondary" data-press>
-          Sonuçlar
-        </Link>
       </div>
     );
-
-  const status = (r) => {
-    const a = bySail.get(r.sail);
-    if (a && linked.has(a.id)) return <span className="yy-in">Uygulamada</span>;
-    return (
-      <button type="button" className="yy-add" disabled={busy === r.sail} onClick={(e) => (e.stopPropagation(), addApp(r))} data-press>
-        {busy === r.sail ? "…" : "+ Uygulamaya ekle"}
-      </button>
-    );
-  };
-  const openGrp = () => {
-    const used = new Set(chips.map((c) => c.g));
-    const g = GROUP_PICK.find((x) => !used.has(x)) || GROUP_PICK[0];
-    const cls = classes[0] || "";
-    setGrp({ g, cls, on: new Set(rows.filter((r) => r.cls === cls && !gm[r.sail]).map((r) => r.sail)) });
-  };
-
+  const setGroup = (sail, g) => writeDay(today, [...dayList.filter(([x]) => String(x) !== sail), ...(g ? [[sail, g]] : [])]);
   return (
     <>
       <div className="yy-chips" role="tablist" aria-label="Gruplar">
@@ -322,134 +297,218 @@ function Genel({ orgId, race, today }) {
             {label(c)} <span className="num">{c.n}</span>
           </button>
         ))}
-        <button type="button" className="yy-plus" onClick={openGrp} data-press>
-          + Grup
-        </button>
       </div>
-      <div className="yy-gh">
-        <span>
-          {cur ? label(cur) : ""} · <span className="num">{shown.length}</span> yarışmacı
-        </span>
-        <span className="yy-acts">
-          <button type="button" onClick={() => setList(true)} data-press>
-            Liste
-          </button>
-          {/* Sonuç ekleme (Seyhun 2026-12-07 "Yönet sayfasında grup ekleme sonuç ekleme yapılabilmeli"): yarışın sonuç sayfası, aynı veri */}
-          <Link href={`/athletes/races/${race.id}/sonuclar`} data-press>
-            Sonuçlar
-          </Link>
-        </span>
-      </div>
-      <div className="yy-list">
+      <div className="yy-sq">
         {shown.map((r) => (
-          <div key={`${r.cls}|${r.sail}`} className="yy-row" role="button" tabIndex={0} onClick={() => setRow(r)} onKeyDown={(e) => e.key === "Enter" && setRow(r)} data-press>
-            <span className="yy-sl num">{r.sail}</span>
-            <span className="yy-n">
-              {title(r.name) || "—"}
-              {r.club && <small>{r.club}</small>}
-            </span>
-            {status(r)}
-          </div>
+          <button key={`${r.cls}|${r.sail}`} type="button" className="yy-k" data-off={inApp(r.sail) ? undefined : "1"} onClick={() => setRow(r)} data-press>
+            <b className="num">{r.sail}</b>
+            <span>{title(r.name).split(" ")[0] || "—"}</span>
+          </button>
         ))}
       </div>
-
       <Sheet open={!!row} onClose={() => setRow(null)} title={row ? `${row.sail} · ${title(row.name)}` : ""}>
         {row && (
           <div className="yy-sh">
-            <p className="yy-k">{[short(row.cls), row.club].filter(Boolean).join(" · ")}</p>
-            <p className="yy-k">Grup</p>
+            <p className="yy-kk">{[short(row.cls), row.club].filter(Boolean).join(" · ")}</p>
+            <p className="yy-kk">Bugünkü grubu</p>
             <div className="yy-pick">
               {[...GROUP_PICK.slice(0, 5), NONE].map((g) => (
-                <button key={g || "-"} type="button" aria-pressed={grpOf(row) === g} disabled={busy === "grp"} onClick={() => setGroupOf([row.sail], g)} data-press>
+                <button key={g || "-"} type="button" aria-pressed={(gm[row.sail] || NONE) === g} onClick={() => setGroup(row.sail, g)} data-press>
                   {g && <i style={{ background: groupColor(g) }} aria-hidden="true" />}
                   {g || "Yok"}
                 </button>
               ))}
             </div>
-            {bySail.get(row.sail) && linked.has(bySail.get(row.sail).id) ? (
+            {inApp(row.sail) ? (
               <p className="yy-in yy-big">Uygulamada</p>
             ) : (
-              <button type="button" className="btn btn-primary" disabled={busy === row.sail} onClick={() => addApp(row)} data-press>
+              <button type="button" className="btn btn-primary" disabled={busy === row.sail} onClick={() => (onApp(row), setRow(null))} data-press>
                 {busy === row.sail ? "Ekleniyor…" : "Uygulamaya ekle"}
               </button>
             )}
           </div>
         )}
       </Sheet>
-
-      <Sheet open={!!grp} onClose={() => setGrp(null)} title="Grup">
-        {grp && (
-          <div className="yy-sh">
-            <div className="yy-pick">
-              {GROUP_PICK.slice(0, 5).map((g) => (
-                <button key={g} type="button" aria-pressed={grp.g === g} onClick={() => setGrp((x) => ({ ...x, g }))} data-press>
-                  <i style={{ background: groupColor(g) }} aria-hidden="true" />
-                  {g}
-                </button>
-              ))}
-            </div>
-            {many && (
-              <div className="yy-pick">
-                {classes.map((c) => (
-                  <button key={c} type="button" aria-pressed={grp.cls === c} onClick={() => setGrp((x) => ({ ...x, cls: c, on: new Set(rows.filter((r) => r.cls === c && !gm[r.sail]).map((r) => r.sail)) }))} data-press>
-                    {short(c) || "Sınıfsız"}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="yy-gh">
-              <span>
-                <span className="num">{grp.on.size}</span> seçili
-              </span>
-              <button type="button" onClick={() => setGrp((x) => ({ ...x, on: x.on.size ? new Set() : new Set(rows.filter((r) => r.cls === x.cls).map((r) => r.sail)) }))} data-press>
-                {grp.on.size ? "Hiçbiri" : "Hepsi"}
-              </button>
-            </div>
-            <div className="yy-list yy-scroll">
-              {rows
-                .filter((r) => r.cls === grp.cls)
-                .sort((a, b) => Number(a.sail) - Number(b.sail))
-                .map((r) => (
-                  <button
-                    key={r.sail}
-                    type="button"
-                    className="yy-row"
-                    onClick={() =>
-                      setGrp((x) => {
-                        const on = new Set(x.on);
-                        if (on.has(r.sail)) on.delete(r.sail);
-                        else on.add(r.sail);
-                        return { ...x, on };
-                      })
-                    }
-                  >
-                    <span className="yy-sl num">{r.sail}</span>
-                    <span className="yy-n">
-                      {title(r.name)}
-                      {gm[r.sail] && gm[r.sail] !== grp.g && <small>{gm[r.sail]}</small>}
-                    </span>
-                    <span className="yy-cb" data-on={grp.on.has(r.sail) ? "1" : undefined} aria-hidden="true" />
-                  </button>
-                ))}
-            </div>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!grp.on.size || busy === "grp"}
-              onClick={async () => {
-                await setGroupOf([...grp.on], grp.g);
-                setSel(grp.g);
-                setGrp(null);
-              }}
-              data-press
-            >
-              Kaydet
-            </button>
-          </div>
-        )}
-      </Sheet>
-
-      <AccessSheet key={acc?.id || "-"} open={!!acc} onClose={() => setAcc(null)} athletes={acc ? [acc] : []} />
     </>
   );
+}
+
+// Gruplar (Seyhun 2026-12-07 "grup listelerini PDF olarak yükleyeceğim, tasarım basit olsun"): gün seç, o günün grupları, altta PDF yükle.
+// Altın, Gümüş, Bronz da aynı şekilde; final listesi sonraki günlerde kendiliğinden geçerli (lib/roundScore groupsOn).
+function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) {
+  const toast = useToast();
+  const file = useRef(null);
+  const [day, setDay] = useState(() => (days.includes(today) ? today : days[0] || today));
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState("");
+  const dayList = groupsOn(d.groups, day);
+  const own = !!d.groups[day];
+  const gm = groupMap(dayList);
+  const counts = Object.values(gm).reduce((m, g) => ((m[g] = (m[g] || 0) + 1), m), {});
+  const gs = Object.keys(counts).sort((a, b) => gOrder(a) - gOrder(b));
+  const pick = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setBusy(true);
+    try {
+      const add = await readEntryFile(f);
+      const grouped = add.filter((r) => r.grp);
+      if (!grouped.length) throw new Error("Listede grup bulunamadı.");
+      const next = dayGroups(d.groups[day] || null, grouped.map((r) => [r.sail, r.grp]));
+      await writeDay(day, next);
+      // grup listesindeki yeni yarışmacılar kayıt listesine de eklenir
+      const merged = mergeEntries(rows, add);
+      if (merged.length !== rows.length || merged.some((r, i) => r.name !== rows[i]?.name)) {
+        await saveEntries(orgId, race.id, merged);
+        setD((x) => ({ ...x, rows: merged }));
+      }
+      const n = new Set(grouped.map((r) => r.grp)).size;
+      toast(`${dayLbl(day)}: ${grouped.length} yarışmacı, ${n} grup`);
+    } catch (er) {
+      toast(er?.message || "Okunamadı, tekrar dene.");
+    }
+    setBusy(false);
+  };
+  const who = Object.fromEntries(rows.map((r) => [r.sail, r]));
+  return (
+    <>
+      <div className="yy-chips yy-days">
+        {days.map((x) => (
+          <button key={x} type="button" aria-pressed={x === day} onClick={() => setDay(x)} data-press>
+            {dayLbl(x)}
+          </button>
+        ))}
+      </div>
+      <div className="yy-list">
+        {gs.map((g) => (
+          <div key={g}>
+            <button type="button" className="yy-row" onClick={() => setOpen(open === g ? "" : g)} aria-expanded={open === g} data-press>
+              <i className="yy-dot" style={{ background: groupColor(g) || "#b3b0a6" }} aria-hidden="true" />
+              <span className="yy-n">{g}</span>
+              <span className="yy-s num">{counts[g]}</span>
+              <span className="yy-ch">{open === g ? "⌄" : "›"}</span>
+            </button>
+            {open === g && (
+              <div className="yy-in-list">
+                {dayList
+                  .filter(([, x]) => x === g)
+                  .map(([s]) => String(s))
+                  .sort((a, b) => Number(a) - Number(b))
+                  .map((s) => (
+                    <div key={s} className="yy-mini">
+                      <span className="yy-sl num">{s}</span>
+                      <span className="yy-n">{title(who[s]?.name) || "—"}</span>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {!gs.length && <p className="yy-empty">{dayLbl(day)} için grup listesi yok.</p>}
+      {gs.length > 0 && !own && <p className="yy-note">Önceki günün final listesi geçerli.</p>}
+      {!rows.length && (
+        <button type="button" className="yy-link" onClick={onList} data-press>
+          Kayıt listesi
+        </button>
+      )}
+      <input ref={file} type="file" accept="application/pdf,image/*,.xls,.xlsx,.csv" className="hidden" onChange={pick} />
+      <Foot>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => file.current?.click()} data-press>
+          {busy ? "Okunuyor…" : "PDF yükle"}
+        </button>
+      </Foot>
+    </>
+  );
+}
+
+// Cezalar: arama (ad ya da yelken no), yarış yarış liste; "+ Ceza" son starta (birden çok start varsa seçilir)
+function Cezalar({ orgId, race, rows, d, today, L, setL }) {
+  const toast = useToast();
+  const [q, setQ] = useState("");
+  const [pickSt, setPickSt] = useState(false);
+  const [stId, setStId] = useState("");
+  const starts = useMemo(() => cleanStarts(L?.starts || []).filter((s) => !s.void), [L]);
+  const who = Object.fromEntries(rows.map((r) => [r.sail, r]));
+  const t = q.toLocaleLowerCase("tr-TR").trim();
+  const dg = t.replace(/\D/g, "");
+  const hit = (sail) => !t || (dg && sail.startsWith(dg)) || (!/^\d+$/.test(t) && String(who[sail]?.name || "").toLocaleLowerCase("tr-TR").includes(t));
+  const grpOf = (s) => s.grp || L?.rounds?.[s.id]?.grp || "";
+  const sections = [...starts]
+    .reverse()
+    .map((s) => ({ s, pens: Object.entries(L?.rounds?.[s.id]?.pen || {}).filter(([sail]) => hit(sail)) }))
+    .filter((x) => x.pens.length);
+  const st = starts.find((s) => s.id === stId) || null;
+  const pen = st ? L?.rounds?.[st.id]?.pen || {} : {};
+  const members = st && grpOf(st) ? Object.entries(groupMap(groupsOn(d.groups, st.day))).filter(([, g]) => g === grpOf(st)).map(([s]) => s) : null;
+  const setPen = async (sail, code) => {
+    if (!st) return;
+    const prev = L?.rounds?.[st.id] || { route: [], legs: [] };
+    const next = { ...(prev.pen || {}) };
+    if (code) next[sail] = code;
+    else delete next[sail];
+    try {
+      await saveRounds(orgId, race.id, st.id, { ...prev, pen: next }, prev);
+      setL((x) => ({ ...x, rounds: { ...x.rounds, [st.id]: { ...prev, pen: next } } }));
+    } catch {
+      toast("Kaydedilemedi. İnterneti kontrol et.");
+    }
+  };
+  const add = () => {
+    if (!starts.length) return toast("Henüz yarış başlamadı.");
+    const todays = starts.filter((s) => s.day === today);
+    if (todays.length === 1 || (!todays.length && starts.length === 1)) return setStId((todays[0] || starts[0]).id);
+    setPickSt(true);
+  };
+  const stName = (s) => [grpOf(s), raceName(s)].filter(Boolean).join(" · ");
+  return (
+    <>
+      <input value={q} onChange={(e) => setQ(e.target.value)} inputMode="search" placeholder="Ad ya da yelken no" className="yy-srch" aria-label="Sporcu ara" />
+      {sections.map(({ s, pens }) => (
+        <section key={s.id}>
+          <p className="yy-sec">
+            {stName(s)}
+            {s.day !== today ? ` · ${dayLbl(s.day)}` : ""}
+          </p>
+          <div className="yy-list">
+            {pens.map(([sail, code]) => (
+              <button key={sail} type="button" className="yy-row" onClick={() => setStId(s.id)} data-press>
+                <span className="yy-c" title={PEN_NAME[code] || code}>
+                  {code}
+                </span>
+                <span className="yy-sl num">{sail}</span>
+                <span className="yy-n">{title(who[sail]?.name) || "—"}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+      {!sections.length && <p className="yy-empty">{L ? (t ? "Bulunamadı." : "Ceza yok.") : "Yükleniyor…"}</p>}
+      <Foot>
+        <button type="button" className="btn btn-primary" onClick={add} data-press>
+          + Ceza
+        </button>
+      </Foot>
+      <Sheet open={pickSt} onClose={() => setPickSt(false)} title="Hangi yarış?">
+        <div className="yy-list">
+          {[...starts]
+            .reverse()
+            .slice(0, 20)
+            .map((s) => (
+              <button key={s.id} type="button" className="yy-row" onClick={() => (setPickSt(false), setStId(s.id))} data-press>
+                <span className="yy-n">{stName(s)}</span>
+                <span className="yy-s">{dayLbl(s.day)}</span>
+              </button>
+            ))}
+        </div>
+      </Sheet>
+      <PenSheet open={!!st} onClose={() => setStId("")} title={st ? `Ceza · ${stName(st)}` : "Ceza"} entries={rows} members={members} pen={pen} onSet={setPen} />
+    </>
+  );
+}
+
+// Ana düğme hep en altta (alt çubuğun üstünde), başparmağın altında
+function Foot({ children }) {
+  return <div className="yy-foot">{children}</div>;
 }

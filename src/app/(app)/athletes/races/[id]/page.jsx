@@ -29,7 +29,8 @@ import { goBack } from "@/lib/navTrail";
 import { siteDocBlob } from "@/features/athletes/raceSite";
 import { SiteDocs } from "@/features/athletes/SiteDocs";
 import { addResults, importResults, importToast } from "@/features/athletes/resultsImport";
-import { BilgiBtns, kickText, racing } from "@/features/athletes/raceUi";
+import { kickText, racing } from "@/features/athletes/raceUi";
+import { YarisBtn } from "@/features/yarisYonet/YarisBtn";
 import { liveHead } from "@/features/liveScreen/fonts";
 import "@/features/fitness/fitSahne.css";
 import "@/features/athletes/raceSahne.css";
@@ -282,7 +283,6 @@ function Race({ orgId, uid, email, by, mail, coach }) {
     <header className="rsh-bar">
       <BackButton href="/athletes/races" />
       <span className={`rsh-mid ${on ? "rsh-mid-on" : ""}`}>{on ? kickText(rr) : "Yarışlar"}</span>
-      {on && isOwner && race?.id && <BilgiBtns id={race.id} />}
       {(race?.id || head0) && (
         <button type="button" onClick={() => setMenu(true)} aria-label="Yarış ayarları" data-press className="rz-more btn btn-round">
           <Icon name="more" className="size-6" />
@@ -338,6 +338,7 @@ function Race({ orgId, uid, email, by, mail, coach }) {
             siteDocs={race.id && race.site?.act ? (shown) => <SiteDocs orgId={orgId} race={race} shown={shown} onNew={setSiteNew} ready={!!athletes} onResults={onSiteResults} onUndo={onSiteUndo} onRefresh={onSiteRefresh} /> : null}
             onMailTo={(list) => updateDoc(doc(db, "users", uid), { mailTo: list }).catch(() => toast("Adres kaydedilemedi"))}
           />
+          {isOwner && race.id && <YarisBtn id={race.id} />}
         </>
       )}
     </main>
