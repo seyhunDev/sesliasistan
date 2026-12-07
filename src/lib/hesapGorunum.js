@@ -43,7 +43,7 @@ export const tabsOf = (view, kind) => {
 export const seesMoney = (view) => view === "ana";
 
 // Ana sayfa › İşlemler düğmeleri, gruplu (sıra sabit). o: { staff, owner, money (seesMoney), side (sporcu/öğrenci/veli), parent, athletes (sporcu yetkisi), plain, coach,
-// admin (Velora sahibi; isVeloraAdmin), races (Yarışlar ana sayfada), training, receipts, shop, lessons, fit (antrenörün hazırladığı fitness antrenmanı var) }. Toplantı bir sayfa değil: { id: "meeting" } döner.
+// kulup (kulüp hesabı; profile.kulupHesap), admin (Velora sahibi; isVeloraAdmin), races (Yarışlar ana sayfada), training, receipts, shop, lessons, fit (antrenörün hazırladığı fitness antrenmanı var) }. Toplantı bir sayfa değil: { id: "meeting" } döner.
 // Dönüş: [{ title, items: [{ href | id, icon, label }] }]; boş grup çıkmaz.
 export function homeActions(o) {
   // Tümü penceresi 6 açılır grup (Seyhun 2026-11-01 "A · Açılır gruplar"): aynı sayfaya giden ikinci düğme yok
@@ -65,6 +65,7 @@ export function homeActions(o) {
       o.coach && !o.athletes && { href: "/bilgi/yonet", icon: "clock", label: "Antrenmanı yönet" }, // antrenörün kendi Yönet'i (kendi sporcuları, kendi linki)
       o.coach && !o.athletes && { href: "/sporcularim", icon: "anchor", label: "Sporcularım" }, // kulübün bu antrenöre verdiği sporcular (2026-12-07)
       o.athletes && { href: "/athletes", icon: "anchor", label: "Sporcular" },
+      o.kulup && o.owner && { href: "/kulup/antrenorler", icon: "users", label: "Antrenörler" }, // kulüp hesabı: antrenör ekle, sporcu ver (Seyhun 2026-12-07)
       o.athletes && { href: "/athletes/attendance", icon: "checks", label: "Yoklama" },
       o.athletes && !o.side && { href: "/bilgi/yonet", icon: "clock", label: "Antrenmanı yönet" }, // süre, yoklama, günlük (2026-11-23; adı Seyhun 2026-11-25)
       !o.athletes && !o.side && full && o.training && { href: "/training", icon: "clock", label: "Antrenman" },
@@ -113,7 +114,7 @@ const SAILING = { href: "/sailing", icon: "anchor", label: "Velora Sailing" };
 function sadeMenu(all, o) {
   const items = all.flatMap((g) => g.items);
   const races = o.races ? "/athletes/races" : "/races";
-  const keep = ["/bilgi/yonet", "/athletes", "/sporcularim", "/sailing", "/fitness", "/plans", o.plain && "/tasks", "/notes", "/athletes/attendance", "/dues", races, "/weather", "/english"].filter(Boolean);
+  const keep = ["/bilgi/yonet", "/athletes", "/kulup/antrenorler", "/sporcularim", "/sailing", "/fitness", "/plans", o.plain && "/tasks", "/notes", "/athletes/attendance", "/dues", races, "/weather", "/english"].filter(Boolean);
   const by = (h) => (h === "/sailing" ? SAILING : items.find((a) => a.href === h));
   const main = keep.map(by).filter(Boolean);
   return [{ title: "Sayfalar", bare: true, items: main }].filter((g) => g.items.length);

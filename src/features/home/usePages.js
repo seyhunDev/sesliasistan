@@ -32,5 +32,6 @@ export function usePages() {
     plain: h.plain,
     sade: h.plain || (h.owner && !(!h.preview && isVeloraAdmin(h.profile?.email))), // kayıt olan antrenör ve normal kullanıcı: sade menü
     coach: h.coach,
+    kulup: !h.preview && !!h.profile?.kulupHesap,
   }).map((g) => ({ ...g, items: g.items.map((a) => (a.id === "meeting" ? { ...a, onClick: openMeeting } : a)) }));
 }

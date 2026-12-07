@@ -5,7 +5,7 @@ import { VELORA_ADMIN } from "@/lib/sharedRace";
 export const runtime = "nodejs";
 
 // Kulüp hesapları (lib/server/kulupHesap.js; Admin › Kulüpler). Yalnız Velora ana hesabı. POST { op }:
-//  "liste" → { hesaplar: { [kulüp]: { uid, kullanici, sifre, at, sporcu, antrenor } } }
+//  "liste" → { hesaplar: { [kulüp]: { uid, kullanici, sifre, at, sporcu, antrenor, tyf (TYF listesindeki etkin sporcu) } } }
 //  "ac" { clubId, kullanici? } → { hesap }
 //  "aktar" { clubId } → { n } TYF listesindeki ve havuzdaki sporcuları kulübün listesine işler (var olanı günceller)
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
@@ -26,6 +26,9 @@ export async function POST(request) {
 
   if (op === "liste") {
     const snap = await db.collection("orgs").doc(adminOrg).collection("kulupHesap").get();
+    const { tyfOku } = await import("@/lib/server/tyfSunucu");
+    const tyfSay = {};
+    for (const x of Object.values(await tyfOku(db).catch(() => ({})))) if (x.clubId && x.durum !== "cikti") tyfSay[x.clubId] = (tyfSay[x.clubId] || 0) + 1;
     const hesaplar = {};
     await Promise.all(
       snap.docs.map(async (d) => {
@@ -33,7 +36,7 @@ export async function POST(request) {
         const say = async (q) => (await q.count().get().catch(() => null))?.data()?.count ?? null;
         const sporcu = h.uid ? await say(db.collection("orgs").doc(h.uid).collection("athletes")) : null;
         const antrenor = h.uid ? await say(db.collection("users").where("orgId", "==", h.uid).where("role", "==", "staff")) : null;
-        hesaplar[d.id] = { ...h, sporcu, antrenor };
+        hesaplar[d.id] = { ...h, sporcu, antrenor, tyf: tyfSay[d.id] || 0 };
       }),
     );
     return NextResponse.json({ hesaplar });

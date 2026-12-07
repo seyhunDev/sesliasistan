@@ -57,6 +57,20 @@ function AthleteList() {
   const [access, setAccess] = useState(null); // hesap açılacak sporcular
   const [adding, setAdding] = useState(false);
   const [dolu, setDolu] = useState(0); // sporcu hakkı doldu penceresi (sınır; lib/paket.js)
+  // Kulüp hesabı: TYF listesi ve yarış havuzundan eksik kalan sporcular açılışta tamamlanır (api/kulup-esitle); gelen olursa liste yenilenir
+  const kulup = profile?.kulupHesap || "";
+  useEffect(() => {
+    if (!kulup) return;
+    let alive = true;
+    import("@/lib/authFetch")
+      .then(({ authFetch }) => authFetch("/api/kulup-esitle", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }))
+      .then((r) => (r.ok ? r.json() : { n: 0 }))
+      .then((j) => alive && j?.n > 0 && reload())
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [kulup, reload]);
   // Uygulamada kişisi olan sporcular (kulüp kimliği → kişi)
   const linked = new Map(members.filter((m) => m.athleteId && m.status !== "left").map((m) => [m.athleteId, m]));
   // Liste yüklenince hesabı olan sporcuların yoklama kopyası güncellenir (kulüp uygulamasından girilenler de gelsin)
