@@ -31,6 +31,24 @@ function fitTo(m, lib, pts, duration) {
     m.fitBounds(b, { padding: 24, maxZoom: 15, duration });
   }
 }
+// Kendi konumun bu cihazda (yalnız harita açılışı için; hiçbir yere gönderilmez)
+const ME_KEY = "sa-yonet-me";
+function lastMe() {
+  try {
+    const v = JSON.parse(localStorage.getItem(ME_KEY) || "null");
+    return Array.isArray(v) && v.every(Number.isFinite) ? v : null;
+  } catch {
+    return null;
+  }
+}
+let meSaved = 0;
+function saveMe(p) {
+  if (Date.now() - meSaved < 60e3) return;
+  meSaved = Date.now();
+  try {
+    localStorage.setItem(ME_KEY, JSON.stringify([+p.lon.toFixed(5), +p.lat.toFixed(5)]));
+  } catch {}
+}
 function markEl() {
   const d = document.createElement("div");
   d.className = "tkm";
@@ -74,6 +92,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
   const [small, setSmall] = useState(false);
   const [mePos, setMePos] = useState(null);
   const meMk = useRef(null);
+  const meDone = useRef(false);
   // Kendi konumun: harita açıkken izlenir (izin bir kez sorulur; reddedilirse bot görünmez)
   useEffect(() => {
     if (!me || typeof navigator === "undefined" || !navigator.geolocation) return undefined;
@@ -103,8 +122,9 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
         const m = new lib.Map({
           container: box.current,
           style: DARK_STYLE,
-          center: [26.889, 39.071],
-          zoom: 12,
+          // Yönet açılınca sen ortada (Seyhun 2026-12-07 "başka şehre gidiyor"): son bilinen konumunla açılır
+          center: (me && lastMe()) || [26.889, 39.071],
+          zoom: me && lastMe() ? 14 : 12,
           attributionControl: false,
           dragRotate: false,
           touchPitch: false,
@@ -125,8 +145,9 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
       map.current = null;
       marks.current = {};
       meMk.current = null;
+      meDone.current = false;
     };
-  }, [full]);
+  }, [full]); // eslint-disable-line react-hooks/exhaustive-deps
   // Kutu boyu değişince (Yönet paneli büyüyüp küçülünce) harita yeniden çizilir
   useEffect(() => {
     const el = box.current;
@@ -199,6 +220,12 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
       meMk.current = new lib.Marker({ element: d, anchor: "bottom" }).setLngLat([mePos.lon, mePos.lat]).addTo(m);
     }
     meMk.current.setLngLat([mePos.lon, mePos.lat]);
+    saveMe(mePos);
+    // İlk konum gelince harita bir kez sana gelir; sonra kaydırmana dokunulmaz (Sığdır düğmesi tekneleri yine gösterir)
+    if (!meDone.current) {
+      meDone.current = true;
+      m.easeTo({ center: [mePos.lon, mePos.lat], zoom: Math.max(m.getZoom(), 14), duration: 0 });
+    }
     const el = meMk.current.getElement();
     el.querySelector(".tkm-mb").style.transform = `rotate(${Math.round(mePos.hdg || 0)}deg)`;
     el.classList.toggle("sm", small);
@@ -211,7 +238,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
   useEffect(() => {
     const m = map.current;
     const lib = ml.current;
-    if (!ready || !m || !lib || fitted.current === fitKey) return;
+    if (!ready || !m || !lib || fitted.current === fitKey || (me && (meDone.current || lastMe()))) return;
     const pts = [
       ...(boats || []).filter((b) => Number.isFinite(b.lat) && Number.isFinite(b.lon)),
       ...(course?.pts || []),
