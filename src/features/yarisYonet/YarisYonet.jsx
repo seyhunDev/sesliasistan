@@ -33,8 +33,9 @@ import { mergeEntries, sailOf } from "@/lib/roundSay";
 import { todayStr } from "@/lib/utils/format";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import "@/features/bilgi/bilgi.css";
-const bagli = new Set(); // bu oturumda bağı kurulan yarışlar (eski listeler için bir kez)
 import "./yaris.css";
+
+const bagli = new Set(); // bu oturumda bağı kurulan yarışlar (eski listeler için bir kez)
 
 // Yarış Yönet (Seyhun 2026-12-07, örnek VhHRMZDj1XQdzAsC8bnFGf "Yap"): yarış detayının altındaki "Yarışı yönet" ile açılan ayrı sayfa,
 // yalnız Seyhun. Üç sekme aynı yerde: Yönet (grup kareleri; süre, bayrak, ceza, dönüş, bitiş sıradaki parçada), Gruplar (gün gün, grup
