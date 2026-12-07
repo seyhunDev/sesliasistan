@@ -38,7 +38,7 @@ export function useUsage() {
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
     }
-    usageP.then((x) => on && setJ(x));
+    usageP.then((x) => on && setJ(x || false)); // null = yükleniyor, false = okunamadı
     return () => {
       on = false;
     };
@@ -104,6 +104,11 @@ function Legend({ parts }) {
       ))}
     </span>
   );
+}
+
+// Yüklenirken grafiğin yerinde aynı boyda akan ışık (ortak .shimmer); veri gelince alan yüksekliği oynamaz (Seyhun 2026-12-07)
+function Wait({ className = "" }) {
+  return <span className={`shimmer block shrink-0 rounded-md ${className}`} aria-hidden="true" />;
 }
 
 // Bütçe halkası: harcanan yüzde
@@ -215,11 +220,11 @@ export function Durum() {
     let on = true;
     authFetch("/api/canli-iz?days=30")
       .then((r) => (r.ok ? r.json() : null))
-      .then((x) => on && x?.total && setYayin(x.total))
-      .catch(() => {});
+      .then((x) => on && setYayin(x?.total || false))
+      .catch(() => on && setYayin(false));
     measureDevice()
-      .then((d) => on && setDev(d))
-      .catch(() => {});
+      .then((d) => on && setDev(d || false))
+      .catch(() => on && setDev(false));
     return () => {
       on = false;
     };
@@ -256,15 +261,29 @@ export function Durum() {
           <Head label={`Harcama${month ? ` · ${month}` : ""}`} right={budget > 0 ? `bütçe ${n0(budget)} ₺` : ""} />
           <span className="flex items-center gap-3">
             <Big value={svc ? n0(svc.total) : null} unit="TL" size="text-[3rem]" />
-            {pct != null && budget > 0 && (
-              <span className="ml-auto">
-                <Ring pct={pct} />
-              </span>
+            {j === null ? (
+              <Wait className="ml-auto size-[3.75rem] rounded-full" />
+            ) : (
+              pct != null &&
+              budget > 0 && (
+                <span className="ml-auto">
+                  <Ring pct={pct} />
+                </span>
+              )
             )}
           </span>
-          {sp && <Bars days={sp.days} today={j.today} budget={budget} />}
-          <Stack parts={svcParts} />
-          {svc && <Legend parts={[...svcParts, ...svcRest]} />}
+          {j === null ? <Wait className="h-12" /> : sp ? <Bars days={sp.days} today={j.today} budget={budget} /> : <span className="h-12" />}
+          {j === null ? (
+            <>
+              <Wait className="h-2 rounded-full" />
+              <Wait className="h-3.5 w-3/4" />
+            </>
+          ) : (
+            <>
+              <Stack parts={svcParts} />
+              {svc && <Legend parts={[...svcParts, ...svcRest]} />}
+            </>
+          )}
           <span className="mt-auto flex gap-2 pt-1">
             <Button variant="secondary" size="sm" onClick={() => setSheet("ai")}>
               Ayrıntı
@@ -283,12 +302,22 @@ export function Durum() {
         <Tile onClick={() => setSheet("veri")}>
           <Head label="Telefonda" />
           <Big value={dev ? n0(dev.total / 1048576) : null} unit="MB" />
-          {dev?.total >= 1048576 && <Stack parts={devParts} />}
-          {dev && <Legend parts={devParts.filter((p) => p.v > 0 && p.k !== "Diğer")} />}
+          {dev === null ? (
+            <>
+              <Wait className="h-2 rounded-full" />
+              <Wait className="h-3.5 w-2/3" />
+            </>
+          ) : (
+            <>
+              {dev?.total >= 1048576 && <Stack parts={devParts} />}
+              {dev && <Legend parts={devParts.filter((p) => p.v > 0 && p.k !== "Diğer")} />}
+            </>
+          )}
         </Tile>
         <Tile onClick={() => setSheet("ai")}>
           <Head label={`İstekler${month ? ` · ${month}` : ""}`} />
           <Big value={j ? n0(req.total) : null} />
+          {j === null && <Wait className="h-[3.25rem]" />}
           {req.rows.length > 0 && <HBars rows={req.rows.slice(0, 3)} />}
           {!req.rows.length && tts.chars > 0 && <span className="text-[0.75rem] text-mut">Seslendirme %{tts.pct}</span>}
         </Tile>
@@ -307,7 +336,7 @@ export function Durum() {
           <Head label="Canlı yayın · 30 gün" right={yayin?.live ? `Şu an ${yayin.live} kişi` : ""} />
           <span className="flex items-end gap-3">
             <Big value={yayin ? n0(yayin.people) : null} unit="kişi" />
-            {yayin && <DayBars vals={days30} />}
+            {yayin === null ? <Wait className="h-8 min-w-0 flex-1" /> : yayin && <DayBars vals={days30} />}
           </span>
         </Tile>
       </div>

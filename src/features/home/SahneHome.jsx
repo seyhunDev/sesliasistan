@@ -216,7 +216,21 @@ function KgHava({ date, today, nowH }) {
           )}
         </>
       ) : (
-        <span className="kg-wx-wait">{err ? "Hava alınamadı · dokun, yenile" : "Hava yükleniyor…"}</span>
+        err ? (
+          <span className="kg-wx-wait">Hava alınamadı · dokun, yenile</span>
+        ) : (
+          // Yüklenirken aynı boyda iskelet (ortak .shimmer): veri gelince alan oynamaz
+          <span className="kg-wx-sk" aria-label="Hava yükleniyor">
+            <span className="kg-wx-row">
+              <i className="shimmer kg-sk-big" />
+              <i className="shimmer kg-sk-info" />
+            </span>
+            <i className="shimmer kg-sk-bars" />
+            <span className="kg-bl" aria-hidden="true">
+              <span>&nbsp;</span>
+            </span>
+          </span>
+        )
       )}
     </button>
   );
