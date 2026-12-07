@@ -171,11 +171,12 @@ export function ChatList() {
           <BackButton href="/" className="chat-back touch-manipulation" />
           <div className="min-w-0 flex-1 leading-tight">
             {/* Beta (Seyhun 2026-11-27 "Mesajlarda beta olduğu belirtilsin") */}
-            <h1 className="truncate text-[1.375rem] font-semibold tracking-[-.02em]">
-              Mesajlar
-              <span className="ml-2 inline-block rounded-full border border-white/25 px-2 py-px align-middle text-[0.6875rem] font-bold uppercase tracking-[.08em] text-white/80">Beta</span>
-            </h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{chatCount ? `${chatCount} sohbet` : "Henüz sohbet yok"}</p>
+            {/* Beta alt satırda (2026-12-07): başlıkta 390 px telefonda "Mesajlar…" diye kesiliyordu */}
+            <h1 className="truncate text-[1.375rem] font-semibold tracking-[-.02em]">Mesajlar</h1>
+            <p className="truncate text-[0.8125rem] text-white/65">
+              <span className="mr-1.5 inline-block rounded-full border border-white/25 px-1.5 align-[1px] text-[0.625rem] font-bold uppercase tracking-[.08em] text-white/80">Beta</span>
+              {chatCount ? `${chatCount} sohbet` : "Henüz sohbet yok"}
+            </p>
           </div>
           <button type="button" onClick={() => setNewOpen(true)} data-press className="btn btn-primary btn-sm shrink-0 gap-1">
             <Icon name="plus" className="size-4" />

@@ -105,7 +105,7 @@ export function SporcuMenu({ open, onClose, big = BIG }) {
             <span className="shm-av">{initials(h.profile?.name)}</span>
             <span className="min-w-0">
               <b>{h.profile?.name || "Hesabım"}</b>
-              <small>{KIND_LABEL[h.kind] || ""}</small>
+              <small>{h.view === "normal" && h.coach ? "Antrenör" : KIND_LABEL[h.kind] || ""}</small>
             </span>
           </Link>
           <button type="button" data-press onClick={onClose} aria-label="Kapat" className="sh-rb">
