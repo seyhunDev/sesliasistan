@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { DURUM, UCRETSIZ, kalanOf, paketGecerli } from "@/lib/paket";
 import { paketGetir } from "./paketApi";
+import { Row } from "@/features/settings/ui";
 
 // Paket sayacı (örnek: "Paketim · 15 sporcu", "11 / 15", "4 hak kaldı", limon çubuk); sınırsızda "Sınırsız"
 export function PaketSayac({ count, limit, paket }) {
@@ -48,4 +49,20 @@ export function PaketKart() {
       {v.istek && <p className="mt-2 px-1 text-[0.8125rem] font-semibold text-acc">{DURUM[v.istek.durum] || DURUM.bekliyor}</p>}
     </Link>
   );
+}
+
+// Sade Ayarlar'da (kayıt olan antrenör, Seyhun 2026-12-07) kart yerine tek satır: "Paketim · 2 / 3"; dokununca Paketim sayfası
+export function PaketRow() {
+  const { profile } = useAuth();
+  const [v, setV] = useState(null);
+  useEffect(() => {
+    let on = true;
+    paketGetir().then((x) => on && setV(x), () => {});
+    return () => {
+      on = false;
+    };
+  }, []);
+  if (!profile || profile.role !== "owner") return null;
+  const sub = !v ? "" : v.limit == null ? "Sınırsız" : `${v.count} / ${v.limit}`;
+  return <Row title="Paketim" sub={v?.istek ? DURUM[v.istek.durum] || DURUM.bekliyor : sub} href="/settings/paket" />;
 }

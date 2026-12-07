@@ -98,6 +98,22 @@ export function homeActions(o) {
   ];
   // Seyrek sayfalar (Seyhun 2026-11-25 "gizli olarak, tıkladığımda açılabilir bir yerde tutalım"): kendi gruplarından çıkar, en sonda kapalı "Gizli" grubunda
   const all = groups.map(([title, items]) => ({ title, items: items.filter(Boolean) }));
+  if (o.sade && !o.side) return sadeMenu(all, o);
   const hid = all.flatMap((g) => g.items.filter((a) => a.hid));
   return [...all.map((g) => ({ ...g, items: g.items.filter((a) => !a.hid) })), { title: "Gizli", items: hid }].filter((g) => g.items.length);
+}
+
+// SADE MENÜ (Seyhun 2026-12-07 "menüyü de sadeleştirelim, Velora Sailing olsun, çok fazla bir şey olmasın"; örnek
+// https://claude.ai/artifact/Gk37Mbn5UAvYqkQs5hz7XZ): kayıt olan antrenör (Velora sahibi olmayan ana hesap) ve normal kullanıcı.
+// Tek kısa liste ("Sayfalar"; menüde büyük kutudakiler tekrar çıkmaz) + kapalı "Diğer" grubunda geri kalan her şey (silinmedi;
+// sonra eklenecek özellik oradan öne alınır). Görevler ana hesabın alt çubuğunda olduğundan onda Diğer'de.
+const SAILING = { href: "/sailing", icon: "anchor", label: "Velora Sailing" };
+function sadeMenu(all, o) {
+  const items = all.flatMap((g) => g.items);
+  const races = o.races ? "/athletes/races" : "/races";
+  const keep = ["/bilgi/yonet", "/athletes", "/sailing", "/fitness", "/plans", o.plain && "/tasks", "/notes", "/athletes/attendance", races, "/weather", "/english"].filter(Boolean);
+  const by = (h) => (h === "/sailing" ? SAILING : items.find((a) => a.href === h));
+  const main = keep.map(by).filter(Boolean);
+  const rest = items.filter((a) => !main.includes(a));
+  return [{ title: "Sayfalar", bare: true, items: main }, { title: "Diğer", fold: true, items: rest }].filter((g) => g.items.length);
 }

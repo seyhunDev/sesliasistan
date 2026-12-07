@@ -26,7 +26,7 @@ import { useRouter } from "next/navigation";
 import { ProfilePhoto } from "@/features/people/ProfilePhoto";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { AdminRow } from "@/features/admin/AdminPage";
-import { PaketKart } from "@/features/paket/PaketKart";
+import { PaketKart, PaketRow } from "@/features/paket/PaketKart";
 import { ClubRow } from "@/features/clubs/ClubRow";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { KullanimRow } from "@/features/kullanim/KullanimKaydi";
@@ -72,29 +72,8 @@ function VersionLine() {
 function PersonSettings({ profile, n }) {
   const kind = kindOf(profile);
   const ai = kind !== "athlete" && kind !== "student";
-  // Normal kullanıcı (çalışan, aile, diğer; Seyhun 2026-11-24 "sade, net"): yalnız 8 satır. Plan hatırlatması, günlük özetler,
-  // sürüm ve Android satırı yok (gizli, silinmedi). Sporcu tarafı eskisi gibi.
-  if (isPlain(kind))
-    return (
-      <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
-        <Top profile={profile} label={isCoach(profile) ? "Antrenör" : KIND_LABEL[kind] || "Kişi"} />
-        <Body>
-          <Sec title="Genel">
-            <SizeRow />
-            <ThemeRow />
-            <NotifyRow n={n} />
-            <VoiceRow />
-            <WeatherPlaceRow />
-          </Sec>
-          <Sec title="Hesap">
-            <PasswordRow />
-            <FaceIdRow />
-            <KullanimRow />
-            <Row title="Çıkış yap" danger onClick={() => logout()} />
-          </Sec>
-        </Body>
-      </main>
-    );
+  // Normal kullanıcı (çalışan, aile, diğer): sade Ayarlar (SadeSettings). Sporcu tarafı eskisi gibi.
+  if (isPlain(kind)) return <SadeSettings profile={profile} n={n} label={isCoach(profile) ? "Antrenör" : KIND_LABEL[kind] || "Kişi"} />;
   return (
     <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label={KIND_LABEL[kind] || "Kişi"} />
@@ -118,6 +97,51 @@ function PersonSettings({ profile, n }) {
           <Row title="Çıkış yap" danger onClick={() => logout()} />
         </Sec>
         <VersionLine />
+      </Body>
+    </main>
+  );
+}
+
+// SADE AYARLAR (Seyhun 2026-12-07 "Ayarlar kısmını daha da sadeleştirelim, gereksiz şeyleri koymayalım"; örnek
+// https://claude.ai/artifact/Gk37Mbn5UAvYqkQs5hz7XZ): kayıt olan antrenör (Velora sahibi olmayan ana hesap) ve normal kullanıcı
+// (çalışan, aile, diğer). İki grup; üç bildirim satırı tek "Bildirimler" satırında; seyrek olanlar "⋯ Diğer" penceresinde.
+// Bu hesaplarda gizli (silinmedi): Görünüm (her yer kâğıt), Seslendirme kotası, Normal kullanıcı gibi gör, Kişiler (☰ menüde).
+function SadeSettings({ profile, n, label, owner }) {
+  const router = useRouter();
+  return (
+    <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+      <Top profile={profile} label={label} />
+      <Body>
+        <Sec title="Genel">
+          <SizeRow />
+          <Fold title="Bildirimler" sub={n.on ? "Açık" : "Kapalı"}>
+            <NotifyRow n={n} />
+            <NotifyMoreRow n={n} />
+            <SummaryRow />
+          </Fold>
+          <VoiceRow />
+          <WeatherPlaceRow />
+        </Sec>
+        <Sec title="Hesap">
+          {owner && <PaketRow />}
+          {owner && <ClubRow />}
+          <PasswordRow />
+          <FaceIdRow />
+          <SheetRow title="⋯ Diğer">
+            <Group>
+              {owner && <TekneKimRow />}
+              {owner && <PowerRow />}
+              {owner && <PermissionsRow />}
+              {owner && <PastChatsRow />}
+              {owner && <CalendarFeedRow />}
+              {owner && <BackupRow />}
+              {owner && <Row title="Sporcu gibi gör" onClick={() => (setGibiGor("sporcu"), router.push("/"))} chevron />}
+              <KullanimRow />
+              {owner && <CleanAccountsRow />}
+            </Group>
+          </SheetRow>
+          <Row title="Çıkış yap" danger onClick={() => logout()} />
+        </Sec>
       </Body>
     </main>
   );
@@ -154,6 +178,8 @@ export default function SettingsPage() {
   // Geliştirici en altta, sürüm sayfanın sonunda tek satır. Kalkanlar (gizli, silinmedi): Ana sayfada yarışlar / yarış kısayolu
   // (yarışlar artık hep görünür), ayrı Yapay zeka kullanımı, Açılış süresi, Telefondaki veriler ve Yayın satırları (kartlara taşındı).
   const admin = isVeloraAdmin(profile.email);
+  // Kayıt olan antrenör (Velora sahibi olmayan ana hesap): sade Ayarlar
+  if (!admin) return <SadeSettings profile={profile} n={n} label="Ana hesap" owner />;
   return (
     <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 md:max-w-[52rem] md:px-8 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label="Ana hesap" />
