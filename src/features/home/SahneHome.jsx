@@ -55,6 +55,8 @@ const OWNER_BIG = (athletes) => [
   { ...BIG[1], sub: "Sporcuların programı" },
   BIG[3],
 ];
+// Kayıt olan antrenör (Velora sahibi olmayan ana hesap; sade menü, Seyhun 2026-12-07): Yönet, Sporcular, Velora Sailing, Fitness
+const SADE_BIG = (athletes) => [YONET_BIG, athletes ? { href: "/athletes", label: "Sporcular", sub: "Liste · yoklama · yarış", cls: "shm-blue" } : BIG[2], BIG[3], BIG[1]];
 const NORMAL_BIG = (yonet) => [yonet ? { ...YONET_BIG, sub: "Sporcularım" } : BIG[0], BIG[1], BIG[2], BIG[3]];
 const addsFor = (kind) => [...ADDS.slice(0, 3), canReceipts(kind) ? { href: "/receipts", label: "Fiş", sub: "Fiş · fatura", icon: "receipt", cls: "shm-a-blue" } : ADDS[3]];
 
@@ -373,7 +375,7 @@ export function SporcuHava() {
 export function OwnerSahne() {
   const h = useHesap();
   return (
-    <SahneFrame big={OWNER_BIG(h.athletes)}>
+    <SahneFrame big={isVeloraAdmin(h.profile?.email) ? OWNER_BIG(h.athletes) : SADE_BIG(h.athletes)}>
       {(inbox, onInbox) => (
         <Layout inbox={inbox} onInbox={onInbox} side={<Kokpit />} vitrin={<Vitrin kare yonet={h.owner || h.coach} profile={h.profile} />} />
       )}

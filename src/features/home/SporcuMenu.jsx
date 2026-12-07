@@ -92,6 +92,7 @@ export function useEsc(open, onClose) {
 export function SporcuMenu({ open, onClose, big = BIG }) {
   const h = useHesap();
   const pages = usePages();
+  const [more, setMore] = useState(false); // sade menüde kapalı "Diğer" grubu (lib/hesapGorunum.js sadeMenu)
   useEsc(open, onClose);
   if (!open) return null;
   const bigHref = new Set(big.map((b) => b.href));
@@ -121,8 +122,18 @@ export function SporcuMenu({ open, onClose, big = BIG }) {
         </div>
         {groups.map((g) => (
           <section key={g.title}>
-            <h2 className="shm-g">{g.title}</h2>
-            {g.items.map((i) => {
+            {g.fold ? (
+              <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="shm-row w-full text-left">
+                <i>
+                  <Icon name="more" className="size-[1.125rem]" />
+                </i>
+                <b>{g.title}</b>
+                <Icon name="chev" className={`size-4 opacity-40 transition-transform ${more ? "rotate-90" : ""}`} />
+              </button>
+            ) : (
+              !g.bare && <h2 className="shm-g">{g.title}</h2>
+            )}
+            {(!g.fold || more) && g.items.map((i) => {
               const inner = (
                 <>
                   <i>
