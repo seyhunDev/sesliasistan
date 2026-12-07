@@ -7,7 +7,7 @@ import { aheadWind, cleanLive, dayOf, dayTime, pickTimer, raceDays, raceName, ro
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
 import { cleanCourseShow, cleanRounds, cleanScreen, cleanStream, currentStart } from "@/lib/raceRounds";
 import { cleanSheet, joinGroups } from "@/lib/resultSheet";
-import { cleanEntries } from "@/lib/roundSay";
+import { cleanEntries, sailOf } from "@/lib/roundSay";
 import { cleanCamBy, cleanOnAir, onAirStart } from "@/lib/raceCams";
 import { cleanGroups } from "@/lib/roundScore";
 import { nearestStation, obsRows, parseSynop, utcRange } from "@/lib/windObs";
@@ -268,7 +268,7 @@ async function openList() {
       const grp = cur ? cur.grp || cleanRounds(ld.rounds)?.[cur.id]?.grp || "" : "";
       const w = [...cleanCourse(ld.course || {}).obs].reverse().find((o) => o.kind === "wind");
       const first = todayRace ? pl.at : dayTime(pl, S(x.startDate, 10)) || pl.daily || "";
-      return { id: d.id, takip: d.data()?.takip === true, name: S(x.name, 120), startDate: S(x.startDate, 10), endDate: S(x.endDate, 10), place: [x.district, x.city].filter(Boolean).join(", ").slice(0, 80), live, today: todayRace, status: pl.status, now: live ? [raceName(cur), grp ? `${grp} grup` : ""].filter(Boolean).join(" · ") : "", at: S(first, 5), wind: w ? { deg: w.deg, kn: w.kn ?? null } : null };
+      return { id: d.id, org, takip: d.data()?.takip === true, name: S(x.name, 120), startDate: S(x.startDate, 10), endDate: S(x.endDate, 10), place: [x.district, x.city].filter(Boolean).join(", ").slice(0, 80), live, today: todayRace, status: pl.status, now: live ? [raceName(cur), grp ? `${grp} grup` : ""].filter(Boolean).join(" · ") : "", at: S(first, 5), wind: w ? { deg: w.deg, kn: w.kn ?? null } : null };
     }),
   );
   const list = rows.filter(Boolean).sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -287,8 +287,11 @@ export async function GET(request) {
   if (!id) {
     try {
       // ?takip=1: yalnız Yarış Yönet'te takibe açılanlar (ana sayfa ve Yarışlar'daki "Canlı", Seyhun 2026-12-07)
-      const all = await openList();
-      return NextResponse.json({ list: q.get("takip") ? all.filter((r) => r.takip) : all, now: Date.now() }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10", "Netlify-Vary": "query" } });
+      // &sail=<yelken no>: sporcunun ana sayfası (Seyhun 2026-12-07 "sporcu eğer yarışmada varsa gösterilsin"): yalnız kayıt listesinde o numara olan
+      const all = (await openList()).filter((r) => !q.get("takip") || r.takip);
+      const sail = sailOf(q.get("sail") || "");
+      const picked = !q.get("sail") ? all : !sail ? [] : (await Promise.all(all.map(async (r) => ((await entriesOf(r.org, r.id).catch(() => ({ entries: [] }))).entries.some((e) => sailOf(e.sail) === sail) ? r : null)))).filter(Boolean);
+      return NextResponse.json({ list: picked.map(({ org, ...r }) => r), now: Date.now() }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10", "Netlify-Vary": "query" } });
     } catch (e) {
       console.warn("[canli]", e?.message?.slice(0, 160));
       return NextResponse.json({ error: "fail" }, { status: 502 });
