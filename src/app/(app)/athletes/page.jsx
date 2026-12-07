@@ -20,6 +20,7 @@ import { limitOf } from "@/lib/paket";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { syncAthleteAtt } from "@/features/athletes/mirror";
 import { NewAthlete } from "@/features/athletes/NewAthlete";
+import { KulupSporcu } from "@/features/havuz/KulupSporcu";
 import { repairLinks } from "@/features/athletes/memberSync";
 
 // Arama ve karşılaştırma için: küçük harf, Türkçe
@@ -132,6 +133,7 @@ function AthleteList() {
             Yarışlar
           </Link>
         </div>
+        {data && !err && <KulupSporcu clubId={profile?.clubId || ""} onAdded={reload} onFull={(lim) => setDolu(lim || 3)} />}
 
         {/* Arama */}
         <label className={`ck-glass mt-3.5 h-11 items-center gap-2 rounded-xl px-3 ${err ? "hidden" : "flex"}`}>

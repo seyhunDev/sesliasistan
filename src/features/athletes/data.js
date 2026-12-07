@@ -156,9 +156,9 @@ export async function saveBody(id, m, drop = "") {
 // Yeni sporcu (Velora, eski kulüp uygulamasıyla aynı alanlar). Liste createdAt'e göre sıralandığı için createdAt şart.
 // Dönüş: yeni sporcunun kimliği
 // Sporcu sunucudan eklenir (/api/sporcu-ekle; paket sınırı lib/paket.js). Hak dolduysa hata code "paket-dolu" (count, limit).
-export async function createAthlete(fields) {
+export async function createAthlete(fields, havuz = "") {
   const { authFetch } = await import("@/lib/authFetch");
-  const res = await authFetch("/api/sporcu-ekle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields }) });
+  const res = await authFetch("/api/sporcu-ekle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields, ...(havuz ? { havuz } : {}) }) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(j.error || "Sporcu eklenemedi."), { code: j.full ? "paket-dolu" : res.status === 403 ? "permission-denied" : "server", count: j.count, limit: j.limit });
   forget();
