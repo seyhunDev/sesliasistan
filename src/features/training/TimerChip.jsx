@@ -34,7 +34,9 @@ export function TimerChip() {
     const id = setInterval(tick, 500);
     return () => clearInterval(id);
   }, [on]);
-  if (!on || !now || ownedBy(t.own, ownHere()) || hidden(t, hide)) return null;
+  // Yarış Yönet (/yaris) süreyi kendi gösterir; yarışın sayacı orada ada olarak tekrar görünmez (Seyhun 2026-12-07)
+  const yarisHere = typeof window !== "undefined" && window.location.pathname === "/yaris" && String(t.own).startsWith("/athletes/races/");
+  if (!on || !now || ownedBy(t.own, ownHere()) || hidden(t, hide) || yarisHere) return null;
   const up = now >= t.end;
   const text = up ? `+${mmss(upSec(t.end, now))}` : mmss(Math.ceil((t.end - now) / 1000));
   const close = () => {

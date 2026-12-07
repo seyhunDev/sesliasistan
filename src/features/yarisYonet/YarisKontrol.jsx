@@ -12,21 +12,22 @@ import { PenSheet } from "@/features/broadcast/PenSheet";
 import { useLiveSync } from "@/features/raceMedia/useLiveSync";
 import { VoidSheet, useRaceFlow } from "@/features/raceMedia/useRaceFlow";
 import { RoundsScreen } from "@/features/rounds/RoundsScreen";
-import { raceCancel, raceFinish, raceStart, readTimer, useTimerRun, writeTimer } from "@/features/training/Countdown";
-import { AP_WHY, apLower, apRaise, cleanLive, cleanPlan, dropRace, finishRace, nextRaceNo, openWin, raceName, rollPlan, winLeft, zeroRace } from "@/lib/raceLive";
+import { audio, raceCancel, raceFinish, raceStart, readTimer, useTimerRun, writeTimer } from "@/features/training/Countdown";
+import { AP_WHY, apLower, apRaise, cleanLive, cleanPlan, dayTime, dropRace, finishRace, grpHold, grpRelease, heldGrps, nextRaceNo, openWin, raceName, rollPlan, winLeft, zeroRace } from "@/lib/raceLive";
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
 import { PREP_PICK, prepName } from "@/lib/raceRounds";
 import { flagSvg, signalOf } from "@/lib/raceSignals";
-import { groupMap, groupsOn } from "@/lib/roundScore";
+import { groupColor, groupMap, groupsOn } from "@/lib/roundScore";
 
 // Yarış Yönet › Yönet alt paneli (Seyhun 2026-12-07 örnek VhHRMZDj1XQdzAsC8bnFGf "Yap"): seçili grubun süresi ve Başlat, bayraklar
 // (AP tehir, X ferdi geri çağırma, Genel geri çağırma, N abandone, hazırlık bayrağı), Konuş · Ceza · Dönüş · Bitiş.
 // Kurallar ve yazmalar Yayın › Süre ve /canli Start ile aynı (broadcast/startFlow, raceMedia/useRaceFlow, training/Countdown, lib/raceLive):
 // aynı canlı kayıt (orgs/{org}/raceLive/{yarış}), sayacın sahibi yine yarışın Yayın sayfası (tek sayaç). Canlı ekran ve sporcu ekranı bunu okur.
 const mmss = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, Math.floor(s)) % 60).padStart(2, "0")}`;
+const nowMs = () => Date.now();
 const countingNow = (t, now) => t?.mode === "start" && ((t.end != null && t.end > now) || t.left != null);
 
-export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, onStatus }) {
+export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, onStatus, chips = [], onSel, children }) {
   const toast = useToast();
   const ask = useConfirm();
   const raceId = race.id;
@@ -38,6 +39,10 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const [prepOpen, setPrepOpen] = useState(false);
   const [penOpen, setPenOpen] = useState(false);
   const [voice, setVoice] = useState(false);
+  const [durOpen, setDurOpen] = useState(false);
+  const [apOpen, setApOpen] = useState(false);
+  const [nOpen, setNOpen] = useState(false);
+  const [finOpen, setFinOpen] = useState(null);
   const [clock, setClock] = useState(0);
   useEffect(() => {
     const f = () => setClock(Date.now());
@@ -127,28 +132,31 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     raceCancel(rf.flow, own);
     push();
   };
-  const endRace = () => {
-    if (!runS) return toast("Bu grubun süren yarışı yok.");
-    return ask({
-      title: `${raceName(runS)} bitsin mi?`,
-      text: grp ? `${grp} grup` : "",
-      yes: "Bitir",
-      danger: false,
-      run: () => {
-        if (upHere(runS.id)) raceFinish(rf.flow, own);
-        else rf.save(finishRace(live.starts, runS.id, Date.now(), rdays));
-        push();
-      },
-    });
+  // Durdur / Devam / Baştan (Yayın › Süre ile aynı: durunca kalan süre left'te bekler)
+  const pauseCd = () => (writeTimer({ ...t, end: null, left: Math.max(1, Math.ceil(tr.rem)), own: t.own || own }), push());
+  const resumeCd = () => {
+    audio();
+    const end = Date.now() + (t.left ?? t.dur) * 1000;
+    writeTimer({ ...t, end, left: null, own: t.own || own });
+    rf.flow.onShift(end, t.rid);
+    push();
+  };
+  const resetCd = () => (writeTimer({ ...t, end: null, left: t.dur || 300, own: t.own || own }), push());
+  const setDur = (sec) => {
+    setDurOpen(false);
+    const t0 = readTimer();
+    writeTimer(t0.left != null ? { ...t0, dur: sec, left: sec } : { ...t0, dur: sec });
+    push();
   };
   const putPrep = (p) => {
     setPrepOpen(false);
     if (idx >= 0) changePlan({ prep: p, order: order.map((o, k) => (k === idx ? { ...o, prep: p } : o)) });
     else changePlan({ prep: p, order: [...order, { ...row, prep: p }] });
   };
-  // Bayraklar: her biri onaylı (Seyhun 2026-11-03 "bayrakları tıklayarak yapalım, hepsinde onay")
+  // Bayraklar (Seyhun 2026-12-07 örnek QVia27LPjHMCPg8NPLa8vk "Yap"): Tehir ve Abandone bir grup ya da hepsi için; yalın, H üstünde, A üstünde
   const sigNow = (id, g = "") => ({ sig: { id, at: new Date().toISOString(), grp: g } });
-  const pendingIds = () => live.starts.filter((x) => x.day === today && !x.fin && !x.void && Date.parse(x.at) > Date.now()).map((x) => x.id);
+  const pendingIds = (g = null) => live.starts.filter((x) => x.day === today && !x.fin && !x.void && Date.parse(x.at) > Date.now() && (g == null || gOf(x) === g)).map((x) => x.id);
+  const runningIds = (g = null) => live.starts.filter((x) => x.day === today && !x.fin && !x.void && Date.parse(x.at) <= Date.now() && (g == null || gOf(x) === g)).map((x) => x.id);
   const back = (rid) => {
     const s = live.starts.find((x) => x.id === rid);
     const e = rounds[rid] || {};
@@ -159,48 +167,69 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     if (t0.mode === "start" && (t0.end != null || t0.left != null)) writeTimer({ dur: t0.dur, end: null, left: null, zero: t0.zero });
   };
   const apOn = plan.status === "ap";
-  const flagAP = () =>
-    ask({
-      title: apOn ? "Tehir insin mi?" : "Tehir (AP) çekilsin mi?",
-      text: apOn ? "Sonra Başlat ile geri sayımı sen başlatırsın." : "Geri sayımı süren ve bekleyen bütün startlar durur, programa döner.",
-      yes: apOn ? "İndir" : "AP çek",
-      danger: false,
-      run: () => {
-        if (apOn) return changePlan({ day: today, ...apLower(Date.now(), readTimer().dur || 300, "", plan.ap?.land, false), ...(signalOf(plan.sig?.id)?.kind === "ap" ? { sig: null } : {}) });
-        const ids = pendingIds();
-        const t0 = readTimer();
-        const rid = countingNow(t0, Date.now()) ? rf.ridOf(t0) : "";
-        if (rid && !ids.includes(rid)) ids.unshift(rid);
-        stopCount();
-        const backs = ids.map(back).filter(Boolean);
-        let next = live.starts;
-        for (const x of ids) next = dropRace(next, x, rdays);
-        if (next !== live.starts) rf.save(next);
-        push();
-        return changePlan({ day: today, order: [...backs, ...order], ...apRaise(plan, Date.now(), 0, AP_WHY[0], false, true, 0) });
-      },
-    });
-  const flagShow = (id, title) =>
-    ask({ title: `${title} çekilsin mi?`, yes: "Çek", danger: false, run: () => changePlan(sigNow(id, grp || "")) });
-  const flagVoid = (kind) => {
-    // Genel: bu grubun son startı; N: bu grubun süren yarışı (yoksa günün süren bütün yarışları)
-    const ids = kind === "fs" ? (lastS && lastS.day === today ? [lastS.id] : []) : runS ? [runS.id] : live.starts.filter((x) => x.day === today && !x.fin && !x.void && Date.parse(x.at) <= Date.now()).map((x) => x.id);
-    if (!ids.length) return toast(kind === "fs" ? "Start verilmiş yarış yok." : "Devam eden yarış yok.");
+  const held = heldGrps(order);
+  const tomorrow = new Date(Date.parse(`${today}T12:00`) + 864e5).toLocaleDateString("sv-SE");
+  const dayDone = () => ({ day: today, status: "done", orange: "", ap: null, next: plan.next || { day: tomorrow, at: dayTime(plan, tomorrow) || plan.at } });
+  // g: grup adı ya da "" (hepsi); kind: "AP" | "AP/H" | "AP/A"
+  const postpone = (g, kind) => {
+    const land = kind === "AP/H";
+    const end = kind === "AP/A";
+    const t0 = readTimer();
+    const trid = countingNow(t0, Date.now()) ? rf.ridOf(t0) : "";
+    const ids = pendingIds(g || null);
+    if (trid && !ids.includes(trid) && (!g || gOf(live.starts.find((x) => x.id === trid) || {}) === g)) ids.unshift(trid);
+    if (trid && ids.includes(trid)) stopCount();
+    let next = live.starts;
+    for (const x of ids) next = dropRace(next, x, rdays);
+    const backs = ids.map(back).filter(Boolean);
+    if (next !== live.starts) rf.save(next);
+    push();
+    if (g) {
+      // A üstünde: grubun bugünkü startları programdan çıkar
+      if (end) return changePlan({ day: today, order: order.filter((o) => o.grp !== g), ...sigNow(kind, g) });
+      return changePlan({ day: today, order: grpHold([...backs, ...order], g, { why: AP_WHY[0], land, down: "" }) });
+    }
+    if (end) return changePlan({ order: [...backs, ...order], ...dayDone(), ...sigNow(kind) });
+    return changePlan({ day: today, order: [...backs, ...order], ...apRaise(plan, Date.now(), 0, AP_WHY[0], land, false, 0) });
+  };
+  const lowerAll = () => changePlan({ day: today, ...apLower(nowMs(), readTimer().dur || 300, "", plan.ap?.land, false), ...(signalOf(plan.sig?.id)?.kind === "ap" ? { sig: null } : {}) });
+  const lowerGrp = (g) => changePlan({ order: grpRelease(order, g) });
+  // kind: "N" | "N/H" | "N/A"
+  const abandon = (g, kind) => {
+    const s = signalOf(kind);
+    const ids = runningIds(g || null);
+    if (!ids.length) return toast("Devam eden yarış yok.");
+    const t0 = readTimer();
+    if (t0.mode === "start" && ids.includes(rf.ridOf(t0))) writeTimer({ dur: t0.dur, end: null, left: null, zero: t0.end });
+    rf.voidNow(ids, "Abandone");
+    push();
+    return changePlan({ order: [...ids.map(back).filter(Boolean), ...order], ...(s?.end && !g ? dayDone() : {}), ...(s?.land || s?.end ? sigNow(kind, g) : {}) });
+  };
+  const flagShow = (id, title) => ask({ title: `${title} çekilsin mi?`, yes: "Çek", danger: false, run: () => changePlan(sigNow(id, grp || "")) });
+  const generalRecall = () => {
+    if (!lastS || lastS.day !== today || lastS.fin) return toast("Start verilmiş yarış yok.");
     return ask({
-      title: kind === "fs" ? "Genel geri çağırma?" : "Abandone (N)?",
-      text: "Yarış sayılmaz; aynı numarayla programın başına döner.",
+      title: "Genel geri çağırma?",
+      text: `${[grp, raceName(lastS)].filter(Boolean).join(" · ")} sayılmaz; aynı numarayla yeniden başlar.`,
       yes: "Çek",
       run: () => {
         const t0 = readTimer();
-        if (t0.mode === "start" && ids.includes(rf.ridOf(t0))) writeTimer({ dur: t0.dur, end: null, left: null, zero: t0.end });
-        const backs = ids.map(back).filter(Boolean).map((b) => (kind === "fs" ? { ...b, prep: "" } : b));
-        rf.voidNow(ids, kind === "fs" ? "Genel geri çağırma" : "Abandone");
+        if (t0.mode === "start" && rf.ridOf(t0) === lastS.id) writeTimer({ dur: t0.dur, end: null, left: null, zero: t0.end });
+        const b = back(lastS.id);
+        rf.voidNow([lastS.id], "Genel geri çağırma");
         push();
-        return changePlan({ order: [...backs, ...order] });
+        return changePlan({ order: [...(b ? [{ ...b, prep: "" }] : []), ...order] });
       },
     });
   };
-
+  // Bitiş: istenen yarış hemen biter (ilk bitişten 15 dk sonra kendiliğinden de biter)
+  const finishNow = (sid) => {
+    setFinOpen(null);
+    if (!sid) return;
+    if (upHere(sid)) raceFinish(rf.flow, own);
+    else rf.save(finishRace(live.starts, sid, Date.now(), rdays));
+    push();
+  };
   // Finiş penceresi kendiliğinden (Yayın › Süre ile aynı kural): ilk finişte pencere açılır, süre bitince yarış biter, bitirmeyene bir kez DNF
   const tick = useRef(null);
   useEffect(() => {
@@ -258,60 +287,150 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     }
   };
 
-  const no = nextRaceNo(live.starts, today, rdays, grp || "");
-  const sec = cdMine ? (t.left != null ? t.left : tr.rem) : runS ? (upHere(runS.id) ? -tr.rem : (now - Date.parse(runS.at)) / 1000) : t.dur || 300;
-  const wl = runS ? winLeft(runS, now) : null;
-  const state = apOn ? "tehir" : cdMine ? "geri sayım" : runS ? (wl != null ? `finiş penceresi ${mmss(wl)}` : "yarışta") : "hazırlık";
+  // Grup kartı: her grup bir satır (yarış no, süre, durum); seçili grup açık
+  const infoOf = (g) => {
+    const cd = !!cdS && gOf(cdS) === g;
+    const run = live.starts.filter((x) => x.day === today && !x.fin && !x.void && Date.parse(x.at) <= now && gOf(x) === g).sort((a, b) => b.at.localeCompare(a.at))[0] || null;
+    const hold = apOn || held.some((x) => x.grp === g);
+    if (cd) {
+      const paused = t.left != null;
+      return { k: "cd", paused, s: cdS, sec: paused ? t.left : tr.rem, time: `−${mmss(paused ? t.left : tr.rem)}`, state: paused ? "durdu" : "geri sayım", name: raceName(cdS) };
+    }
+    if (run) {
+      const sec = upHere(run.id) ? -tr.rem : (now - Date.parse(run.at)) / 1000;
+      const wl = winLeft(run, now);
+      return { k: "run", s: run, sec, time: mmss(sec), state: wl != null ? `bitişe ${mmss(wl)}` : "yarışta", name: raceName(run), win: wl != null };
+    }
+    const n = `${nextRaceNo(live.starts, today, rdays, g)}. yarış`;
+    if (hold) return { k: "ap", time: "", state: "tehir", name: n };
+    return { k: "idle", time: mmss(t.dur || 300), state: g === grp && busyOther ? "bekliyor" : "sırada", name: n };
+  };
   const busyOther = counting && !cdMine;
+  const cur = infoOf(grp || "");
+  const raceRows = live.starts.filter((x) => x.day === today && !x.fin && !x.void && Date.parse(x.at) <= now).sort((a, b) => a.at.localeCompare(b.at));
+  const gName = (g) => (g ? `${g}` : "Grupsuz");
+  const kimeOf = (gs) => [...new Set(gs)].filter((g) => g !== undefined);
+  const apGroups = kimeOf(chips.map((c) => c.g));
+  const nGroups = kimeOf(raceRows.map(gOf));
   return (
     <>
-      <div className="yk" aria-label="Start ve bayraklar">
-        <div className="yk-clk">
-          <b className={`num${cdMine ? " yk-cd" : ""}`}>{(cdMine ? "−" : "") + mmss(sec)}</b>
-          <span>
-            {runS ? raceName(runS) : `${no}. yarış`}
-            <br />
-            {state}
-          </span>
-          {cdMine ? (
-            <button type="button" className="btn btn-secondary yk-go" onClick={cancel} data-press>
-              İptal
-            </button>
-          ) : (
-            <button type="button" className="btn btn-primary yk-go" onClick={start} disabled={busyOther} data-press>
-              Başlat
-            </button>
-          )}
-        </div>
-        <div className="yk-fl">
-          <button type="button" aria-pressed={apOn} onClick={flagAP} data-press>
-            AP
-          </button>
-          <button type="button" onClick={() => flagShow("X", "X · ferdi geri çağırma")} data-press>
-            X
-          </button>
-          <button type="button" onClick={() => flagVoid("fs")} data-press>
-            Genel
-          </button>
-          <button type="button" onClick={() => flagVoid("void")} data-press>
-            N
-          </button>
-          <button type="button" className="yk-prep" onClick={() => setPrepOpen(true)} aria-label={`Hazırlık: ${prepName(row.prep) || "seç"}`} data-press>
-            {row.prep ? <span dangerouslySetInnerHTML={{ __html: flagSvg(row.prep) || "" }} /> : "Bayrak"}
-          </button>
+      <section className="yk-card" aria-label="Gruplar ve süre">
+        {chips.map((c) => {
+          const x = c.g === (grp || "") ? cur : infoOf(c.g);
+          if (c.g !== (grp || ""))
+            return (
+              <button key={c.g || "-"} type="button" className="yk-gr" onClick={() => onSel(c.g)} data-press>
+                <i style={{ background: groupColor(c.g) || "#b3b0a6" }} aria-hidden="true" />
+                <span className="yk-n">
+                  {c.label} · {x.name}
+                </span>
+                <b className="num">{x.time}</b>
+                <span className={`yk-s${x.k === "cd" || x.win ? " yk-g" : x.k === "ap" ? " yk-r" : ""}`}>{x.state}</span>
+              </button>
+            );
+          return (
+            <div key={c.g || "-"} className="yk-gr yk-sel">
+              <div className="yk-h">
+                <i style={{ background: groupColor(c.g) || "#b3b0a6" }} aria-hidden="true" />
+                <span className="yk-n">
+                  {c.label} · {x.name}
+                </span>
+              </div>
+              <div className="yk-big">
+                <b className={`num${x.k === "cd" && !x.paused ? " yk-cd" : ""}`}>{x.k === "ap" ? "Tehir" : x.time}</b>
+                <span>{x.state}</span>
+                {x.k === "cd" && !x.paused && (
+                  <button type="button" className="btn btn-secondary yk-go" onClick={pauseCd} data-press>
+                    Durdur
+                  </button>
+                )}
+                {x.k === "cd" && x.paused && (
+                  <button type="button" className="btn btn-primary yk-go" onClick={resumeCd} data-press>
+                    Devam
+                  </button>
+                )}
+                {x.k === "run" && (
+                  <button type="button" className="btn btn-secondary yk-go" onClick={() => setFinOpen(x.s.id)} data-press>
+                    Bitir
+                  </button>
+                )}
+                {x.k === "ap" && (
+                  <button type="button" className="btn btn-secondary yk-go" onClick={() => (apOn ? lowerAll() : lowerGrp(c.g))} data-press>
+                    İndir
+                  </button>
+                )}
+                {x.k === "idle" && (
+                  <button type="button" className="btn btn-primary yk-go" onClick={start} disabled={busyOther} data-press>
+                    Başlat
+                  </button>
+                )}
+              </div>
+              {x.k !== "run" && x.k !== "ap" && (
+                <div className="yk-prep">
+                  {row.prep ? (
+                    <>
+                      <span className="yk-flag" dangerouslySetInnerHTML={{ __html: flagSvg(row.prep) || "" }} />
+                      <span>{prepName(row.prep)}</span>
+                    </>
+                  ) : (
+                    <span>Hazırlık bayrağı</span>
+                  )}
+                  <button type="button" onClick={() => setPrepOpen(true)} data-press>
+                    {row.prep ? "Değiştir" : "Seç"}
+                  </button>
+                </div>
+              )}
+              {(x.k === "idle" || (x.k === "cd" && x.paused)) && (
+                <div className="yk-mini">
+                  {x.k === "cd" && (
+                    <button type="button" onClick={resetCd} data-press>
+                      Baştan başlat
+                    </button>
+                  )}
+                  {x.k === "cd" && (
+                    <button type="button" onClick={cancel} data-press>
+                      İptal
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setDurOpen(true)} data-press>
+                    Süreyi değiştir
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </section>
+      {children}
+      <div className="yk" aria-label="Hepsi için">
+        <div className="yk-who">
+          <b>Hepsi</b>
+          <span>{grp ? `${grp} grup` : "Grupsuz"}</span>
         </div>
         <div className="yk-ac">
           <Link href={`/bilgi/yonet?yaris=${raceId}`} className="yk-talk" data-press>
             Konuş
           </Link>
-          <button type="button" onClick={() => (penS ? setPenOpen(true) : toast("Henüz start yok."))} data-press>
-            Ceza
+          <button type="button" onClick={() => setApOpen(true)} data-press>
+            Tehir
+          </button>
+          <button type="button" onClick={() => flagShow("X", "X · ferdi geri çağırma")} data-press>
+            X
+          </button>
+          <button type="button" onClick={generalRecall} data-press>
+            Genel
+          </button>
+          <button type="button" onClick={() => setNOpen(true)} data-press>
+            Abandone
           </button>
           <button type="button" onClick={() => (curS ? setVoice(true) : toast("Henüz start yok."))} data-press>
             Dönüş
           </button>
-          <button type="button" onClick={endRace} data-press>
+          <button type="button" onClick={() => (raceRows.length ? setFinOpen(runS?.id || raceRows[0].id) : toast("Devam eden yarış yok."))} data-press>
             Bitiş
+          </button>
+          <button type="button" onClick={() => (penS ? setPenOpen(true) : toast("Henüz start yok."))} data-press>
+            Ceza
           </button>
         </div>
       </div>
@@ -325,9 +444,140 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
           ))}
         </div>
       </Sheet>
+      <Sheet open={durOpen} onClose={() => setDurOpen(false)} title="Geri sayım süresi">
+        <div className="yk-durl">
+          {[1, 2, 3, 4, 5, 6, 10].map((m) => (
+            <button key={m} type="button" aria-pressed={(t.dur || 300) === m * 60} onClick={() => setDur(m * 60)} data-press>
+              {m} dk
+            </button>
+          ))}
+        </div>
+      </Sheet>
+      <FlagSheet
+        open={apOpen}
+        onClose={() => setApOpen(false)}
+        title="Tehir"
+        groups={apGroups}
+        defGrp=""
+        held={apOn ? [{ g: "", label: "Hepsi tehirde" }] : held.map((h) => ({ g: h.grp, label: `${h.grp} tehirde` }))}
+        onLower={(g) => (g ? lowerGrp(g) : lowerAll())}
+        opts={[
+          ["AP", "AP · Tehir", "Denizde bekleyin"],
+          ["AP/H", "AP üstünde H", "Kıyıya dönün"],
+          ["AP/A", "AP üstünde A", "Bugün yarış yok"],
+        ]}
+        yes="Tehir çek"
+        onYes={(g, k) => postpone(g, k)}
+      />
+      <FlagSheet
+        open={nOpen}
+        onClose={() => setNOpen(false)}
+        title="Abandone"
+        groups={nGroups}
+        defGrp={nGroups.includes(grp || "") && nGroups.length > 1 ? grp || "" : ""}
+        opts={[
+          ["N", "N · Abandone", "Start alanına dönün"],
+          ["N/H", "N üstünde H", "Kıyıya dönün"],
+          ["N/A", "N üstünde A", "Bugün başka yarış yok"],
+        ]}
+        yes="Abandone et"
+        onYes={(g, k) => abandon(g, k)}
+        empty="Devam eden yarış yok."
+      />
+      <Sheet open={!!finOpen} onClose={() => setFinOpen(null)} title="Bitiş">
+        <div className="yk-fin">
+          {raceRows.map((s) => {
+            const wl = winLeft(s, now);
+            const fins = ((rounds[s.id]?.route || []).lastIndexOf("F") >= 0 && rounds[s.id].legs?.[rounds[s.id].route.lastIndexOf("F")]?.length) || 0;
+            return (
+              <button key={s.id} type="button" aria-pressed={finOpen === s.id} onClick={() => setFinOpen(s.id)} data-press>
+                <i style={{ background: groupColor(gOf(s)) || "#b3b0a6" }} aria-hidden="true" />
+                <span>
+                  {[gOf(s), raceName(s)].filter(Boolean).join(" · ")}
+                  <small>{wl != null ? `ilk bitiş geldi · bitişe ${mmss(wl)}` : `yarışta ${mmss((now - Date.parse(s.at)) / 1000)}${fins ? "" : " · bitiren yok"}`}</small>
+                </span>
+              </button>
+            );
+          })}
+          <button type="button" className="btn btn-primary" onClick={() => finishNow(finOpen)} data-press>
+            Şimdi bitir
+          </button>
+          <p className="yk-kk">İlk bitişten 15 dk sonra kendiliğinden biter; bitirmeyen DNF.</p>
+        </div>
+      </Sheet>
       <VoidSheet ask={rf.ask} onChoose={(r) => (rf.choose(r), push())} />
       <PenSheet open={penOpen} onClose={() => setPenOpen(false)} title={penS ? `Ceza · ${[grp, raceName(penS)].filter(Boolean).join(" · ")}` : "Ceza"} entries={entries} members={members} pen={penOf} onSet={setPen} />
       <RoundsScreen open={voice} onClose={() => setVoice(false)} orgId={orgId} raceId={raceId} startId={curS?.id || ""} />
     </>
+  );
+}
+
+// Tehir / Abandone penceresi: Kime (bir grup ya da hepsi) + bayrak; onayla çekilir. held: tehirde olanlar (İndir)
+function FlagSheet({ open, onClose, title, groups, defGrp = "", held = [], onLower, opts, yes, onYes, empty = "" }) {
+  const [g, setG] = useState(defGrp);
+  const [k, setK] = useState(opts[0][0]);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const go = async () => {
+    setBusy(true);
+    try {
+      await onYes(g, k);
+      onClose();
+      toast(`${opts.find((o) => o[0] === k)?.[1] || title} · ${g ? `${g} grup` : "hepsi"}`);
+    } catch {
+      toast("Kaydedilemedi. İnterneti kontrol et.");
+    }
+    setBusy(false);
+  };
+  return (
+    <Sheet open={open} onClose={() => !busy && onClose()} title={title}>
+      <div className="yk-fs">
+        {held.map((h) => (
+          <div key={h.g || "-"} className="yk-held">
+            <span>{h.label}</span>
+            <button type="button" onClick={() => (onLower(h.g), onClose())} data-press>
+              İndir
+            </button>
+          </div>
+        ))}
+        {empty && !groups.length ? (
+          <p className="yk-kk">{empty}</p>
+        ) : (
+          <>
+            <p className="yk-kk">Kime</p>
+            <div className="yk-kime">
+              {groups.filter(Boolean).map((x) => (
+                <button key={x} type="button" aria-pressed={g === x} onClick={() => setG(x)} data-press>
+                  <i style={{ background: groupColor(x) || "#b3b0a6" }} aria-hidden="true" />
+                  {x}
+                </button>
+              ))}
+              <button type="button" aria-pressed={g === ""} onClick={() => setG("")} data-press>
+                Hepsi
+              </button>
+            </div>
+            <p className="yk-kk">Bayrak</p>
+            <div className="yk-ops">
+              {opts.map(([id, name, sub]) => (
+                <button key={id} type="button" aria-pressed={k === id} onClick={() => setK(id)} data-press>
+                  <span className="yk-flags">
+                    {(signalOf(id)?.flags || [id]).map((f) => (
+                      <span key={f} dangerouslySetInnerHTML={{ __html: flagSvg(f) || "" }} />
+                    ))}
+                  </span>
+                  <span>
+                    {name}
+                    <small>{sub}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={go} data-press>
+              {busy ? "Çekiliyor…" : yes}
+            </button>
+          </>
+        )}
+      </div>
+    </Sheet>
   );
 }
