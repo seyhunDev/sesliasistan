@@ -13,7 +13,7 @@ import { usePages } from "./usePages";
 
 // Sahne ana sayfalarının (sporcu, ana hesap, normal kullanıcı; Seyhun 2026-11-25) üst çubuğu, menüsü ve + Ekle penceresi (Seyhun 2026-11-25 "menü ikonu koyalım, tıklanınca menü; Ekle'ye basınca açılan alan
 // yeni tasarıma uygun, daha modern"; örnek velora-tarama/sporcu-ana-sira.html 4 ve 5). Sahne dili: koyu, limon vurgu (sporcu.css .shm-*).
-// 2026-12-07: menü kâğıt (kagit.css .shm.kg-m); + Ekle penceresi hâlâ koyu.
+// 2026-12-07: menü ve + Ekle kâğıt (kagit.css .shm.kg-m, .shm-dim.kg-m).
 // Menü tam ekran: üstte kişi (dokununca Ayarlar), dört büyük kutu (Tekne ekranı, Fitness, İngilizce, Velora Sailing), altında Tümü'nün
 // grupları liste halinde (lib/hesapGorunum.js homeActions; büyük kutudakiler listede tekrar yok), en altta Ayarlar.
 export const BIG = [
@@ -183,7 +183,7 @@ export function SporcuAdd({ open, onClose, adds = ADDS }) {
     else openAdd({ type: a.type });
   };
   return (
-    <div role="dialog" aria-modal="true" aria-label="Ekle" data-theme="dark" className={`shm-dim ${liveHead.variable}`} onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Ekle" data-theme="light" className={`shm-dim kg-m ${liveHead.variable}`} onClick={onClose}>
       <div className="shm-sheet" onClick={(e) => e.stopPropagation()}>
         <span className="shm-grab" aria-hidden="true" />
         <h2 className="sh-c shm-title">Ne ekleyelim?</h2>

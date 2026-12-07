@@ -212,3 +212,21 @@ main.kg .sh-top[data-s="2"] .sh-d2 { opacity: 1; transform: none; }
 .shm.kg-m .shm-row b { font-weight: 400; }
 .shm.kg-m .shm-row > svg:last-child { color: #b3b0a6; opacity: 1; }
 .shm.kg-m .shm-last { border-bottom: 0; }
+
+/* + Ekle ve Ders programı ekle pencereleri de kâğıt (Seyhun 2026-12-07 "Yap"): açık pencere, renkli kutular yerine ince çizgili satırlar
+   (simge yeşil, ad, sağda soluk açıklama); "Yazarak ekle" ince çerçeveli hap. */
+.shm-dim.kg-m { background: rgba(38, 38, 42, .22); }
+.shm-dim.kg-m .shm-sheet { background: #fbfaf7; color: #26262a; border: 0; box-shadow: 0 -6px 24px rgba(38, 38, 42, .08); gap: .6rem; font-weight: 300; }
+.shm-dim.kg-m .shm-grab { background: #e3e0d8; }
+.shm-dim.kg-m .shm-title { font-family: inherit; text-transform: none; font-weight: 300; font-size: 1.5rem; letter-spacing: -.01em; margin: .2rem 0 .2rem; }
+.shm-dim.kg-m .sh-tiles { display: flex; flex-direction: column; gap: 0; border-top: 1px solid #e3e0d8; }
+.shm-dim.kg-m .shm-a { flex-direction: row; align-items: center; gap: .9rem; min-height: 0; padding: .9rem .2rem; border-radius: 0; background: none; color: #26262a; border-bottom: 1px solid #e3e0d8; }
+.shm-dim.kg-m .shm-a > svg { color: #2f6f5e; flex-shrink: 0; }
+.shm-dim.kg-m .shm-a > span { flex: 1; display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; min-width: 0; }
+.shm-dim.kg-m .shm-a b { font-family: inherit; text-transform: none; font-size: 1.1rem; font-weight: 400; letter-spacing: 0; }
+.shm-dim.kg-m .shm-a small { color: #8a877e; opacity: 1; font-size: .85rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shm-dim.kg-m .shm-type { background: none; border: 1px solid #e3e0d8; color: #8a877e; margin-top: .4rem; }
+.shm-dim.kg-m .sh-opt { background: none; border: 0; border-bottom: 1px solid #e3e0d8; border-radius: 0; color: #26262a; padding: .9rem .2rem; }
+.shm-dim.kg-m .sh-opt > svg { color: #2f6f5e; }
+.shm-dim.kg-m .sh-opt b { font-weight: 400; font-size: 1.05rem; }
+.shm-dim.kg-m .sh-opt small { color: #8a877e; opacity: 1; }
