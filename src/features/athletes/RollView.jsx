@@ -56,26 +56,27 @@ export function RollView({ date, today, onDate, list, classes, usedClasses, cls,
 }
 
 // Sporcu satırları: ad (dokununca sporcu sayfası), sınıf ve Geldi · Yok · İzin seçimi (yoklama sayfası ve antrenman penceresi)
-export function RollRows({ list, classes, cls, stateOf, onTap, className = "" }) {
+// plain: Yoklama sayfası (kâğıt, Seyhun 2026-12-07 örnek Feh2i8pBAdNyG6jMvmT1x7): kartsız düz liste, ince yazı
+export function RollRows({ list, classes, cls, stateOf, onTap, className = "", plain = false }) {
   return (
-    <ul className={`divide-y divide-line overflow-hidden rounded-[1.25rem] border border-line bg-card ${className}`}>
+    <ul className={`divide-y divide-line ${plain ? "border-b border-line" : "overflow-hidden rounded-[1.25rem] border border-line bg-card"} ${className}`}>
       {list.map((a) => {
         const s = stateOf(a);
         return (
-          <li key={a.id} className="relative flex items-center gap-2 py-2 pl-3.5 pr-2">
-            {s && <span className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${ST[s].dot}`} />}
+          <li key={a.id} className={`relative flex items-center gap-2 py-2 ${plain ? "min-h-[3.25rem]" : "pl-3.5 pr-2"}`}>
+            {s && <span className={`absolute inset-y-3 w-[3px] rounded-r-full ${plain ? "-left-5" : "left-0"} ${ST[s].dot}`} />}
             <span className="min-w-0 flex-1">
-              <Link href={`/athletes/${a.id}`} className="block truncate text-[0.9375rem] font-semibold">{a.studentName}</Link>
+              <Link href={`/athletes/${a.id}`} className={`block truncate text-[0.9375rem] ${plain ? "font-normal" : "font-semibold"}`}>{a.studentName}</Link>
               {!cls && classes[a.currentClassId] && <small className="block truncate text-[0.8125rem] text-mut">{classes[a.currentClassId]}</small>}
             </span>
-            <span className="flex shrink-0 gap-0.5 rounded-xl bg-bg p-0.5">
+            <span className={`flex shrink-0 gap-0.5 rounded-xl p-0.5 ${plain ? "bg-[#ebe9e3]" : "bg-bg"}`}>
               {Object.entries(ST).map(([k, v]) => (
                 <button
                   key={k}
                   data-press
                   onClick={() => onTap(a, k)}
                   aria-pressed={s === k}
-                  className={`h-9 w-[3.25rem] rounded-[0.625rem] text-[0.8125rem] font-semibold ${s === k ? v.on : "text-mut"}`}
+                  className={`h-9 w-[3.25rem] rounded-[0.625rem] text-[0.8125rem] ${plain ? "font-normal" : "font-semibold"} ${s === k ? v.on : "text-mut"}`}
                 >
                   {v.short}
                 </button>
