@@ -34,17 +34,19 @@ export async function POST(request) {
     if (!admin) return bad("Yalnız yarışı yöneten hesap.", 403);
     return NextResponse.json({ n: await poolDropRace(db, String(body.raceId || "").replace(/[^\w-]/g, "")) });
   }
-  if (!(await ownsAthletes(au))) return bad("Ana hesap gerekir.", 403);
-  if (op === "birak") {
-    const id = String(body.athleteId || "").replace(/[^\w-]/g, "").slice(0, 60);
-    if (!id) return bad("Sporcu yok.");
-    return NextResponse.json({ n: await poolUnlink(db, au.uid, id) });
-  }
+  // Liste: ana hesap kendi kulübünün kayıtlarını (seçip ekler); çalışan hesabı (normal kullanıcı, Seyhun 2026-12-07 "seçtiği kulübün sporcu
+  // listesini görebilmeli") yalnız görür: kendi seçtiği kulüp, yoksa bağlı olduğu ana hesabın kulübü
   if (op === "liste") {
+    const own = await ownsAthletes(au);
     const u = (await db.collection("users").doc(au.uid).get()).data() || {};
+    if (!own && (u.role !== "staff" || (u.kind && u.kind !== "staff"))) return bad("Ana hesap gerekir.", 403);
     if (!admin && dogrulanmadi(u, au)) return bad(DOGRULA, 403, { dogrula: true });
-    const club = typeof u.clubId === "string" ? u.clubId : "";
-    if (!club) return NextResponse.json({ club: "", rows: [] });
+    let club = typeof u.clubId === "string" ? u.clubId : "";
+    if (!club && !own && typeof u.orgId === "string" && u.orgId) {
+      const o = (await db.collection("users").doc(u.orgId).get()).data() || {};
+      club = typeof o.clubId === "string" ? o.clubId : "";
+    }
+    if (!club) return NextResponse.json({ club: "", rows: [], view: !own });
     const snap = await db.collection(HAVUZ).where("clubId", "==", club).limit(600).get();
     const rows = snap.docs
       .map((d) => {
@@ -53,7 +55,13 @@ export async function POST(request) {
       })
       .filter((r) => r.name)
       .sort((a, b) => a.name.localeCompare(b.name, "tr"));
-    return NextResponse.json({ club, rows });
+    return NextResponse.json({ club, rows, view: !own });
+  }
+  if (!(await ownsAthletes(au))) return bad("Ana hesap gerekir.", 403);
+  if (op === "birak") {
+    const id = String(body.athleteId || "").replace(/[^\w-]/g, "").slice(0, 60);
+    if (!id) return bad("Sporcu yok.");
+    return NextResponse.json({ n: await poolUnlink(db, au.uid, id) });
   }
   return bad("Bilinmeyen işlem.");
 }

@@ -95,3 +95,42 @@ export function KulupSporcu({ clubId, onAdded, onFull }) {
     </>
   );
 }
+
+// Çalışan hesabı (normal kullanıcı; kendi sporcu listesi yok): kulübün sporcuları yalnız görülür, ad · yelken no · sınıf. Arama var.
+export function KulupListe() {
+  const [d, setD] = useState(null);
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    let on = true;
+    poolList().then(
+      (j) => on && setD({ rows: j.rows || [], club: j.club || "" }),
+      (e) => on && setD({ rows: [], club: "", err: e?.message || "Liste alınamadı" }),
+    );
+    return () => {
+      on = false;
+    };
+  }, []);
+  if (!d) return <p className="px-1 py-6 text-[0.875rem] text-mut">Kulübün sporcuları yükleniyor…</p>;
+  if (d.err) return <p className="px-1 py-6 text-[0.875rem] text-rec">{d.err}</p>;
+  if (!d.club) return <p className="px-1 py-6 text-[0.875rem] text-mut">{"Kulüp seçilmemiş. Ayarlar'dan kulübünü seç."}</p>;
+  const k = q.trim().toLocaleLowerCase("tr");
+  const rows = k ? d.rows.filter((r) => r.name.toLocaleLowerCase("tr").includes(k) || String(r.sail).includes(k)) : d.rows;
+  return (
+    <section>
+      <label className="mb-2 flex h-11 items-center gap-2 rounded-xl border border-line px-3">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sporcu ara" className="min-w-0 flex-1 bg-transparent text-[1rem] outline-none" />
+      </label>
+      <p className="mb-1 px-1 text-[0.75rem] text-mut">Kulübün sporcuları · {d.rows.length}</p>
+      {!rows.length && <p className="px-1 py-4 text-[0.875rem] text-mut">{d.rows.length ? "Bulunamadı." : "Henüz sporcu yok."}</p>}
+      <div>
+        {rows.map((r) => (
+          <div key={r.key} className="flex min-h-12 items-center gap-3 border-b border-line px-1 py-2 text-[0.9375rem]">
+            <span className="w-14 flex-none tabular-nums text-mut">{r.sail || "—"}</span>
+            <span className="min-w-0 flex-1 truncate">{r.name}</span>
+            <span className="text-[0.75rem] text-mut">{r.cls}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

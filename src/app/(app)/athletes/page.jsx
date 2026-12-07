@@ -20,7 +20,8 @@ import { limitOf } from "@/lib/paket";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { syncAthleteAtt } from "@/features/athletes/mirror";
 import { NewAthlete } from "@/features/athletes/NewAthlete";
-import { KulupSporcu } from "@/features/havuz/KulupSporcu";
+import { isCoach } from "@/lib/kinds";
+import { KulupListe, KulupSporcu } from "@/features/havuz/KulupSporcu";
 import { repairLinks } from "@/features/athletes/memberSync";
 
 // Arama ve karşılaştırma için: küçük harf, Türkçe
@@ -165,7 +166,8 @@ function AthleteList() {
       </section>
 
       <div className="relative -mx-5 -mt-6 space-y-6 rounded-t-[1.75rem] bg-bg px-5 pt-5">
-      {err && (
+      {err && isCoach(profile) && <KulupListe />}
+      {err && !isCoach(profile) && (
         <button onClick={reload} className="w-full rounded-[1.25rem] border border-line bg-card px-4 py-4 text-left text-[0.875rem]">
           <b className="block font-semibold text-rec">{err.text}</b>
           <span className="text-mut">Tekrar denemek için dokun</span>
