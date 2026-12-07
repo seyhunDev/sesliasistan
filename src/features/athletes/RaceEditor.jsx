@@ -1351,7 +1351,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                   ? gone.map((x) => `${x.label} ${x.date.slice(8, 10)}.${x.date.slice(5, 7)}’de biter`).join(" · ")
                   : miss.length
                     ? miss.join(", ")
-                    : [r.results?.rows?.[a.id] && "Yarış listesinden", a.licenseNo && `Lisans ${a.licenseNo}`, a.studentSchool || a.studentSchoolAndClass].filter(Boolean).join(" · ");
+                    : [a.licenseNo && `Lisans ${a.licenseNo}`, a.studentSchool || a.studentSchoolAndClass].filter(Boolean).join(" · ");
                 return (
                   <button key={a.id} type="button" onClick={() => setFix(a)} data-press="row" className="rz-row w-full text-left">
                     <span className="rz-k">

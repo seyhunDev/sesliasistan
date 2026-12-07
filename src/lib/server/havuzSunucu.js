@@ -34,11 +34,8 @@ export async function poolAdd(db, rows, raceId = "") {
     }
     await b.commit();
   }
-  // Hesabı olan kulüplerin sporcu listesine kendiliğinden (lib/server/kulupHesap.js; Seyhun 2026-12-07 kulüp sistemi)
-  try {
-    const { kuluplereAktar } = await import("./kulupHesap");
-    await kuluplereAktar(db, list.map(([, row]) => row.clubId).filter(Boolean));
-  } catch {}
+  // Kulüplerin sporcu listesine artık havuzdan sporcu girmez (Seyhun 2026-12-07 "sporcu datası için yarış listelerine gerek kalmadı,
+  // tüm listeyi ben yükledim"): kulüp sporcuları yalnız TYF listesinden (tyfSunucu.js) ve kulübün elle ekledikleri
   return n;
 }
 

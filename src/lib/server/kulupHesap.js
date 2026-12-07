@@ -3,10 +3,9 @@
 // (role owner, orgId = uid) ve profilinde kulupHesap = kulüp kimliği durur. Kullanıcı adı kısa ad (…@kullanici.sesliasistan.app),
 // şifre burada üretilir. Şifre ŞİMDİLİK Velora ana hesabının alanında orgs/{admin}/kulupHesap/{kulüp} belgesinde durur ve Admin'de
 // görünür (Seyhun: "şimdilik şifre de gözüksün, sonra gizleyeceğiz"); clubs/{id} herkese açık olduğu için oraya yazılmaz.
-// Hesap açılınca ve sonra yarış listeleri havuza eklendikçe (havuzSunucu.poolAdd) kulübün havuzdaki sporcuları kulübün sporcu
-// listesine (orgs/{uid}/athletes) kendiliğinden girer; aynı havuz kaydı ikinci kez eklenmez (havuz by.{uid}).
+// Hesap açılınca TYF listesindeki kulüp sporcuları kulübün sporcu listesine (orgs/{uid}/athletes) girer (tyfSunucu.js). Yarış listeleri
+// (havuz) artık kulübe sporcu eklemez (Seyhun 2026-12-07).
 import { randomInt } from "node:crypto";
-import { HAVUZ } from "@/lib/havuz";
 import { loginEmail, validUsername } from "@/lib/kinds";
 
 const HARF = "abcdefghjkmnpqrstuvwxyz";
@@ -60,69 +59,10 @@ export async function kulupHesapAc(db, auth, { adminOrg, club, kullanici, extra 
   });
   const hesap = { uid: user.uid, kullanici: k, sifre, at, ad: club.name || "" };
   await ref.set(hesap);
-  // Önce TYF listesi (sicil, lisans, doğum yılı; lib/server/tyfSunucu.js), sonra yarış listeleri (tam ad, yelken no) aynı sporcuya bağlanır
+  // Kulübün sporcuları TYF listesinden (sicil, lisans, doğum yılı; lib/server/tyfSunucu.js). Yarış listeleri artık sporcu eklemez.
   const { tyfdenAktar } = await import("./tyfSunucu");
-  const t = await tyfdenAktar(db, user.uid, club.id).catch(() => 0);
-  const n = t + (await havuzdanAktar(db, user.uid, club.id).catch(() => 0));
+  const n = await tyfdenAktar(db, user.uid, club.id).catch(() => 0);
   return { hesap: { ...hesap, sporcu: n } };
-}
-
-// Havuzdaki kulüp sporcuları → kulübün sporcu listesi (eklenmemiş olanlar). Dönüş: eklenen sayı
-export async function havuzdanAktar(db, uid, clubId) {
-  if (!uid || !clubId) return 0;
-  const { Timestamp } = await import("firebase-admin/firestore");
-  const { adUyar } = await import("@/lib/tyfListe");
-  const snap = await db.collection(HAVUZ).where("clubId", "==", clubId).limit(1500).get();
-  const yeni = snap.docs.filter((d) => !d.data()?.by?.[uid] && d.data()?.name);
-  const col = db.collection("orgs").doc(uid).collection("athletes");
-  // TYF'den gelmiş (soyadı gizli) sporcu aynı kişiyse yeni kayıt açılmaz, ona bağlanır ve tam ad yazılır
-  const var_ = yeni.length ? (await col.select("studentName", "tyfNo", "havuz").get()).docs.map((d) => ({ ref: d.ref, ad: d.get("studentName") || "", tyf: d.get("tyfNo") || "", havuz: d.get("havuz") || "" })) : [];
-  let n = 0;
-  for (let i = 0; i < yeni.length; i += 200) {
-    const b = db.batch();
-    for (const d of yeni.slice(i, i + 200)) {
-      const x = d.data();
-      const es = var_.find((a) => a.tyf && !a.havuz && adUyar(a.ad, x.name));
-      if (es) {
-        es.havuz = d.id;
-        b.update(es.ref, { havuz: d.id, ...(es.ad.includes("*") ? { studentName: x.name } : {}), ...(x.sail ? { sailNo: x.sail } : {}), ...(x.cls ? { sinif: x.cls } : {}) });
-        b.set(d.ref, { by: { [uid]: es.ref.id } }, { merge: true });
-        n++;
-        continue;
-      }
-      const ref = col.doc();
-      const sex = x.sex === "K" ? "Kız" : x.sex === "E" ? "Erkek" : "";
-      b.set(ref, {
-        status: "active",
-        currentClassId: "",
-        currentCoachId: "",
-        studentName: x.name,
-        sailNo: x.sail || "",
-        sinif: x.cls || "",
-        studentGender: sex,
-        dogumYili: x.born || "",
-        tyfNo: "",
-        studentBirthDate: null,
-        havuz: d.id,
-        kaynak: "yaris",
-        createdAt: Timestamp.now(),
-      });
-      b.set(d.ref, { by: { [uid]: ref.id } }, { merge: true });
-      n++;
-    }
-    await b.commit();
-  }
-  return n;
-}
-
-// Havuza yeni satırlar gelince: bu kulüplerden hesabı olanlara aktar
-export async function kuluplereAktar(db, clubIds) {
-  let n = 0;
-  for (const id of new Set(clubIds)) {
-    const uid = await kulupUid(db, id).catch(() => null);
-    if (uid) n += await havuzdanAktar(db, uid, id).catch(() => 0);
-  }
-  return n;
 }
 
 // Ana hesabın kendi sporcu listesi → kulüp hesabının listesi (Seyhun 2026-12-07 "kendi kulübümün lisanslı olmayan sporcularını da

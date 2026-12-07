@@ -55,11 +55,10 @@ export async function POST(request) {
     const uid = await K.kulupUid(db, clubId);
     if (!uid) return bad("Bu kulübün hesabı yok.", 404);
     const { tyfdenAktar } = await import("@/lib/server/tyfSunucu");
-    const t = await tyfdenAktar(db, uid, clubId);
-    return NextResponse.json({ n: t + (await K.havuzdanAktar(db, uid, clubId)) });
+    return NextResponse.json({ n: await tyfdenAktar(db, uid, clubId) });
   }
   if (op === "sporcular") {
-    // Kulübün sporcuları: hesabı varsa kulübün kendi listesi, yoksa TYF listesi + yarış havuzu (aynı kişi bir kez)
+    // Kulübün sporcuları: hesabı varsa kulübün kendi listesi, yoksa TYF listesi
     const uid = await K.kulupUid(db, clubId);
     if (uid) {
       const snap = await db.collection("orgs").doc(uid).collection("athletes").select("studentName", "status", "tyfNo", "licenseNo", "dogumYili", "sinif").get();
@@ -70,20 +69,8 @@ export async function POST(request) {
       return NextResponse.json({ hesap: true, rows: rows.filter((r) => r.ad).sort((a, b) => a.arsiv - b.arsiv || a.ad.localeCompare(b.ad, "tr")) });
     }
     const { tyfOku } = await import("@/lib/server/tyfSunucu");
-    const { adUyar } = await import("@/lib/tyfListe");
-    const { HAVUZ } = await import("@/lib/havuz");
     const tyf = Object.values(await tyfOku(db)).filter((x) => x.clubId === clubId && x.durum !== "cikti");
     const rows = tyf.map((x) => ({ ad: x.ad, yil: x.dogumYili || "", sinif: "", lisans: true, arsiv: false }));
-    const havuz = await db.collection(HAVUZ).where("clubId", "==", clubId).limit(1500).get();
-    for (const d of havuz.docs) {
-      const x = d.data() || {};
-      if (!x.name) continue;
-      const es = rows.find((r) => r.ad === x.name || adUyar(r.ad, x.name));
-      if (es) {
-        if (es.ad.includes("*")) es.ad = x.name;
-        es.sinif = es.sinif || x.cls || "";
-      } else rows.push({ ad: x.name, yil: x.born || "", sinif: x.cls || "", lisans: false, arsiv: false });
-    }
     return NextResponse.json({ hesap: false, rows: rows.sort((a, b) => a.ad.localeCompare(b.ad, "tr")) });
   }
   if (op === "anadan") {
