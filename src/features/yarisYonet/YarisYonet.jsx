@@ -19,6 +19,7 @@ import { loadEntryDoc, saveGroups } from "@/features/rounds/roundsStore";
 import { GROUP_PICK, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
 import { sailOf } from "@/lib/roundSay";
 import { todayStr } from "@/lib/utils/format";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import "./yaris.css";
 
 // Yarış Yönet (Seyhun 2026-12-07 "3 farklı model", örnek ShUFw9XykoA57ATaJ4VbUi onaylandı "Yap"): antrenman Yönet'inden ayrı, yalnız ana hesap.
@@ -40,7 +41,7 @@ const gun = (r, today) => {
 export function YarisYonet() {
   const { profile } = useAuth();
   const orgId = profile?.orgId || "";
-  const owner = profile?.role === "owner";
+  const owner = profile?.role === "owner" && isVeloraAdmin(profile?.email); // yalnız Seyhun; diğer antrenörlere Yarış Takip gelecek
   const q = useSearchParams();
   const router = useRouter();
   const today = todayStr();
@@ -90,7 +91,7 @@ export function YarisYonet() {
     <main className={`sahne-pg yy ${liveHead.variable}`}>
       {head}
       {!owner ? (
-        <p className="yy-empty">Bu sayfa ana hesapta açılır.</p>
+        <p className="yy-empty">Yarış Yönet yalnız yarışı yöneten hesapta açılır.</p>
       ) : !races ? (
         <div className="yy-sk" aria-label="Yükleniyor">
           <i />
