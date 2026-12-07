@@ -17,6 +17,8 @@ import { loadRaces, saveRaceResults } from "@/features/athletes/races";
 import { clearStarts, dropSheetDoc, loadRoundsOf, loadSheets, saveRounds } from "@/features/athletes/raceLiveStore";
 import { PenSheet } from "@/features/broadcast/PenSheet";
 import { YarisKontrol } from "./YarisKontrol";
+import { useSaha } from "./useSaha";
+import { TekneMap } from "@/features/bilgi/TekneMap";
 import { poolAdd, poolOnce } from "@/features/havuz/havuz";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { EntriesView } from "@/features/rounds/EntriesView";
@@ -27,6 +29,7 @@ import { GROUP_PICK, cleanGroups, dayGroups, groupColor, groupMap, groupsOn } fr
 import { mergeEntries, sailOf } from "@/lib/roundSay";
 import { todayStr } from "@/lib/utils/format";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
+import "@/features/bilgi/bilgi.css";
 import "./yaris.css";
 
 // Yarış Yönet (Seyhun 2026-12-07, örnek VhHRMZDj1XQdzAsC8bnFGf "Yap"): yarış detayının altındaki "Yarışı yönet" ile açılan ayrı sayfa,
@@ -294,7 +297,7 @@ function Race({ orgId, race, today, tab }) {
   const common = { orgId, race, today, days, rows, d, setD, writeDay, inApp, onList: () => setList(true) };
   return (
     <>
-      {tab === "yonet" && <Yonet {...common} busy={busy} onApp={addApp} />}
+      {tab === "yonet" && <Yonet {...common} onApp={(r) => busy !== r.sail && addApp(r)} />}
       {tab === "grup" && <Gruplar {...common} />}
       {tab === "ceza" && <Cezalar {...common} L={L} setL={setL} />}
       <AccessSheet key={acc?.id || "-"} open={!!acc} onClose={() => setAcc(null)} athletes={acc ? [acc] : []} />
@@ -317,10 +320,13 @@ function chipsOf(rows, gm) {
 }
 
 // Yönet: grubun yarışmacıları kare kare (soluk = uygulaması yok). Süre, bayraklar, ceza, dönüş, bitiş sıradaki parçada alta gelir.
-function Yonet({ orgId, race, today, rows, d, writeDay, inApp, busy, onApp, onList }) {
+function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) {
   const [sel, setSel] = useState(null);
   const [st, setSt] = useState({ fin: {}, pen: {} });
   const [row, setRow] = useState(null);
+  const [whoS, setWho] = useState("");
+  const [view, setView] = useState("kare");
+  const [q, setQ] = useState("");
   const dayList = useMemo(() => groupsOn(d.groups, today), [d, today]);
   const gm = useMemo(() => groupMap(dayList), [dayList]);
   const classes = [...new Set(rows.map((r) => r.cls))];
@@ -329,6 +335,20 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, busy, onApp, onLi
   const cur = chips.find((c) => c.g === sel) || chips[0];
   const label = (c) => `${many && c.g !== NONE ? `${short(c.top)} ` : ""}${c.g || "Grupsuz"}`;
   const shown = cur ? rows.filter((r) => (gm[r.sail] || NONE) === cur.g).sort((a, b) => Number(a.sail) - Number(b.sail)) : [];
+  const saha = useSaha({ raceName: race.name || "", sails: shown.map((r) => r.sail), grpName: cur?.g || "" });
+  // Ara (Seyhun 2026-12-07 "sporcu arayabilmeliyim, kareler ve haritada"): numara ya da ad; bugünkü tüm gruplarda
+  const qk = q.trim().toLocaleLowerCase("tr");
+  const qd = qk.replace(/\D/g, "");
+  const found = qk ? rows.filter((r) => (qd && String(r.sail).includes(qd)) || title(r.name).toLocaleLowerCase("tr").includes(qk) || String(r.club || "").toLocaleLowerCase("tr").includes(qk)).sort((a, b) => Number(a.sail) - Number(b.sail)) : null;
+  const list = found || shown;
+  const mapBoats = saha.boatsOf(list.map((r) => r.sail));
+  const whoRow = list.find((r) => r.sail === whoS) || null;
+  const who = whoRow ? { ...whoRow, title: title(whoRow.name) || "—", cls: short(whoRow.cls), grp: gm[whoRow.sail] || "", pen: st.pen[whoRow.sail] || "" } : null;
+  const tapDev = (id) => {
+    const m = mapBoats.find((x) => x.id === id);
+    const r = m && list.find((x) => saha.devOf(x.sail)?.id === id);
+    if (r) setWho(r.sail);
+  };
   if (!rows.length)
     return (
       <div className="yy-none">
@@ -352,24 +372,61 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, busy, onApp, onLi
           entries={rows}
           onStatus={setSt}
           chips={chips.map((c) => ({ g: c.g, label: label(c) }))}
-          onSel={setSel}
+          onSel={(g) => (setSel(g), setWho(""))}
+          who={who}
+          onWho={() => setWho("")}
+          saha={saha}
+          inApp={inApp}
+          onApp={onApp}
+          onGrp={() => setRow(whoRow)}
         >
-          <p className="yy-cnt">
-            {label(cur || { g: NONE })} · {shown.length} tekne
-          </p>
-          <div className="yy-sq">
-            {shown.map((r) => {
-              const pen = st.pen[r.sail];
-              const fin = st.fin[r.sail];
-              return (
-                <button key={`${r.cls}|${r.sail}`} type="button" className="yy-k" data-off={inApp(r.sail) ? undefined : "1"} data-pen={pen ? "1" : undefined} data-fin={!pen && fin ? "1" : undefined} onClick={() => setRow(r)} data-press>
-                  {pen ? <em>{pen}</em> : fin ? <em>{fin}.</em> : null}
-                  <b className="num">{r.sail}</b>
-                  <span>{title(r.name).split(" ")[0] || "—"}</span>
-                </button>
-              );
-            })}
+          <div className="yy-cnt">
+            <p>
+              {label(cur || { g: NONE })} · {shown.length} tekne
+            </p>
+            <div className="yy-seg" role="tablist">
+              <button type="button" aria-pressed={view === "kare"} onClick={() => setView("kare")} data-press>
+                Kareler
+              </button>
+              <button type="button" aria-pressed={view === "harita"} onClick={() => setView("harita")} data-press>
+                Harita
+              </button>
+            </div>
           </div>
+          <input className="yy-q" type="search" value={q} onChange={(e) => (setQ(e.target.value), setWho(""))} placeholder="Sporcu ara: numara ya da ad" enterKeyHint="search" aria-label="Sporcu ara" />
+          {found && !found.length && <p className="yy-mapn yy-qn">Bulunamadı.</p>}
+          {view === "harita" ? (
+            <div className="yy-map">
+              <TekneMap boats={mapBoats} talk={saha.devOf(whoS)?.id || ""} full me onTap={tapDev} />
+              {!mapBoats.length && <p className="yy-mapn">{!saha.ch ? "Kanal kapalı." : found ? "Aranan kanalda değil." : "Bu gruptan kanalda kimse yok."}</p>}
+            </div>
+          ) : (
+            <div className="yy-sq">
+              {list.map((r) => {
+                const pen = st.pen[r.sail];
+                const fin = st.fin[r.sail];
+                const sb = saha.sbOf(r.sail);
+                return (
+                  <button
+                    key={`${r.cls}|${r.sail}`}
+                    type="button"
+                    className="yy-k"
+                    aria-pressed={whoS === r.sail}
+                    data-off={inApp(r.sail) ? undefined : "1"}
+                    data-pen={pen ? "1" : undefined}
+                    data-sb={!pen && sb ? "1" : undefined}
+                    data-fin={!pen && !sb && fin ? "1" : undefined}
+                    onClick={() => setWho(whoS === r.sail ? "" : r.sail)}
+                    data-press
+                  >
+                    {pen ? <em>{pen}</em> : sb ? <em>Sarı bayrak</em> : fin ? <em>{fin}.</em> : null}
+                    <b className="num">{r.sail}</b>
+                    <span>{title(r.name).split(" ")[0] || "—"}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </YarisKontrol>
       </div>
       <Sheet open={!!row} onClose={() => setRow(null)} title={row ? `${row.sail} · ${title(row.name)}` : ""}>
@@ -385,13 +442,6 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, busy, onApp, onLi
                 </button>
               ))}
             </div>
-            {inApp(row.sail) ? (
-              <p className="yy-in yy-big">Uygulamada</p>
-            ) : (
-              <button type="button" className="btn btn-primary" disabled={busy === row.sail} onClick={() => (onApp(row), setRow(null))} data-press>
-                {busy === row.sail ? "Ekleniyor…" : "Uygulamaya ekle"}
-              </button>
-            )}
           </div>
         )}
       </Sheet>
