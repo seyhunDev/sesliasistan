@@ -1651,6 +1651,15 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                               <PeopleList people={people} openPdf={openPdf} share={share} />
                             </div>
                           )}
+                          {/* Değiştirdiğin yerde Yenile (Seyhun 2026-12-07 "Yenile butonunun yeri yanlış", kart A): ayar değişince panelin altında da
+                              çıkar, yukarı kaydırmak gerekmez; üstteki Evrak satırı durumu göstermeye devam eder */}
+                          {!file && docsOld && (
+                            <div className="mx-4 mb-3 flex justify-end">
+                              <Button size="sm" full={false} onClick={make} disabled={busy}>
+                                Yenile
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </li>
