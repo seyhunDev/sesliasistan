@@ -378,6 +378,7 @@ function KulupHesap({ k, hesap, degisti }) {
           {satir("Şifre", h.sifre)}
           {h.antrenor != null && satir("Antrenör", h.antrenor)}
           {h.sporcu != null && satir("Sporcu", h.sporcu)}
+          {h.tyf != null && satir("TYF listesinde", h.tyf)}
           <button type="button" onClick={kopya} className="h-11 w-full rounded-xl bg-acc text-[0.9375rem] font-semibold text-[color:var(--on-acc,#111)] active:scale-[0.98]">
             Giriş bilgilerini kopyala
           </button>

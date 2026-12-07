@@ -4,7 +4,6 @@
 // Onaylanan değişiklik hesabı olan kulübün sporcu listesine (orgs/{kulüp uid}/athletes) işlenir; hesap sonra açılırsa
 // kulupHesap.js tyfdenAktar ile hepsi birden girer.
 import { adUyar, sporcuAlanlari } from "@/lib/tyfListe";
-import { kulupUid } from "./kulupHesap";
 
 const PARCA = 8;
 export const parcaOf = (sicil) => [...String(sicil)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % PARCA;
@@ -63,13 +62,22 @@ async function kulupleraUygula(db, isler) {
     if (x.sonra?.clubId) kulupler.add(x.sonra.clubId);
     if (x.onceki?.clubId) kulupler.add(x.onceki.clubId);
   }
+  if (!kulupler.size) return 0;
+  // Hesabı olan kulüpler tek sorguda (kulüp başına ayrı sorgu uzun onaylarda sunucu süresini aşıyordu, sondaki kulüpler eksik kalıyordu)
+  const hesap = await kulupHesaplari(db);
   let n = 0;
   for (const clubId of kulupler) {
-    const uid = await kulupUid(db, clubId).catch(() => null);
+    const uid = hesap.get(clubId);
     if (!uid) continue;
-    n += await kulupSporcuYaz(db, uid, clubId, isler);
+    n += await kulupSporcuYaz(db, uid, clubId, isler).catch(() => 0);
   }
   return n;
+}
+
+// kulüp kimliği → hesabın uid'i
+export async function kulupHesaplari(db) {
+  const s = await db.collection("users").where("kulupHesap", ">", "").select("kulupHesap").get();
+  return new Map(s.docs.map((d) => [d.get("kulupHesap"), d.id]));
 }
 
 // Bir kulübün listesine TYF kayıtlarını yazar: aynı sicil varsa günceller, yoksa ad eşleşen (yarış listesinden gelmiş) sporcuya bağlar,
@@ -77,8 +85,11 @@ async function kulupleraUygula(db, isler) {
 export async function kulupSporcuYaz(db, uid, clubId, isler) {
   const { Timestamp } = await import("firebase-admin/firestore");
   const col = db.collection("orgs").doc(uid).collection("athletes");
-  const snap = await col.select("studentName", "tyfNo", "status").get();
-  const liste = snap.docs.map((d) => ({ ref: d.ref, ad: d.get("studentName") || "", tyf: d.get("tyfNo") || "", status: d.get("status") || "" }));
+  const ALAN = ["tyfNo", "licenseNo", "dogumYili", "studentGender"];
+  const snap = await col.select("studentName", "status", ...ALAN).get();
+  const liste = snap.docs.map((d) => ({ ref: d.ref, ad: d.get("studentName") || "", tyf: d.get("tyfNo") || "", status: d.get("status") || "", v: Object.fromEntries(ALAN.map((k) => [k, d.get(k) || ""])) }));
+  // Değişmeyen kayıt yeniden yazılmaz (kulüp kendi listesini her açışta eşitlediği için)
+  const ayni = (a, alan) => Object.entries(alan).every(([k, x]) => !x || a.v[k] === x);
   let n = 0;
   let b = db.batch();
   let say = 0;
@@ -98,7 +109,9 @@ export async function kulupSporcuYaz(db, uid, clubId, isler) {
       const alan = sporcuAlanlari({ sicil, ...sonra });
       if (vardi) {
         const ad = onceki && vardi.ad === onceki.ad && sonra.ad !== onceki.ad ? { studentName: sonra.ad } : {};
-        await yaz((bt) => bt.update(vardi.ref, { ...alan, ...ad, ...(vardi.status === "passive" && onceki?.clubId !== clubId ? { status: "active" } : {}) }));
+        const geri = vardi.status === "passive" && onceki?.clubId !== clubId;
+        if (!ad.studentName && !geri && ayni(vardi, alan)) continue;
+        await yaz((bt) => bt.update(vardi.ref, { ...alan, ...ad, ...(geri ? { status: "active" } : {}) }));
         continue;
       }
       const es = liste.find((a) => !a.tyf && adUyar(sonra.ad, a.ad));
@@ -108,7 +121,7 @@ export async function kulupSporcuYaz(db, uid, clubId, isler) {
         continue;
       }
       const r = col.doc();
-      liste.push({ ref: r, ad: sonra.ad, tyf: sicil, status: "active" });
+      liste.push({ ref: r, ad: sonra.ad, tyf: sicil, status: "active", v: {} });
       await yaz((bt) =>
         bt.set(r, { status: "active", currentClassId: "", currentCoachId: "", studentName: sonra.ad, studentBirthDate: null, sailNo: "", sinif: "", kaynak: "tyf", createdAt: Timestamp.now(), ...alan }),
       );
