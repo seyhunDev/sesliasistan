@@ -1,5 +1,7 @@
 "use client";
 
+import { TakipSatir } from "@/features/liveScreen/Takip";
+import "@/features/liveScreen/takip.css";
 import "./sporcu.css";
 import "./pano.css";
 import "./kagit.css";
@@ -7,7 +9,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useHesap } from "@/features/auth/useHesap";
-import { useBilgiDoc } from "@/features/bilgi/bilgiStore";
+import { useBilgiDoc, useTekneKim } from "@/features/bilgi/bilgiStore";
 import { useAdd } from "@/features/add/AddProvider";
 import { useData } from "@/features/data/DataProvider";
 import { monthOf, useMyAttendance } from "@/features/athletes/myAttendance";
@@ -89,6 +91,7 @@ export function SporcuHome() {
       <main data-theme="light" className={`sh pro sp kg ${liveHead.variable}`} data-home-sporcu>
         <SahneTop inbox={inbox} onInbox={() => setSheet(true)} onMenu={() => setMenu(true)} onAdd={() => setAdd(true)} />
         <Hello tr={tr} now={now} />
+        <SporcuTakip profile={profile} />
         <div className="sp-grid">
           <div className="sp-a">
             {fit && <FitHero fit={fit} />}
@@ -109,6 +112,13 @@ export function SporcuHome() {
       {live && <OtoKatil key={live.id} kanal={live} />}
     </>
   );
+}
+
+// Takibe açık yarış (Yarış Yönet › Takip): yalnız sporcunun yelken numarası o yarışın kayıt listesindeyse (Seyhun 2026-12-07)
+function SporcuTakip({ profile }) {
+  const kim = useTekneKim(profile);
+  if (!kim?.ready) return null;
+  return <TakipSatir sail={kim.sail || "-"} />;
 }
 
 // Selam ve tek satır hava (şimdi; bugün antrenman varsa onun saatindeki rüzgâr). Dokununca Hava sayfası.
