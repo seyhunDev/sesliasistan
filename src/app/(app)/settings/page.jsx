@@ -56,7 +56,7 @@ function Sec({ title, children }) {
   return (
     <section>
       {title && <ListHead title={title} />}
-      <div className="divide-y divide-line overflow-hidden rounded-[1.25rem] border border-line bg-card">{children}</div>
+      <div className="ayr-g divide-y divide-line overflow-hidden rounded-[1.25rem] border border-line bg-card">{children}</div>
     </section>
   );
 }
@@ -76,7 +76,7 @@ function PersonSettings({ profile, n }) {
   // sürüm ve Android satırı yok (gizli, silinmedi). Sporcu tarafı eskisi gibi.
   if (isPlain(kind))
     return (
-      <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+      <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
         <Top profile={profile} label={isCoach(profile) ? "Antrenör" : KIND_LABEL[kind] || "Kişi"} />
         <Body>
           <Sec title="Genel">
@@ -96,7 +96,7 @@ function PersonSettings({ profile, n }) {
       </main>
     );
   return (
-    <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label={KIND_LABEL[kind] || "Kişi"} />
       <Body>
         <Sec title="Genel">
@@ -155,7 +155,7 @@ export default function SettingsPage() {
   // (yarışlar artık hep görünür), ayrı Yapay zeka kullanımı, Açılış süresi, Telefondaki veriler ve Yayın satırları (kartlara taşındı).
   const admin = isVeloraAdmin(profile.email);
   return (
-    <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 md:max-w-[52rem] md:px-8 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 md:max-w-[52rem] md:px-8 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label="Ana hesap" />
       <Body>
         <PaketKart />

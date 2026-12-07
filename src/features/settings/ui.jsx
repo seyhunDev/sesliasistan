@@ -11,7 +11,7 @@ export function Group({ title, footer, children }) {
   return (
     <section className="mt-5">
       {title && <h2 className="mb-1.5 px-4 text-[0.875rem] font-semibold text-mut">{title}</h2>}
-      <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">{children}</div>
+      <div className="ayr-g divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">{children}</div>
       {footer && <p className="mt-2 px-4 text-[0.75rem] leading-snug text-mut">{footer}</p>}
     </section>
   );

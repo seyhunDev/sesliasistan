@@ -23,7 +23,7 @@ import { Group, Mini, Row } from "./ui";
 // Telefonda 2 sütun, dik iPad ve üstünde 4 sütun (Harcama 2×2). Sayfa açılınca bir kez okunur.
 const sec = (ms) => (ms / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
 const n0 = (n) => Math.round(Number(n) || 0).toLocaleString("tr-TR");
-const CARD = "flex min-w-0 flex-col gap-1.5 rounded-[1.25rem] border border-line bg-card p-3.5 text-left";
+const CARD = "ayr-t flex min-w-0 flex-col gap-1.5 rounded-[1.25rem] border border-line bg-card p-3.5 text-left";
 
 // /api/usage?ai=1 bir kez okunur; Durum ve Seslendirme kotası satırı aynı cevabı kullanır (bir dakika saklanır)
 let usageAt = 0;
@@ -251,7 +251,7 @@ export function Durum() {
 
   return (
     <section aria-label="Durum" className="[column-span:all]">
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3">
+      <div className="ayr-dg grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3">
         <div className={`${CARD} col-span-2 md:row-span-2`}>
           <Head label={`Harcama${month ? ` · ${month}` : ""}`} right={budget > 0 ? `bütçe ${n0(budget)} ₺` : ""} />
           <span className="flex items-center gap-3">
