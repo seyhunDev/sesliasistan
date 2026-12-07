@@ -895,6 +895,12 @@ function AthRow({ name, sub, onClick, children }) {
   );
 }
 
+// Program adı sporcunun adıyla başlıyorsa ("Ad Soyad · Yelken ev kuvveti") ad bir kez yazılsın
+const progName = (t, name) => {
+  const s = String(t || "Program");
+  return name && s.startsWith(`${name} · `) ? s.slice(name.length + 3) : s;
+};
+
 // Sporcu sayfası: üstte geri ve ⋯, koyu kart (ad, yaş · spor · hedef, bu hafta 7 gün, programın kaçıncı haftası),
 // tek ana işlem "Programı düzenle", geçen ve gelecek haftanın antrenmanları. Seyrek işler ⋯ penceresinde.
 function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew, onOpen, onEdit, onPlan, onUnplan, onDrop, onCard, others = [], onContinue, onGive }) {
@@ -928,49 +934,41 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
   return (
     <>
       <FsHead label="Fitness · Sporcu" onBack={onBack} onMore={() => (setSure(false), setMore(true))} />
-      <section className="fs-hero p-5 text-white">
-        <div className="flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/15 text-[1rem] font-bold">{initialsOf(name)}</span>
+      {/* Üst kısım kâğıt (Seyhun 2026-12-07, örnek https://claude.ai/artifact/LAakEBjbUfmmTLracsmbCc): kart yok; ince büyük ad, bu hafta,
+          tek sıra gün halkaları (yapılan yeşil dolu, bugün yeşil halka, kaçırılan kırmızı, boş soluk), ince çizgi altında program · hafta */}
+      <section className="fs-ath">
+        <div className="fs-ath-who">
+          <span className="fs-ath-av">{initialsOf(name)}</span>
           <span className="min-w-0 flex-1">
-            <b className="fs-c block truncate text-[2rem]">{name}</b>
-            {meta && <small className="mt-1 block truncate text-[0.9375rem] text-[#d4d4d8]">{meta}</small>}
+            <b className="fs-ath-nm">{name}</b>
+            {meta && <small className="fs-ath-mt">{meta}</small>}
           </span>
           {row?.week.planned > 0 && (
-            <span className="shrink-0 text-right">
-              <b className="block text-[1.25rem] font-bold tabular-nums leading-none">{`${row.week.done}/${row.week.planned}`}</b>
-              <small className="text-[0.6875rem] text-white/60">bu hafta</small>
+            <span className="fs-ath-wk">
+              <b>{`${row.week.done}/${row.week.planned}`}</b>
+              <small>bu hafta</small>
             </span>
           )}
         </div>
         {row && (
-          <div className="mt-4 grid grid-cols-7 gap-1.5">
+          <div className="fs-ath-days">
             {Array.from({ length: 7 }, (_, i) => {
               const date = addDays(mon, i);
               const d = row.week.days.find((x) => x.date === date);
               const plan = d && row.plans.find((p) => p.id === d.id);
-              const look = !d
-                ? "text-white/30"
-                : d.st === "done"
-                  ? "bg-[#d4ff3a] text-[#111]"
-                  : d.st === "missed"
-                    ? "bg-[#3a1416] text-[#ff6b6b]"
-                    : d.st === "skip"
-                      ? "bg-white/15 text-white/70"
-                      : "border border-white/50 text-white";
               return (
-                <button key={date} type="button" disabled={!plan} onClick={() => plan && onOpen(plan)} className="flex flex-col items-center gap-1">
-                  <small className={`text-[0.6875rem] ${date === today ? "font-bold text-white" : "text-white/60"}`}>{["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"][i]}</small>
-                  <span className={`grid h-9 w-full place-items-center rounded-xl text-[0.8125rem] font-bold ${look} ${date === today && d ? "ring-2 ring-[#d4ff3a]" : ""}`}>
-                    {!d ? "·" : d.st === "done" ? <Icon name="check" className="size-4" /> : d.st === "missed" ? "✕" : d.st === "skip" ? "–" : +date.slice(8)}
-                  </span>
+                <button key={date} type="button" disabled={!plan} onClick={() => plan && onOpen(plan)} data-st={d ? d.st : "none"} data-today={date === today ? "1" : undefined}>
+                  <small>{["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"][i]}</small>
+                  <span>{!d ? "·" : d.st === "done" ? <Icon name="check" className="size-4" /> : d.st === "missed" ? "✕" : d.st === "skip" ? "–" : +date.slice(8)}</span>
                 </button>
               );
             })}
           </div>
         )}
         {prog && (
-          <p className="mt-4 border-t border-white/15 pt-3 text-[0.8125rem] text-white/75">
-            {[prog.title || "Program", pw && pw.n ? `${Math.min(pw.n, pw.of)}. hafta / ${pw.of}` : pw ? `${pw.of} hafta` : "", perWeek ? `Haftada ${perWeek} gün` : ""].filter(Boolean).join(" · ")}
+          <p className="fs-ath-pg">
+            <span>{progName(prog.title, name)}</span>
+            <i>{[pw && pw.n ? `${Math.min(pw.n, pw.of)}. hafta / ${pw.of}` : pw ? `${pw.of} hafta` : "", perWeek ? `haftada ${perWeek} gün` : ""].filter(Boolean).join(" · ")}</i>
           </p>
         )}
       </section>

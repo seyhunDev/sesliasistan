@@ -182,3 +182,26 @@ html main.sahne-pg.ayr .ayr-t :is(.font-semibold, .font-bold) { font-weight: 400
 html main.sahne-pg.ayr .ayr-t button, html main.sahne-pg.ayr .ayr-t a.btn { font-weight: 400; }
 html main.sahne-pg.ayr a[aria-label="Paketim"] > div { border: 0; border-radius: 0; background: transparent; padding: 0.25rem 0 0.875rem; }
 html main.sahne-pg.ayr a[aria-label="Paketim"] :is(.font-semibold, .font-bold) { font-weight: 400; }
+
+/* Fitness · Sporcu üst kısmı (FitnessHome.jsx AthletePage .fs-ath, Seyhun 2026-12-07): kart yok, ince büyük ad, gün halkaları, tek yeşil */
+html main.fs .fs-ath { padding: .3rem .1rem 0; color: #26262a; }
+.fs-ath-who { display: flex; align-items: center; gap: .8rem; }
+.fs-ath-av { width: 2.9rem; height: 2.9rem; border-radius: 50%; background: #e8e5dc; color: #26262a; display: grid; place-items: center; font-size: .9rem; font-weight: 500; flex-shrink: 0; }
+.fs-ath-nm { display: block; font-weight: 300; font-size: 1.65rem; line-height: 1.15; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-ath-mt { display: block; color: #8a877e; font-size: .875rem; margin-top: .1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-ath-wk { text-align: right; flex-shrink: 0; }
+.fs-ath-wk b { display: block; font-weight: 200; font-size: 1.85rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.fs-ath-wk small { color: #8a877e; font-size: .72rem; }
+.fs-ath-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin-top: 1.3rem; }
+.fs-ath-days button { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.fs-ath-days small { font-size: .72rem; color: #8a877e; }
+.fs-ath-days span { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; font-size: .875rem; color: #26262a; border: 1px solid #e3e0d8; font-variant-numeric: tabular-nums; }
+.fs-ath-days [data-st="done"] span { background: #2f6f5e; border-color: #2f6f5e; color: #fff; }
+.fs-ath-days [data-st="missed"] span { border-color: transparent; color: #c2473f; }
+.fs-ath-days [data-st="skip"] span, .fs-ath-days [data-st="none"] span { border-color: transparent; color: #b3b0a6; }
+.fs-ath-days [data-today] small { color: #26262a; font-weight: 500; }
+.fs-ath-days [data-today]:not([data-st="done"]) span { border: 1.5px solid #2f6f5e; color: #2f6f5e; font-weight: 500; }
+.fs-ath-pg { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1.2rem; padding-top: .8rem; border-top: 1px solid #e3e0d8; font-size: .875rem; }
+.fs-ath-pg span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-ath-pg i { font-style: normal; color: #8a877e; white-space: nowrap; }
+@media (min-width: 48rem) { .fs-ath-nm { font-size: 2rem; } }
