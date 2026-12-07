@@ -15,6 +15,7 @@ import { isPast } from "@/features/athletes/RaceList";
 import { loadRaces } from "@/features/athletes/races";
 import { loadRoundsOf, saveRounds } from "@/features/athletes/raceLiveStore";
 import { PenSheet } from "@/features/broadcast/PenSheet";
+import { YarisKontrol } from "./YarisKontrol";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { EntriesView } from "@/features/rounds/EntriesView";
 import { loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
@@ -267,8 +268,9 @@ function chipsOf(rows, gm) {
 }
 
 // Yönet: grubun yarışmacıları kare kare (soluk = uygulaması yok). Süre, bayraklar, ceza, dönüş, bitiş sıradaki parçada alta gelir.
-function Yonet({ today, rows, d, writeDay, inApp, busy, onApp, onList }) {
+function Yonet({ orgId, race, today, rows, d, writeDay, inApp, busy, onApp, onList }) {
   const [sel, setSel] = useState(null);
+  const [st, setSt] = useState({ fin: {}, pen: {} });
   const [row, setRow] = useState(null);
   const dayList = useMemo(() => groupsOn(d.groups, today), [d, today]);
   const gm = useMemo(() => groupMap(dayList), [dayList]);
@@ -298,13 +300,21 @@ function Yonet({ today, rows, d, writeDay, inApp, busy, onApp, onList }) {
           </button>
         ))}
       </div>
-      <div className="yy-sq">
-        {shown.map((r) => (
-          <button key={`${r.cls}|${r.sail}`} type="button" className="yy-k" data-off={inApp(r.sail) ? undefined : "1"} onClick={() => setRow(r)} data-press>
-            <b className="num">{r.sail}</b>
-            <span>{title(r.name).split(" ")[0] || "—"}</span>
-          </button>
-        ))}
+      <div className="yy-yon">
+        <div className="yy-sq">
+          {shown.map((r) => {
+            const pen = st.pen[r.sail];
+            const fin = st.fin[r.sail];
+            return (
+              <button key={`${r.cls}|${r.sail}`} type="button" className="yy-k" data-off={inApp(r.sail) ? undefined : "1"} data-pen={pen ? "1" : undefined} data-fin={!pen && fin ? "1" : undefined} onClick={() => setRow(r)} data-press>
+                {pen ? <em>{pen}</em> : fin ? <em>{fin}.</em> : null}
+                <b className="num">{r.sail}</b>
+                <span>{title(r.name).split(" ")[0] || "—"}</span>
+              </button>
+            );
+          })}
+        </div>
+        <YarisKontrol orgId={orgId} race={race} today={today} grp={cur?.g || ""} cls={cur?.top || ""} groups={d.groups} entries={rows} onStatus={setSt} />
       </div>
       <Sheet open={!!row} onClose={() => setRow(null)} title={row ? `${row.sail} · ${title(row.name)}` : ""}>
         {row && (

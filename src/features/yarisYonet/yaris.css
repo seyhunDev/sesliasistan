@@ -55,3 +55,37 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 /* Yarış detayının altında "Yarışı yönet" (yalnız Seyhun) */
 .rz-yy { position: fixed; left: 0; right: 0; bottom: calc(var(--bar-b, var(--dome-h, var(--stage-h, 5.5rem))) + .75rem); z-index: 30; max-width: 30rem; margin: 0 auto; padding: 0 1.25rem; }
 .rz-yy .btn { width: 100%; }
+/* Yönet: kare durumları (yeşil = bitirdi + sırası, kırmızı = ceza kodu) */
+.yy-k { position: relative; }
+.yy-k em { position: absolute; top: .25rem; right: .4rem; font-style: normal; font-size: .625rem; color: #2f6f5e; max-width: calc(100% - .5rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.yy-k[data-fin] { background: #e3ebe7; border-color: #c8d9d1; }
+.yy-k[data-pen] { background: #f6e4e2; border-color: #e7c3bf; }
+.yy-k[data-off][data-pen], .yy-k[data-off][data-fin] { opacity: .8; }
+.yy-k[data-pen] em { color: #c2473f; left: 0; right: 0; text-align: center; max-width: none; }
+/* Yönet: alt panel (telefonda sabit, alt çubuğun üstünde; iPad'de sağda) */
+.yy-yon { padding-bottom: 6rem; }
+.yk { position: fixed; left: 0; right: 0; bottom: var(--bar-b, var(--dome-h, var(--stage-h, 5.5rem))); z-index: 30; max-width: 40rem; margin: 0 auto; padding: .75rem 1rem; background: #f4f3ef; border-top: 1px solid #e3e0d8; }
+.yk-clk { display: flex; align-items: center; gap: .75rem; margin-bottom: .6rem; }
+.yk-clk b { font-weight: 200; font-size: 2.25rem; letter-spacing: -.02em; line-height: 1; color: #26262a; }
+.yk-clk b.yk-cd { color: #2f6f5e; }
+.yk-clk span { flex: 1; min-width: 0; color: #8a877e; font-size: .75rem; line-height: 1.3; }
+.yk-clk .yk-go { flex: none; height: 2.5rem; padding: 0 1.4rem; font-size: .875rem; }
+.yk-fl, .yk-ac { display: grid; gap: .3rem; }
+.yk-fl { grid-template-columns: repeat(5, 1fr); margin-bottom: .35rem; }
+.yk-ac { grid-template-columns: repeat(4, 1fr); }
+.yk-fl button { height: 2.25rem; border-radius: .625rem; border: 1px solid #e3e0d8; background: #fbfaf7; color: #26262a; font: inherit; font-size: .8125rem; display: grid; place-items: center; padding: 0; }
+.yk-fl button[aria-pressed="true"] { background: #e3ebe7; border-color: #2f6f5e; color: #2f6f5e; }
+.yk-prep span, .yk-prepl span { display: inline-flex; }
+.yk-prep svg { width: 1.6rem; height: 1.1rem; }
+.yk-ac button, .yk-ac a { height: 2.25rem; border-radius: 1.125rem; border: 0; background: #ebe9e3; color: #26262a; font: inherit; font-size: .8125rem; display: grid; place-items: center; text-decoration: none; padding: 0; }
+.yk-ac .yk-talk { background: #26262a; color: #fff; }
+.yk-prepl { display: grid; gap: .4rem; padding-bottom: .5rem; }
+.yk-prepl button { display: flex; align-items: center; gap: .75rem; height: 3rem; padding: 0 .75rem; border-radius: .75rem; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); background: none; color: inherit; font: inherit; font-size: .9375rem; text-align: left; }
+.yk-prepl button[aria-pressed="true"] { border-color: #2f6f5e; }
+.yk-prepl svg { width: 2rem; height: 1.4rem; }
+@media (min-width: 64rem) {
+  main.yy { max-width: 64rem; }
+  .yy-yon { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.25rem; align-items: start; padding-bottom: 0; }
+  .yk { position: sticky; top: 1rem; bottom: auto; max-width: none; margin: 0; padding: 1rem; border: 1px solid #e3e0d8; border-radius: 1rem; background: #fbfaf7; }
+  .yk-fl button { background: #f4f3ef; }
+}
