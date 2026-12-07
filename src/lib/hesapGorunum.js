@@ -72,7 +72,7 @@ export function homeActions(o) {
       o.side && { href: "/sailing", icon: "anchor", label: "Velora Sailing" }, // sporcu kendi Velora hesabıyla girer (/api/sailing-giris)
       o.side
         ? { href: "/my-races", icon: "flag", label: "Yarışlarım" } // sporcu yalnız kayıtlı olduğu yarışları görür (Seyhun 2026-11-25)
-        : { href: o.races ? "/athletes/races" : "/races", icon: "flag", label: "Yarışlar" }, // Kulübüm · Takvim tek sayfa
+        : { href: o.races || o.athletes ? "/athletes/races" : "/races", icon: "flag", label: "Yarışlar" }, // kulüpte (sporcu yetkisi) her zaman kulübün listesi (2026-12-07)
       o.athletes && !o.side && { href: "/media", icon: "image", label: "Medya" }, // antrenman ve yarış fotoğraf/videoları (Seyhun 2026-10-22)
       o.athletes && o.owner && { href: "/dues", icon: "wallet", label: "Aidatlar" },
       !o.staff && { href: "/inventory", icon: "box", label: "Envanter" },
@@ -113,7 +113,7 @@ export function homeActions(o) {
 const SAILING = { href: "/sailing", icon: "anchor", label: "Velora Sailing" };
 function sadeMenu(all, o) {
   const items = all.flatMap((g) => g.items);
-  const races = o.races ? "/athletes/races" : "/races";
+  const races = o.races || o.athletes ? "/athletes/races" : "/races";
   const keep = ["/bilgi/yonet", "/athletes", "/kulup/antrenorler", "/sporcularim", "/sailing", "/fitness", "/plans", o.plain && "/tasks", "/notes", "/athletes/attendance", "/dues", races, "/weather", "/english"].filter(Boolean);
   const by = (h) => (h === "/sailing" ? SAILING : items.find((a) => a.href === h));
   const main = keep.map(by).filter(Boolean);

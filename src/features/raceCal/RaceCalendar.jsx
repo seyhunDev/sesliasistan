@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
@@ -85,6 +84,10 @@ export function RaceCalendar() {
   const { profile } = useAuth();
   const club = canSeeAthletes(profile?.email) && profile?.orgId ? profile.orgId : "";
   const [mine, setMine] = useState({});
+  // Kulüp hesabında ayrı takvim yok (Seyhun 2026-12-07 "yarış takvimi alanı kulüp için saçma"): herkese açık yarışlar Yarışlar listesinde
+  useEffect(() => {
+    if (club) router.replace("/athletes/races");
+  }, [club, router]);
   useEffect(() => {
     if (!club) return;
     loadRaces(club).then((l) => setMine(Object.fromEntries(l.filter((r) => r.shared).map((r) => [r.shared, r.id]))), () => {});
@@ -111,12 +114,6 @@ export function RaceCalendar() {
             <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Yarış takvimi</h1>
             <p className="truncate text-[0.8125rem] text-white/65">{!list ? "Yükleniyor…" : [`${all.up.length} yaklaşan`, `${all.past.length} geçmiş`].join(" · ")}</p>
           </div>
-          {club && (
-            <Link href="/athletes/races/new" data-press className="btn btn-primary h-10 shrink-0 gap-1 px-3.5 text-[0.9375rem]">
-              <Icon name="plus" className="size-4" />
-              Yarış
-            </Link>
-          )}
         </header>
         <div className="race-find">
         <label className="ck-glass mt-3.5 flex h-11 items-center gap-2 rounded-xl px-3">

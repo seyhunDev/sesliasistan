@@ -49,7 +49,7 @@ export async function loadSharedList(today) {
   d.setDate(d.getDate() - 10);
   const from = d.toISOString().slice(0, 10);
   const snap = await getDocs(query(col(), where("startDate", ">=", from)));
-  return snap.docs.map((x) => ({ id: x.id, ...x.data() }));
+  return snap.docs.map((x) => ({ id: x.id, ...x.data() })).filter((x) => !x.hidden);
 }
 
 // Kulübün yarışını ortağa yazar. link: { shared, sharedAt } (yarışın şimdiki bağı).
@@ -61,15 +61,19 @@ export async function publishRace({ orgId, uid, email, name, race, link }) {
     const s = await loadShared(link.shared).catch(() => undefined);
     if (s === undefined || (s && !canEditShared(s, uid, email))) return null;
     if (s) {
-      if (sameShared(sharedOf(s), data)) return null;
+      // Gizli yarış (races.js gizli) ortak belgede hidden: listelerde görünmez; açılınca yeniden görünür
+      const hidden = !!race.gizli;
+      if (sameShared(sharedOf(s), data) && !!s.hidden === hidden) return null;
       const at = now();
-      await setDoc(one(s.id), { ...data, at }, { merge: true });
-      seen.set(s.id, { ...s, ...data, at });
+      await setDoc(one(s.id), { ...data, hidden, at }, { merge: true });
+      seen.set(s.id, { ...s, ...data, hidden, at });
       return { shared: s.id, sharedAt: at };
     }
     // Ortak belge silinmiş: yeniden açılır
   }
-  const same = (await getDocs(query(col(), where("startDate", "==", data.startDate)))).docs.map((x) => ({ id: x.id, ...x.data() })).find((s) => sameRace(s, data));
+  // Gizli yarış ortağa hiç açılmaz (Seyhun 2026-12-07; yeni yarışlar gizli başlar)
+  if (race.gizli) return null;
+  const same = (await getDocs(query(col(), where("startDate", "==", data.startDate)))).docs.map((x) => ({ id: x.id, ...x.data() })).find((s) => !s.hidden && sameRace(s, data));
   if (same) {
     seen.set(same.id, same);
     return { shared: same.id, sharedAt: same.at || "" };
@@ -163,12 +167,13 @@ export async function shareAll({ orgId, uid, email, name, races }) {
   }
 }
 
-// Yarış takvimi (/races): bütün ortak yarışlar ve bir yarışın sonuç listeleri (herkes okur)
-export async function loadSharedAll() {
+// Yarış takvimi (/races) ve kulübün Yarışlar listesi: herkese açık ortak yarışlar (gizliler yalnız all ile, Velora yönetimi)
+// ve bir yarışın sonuç listeleri (herkes okur)
+export async function loadSharedAll(all = false) {
   const snap = await getDocs(col());
   const list = snap.docs.map((x) => ({ id: x.id, ...x.data() }));
   for (const s of list) seen.set(s.id, s);
-  return list;
+  return all ? list : list.filter((s) => !s.hidden);
 }
 export async function loadSharedSheets(id) {
   const snap = await getDocs(collection(one(id), "sheets"));

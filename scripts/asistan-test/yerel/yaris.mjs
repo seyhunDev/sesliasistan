@@ -1142,6 +1142,14 @@ group("Tekne takibi")([
       const top = r("features/athletes/RaceDayTop.jsx"), page = r("app/(app)/athletes/races/[id]/page.jsx"), ui = r("features/athletes/raceUi.jsx");
       return [/girlPlaces\(places\)/.test(top) && /title="KIZLAR"/.test(top) && /\/sonuclar`/.test(top), /Kızlarda /.test(r("features/athletes/RaceEditor.jsx")), !/<LiveBtn/.test(page) && /<BilgiBtns id=\{race\.id\}/.test(page), /bilgi\/yonet\?yaris=/.test(ui) && !/href="\/bilgi"/.test(ui), /q\.get\("yaris"\)/.test(r("features/bilgi/BilgiAdmin.jsx")) && /let id = want/.test(r("features/liveScreen/sonuclar.jsx"))];
     }, ok: (a) => a.every(Boolean) }],
+    ["kulüp yarışları ve herkese açık", { desc: "Seyhun 2026-12-07: yeni yarış gizli, eski açık; listede başkasının açık yarışı (kendi, gizli, bağlı ve aynısı yok); kulüpte TFF yok, takvim satırı yok", fn: async () => {
+      const R = await import("../../../src/features/athletes/races.js");
+      const S = await import("../../../src/lib/sharedRace.js");
+      const mine = [{ id: "r1", name: "Foça Optimist", startDate: "2026-11-07" }, { id: "r2", name: "Kış", startDate: "2026-12-20", shared: "s4" }];
+      const list = [{ id: "s1", name: "Yosun Cup", startDate: "2026-12-10", by: "u2" }, { id: "s2", name: "Gizli", startDate: "2026-12-11", by: "u2", hidden: true }, { id: "s3", name: "Benim", startDate: "2026-12-12", by: "u1" }, { id: "s4", name: "Kış", startDate: "2026-12-20", by: "u2" }, { id: "s5", name: "2026 Foça Optimist Kupası", startDate: "2026-11-07", by: "u3" }];
+      const page = r("app/(app)/athletes/races/page.jsx"), share = r("features/athletes/sharedRaces.js");
+      return [R.freshRace({}, "2026-12-07").gizli === true, S.othersOf(list, mine, "u1").map((s) => s.id).join(), !/href="\/races"/.test(page) && /site=\{isVeloraAdmin\(me\.email\)\}/.test(page) && /others=\{others\}/.test(page), /if \(race\.gizli\) return null/.test(share) && /filter\(\(s\) => !s\.hidden\)/.test(share), /role="switch" aria-checked=\{!r\.gizli\}/.test(r("features/athletes/RaceEditor.jsx"))];
+    }, ok: ([a, b, c, d, e]) => a && b === "s1" && c && d && e }],
   ]);
 }
 

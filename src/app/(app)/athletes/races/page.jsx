@@ -12,7 +12,9 @@ import { RaceList } from "@/features/athletes/RaceList";
 import { useData } from "@/features/data/DataProvider";
 import { racePlanSync, racePlansOf } from "@/features/athletes/raceLinks";
 import { doneFor, loadRaces, racesNow } from "@/features/athletes/races";
-import { shareAll } from "@/features/athletes/sharedRaces";
+import { loadSharedAll, shareAll } from "@/features/athletes/sharedRaces";
+import { othersOf } from "@/lib/sharedRace";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { sweepLive } from "@/features/athletes/raceWipe";
 import { RaceAddSheet } from "@/features/athletes/RaceAddSheet";
 import { liveHead } from "@/features/liveScreen/fonts";
@@ -22,7 +24,8 @@ import "@/features/fitness/fitSahne.css";
 import "@/features/athletes/raceSahne.css";
 import "@/features/athletes/raceListSahne.css";
 
-// Yarışlar (Sahne, Seyhun 2026-11-26): koyu zeminde üst çubuk, Sıradaki yarış kartı, Yaklaşan, Geçmiş, Yarış takvimi; yarışa dokununca yarış sayfası
+// Yarışlar (Sahne, Seyhun 2026-11-26): üst çubuk, Sıradaki yarış kartı, Yaklaşan, Geçmiş; yarışa dokununca yarış sayfası.
+// Kulüp listesi (Seyhun 2026-12-07): ayrı "Yarış takvimi" yok; başka kulüplerin herkese açık yarışları da burada (dokununca /races/{id})
 export default function RacesPage() {
   const { user, profile } = useAuth();
   const router = useRouter();
@@ -40,6 +43,11 @@ function Races({ orgId, me }) {
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
   const [ver, setVer] = useState(0);
+  const [shared, setShared] = useState([]);
+  useEffect(() => {
+    loadSharedAll().then(setShared, () => {});
+  }, [ver]);
+  const others = races ? othersOf(shared, races, me.uid) : [];
   useEffect(() => {
     loadRaces(orgId).then(
       (list) => {
@@ -80,7 +88,7 @@ function Races({ orgId, me }) {
   const head = (
     <header className="rsh-bar">
       <BackButton href="/" />
-      <span className="rsh-mid">Yarışlar</span>
+      <span className="rsh-mid" />
       {owner ? (
         <button type="button" onClick={() => setAdding(true)} aria-label="Yarış ekle" data-press className="fs-rb fs-add">
           <Icon name="plus" className="size-5" />
@@ -99,22 +107,14 @@ function Races({ orgId, me }) {
       <TakipBolum />
     </>
   );
-  const extra = (
-    <Link href="/races" data-press="row" className="rsl-row">
-      <span className="rsl-k">
-        <b>Yarış takvimi</b>
-      </span>
-      <Icon name="chev" className="size-4 shrink-0 text-mut" />
-    </Link>
-  );
 
   return (
     <main className={`rz rzc rzla fs rsh rsl ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
-      <RaceList races={races} head={headAll} extra={extra} onOpen={(r) => router.push(`/athletes/races/${r.id}`)}>
+      <RaceList races={races} others={others} title head={headAll} onOpen={(r) => router.push(r.other ? `/races/${r.id}` : `/athletes/races/${r.id}`)}>
         {error && <p className="text-center text-[0.875rem] text-rec">{error}</p>}
         {!races && <Loading label="Yarışlar yükleniyor" />}
       </RaceList>
-      {owner && <RaceAddSheet open={adding} onClose={() => setAdding(false)} orgId={orgId} uid={me.uid} races={races} onAdded={() => setVer((n) => n + 1)} />}
+      {owner && <RaceAddSheet site={isVeloraAdmin(me.email)} open={adding} onClose={() => setAdding(false)} orgId={orgId} uid={me.uid} races={races} onAdded={() => setVer((n) => n + 1)} />}
     </main>
   );
 }

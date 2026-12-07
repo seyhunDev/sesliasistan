@@ -54,6 +54,7 @@ import { RACE_FILE_MAX, dropRaceStored, loadRaceFile, moveLocalExtras, uploadRac
 import { cleanDone, cleanNotice, racesNow, DOC_FIELDS, docsHash, cleanSkips, cleanTodos, doneFor, doneSteps, hiddenCount, mergeHotels, raceHotels, shiftDay, stepsOf, todoKey, tripRows } from "./races";
 import { initials, leftText, placeText } from "./RaceList";
 import { fromShared } from "@/lib/sharedRace";
+import { canShare } from "./sharedRaces";
 
 const withHotels = (p, n) => (p.notice ? { ...p, notice: cleanNotice({ ...p.notice, hotels: n.hotels }), hotels: mergeHotels(p.hotels, n.hotels) } : p);
 const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
@@ -372,6 +373,14 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   // Sayfadan çıkarken bekleyen değişiklik de yazılır.
   const id = useRef(start.id || null);
   const [rid, setRid] = useState(start.id || ""); // ekranda kullanılan kimlik (yeni yarış ilk kayıttan sonra)
+  // Ortak yarış başka kulübünse Herkese açık anahtarı gösterilmez (sharedRaces.js canShare)
+  const [canPub, setCanPub] = useState(false);
+  useEffect(() => {
+    if (!r.shared) return;
+    let live = true;
+    canShare(r.shared).then((x) => live && setCanPub(x), () => {});
+    return () => void (live = false);
+  }, [r.shared]);
   const queue = useRef(Promise.resolve());
   const latest = useRef(r);
   const dirty = useRef(false);
@@ -1073,7 +1082,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             {/* Üç yol (Seyhun 2026-11-09 "TFF'den seç, manuel, talimatla"; "+ Yarış" penceresiyle aynı gövde, RaceAddSheet.RaceAdd) */}
             <div className="ra-page mt-2">
               <RaceAdd
-                site={isOwner}
+                site={isOwner && admin}
                 orgId={orgId}
                 uid={uid}
                 races={racesNow(orgId) || []}
@@ -1121,12 +1130,22 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     );
   }
 
+  // Herkese açık anahtarı (Seyhun 2026-12-07): kulübün kendi yarışında (başka kulübün ortak yarışına bağlıysa yok)
+  const pubOk = isOwner && !!rid && (!r.shared || canPub);
   const takip = !admin && r.name ? takipler.find((t) => t.startDate === r.startDate && t.name.trim().toLocaleLowerCase("tr-TR") === r.name.trim().toLocaleLowerCase("tr-TR")) : null;
   return (
     <>
       {/* Sağ üstteki ⋯ (Seyhun 2026-10-20: "editleme, silme… bir ayarlar butonuyla ulaşabildiğimiz şeyler olmalı") */}
       <Sheet open={menu} onClose={() => onMenu?.(false)} title="Yarış">
         {/* Yayın ⋯ içinde (Seyhun 2026-11-09 "yayın butonuna şimdilik gerek yok, başka bir yerde buton olarak kullan"); Canlı başlıkta */}
+        {pubOk && (
+          <div className={`${card} mb-3 flex items-center gap-3 px-4 py-3`}>
+            <span className="min-w-0 flex-1 text-[1rem] font-medium">Herkese açık</span>
+            <button type="button" role="switch" aria-checked={!r.gizli} aria-label="Herkese açık" onClick={() => setR((p) => ({ ...p, gizli: !p.gizli }))} className={`relative h-7 w-12 shrink-0 rounded-full transition ${r.gizli ? "bg-line" : "bg-acc"}`}>
+              <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${r.gizli ? "left-0.5" : "left-[1.375rem]"}`} />
+            </button>
+          </div>
+        )}
         <ul className={`${card} divide-y divide-line overflow-hidden`}>
           {[
             // Yayın yerine Yarış Yönet (Seyhun 2026-12-07 "yayın butonu artık yönet olsun"); Yayın kurulumu Yarış Yönet ⋯ içinde

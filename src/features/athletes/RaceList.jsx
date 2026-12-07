@@ -75,17 +75,19 @@ const bestPlace = (r) => {
 const monShort = (d) => MON[d.getMonth()].charAt(0) + MON[d.getMonth()].slice(1).toLocaleLowerCase("tr-TR");
 // Satır (Sahne, Seyhun 2026-11-26 "yarışlar sayfasını yeni uygulama tasarımına uygun yap"): solda dar büyük gün, altında ay; ortada ad,
 // altında yer · sporcu; sağda limon kalan gün ("23 GÜN"), eksikte kehribar "Sporcu seç" / "N iş eksik"; geçmişte "3. EN İYİ"
+// Başka kulübün herkese açık yarışı (other: sharedRaces belgesi): altında yer · açan kulüp, sağda yalnız kalan süre
 function RaceRow({ r, past, onOpen }) {
   const s = r.startDate && day(r.startDate);
-  const n = r.athleteIds.length;
-  const todo = stepsOf(r).length;
+  const other = !!r.other;
+  const n = other ? 0 : r.athleteIds.length;
+  const todo = other ? 0 : stepsOf(r).length;
   const close = r.startDate && diff(r.startDate) <= 7;
-  const sub = [placeText(r), r.abroad && "Yurt dışı", n && `${n} sporcu`].filter(Boolean).join(" · ") || shortRange(r);
-  const best = past ? bestPlace(r) : 0;
+  const sub = (other ? [placeText(r), r.byName] : [placeText(r), r.abroad && "Yurt dışı", n && `${n} sporcu`]).filter(Boolean).join(" · ") || shortRange(r);
+  const best = past && !other ? bestPlace(r) : 0;
   const a = r.startDate ? diff(r.startDate) : null;
   let right = null;
   if (past) right = best ? <span className="rsl-n rsl-best"><b className="rsh-c">{best}.</b><small>en iyi</small></span> : null;
-  else if (!n) right = <span className="rsl-warn">Sporcu seç</span>;
+  else if (!n && !other) right = <span className="rsl-warn">Sporcu seç</span>;
   else if (close && todo) right = <span className="rsl-warn">{todo} iş eksik</span>;
   else if (a != null && a > 1 && a <= 59) right = <span className="rsl-n"><b className="rsh-c">{a}</b><small>gün</small></span>;
   else if (a != null) right = <span className="rsl-n"><b className="rsh-c">{soonText(r)}</b></span>;
@@ -115,9 +117,10 @@ function NextCard({ r, onOpen }) {
   const cnt = on ? null : a > 1 ? [a, "gün kaldı"] : [a === 1 ? "Yarın" : "Bugün", ""];
   return (
     <button type="button" onClick={() => onOpen(r)} data-press="row" className="rsh-hero rsl-hero" aria-label={`Sıradaki yarış: ${r.name || ""}`}>
-      {on ? <span className="rsl-on">Yarışta · {1 - a}. gün</span> : where && <span className="rsh-k">{where}</span>}
+      {on ? <span className="rsl-on">Yarışta · {1 - a}. gün</span> : <span className="rsh-k">Sıradaki</span>}
       <b className={`rsh-c rsh-tt ${cnt ? "rsh-pr" : ""}`}>{r.name || "Adsız yarış"}</b>
-      {on && where && <span className="rsh-sub">{where}</span>}
+      {where && <span className="rsh-sub">{where}</span>}
+      {!r.gizli && <span className="rsl-tag">Herkese açık</span>}
       {cnt && (
         <span className="rsh-cnt">
           <b className={`rsh-c ${cnt[1] ? "" : "rsl-cnt-w"}`}>{cnt[0]}</b>
@@ -142,15 +145,17 @@ function NextCard({ r, onOpen }) {
   );
 }
 
-// Yarış listesi (Sahne, Seyhun 2026-11-26; ana sayfa, yarış detayı ve Fitness ile aynı koyu dil, CSS raceListSahne.css): üstte çubuk (head),
-// Sıradaki yarış kartı, Yaklaşan; Geçmiş son iki yarış ("Tümü" hepsini açar), Yarış takvimi (extra). iPad'de iki sütun.
+// Yarış listesi (Sahne, Seyhun 2026-11-26; CSS raceListSahne.css): üstte çubuk (head), Sıradaki yarış kartı, Yaklaşan; Geçmiş son iki
+// yarış ("Tümü" hepsini açar), extra. iPad'de iki sütun.
+// Kulüp listesi (Seyhun 2026-12-07, örnek https://claude.ai/artifact/Cu6gXLj8iK3pEXNSKLJyou): title ile büyük "Yarışlar" ve sayılar;
+// others: başka kulüplerin herkese açık yarışları (lib/sharedRace.js othersOf) Yaklaşan ve Geçmiş'e karışır, Sıradaki yalnız kulübün yarışı.
 const PAST_N = 2;
-export function RaceList({ races, onOpen, head, extra = null, children }) {
+export function RaceList({ races, others = [], onOpen, head, title = false, extra = null, children }) {
   const [showPast, setShowPast] = useState(false);
-  const list = races || [];
+  const list = [...(races || []), ...(races ? others.map((s) => ({ ...s, other: true })) : [])];
   const up = list.filter((r) => !isPast(r)).sort((a, b) => (a.startDate || "9").localeCompare(b.startDate || "9"));
   const past = list.filter(isPast).sort((a, b) => b.startDate.localeCompare(a.startDate));
-  const next = up.find((r) => r.startDate);
+  const next = up.find((r) => r.startDate && !r.other);
   const rest = up.filter((r) => r !== next);
   const pastShown = showPast ? past : past.slice(0, PAST_N);
 
@@ -158,6 +163,12 @@ export function RaceList({ races, onOpen, head, extra = null, children }) {
     <>
       <section className="rsl-head pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Yarışlar">
         {head}
+        {title && (
+          <>
+            <h1 className="rsl-title">Yarışlar</h1>
+            {races && list.length > 0 && <p className="rsl-sub">{[up.length && `${up.length} yaklaşan`, past.length && `${past.length} geçmiş`].filter(Boolean).join(" · ")}</p>}
+          </>
+        )}
       </section>
       {children}
       {races && !list.length && <p className="py-8 text-center text-[0.9375rem] text-mut">Henüz yarış yok</p>}
@@ -165,7 +176,7 @@ export function RaceList({ races, onOpen, head, extra = null, children }) {
         <div>
           {next && (
             <section>
-              <h2 className="rsl-h">Sıradaki</h2>
+              {!title && <h2 className="rsl-h">Sıradaki</h2>}
               <NextCard r={next} onOpen={onOpen} />
             </section>
           )}
