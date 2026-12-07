@@ -1,0 +1,55 @@
+import { NextResponse } from "next/server";
+import { requireUser, unauthorized } from "@/lib/server/auth";
+import { VELORA_ADMIN } from "@/lib/sharedRace";
+
+export const runtime = "nodejs";
+
+// Kulüp hesapları (lib/server/kulupHesap.js; Admin › Kulüpler). Yalnız Velora ana hesabı. POST { op }:
+//  "liste" → { hesaplar: { [kulüp]: { uid, kullanici, sifre, at, sporcu, antrenor } } }
+//  "ac" { clubId, kullanici? } → { hesap }
+//  "aktar" { clubId } → { n } havuzdaki yeni sporcuları kulübün listesine ekler
+const bad = (error, status = 400) => NextResponse.json({ error }, { status });
+
+export async function POST(request) {
+  const au = await requireUser(request);
+  if (!au.ok) return unauthorized(au);
+  if (String(au.email || "").toLowerCase() !== VELORA_ADMIN) return bad("Yalnız Velora ana hesabı.", 403);
+  const { adminReady, adminDb, adminAuth } = await import("@/lib/server/admin");
+  if (!adminReady()) return bad("Sunucu yönetici hesabı yok.", 503);
+  const body = await request.json().catch(() => ({}));
+  const db = adminDb();
+  const me = (await db.collection("users").doc(au.uid).get()).data() || {};
+  const adminOrg = me.orgId || au.uid;
+  const K = await import("@/lib/server/kulupHesap");
+  const op = String(body.op || "");
+  const clubId = String(body.clubId || "").replace(/[^a-z0-9-]/g, "").slice(0, 60);
+
+  if (op === "liste") {
+    const snap = await db.collection("orgs").doc(adminOrg).collection("kulupHesap").get();
+    const hesaplar = {};
+    await Promise.all(
+      snap.docs.map(async (d) => {
+        const h = d.data() || {};
+        const say = async (q) => (await q.count().get().catch(() => null))?.data()?.count ?? null;
+        const sporcu = h.uid ? await say(db.collection("orgs").doc(h.uid).collection("athletes")) : null;
+        const antrenor = h.uid ? await say(db.collection("users").where("orgId", "==", h.uid).where("role", "==", "staff")) : null;
+        hesaplar[d.id] = { ...h, sporcu, antrenor };
+      }),
+    );
+    return NextResponse.json({ hesaplar });
+  }
+  if (!clubId) return bad("Kulüp yok.");
+  if (op === "ac") {
+    const { clubsAll } = await import("@/lib/server/havuzSunucu");
+    const club = (await clubsAll(db)).find((c) => c.id === clubId);
+    if (!club) return bad("Kulüp listede yok.", 404);
+    const r = await K.kulupHesapAc(db, adminAuth(), { adminOrg, club, kullanici: body.kullanici });
+    return r.error ? bad(r.error, r.status) : NextResponse.json({ hesap: r.hesap });
+  }
+  if (op === "aktar") {
+    const uid = await K.kulupUid(db, clubId);
+    if (!uid) return bad("Bu kulübün hesabı yok.", 404);
+    return NextResponse.json({ n: await K.havuzdanAktar(db, uid, clubId) });
+  }
+  return bad("Bilinmeyen işlem.");
+}

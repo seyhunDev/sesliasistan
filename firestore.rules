@@ -9,7 +9,8 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == uid
                     && request.resource.data.role == "owner"
                     && request.resource.data.orgId == uid
-                    && !("paket" in request.resource.data) && !("paketIstek" in request.resource.data);
+                    && !("paket" in request.resource.data) && !("paketIstek" in request.resource.data)
+                    && !("kulupHesap" in request.resource.data);
       allow update: if request.auth != null && request.auth.uid == uid
                     && request.resource.data.role == resource.data.role
                     && request.resource.data.orgId == resource.data.orgId
@@ -25,7 +26,9 @@ service cloud.firestore {
                     && request.resource.data.get("paket", null) == resource.data.get("paket", null)
                     && request.resource.data.get("paketIstek", null) == resource.data.get("paketIstek", null)
                     // E-posta doğrulama işareti (kayıtta yazılır, lib/auth.js) sonradan silinemez
-                    && request.resource.data.get("dogrula", null) == resource.data.get("dogrula", null);
+                    && request.resource.data.get("dogrula", null) == resource.data.get("dogrula", null)
+                    // Kulüp hesabı işareti (lib/server/kulupHesap.js, 2026-12-07): yalnız sunucu yazar
+                    && request.resource.data.get("kulupHesap", null) == resource.data.get("kulupHesap", null);
       allow delete: if false;
     }
 
@@ -237,6 +240,9 @@ service cloud.firestore {
       }
       match /athletes/{aid} {
         allow create: if isOwner(orgId) && veloraAdmin();
+        // Kulüp sistemi (2026-12-07): kulübün antrenörü (çalışan, tür staff) yalnız kulübün ona verdiği sporcuları okur
+        // (antrenorlar listesinde kendi uid'si; sorgu where antrenorlar array-contains uid). Atamayı yalnız kulüp (ana hesap) yapar.
+        allow read: if isStaff(orgId) && myKind() == "staff" && request.auth.uid in resource.data.get("antrenorlar", []);
         // /{sub=**} boş yolu da (sporcunun kendisini) kapsar; bu yüzden en az bir alt bölüm şart
         match /{sub}/{rest=**} {
           allow create: if isOwner(orgId);

@@ -116,7 +116,7 @@ function AthleteList() {
           {data && !err && (
             <button type="button" onClick={() => {
               // Paket sınırı (sunucu da denetler): doluysa form yerine "hakkın doldu" penceresi
-              const lim = limitOf(profile?.paket, { admin: isVeloraAdmin(profile?.email) });
+              const lim = limitOf(profile?.paket, { admin: isVeloraAdmin(profile?.email) || !!profile?.kulupHesap });
               if ((data?.athletes || []).length >= lim) setDolu(lim);
               else setAdding(true);
             }} data-press className="btn btn-primary btn-sm shrink-0 gap-1">
@@ -126,13 +126,19 @@ function AthleteList() {
           )}
         </header>
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className={`mt-4 grid gap-2 ${profile?.kulupHesap ? "grid-cols-3" : "grid-cols-2"}`}>
           <Link href="/athletes/attendance" data-press className="btn btn-secondary h-10 text-[0.9375rem]">
             Yoklama
           </Link>
           <Link href="/athletes/races" data-press className="btn btn-secondary h-10 text-[0.9375rem]">
             Yarışlar
           </Link>
+          {/* Kulüp hesabı (2026-12-07): antrenör ekler, sporcularını atar */}
+          {profile?.kulupHesap && (
+            <Link href="/kulup/antrenorler" data-press className="btn btn-secondary h-10 text-[0.9375rem]">
+              Antrenörler
+            </Link>
+          )}
         </div>
         {data && !err && <KulupSporcu clubId={profile?.clubId || ""} onAdded={reload} onFull={(lim) => setDolu(lim || 3)} />}
 

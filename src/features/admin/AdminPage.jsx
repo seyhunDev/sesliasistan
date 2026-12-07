@@ -105,6 +105,7 @@ export function AdminPage() {
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Açılış" sub="Herkese açmadan önce" href="/settings/admin/acilis" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Paketler" href="/settings/admin/paketler" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Kulüpler" href="/settings/admin/kulupler" />}
+            {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Kullanıcılar" href="/settings/admin/kullanicilar" />}
           </div>
           <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-card p-1" role="tablist">
             {[
@@ -174,7 +175,7 @@ function Basvurular({ org, list, setList }) {
   const hesapAc = (b) =>
     ask({
       title: `${b.ad} için hesap açılsın mı?`,
-      text: `Kullanıcı adı ${b.mail} olur, şifre üretilir.`,
+      text: "Kulüp hesabı açılır. Kullanıcı adı kulübün kısa adı olur, şifre üretilir.",
       yes: "Hesabı aç",
       danger: false,
       run: async () => {
@@ -243,7 +244,7 @@ function Basvurular({ org, list, setList }) {
                   <Dugme main onClick={() => kopya(girisMetni(b), "Giriş bilgileri")}>
                     Giriş bilgilerini kopyala
                   </Dugme>
-                ) : ["Antrenör", "Kulüp"].includes(b.rol) ? (
+                ) : b.rol === "Kulüp" ? (
                   <Dugme main onClick={() => !acan && hesapAc(b)}>
                     {acan === b.id ? "Açılıyor…" : "Hesabı aç"}
                   </Dugme>

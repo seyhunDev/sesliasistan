@@ -12,8 +12,6 @@ import { goToSailing, sailingBusy, useSailingReturn } from "@/lib/sailingReturn"
 import { Basvuru } from "@/features/auth/Basvuru";
 import { KulupSec } from "@/features/auth/KulupSec";
 
-const SIGNUP = process.env.NEXT_PUBLIC_ALLOW_SIGNUP === "1";
-
 // B kâğıt görünüm (2026-12-06, features/auth/kagit-auth.css): kart yok, form doğrudan zeminde
 const CARD = "text-fg";
 
@@ -30,8 +28,9 @@ export default function RegisterPage() {
   // kayıt bitince geldiği Sailing sayfasına döner. Profilde via:"sailing" → Sailing'de rolü "kayitli" (sahip değil).
   const sailing = useSailingReturn();
 
-  // Kayıt kapalıyken "Kayıt ol" = tanıtımdaki Katıl başvurusu (Seyhun 2026-11-27); hesabı ana hesap Başvurular'dan açar
-  if (!SIGNUP && !sailing) return <Basvuru />;
+  // "Kayıt ol" = kulüp başvurusu (Seyhun 2026-12-07 kulüp sistemi: bireysel kayıt yok; hesabı Velora ana hesabı Admin › Başvurular'dan
+  // kulüp hesabı olarak açar, antrenörleri kulüp ekler). Yalnız Velora Sailing'den gelen kayıt (?sailing=…) kendi hesabını açar.
+  if (!sailing) return <Basvuru />;
 
   if (!sport && !sailing) return <SportPick onDone={setSport} onBack={() => router.push("/login")} />;
 

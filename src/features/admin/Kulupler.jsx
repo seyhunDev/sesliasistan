@@ -22,6 +22,15 @@ import { loadClubs, removeClub, saveClub, seedDikili } from "@/features/clubs/cl
 const inputCls = "h-11 w-full rounded-xl border border-line bg-[#1f1f22] px-3.5 text-[0.9375rem] text-fg outline-none placeholder:text-mut/70 focus:border-acc";
 const Liste = ({ children }) => <div className="divide-y divide-line overflow-hidden rounded-[1.25rem] border border-line bg-card">{children}</div>;
 
+// Kulüp hesapları (lib/server/kulupHesap.js, Seyhun 2026-12-07 kulüp sistemi): /api/kulup-hesap
+async function hesapApi(body) {
+  const { authFetch } = await import("@/lib/authFetch");
+  const r = await authFetch("/api/kulup-hesap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Olmadı, tekrar dene.");
+  return j;
+}
+
 // Liste (Dikili kaydı yoksa önce eklenir)
 async function tumu() {
   await seedDikili().catch(() => {});
@@ -50,6 +59,11 @@ function Kulupler() {
   const [oneri, setOneri] = useState(null); // null | "yukleniyor" | [{ name, n }]
   const [ice, setIce] = useState(false); // "Listeyi içeri al" penceresi
   const [topluBekle, setTopluBekle] = useState(false);
+  const [hesaplar, setHesaplar] = useState({});
+  const hesapYukle = useCallback(() => hesapApi({ op: "liste" }).then((j) => setHesaplar(j.hesaplar || {}), () => {}), []);
+  useEffect(() => {
+    hesapYukle();
+  }, [hesapYukle]);
 
   // Toplu kayıt: listede olan kulübün adı ezilmez, yalnız federasyon no ve boş il/ilçe dolar
   const topluKaydet = async (rows) => {
@@ -135,6 +149,7 @@ function Kulupler() {
                 <span className="block truncate text-[0.9375rem] font-medium">{c.name}</span>
                 <span className="block truncate text-[0.8125rem] text-mut">{[c.district, c.city].filter(Boolean).join(", ") || "İl yok"}</span>
               </span>
+              {hesaplar[c.id] && <span className="shrink-0 rounded-full bg-accbg px-2 py-0.5 text-[0.6875rem] font-bold text-acc">Hesap</span>}
               <span aria-hidden="true" className="text-mut">›</span>
             </button>
           ))}
@@ -185,6 +200,8 @@ function Kulupler() {
         key={form ? form.id || form.name || "yeni" : "kapali"}
         k={form}
         list={list}
+        hesap={form?.id ? hesaplar[form.id] : null}
+        hesapDegisti={hesapYukle}
         kapat={() => setForm(null)}
         bitti={async (adi) => {
           setForm(null);
@@ -196,7 +213,7 @@ function Kulupler() {
   );
 }
 
-function KulupForm({ k, list, kapat, bitti }) {
+function KulupForm({ k, list, kapat, bitti, hesap, hesapDegisti }) {
   const toast = useToast();
   const confirm = useConfirm();
   const [f, setF] = useState(() => Object.fromEntries(CLUB_FIELDS.map(([x]) => [x, k?.[x] || ""])));
@@ -263,6 +280,7 @@ function KulupForm({ k, list, kapat, bitti }) {
           </div>
         ))}
         {yeni && f.name && <p className="text-[0.8125rem] text-mut">Kimlik: {clubIdOf(f.name)}</p>}
+        {!yeni && <KulupHesap k={k} hesap={hesap} degisti={hesapDegisti} />}
       </div>
     </Sheet>
   );
@@ -292,5 +310,92 @@ function IceriAl({ open, list, kapat, bekle, al }) {
         )}
       </div>
     </Sheet>
+  );
+}
+
+// Kulübün hesabı (Seyhun 2026-12-07): kulüp kendi antrenörlerini ekler, sporcularını atar. Kullanıcı adı kısa ad, şifre üretilir
+// ve şimdilik burada görünür. Hesap açılınca yarış listelerinden gelen kulüp sporcuları kulübün listesine kendiliğinden girer.
+function KulupHesap({ k, hesap, degisti }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [ad, setAd] = useState(() => String(k.id || "").slice(0, 30).replace(/-+$/, ""));
+  const [bekle, setBekle] = useState(false);
+  const [acilan, setAcilan] = useState(null);
+  const h = acilan || hesap;
+  const ac = () =>
+    confirm({
+      title: `${k.name} için hesap açılsın mı?`,
+      text: `Kullanıcı adı ${ad} olur, şifre üretilir. Kulübün yarış listelerindeki sporcuları hesaba eklenir.`,
+      yes: "Hesabı aç",
+      danger: false,
+      run: async () => {
+        setBekle(true);
+        try {
+          const j = await hesapApi({ op: "ac", clubId: k.id, kullanici: ad });
+          setAcilan(j.hesap);
+          toast(`Hesap açıldı${j.hesap?.sporcu ? ` · ${j.hesap.sporcu} sporcu eklendi` : ""}`);
+          degisti?.();
+        } catch (e) {
+          toast(e.message);
+        } finally {
+          setBekle(false);
+        }
+      },
+    });
+  const aktar = async () => {
+    setBekle(true);
+    try {
+      const j = await hesapApi({ op: "aktar", clubId: k.id });
+      toast(j.n ? `${j.n} yeni sporcu eklendi` : "Yeni sporcu yok");
+      degisti?.();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      setBekle(false);
+    }
+  };
+  const kopya = async () => {
+    const t = `${k.name} Velora hesabı açıldı.\nAdres: ${location.origin}/login\nKullanıcı adı: ${h.kullanici}\nŞifre: ${h.sifre}\nGirince Sporcular › Antrenörler'den antrenörlerini ekleyip sporcularını atayabilirsin.`;
+    try {
+      await navigator.clipboard.writeText(t);
+      toast("Giriş bilgileri kopyalandı");
+    } catch {
+      toast(t);
+    }
+  };
+  const satir = (a, b) => (
+    <div className="flex items-center justify-between gap-3 py-1.5 text-[0.9375rem]">
+      <span className="text-mut">{a}</span>
+      <span className="min-w-0 truncate font-medium tabular-nums">{b}</span>
+    </div>
+  );
+  return (
+    <section className="space-y-2 border-t border-line pt-4">
+      <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-mut">Hesap</p>
+      {h ? (
+        <>
+          {satir("Kullanıcı adı", h.kullanici)}
+          {satir("Şifre", h.sifre)}
+          {h.antrenor != null && satir("Antrenör", h.antrenor)}
+          {h.sporcu != null && satir("Sporcu", h.sporcu)}
+          <button type="button" onClick={kopya} className="h-11 w-full rounded-xl bg-acc text-[0.9375rem] font-semibold text-[color:var(--on-acc,#111)] active:scale-[0.98]">
+            Giriş bilgilerini kopyala
+          </button>
+          <button type="button" disabled={bekle} onClick={aktar} className="h-11 w-full rounded-xl border border-line text-[0.9375rem] font-semibold text-acc active:scale-[0.98] disabled:opacity-60">
+            {bekle ? "Bekle…" : "Yeni sporcuları ekle"}
+          </button>
+        </>
+      ) : (
+        <>
+          <label htmlFor="kulup-hesap-ad" className="block text-[0.8125rem] font-medium text-mut">
+            Kullanıcı adı
+          </label>
+          <input id="kulup-hesap-ad" className={inputCls} value={ad} onChange={(e) => setAd(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ""))} autoComplete="off" maxLength={30} />
+          <button type="button" disabled={bekle || ad.length < 3} onClick={ac} className="h-11 w-full rounded-xl bg-acc text-[0.9375rem] font-semibold text-[color:var(--on-acc,#111)] active:scale-[0.98] disabled:opacity-60">
+            {bekle ? "Açılıyor…" : "Hesabı aç"}
+          </button>
+        </>
+      )}
+    </section>
   );
 }
