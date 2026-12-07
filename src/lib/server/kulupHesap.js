@@ -124,3 +124,57 @@ export async function kuluplereAktar(db, clubIds) {
   }
   return n;
 }
+
+// Ana hesabın kendi sporcu listesi → kulüp hesabının listesi (Seyhun 2026-12-07 "kendi kulübümün lisanslı olmayan sporcularını da
+// ekledim… dikili yelkene aktarmak istiyorum"). Ana hesaptaki kayıtlar değişmez, yalnız okunur. Daha önce aktarılan (anaId) ya da
+// TYF'den gelmiş aynı sporcu (sicil ya da ad) yeniden açılmaz: kulüpteki kayıtta boş olan alanlar doldurulur, gizli soyad tam adla
+// değişir. Gerisi yeni kayıt olur; TYF sicili ve lisansı olmayan sporcu kulüpte "Lisanssız" görünür. Dönüş { yeni, birlesen }
+const ANADAN_ATLA = new Set(["antrenorlar", "havuz", "kaynak", "anaId"]);
+export async function anadanAktar(db, kaynakOrg, uid) {
+  if (!kaynakOrg || !uid || kaynakOrg === uid) return { yeni: 0, birlesen: 0 };
+  const { adUyar } = await import("@/lib/tyfListe");
+  const kaynak = await db.collection("orgs").doc(kaynakOrg).collection("athletes").get();
+  const col = db.collection("orgs").doc(uid).collection("athletes");
+  const hedef = (await col.get()).docs.map((d) => ({ ref: d.ref, x: d.data() || {} }));
+  const bos = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
+  let yeni = 0;
+  let birlesen = 0;
+  let b = db.batch();
+  let say = 0;
+  const ekle = async (fn) => {
+    fn(b);
+    if (++say >= 400) {
+      await b.commit();
+      b = db.batch();
+      say = 0;
+    }
+  };
+  for (const d of kaynak.docs) {
+    const src = Object.fromEntries(Object.entries(d.data() || {}).filter(([k]) => !ANADAN_ATLA.has(k)));
+    const ad = String(src.studentName || "").trim();
+    if (!ad) continue;
+    const es =
+      hedef.find((h) => h.x.anaId === d.id) ||
+      (src.tyfNo && hedef.find((h) => h.x.tyfNo === src.tyfNo)) ||
+      hedef.find((h) => !h.x.anaId && h.x.tyfNo && adUyar(h.x.studentName, ad)) ||
+      hedef.find((h) => !h.x.anaId && String(h.x.studentName || "").toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"));
+    if (es) {
+      const eksik = Object.fromEntries(Object.entries(src).filter(([k, v]) => !bos(v) && bos(es.x[k]) && k !== "status"));
+      if (String(es.x.studentName || "").includes("*")) eksik.studentName = ad;
+      if (!es.x.anaId) eksik.anaId = d.id;
+      if (Object.keys(eksik).length) {
+        Object.assign(es.x, eksik);
+        await ekle((bt) => bt.update(es.ref, eksik));
+        birlesen++;
+      }
+      continue;
+    }
+    const r = col.doc();
+    const data = { ...src, anaId: d.id, kaynak: "ana" };
+    hedef.push({ ref: r, x: data });
+    await ekle((bt) => bt.set(r, data));
+    yeni++;
+  }
+  if (say) await b.commit();
+  return { yeni, birlesen };
+}
