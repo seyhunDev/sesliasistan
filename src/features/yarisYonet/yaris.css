@@ -174,3 +174,9 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yk-kanal span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yk-kanal button { border: 0; background: none; color: #c2473f; font: inherit; }
 .yk-ops > button:only-child { justify-content: center; }
+/* Takip anahtarı (⋯ penceresi) */
+.yy-tk .yy-n small { display: block; color: #8a877e; font-size: .75rem; }
+.yy-sw { width: 2.75rem; height: 1.625rem; border-radius: .8125rem; background: #d6d3ca; position: relative; flex: none; transition: background .15s; }
+.yy-sw::after { content: ""; position: absolute; left: .1875rem; top: .1875rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #fff; transition: transform .15s; }
+.yy-tk[aria-checked="true"] .yy-sw { background: #2f6f5e; }
+.yy-tk[aria-checked="true"] .yy-sw::after { transform: translateX(1.125rem); }

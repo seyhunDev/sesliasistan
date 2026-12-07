@@ -18,6 +18,7 @@ import { clearStarts, dropSheetDoc, loadRoundsOf, loadSheets, saveRounds } from 
 import { PenSheet } from "@/features/broadcast/PenSheet";
 import { YarisKontrol } from "./YarisKontrol";
 import { useSaha } from "./useSaha";
+import { takipForget, useTakip } from "@/features/liveScreen/Takip";
 import { TekneMap } from "@/features/bilgi/TekneMap";
 import { poolAdd, poolDropRace, poolOnce } from "@/features/havuz/havuz";
 import { liveHead } from "@/features/liveScreen/fonts";
@@ -162,6 +163,7 @@ export function YarisYonet() {
       <Sheet open={more} onClose={() => setMore(false)} title="Yarış">
         {race && (
           <div className="yy-list">
+            <TakipAc raceId={race.id} />
             {[
               [`/athletes/races/${race.id}/yayin`, "Yayın ayarları"],
               [`/athletes/races/${race.id}/sonuclar`, "Sonuçlar"],
@@ -673,4 +675,37 @@ function Cezalar({ orgId, race, rows, d, today, L, setL }) {
 // Ana düğme hep en altta (alt çubuğun üstünde), başparmağın altında
 function Foot({ children }) {
   return <div className="yy-foot">{children}</div>;
+}
+
+// Takip (Seyhun 2026-12-07 örnek FTra1aLDZYuPLVmjj1RHtm "Yap"): açıkken yarış herkesin ana sayfasında ve Yarışlar'da "Canlı · İzle"
+// (canlı ekran /canli/<id>, yalnız izleme). /api/canli POST { race, takip }
+function TakipAc({ raceId }) {
+  const toast = useToast();
+  const list = useTakip(120e3);
+  const [on, setOn] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const cur = on ?? list.some((r) => r.id === raceId);
+  const flip = async () => {
+    setBusy(true);
+    try {
+      const { authFetch } = await import("@/lib/authFetch");
+      const res = await authFetch("/api/canli", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ race: raceId, takip: !cur }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "");
+      takipForget();
+      setOn(!cur);
+      toast(!cur ? "Takip açıldı. Herkes ana sayfasında görür." : "Takip kapandı.");
+    } catch (e) {
+      toast(e?.message || "Olmadı. İnterneti kontrol et.");
+    }
+    setBusy(false);
+  };
+  return (
+    <button type="button" className="yy-row yy-tk" role="switch" aria-checked={cur} disabled={busy} onClick={flip} data-press>
+      <span className="yy-n">
+        Takip
+        <small>{"Herkes ana sayfasında ve Yarışlar'da görür, izler"}</small>
+      </span>
+      <span className="yy-sw" aria-hidden="true" />
+    </button>
+  );
 }
