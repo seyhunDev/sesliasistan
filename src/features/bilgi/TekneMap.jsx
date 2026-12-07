@@ -77,10 +77,13 @@ const SMALL_Z = 14;
 // sıraları hesaba katar (tekneler panelin altında kalmasın).
 // onPen(id): ceza rozetine dokununca (Yönet: cezayı tek dokunuşla kaldır, Seyhun 2026-11-25)
 // me (Seyhun 2026-11-27): bu telefonun konumu büyük antrenör botu olarak; yalnız bu ekranda, hiçbir yere yazılmaz
-export function TekneMap({ boats, course = null, full = false, talk = "", tracks = null, api = null, onPen = null, me = false, pick = false }) {
+export function TekneMap({ boats, course = null, full = false, talk = "", tracks = null, api = null, onPen = null, me = false, pick = false, onTap = null }) {
   const penCb = useRef(onPen);
+  // onTap(id): tekneye dokununca (Yarış Yönet: sporcu seçilir)
+  const tapCb = useRef(onTap);
   useEffect(() => {
     penCb.current = onPen;
+    tapCb.current = onTap;
   });
   const box = useRef(null);
   const map = useRef(null);
@@ -174,6 +177,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
           e.stopPropagation();
           penCb.current?.(id);
         });
+        elm.addEventListener("click", () => tapCb.current?.(id));
         mk = marks.current[b.id] = new lib.Marker({ element: elm, anchor: "bottom" }).setLngLat([b.lon, b.lat]).addTo(m);
       }
       // Yön üçgeni: her konumda döner

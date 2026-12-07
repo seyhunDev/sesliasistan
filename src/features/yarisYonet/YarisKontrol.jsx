@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Sheet } from "@/components/ui/Sheet";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -27,7 +26,7 @@ const mmss = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, Mat
 const nowMs = () => Date.now();
 const countingNow = (t, now) => t?.mode === "start" && ((t.end != null && t.end > now) || t.left != null);
 
-export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, onStatus, chips = [], onSel, children }) {
+export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, onStatus, chips = [], onSel, who = null, onWho, saha = null, inApp, onApp, onGrp, children }) {
   const toast = useToast();
   const ask = useConfirm();
   const raceId = race.id;
@@ -43,6 +42,8 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const [apOpen, setApOpen] = useState(false);
   const [nOpen, setNOpen] = useState(false);
   const [finOpen, setFinOpen] = useState(null);
+  const [msgOpen, setMsgOpen] = useState(false);
+  const [msgText, setMsgText] = useState("");
   const [clock, setClock] = useState(0);
   useEffect(() => {
     const f = () => setClock(Date.now());
@@ -402,38 +403,104 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
         })}
       </section>
       {children}
-      <div className="yk" aria-label="Hepsi için">
-        <div className="yk-who">
-          <b>Hepsi</b>
-          <span>{grp ? `${grp} grup` : "Grupsuz"}</span>
+      {saha && (saha.ptt.rec || saha.ptt.arm) ? (
+        <div className="yk yk-rec" aria-live="polite">
+          <p>
+            <span>{saha.ptt.rec ? `Konuşuyorsun · ${saha.tname}` : "Mikrofon açılıyor…"}</span>
+            {saha.ptt.rec && <b className="num">{saha.recTime}</b>}
+          </p>
+          <div className="yk-ac yk-ac2">
+            <button type="button" className="yk-talk" onClick={(e) => saha.talk(e)} disabled={!saha.ptt.rec} data-press>
+              Bitir
+            </button>
+            <button type="button" onClick={saha.ptt.cancel} data-press>
+              Vazgeç
+            </button>
+          </div>
         </div>
-        <div className="yk-ac">
-          <Link href={`/bilgi/yonet?yaris=${raceId}`} className="yk-talk" data-press>
-            Konuş
-          </Link>
-          <button type="button" onClick={() => setApOpen(true)} data-press>
-            Tehir
-          </button>
-          <button type="button" onClick={() => flagShow("X", "X · ferdi geri çağırma")} data-press>
-            X
-          </button>
-          <button type="button" onClick={generalRecall} data-press>
-            Genel
-          </button>
-          <button type="button" onClick={() => setNOpen(true)} data-press>
-            Abandone
-          </button>
-          <button type="button" onClick={() => (curS ? setVoice(true) : toast("Henüz start yok."))} data-press>
-            Dönüş
-          </button>
-          <button type="button" onClick={() => (raceRows.length ? setFinOpen(runS?.id || raceRows[0].id) : toast("Devam eden yarış yok."))} data-press>
-            Bitiş
-          </button>
-          <button type="button" onClick={() => (penS ? setPenOpen(true) : toast("Henüz start yok."))} data-press>
-            Ceza
-          </button>
+      ) : who ? (
+        <div className="yk" aria-label={`${who.sail} için`}>
+          <div className="yk-who">
+            <button type="button" className="yk-wn" onClick={() => onGrp?.(who)} data-press>
+              <b>
+                {who.sail} · {who.title}
+              </b>
+              <span>{[who.cls, who.grp ? `${who.grp} grup` : "", inApp?.(who.sail) ? "" : "uygulamada değil", who.pen, saha?.sbOf(who.sail) ? "Sarı bayrak" : ""].filter(Boolean).join(" · ")}</span>
+            </button>
+            <button type="button" className="yk-x" onClick={() => onWho?.(null)} aria-label="Hepsine dön" data-press>
+              ✕
+            </button>
+          </div>
+          <div className="yk-ac">
+            <button type="button" className="yk-talk" onClick={(e) => saha?.talk(e, who)} data-press>
+              Konuş
+            </button>
+            <button type="button" onClick={() => (penS ? setPenOpen(who.sail) : toast("Henüz start yok."))} data-press>
+              Ceza
+            </button>
+            <button type="button" aria-pressed={!!saha?.sbOf(who.sail)} onClick={() => saha?.sb(who)} data-press>
+              Sarı bayrak
+            </button>
+            {inApp?.(who.sail) ? (
+              <button type="button" onClick={() => (curS ? setVoice(true) : toast("Henüz start yok."))} data-press>
+                Dönüş
+              </button>
+            ) : (
+              <button type="button" onClick={() => onApp?.(who)} data-press>
+                Uygulamaya ekle
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="yk" aria-label="Hepsi için">
+          <div className="yk-who">
+            <b>Hepsi</b>
+            <span>{grp ? `${grp} grup` : "Grupsuz"}</span>
+          </div>
+          <div className="yk-ac">
+            <button type="button" className="yk-talk" onClick={(e) => saha?.talk(e)} data-press>
+              Konuş
+            </button>
+            <button type="button" onClick={() => setApOpen(true)} data-press>
+              Tehir
+            </button>
+            <button type="button" onClick={() => flagShow("X", "X · ferdi geri çağırma")} data-press>
+              X
+            </button>
+            <button type="button" onClick={generalRecall} data-press>
+              Genel
+            </button>
+            <button type="button" onClick={() => setNOpen(true)} data-press>
+              Abandone
+            </button>
+            <button type="button" onClick={() => (curS ? setVoice(true) : toast("Henüz start yok."))} data-press>
+              Dönüş
+            </button>
+            <button type="button" onClick={() => (raceRows.length ? setFinOpen(runS?.id || raceRows[0].id) : toast("Devam eden yarış yok."))} data-press>
+              Bitiş
+            </button>
+            <button type="button" onClick={() => setMsgOpen(true)} data-press>
+              Mesaj
+            </button>
+          </div>
+        </div>
+      )}
+      <Sheet open={msgOpen} onClose={() => setMsgOpen(false)} title={who ? `Mesaj · ${who.sail}` : `Mesaj · ${grp ? `${grp} grubu` : "Hepsi"}`}>
+        <form
+          className="yk-msg"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!msgText.trim() || !saha) return;
+            if (await saha.msg(msgText, who)) (setMsgText(""), setMsgOpen(false));
+          }}
+        >
+          <textarea value={msgText} onChange={(e) => setMsgText(e.target.value)} maxLength={200} rows={3} />
+          <button type="submit" className="btn btn-primary" disabled={!msgText.trim()} data-press>
+            Gönder
+          </button>
+        </form>
+      </Sheet>
       <Sheet open={prepOpen} onClose={() => setPrepOpen(false)} title="Hazırlık bayrağı">
         <div className="yk-prepl">
           {PREP_PICK.map((p) => (
@@ -506,7 +573,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
         </div>
       </Sheet>
       <VoidSheet ask={rf.ask} onChoose={(r) => (rf.choose(r), push())} />
-      <PenSheet open={penOpen} onClose={() => setPenOpen(false)} title={penS ? `Ceza · ${[grp, raceName(penS)].filter(Boolean).join(" · ")}` : "Ceza"} entries={entries} members={members} pen={penOf} onSet={setPen} />
+      <PenSheet key={String(penOpen)} open={!!penOpen} onClose={() => setPenOpen(false)} title={penS ? `Ceza · ${[typeof penOpen === "string" ? penOpen : grp, raceName(penS)].filter(Boolean).join(" · ")}` : "Ceza"} entries={entries} members={typeof penOpen === "string" ? [penOpen] : members} pen={penOf} onSet={setPen} />
       <RoundsScreen open={voice} onClose={() => setVoice(false)} orgId={orgId} raceId={raceId} startId={curS?.id || ""} />
     </>
   );
