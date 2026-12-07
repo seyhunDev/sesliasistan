@@ -1117,7 +1117,8 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         {/* Yayın ⋯ içinde (Seyhun 2026-11-09 "yayın butonuna şimdilik gerek yok, başka bir yerde buton olarak kullan"); Canlı başlıkta */}
         <ul className={`${card} divide-y divide-line overflow-hidden`}>
           {[
-            isOwner && start.id && ["Yayın", () => router.push(`/athletes/races/${start.id}/yayin`)],
+            // Yayın yerine Yarış Yönet (Seyhun 2026-12-07 "yayın butonu artık yönet olsun"); Yayın kurulumu Yarış Yönet ⋯ içinde
+            isOwner && start.id && ["Yönet", () => router.push(`/yaris?r=${start.id}`)],
             ["Bilgileri düzenle", () => setEdit(true)],
             // Kendi açtığın yarışı sitedeki yarışa bağla (Seyhun 2026-11-07 "hem kendim oluşturabilmeliyim hem siteden ekleyebilmeliyim")
             isOwner && start.id && !r.site?.act && ["Siteden bağla", () => router.push(`/athletes/races/site?into=${start.id}`)],

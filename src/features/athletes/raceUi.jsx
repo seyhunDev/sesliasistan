@@ -114,9 +114,10 @@ export function whereText(r) {
 // (Yönet o an canlı yarışı kendisi bulur). Canlı'nın yanında, aynı boyda cam düğmeler.
 // Yarış detayında yalnız Yönet (Seyhun 2026-12-04 "canlı sayfası butonunu şimdilik kaldır, Yönet kalsın; Yönet o yarış için açılsın"):
 // /bilgi/yonet?yaris=<id> o yarışın sonuç, grup ve programını açar. Ekran ve Canlı düğmeleri yarış detayından kalktı (LiveBtn duruyor).
+// 2026-12-07: Yönet artık Yarış Yönet (/yaris?r=); antrenman Yönet'ine Yarış Yönet › Sporcularım'dan gidilir
 export function BilgiBtns({ id = "" }) {
   return (
-    <Link href={id ? `/bilgi/yonet?yaris=${encodeURIComponent(id)}` : "/bilgi/yonet"} data-press className="rz-pill">
+    <Link href={id ? `/yaris?r=${encodeURIComponent(id)}` : "/bilgi/yonet"} data-press className="rz-pill">
       Yönet
     </Link>
   );
