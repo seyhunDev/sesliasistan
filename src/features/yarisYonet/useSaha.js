@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { cancelSes, finishSes, logEv, openKanal, sendMsg, sendSes, sendSesPart, setCeza, useBilgi, useTekneler } from "@/features/bilgi/bilgiStore";
+import { cancelSes, closeKanal, finishSes, logEv, openKanal, sendMsg, sendSes, sendSesPart, setCeza, useBilgi, useTekneler } from "@/features/bilgi/bilgiStore";
 import { usePtt } from "@/features/bilgi/usePtt";
 import { PEN, membersOf } from "@/lib/bilgi";
 import { bilgiOrg } from "@/lib/kinds";
@@ -59,6 +59,7 @@ export function useSaha({ raceName = "", sails = [], grpName = "" }) {
       () => toast("Kanal açıldı. Sporcular katılınca burada görünür."),
       () => toast("Açılamadı"),
     );
+  const closeIt = () => closeKanal(org, kanal?.id || "").then(() => toast("Kanal kapandı"), () => toast("Kapatılamadı"));
   // Kimse yoksa ne olduğunu söyle; kanal kapalıysa tek dokunuşla açılır
   const none = (who) =>
     ch ? toast(`${who} kanalda değil.`) : toast("Kanal kapalı.", { action: { label: "Kanalı aç", onClick: openIt }, duration: 6000 });
@@ -100,5 +101,5 @@ export function useSaha({ raceName = "", sails = [], grpName = "" }) {
   };
   const recSec = ptt.rec ? Math.max(0, Math.floor((now - ptt.rec.t0) / 1000)) : 0;
   const recTime = `${Math.floor(recSec / 60)}:${pad(recSec % 60)}`;
-  return { tname, org, ch, ptt, talk, msg, sb, sbOf, devOf, boatsOf, recTime, live: grpDevs.length };
+  return { openIt, closeIt, kanalName: kanal?.name || "", inCh: members.length, tname, org, ch, ptt, talk, msg, sb, sbOf, devOf, boatsOf, recTime, live: grpDevs.length };
 }

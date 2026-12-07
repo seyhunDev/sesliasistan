@@ -11,7 +11,7 @@ import { PenSheet } from "@/features/broadcast/PenSheet";
 import { useLiveSync } from "@/features/raceMedia/useLiveSync";
 import { VoidSheet, useRaceFlow } from "@/features/raceMedia/useRaceFlow";
 import { RoundsScreen } from "@/features/rounds/RoundsScreen";
-import { audio, raceCancel, raceFinish, raceStart, readTimer, useTimerRun, writeTimer } from "@/features/training/Countdown";
+import { audio, keepDur, raceCancel, raceFinish, raceStart, readTimer, useTimerRun, writeTimer } from "@/features/training/Countdown";
 import { AP_WHY, apLower, apRaise, cleanLive, cleanPlan, dayTime, dropRace, finishRace, grpHold, grpRelease, heldGrps, nextRaceNo, openWin, raceName, rollPlan, winLeft, zeroRace } from "@/lib/raceLive";
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
 import { PREP_PICK, prepName } from "@/lib/raceRounds";
@@ -142,7 +142,10 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     push();
   };
   const resetCd = () => (writeTimer({ ...t, end: null, left: t.dur || 300, own: t.own || own }), push());
+  // Süre (Seyhun 2026-12-07 "1 dk görünüyor, 5 yapamıyorum"): duran sayaç bu telefonda saklanan seçili süreyle açılır (Countdown write),
+  // o yüzden seçim de saklanır; durmuş geri sayımda kalan süre de yeni süre olur
   const setDur = (sec) => {
+    keepDur(sec);
     const t0 = readTimer();
     writeTimer(t0.left != null ? { ...t0, dur: sec, left: sec } : { ...t0, dur: sec });
     push();
@@ -443,9 +446,26 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
               </div>
             </>
           )}
+          <p className="yk-kk">Kanal</p>
+          {saha?.ch ? (
+            <div className="yk-kanal">
+              <span>
+                Açık · {saha.inCh} sporcu{saha.kanalName ? ` · ${saha.kanalName}` : ""}
+              </span>
+              <button type="button" onClick={() => ask({ title: "Kanal kapansın mı?", text: "Sporcuların ekranı kanaldan çıkar; ses ve mesaj gitmez.", run: saha.closeIt })} data-press>
+                Kapat
+              </button>
+            </div>
+          ) : (
+            <div className="yk-ops">
+              <button type="button" onClick={() => saha?.openIt()} data-press>
+                Kanalı aç
+              </button>
+            </div>
+          )}
           <p className="yk-kk">Süre</p>
           <div className="yk-durl">
-            {[1, 2, 3, 4, 5, 6, 10].map((m) => (
+            {[1, 2, 3, 4, 5, 10].map((m) => (
               <button key={m} type="button" aria-pressed={(t.dur || 300) === m * 60} onClick={() => setDur(m * 60)} data-press>
                 {m} dk
               </button>
