@@ -124,11 +124,11 @@ export function SailDay({ kare = false } = {}) {
   };
   if (list && !scn) return null;
   // Kare (B tasarımı, Seyhun 2026-12-06): kartın kendisi animasyon, çerçeve yok; altında ince ad ve senaryonun adı.
-  // Kareye dokununca senaryo açılır, ada dokununca Velora Sailing ana sayfası.
+  // Kareye ya da ada dokununca Velora Sailing ana sayfası açılır (Seyhun 2026-12-07 "ana sayfasına gitmeli o anki senaryoya değil").
   if (kare)
     return (
       <div className="kg-app">
-        <Link href={id ? `/sailing?s=${id}` : "/sailing"} onClick={watch} className="kg-art kg-art-sail" aria-label={scn ? `İzle: ${scnTitle(scn.title)}` : "Velora Sailing"}>
+        <Link href="/sailing" className="kg-art kg-art-sail" aria-label="Velora Sailing">
           <span ref={box} className="kg-thumb" aria-hidden="true" />
         </Link>
         <button type="button" className="kg-other" onClick={other} disabled={!scn} aria-label="Başka senaryo">
