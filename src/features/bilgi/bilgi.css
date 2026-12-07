@@ -1312,3 +1312,4 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 .bzy-tend { width: 100%; margin-top: 0.75rem; padding: 0.875rem 0; border: 0; background: none; color: #c2473f; font-size: 1rem; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .bzy-app .bzk-k[data-hot="rec"] { animation: none; } }
 .bzy-app .bzk-k em { top: 0.4375rem; bottom: auto; right: 1.375rem; background: #c2473f; font: 500 0.6875rem/1 system-ui, sans-serif; }
+.bzy-app .bzy-tabs .bzy-sqb { display: flex; flex-direction: row; align-items: center; justify-content: center; padding: 0; gap: 0; }
