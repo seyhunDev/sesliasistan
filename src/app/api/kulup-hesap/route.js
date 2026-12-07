@@ -35,6 +35,11 @@ export async function POST(request) {
     await Promise.all(
       snap.docs.map(async (d) => {
         const h = d.data() || {};
+        // Bir kez: yarış listelerinden girmiş sporcular silinir (kulupHesap.havuzTemizle, 2026-12-07)
+        if (h.uid && !h.havuzTemiz) {
+          const n = await K.havuzTemizle(db, h.uid).catch(() => null);
+          if (n != null) await d.ref.set({ havuzTemiz: n }, { merge: true }).catch(() => {});
+        }
         const say = async (q) => (await q.count().get().catch(() => null))?.data()?.count ?? null;
         const sporcu = h.uid ? await say(db.collection("orgs").doc(h.uid).collection("athletes")) : null;
         const antrenor = h.uid ? await say(db.collection("users").where("orgId", "==", h.uid).where("role", "==", "staff")) : null;
@@ -55,6 +60,7 @@ export async function POST(request) {
     const uid = await K.kulupUid(db, clubId);
     if (!uid) return bad("Bu kulübün hesabı yok.", 404);
     const { tyfdenAktar } = await import("@/lib/server/tyfSunucu");
+    await K.havuzTemizle(db, uid).catch(() => 0);
     return NextResponse.json({ n: await tyfdenAktar(db, uid, clubId) });
   }
   if (op === "sporcular") {
