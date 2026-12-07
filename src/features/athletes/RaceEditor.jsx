@@ -9,6 +9,7 @@ import { todayStr } from "@/lib/utils/format";
 import { RACE_SECS } from "@/lib/raceMenu";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
+import { useTakip } from "@/features/liveScreen/Takip";
 import { Label, Seg, card } from "@/components/ui/Page";
 import { Sheet } from "@/components/ui/Sheet";
 import { PdfViewer } from "@/components/ui/PdfViewer";
@@ -181,6 +182,10 @@ const SECS = [...RACE_SECS.map(([k]) => k), "site", "belge"]; // site: Takip (?s
 
 export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert = null, sharedList = [], orgId, start, athletes, classes = [], athletesErr, onRetryAthletes, onSave, onDelete, plans = [], onOpenPlan, menu = false, onMenu, onPlan, onNoticePlan, onSyncPlan, onSaveAthlete, onMail, mailTo, onMailTo, coach: savedCoach, onCoach, siteDocs = null, siteNew = 0, onResultsFile = null }) {
   const { isOwner, profile: me } = useAuth(); // Canlı ekran yalnız ana hesapta
+  // Kulüp ve antrenör (Velora sahibi olmayan; Seyhun 2026-12-07 "artık yayın diye bir şeyimiz yok"): ⋯ içinde Yayın ve Siteden bağla yok;
+  // Yarış Yönet'te takibe açılmış aynı yarış (ad + başlangıç günü) varsa yalnız "Takip" → canlı ekran
+  const admin = isVeloraAdmin(me?.email);
+  const takipler = useTakip(5 * 60e3);
   // Kulübü seçilmemişse evrak hazırlanırken bir kez sorulur (antet ve katılım formu; Seyhun 2026-11-27). Kulüpsüz de geçilebilir.
   const [clubAsk, setClubAsk] = useState(false);
   const clubAsked = useRef(false);
@@ -1111,6 +1116,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     );
   }
 
+  const takip = !admin && r.name ? takipler.find((t) => t.startDate === r.startDate && t.name.trim().toLocaleLowerCase("tr-TR") === r.name.trim().toLocaleLowerCase("tr-TR")) : null;
   return (
     <>
       {/* Sağ üstteki ⋯ (Seyhun 2026-10-20: "editleme, silme… bir ayarlar butonuyla ulaşabildiğimiz şeyler olmalı") */}
@@ -1119,10 +1125,11 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         <ul className={`${card} divide-y divide-line overflow-hidden`}>
           {[
             // Yayın yerine Yarış Yönet (Seyhun 2026-12-07 "yayın butonu artık yönet olsun"); Yayın kurulumu Yarış Yönet ⋯ içinde
-            isOwner && start.id && (isVeloraAdmin(me?.email) ? ["Yarış Yönet", () => router.push(`/yaris?r=${start.id}`)] : ["Yayın", () => router.push(`/athletes/races/${start.id}/yayin`)]),
+            isOwner && start.id && admin && ["Yarış Yönet", () => router.push(`/yaris?r=${start.id}`)],
+            !admin && takip && ["Takip", () => router.push(`/canli/${takip.id}`)],
             ["Bilgileri düzenle", () => setEdit(true)],
-            // Kendi açtığın yarışı sitedeki yarışa bağla (Seyhun 2026-11-07 "hem kendim oluşturabilmeliyim hem siteden ekleyebilmeliyim")
-            isOwner && start.id && !r.site?.act && ["Siteden bağla", () => router.push(`/athletes/races/site?into=${start.id}`)],
+            // Kendi açtığın yarışı sitedeki yarışa bağla (Seyhun 2026-11-07 "hem kendim oluşturabilmeliyim hem siteden ekleyebilmeliyim"); yalnız Velora sahibi
+            isOwner && admin && start.id && !r.site?.act && ["Siteden bağla", () => router.push(`/athletes/races/site?into=${start.id}`)],
           ]
             .filter(Boolean)
             .map(([l, fn, red]) => (
