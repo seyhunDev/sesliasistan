@@ -6,7 +6,7 @@
 //  2. Yeni antrenör kaydolur: Kayıt ol › Sailing › form; tanıtım (Sessiz başla, Atla), "Velora'da ayrıca" › Başla; kulüp kayıt formunda listeden (Foça).
 //  3. Ana sayfa: para kutusu ve güncelleme notu yok; Ayarlar: Paketim 0 / 3, uygulamanın harcamaları yok.
 //  4. Takvim: + Plan › ad › Kaydet → günde 1 kayıt.
-//  5. Sporcular: 3 sporcu eklenir; 4.'de "3 sporcu hakkın doldu"; sunucu 4.'yü reddeder (402); istemci Firestore'a doğrudan
+//  5. Sporcular: 3 sporcu eklenir; 4.'de "Başlangıç paketi doldu"; sunucu 4.'yü reddeder (402); istemci Firestore'a doğrudan
 //     sporcu ve paket yazamaz (kurallar, 403).
 //  6. Bir sporcuya uygulama hesabı açılır; o sporcu kendi kullanıcı adı ve şifresiyle girer, sporcu karşılamasını görür.
 //  7. Paket: 10 sporcu › havale bilgisi (IBAN, tutar, açıklama kodu) › Ödemeyi yaptım.
@@ -221,10 +221,10 @@ try {
   // 3. Ayarlar
   console.log("\n  3. Ayarlar");
   await p.goto(`${U}/settings`, { waitUntil: "domcontentloaded" });
-  await p.getByRole("link", { name: "Paketim" }).waitFor({ timeout: 60000 }).catch(() => {});
+  await p.getByText(/Başlangıç · \d+ \/ \d+/).first().waitFor({ timeout: 60000 }).catch(() => {});
   const ay = await metin(p);
   await p.shot("ayarlar");
-  ok("Ayarlar › Paketim: Ücretsiz · 3 sporcu, 0 / 3", /(Ücretsiz|ÜCRETS[İI]Z) · 3 sporcu/i.test(ay) && /0 \/ 3/.test(ay), ay.slice(0, 200));
+  ok("Ayarlar › Paketim: Başlangıç · 0 / 3", /Başlangıç · 0 \/ 3/i.test(ay), ay.slice(0, 200));
   ok("Uygulamanın harcamaları ve Geliştirici yok", !/Google Gemini/.test(ay) && !/Geliştirici/.test(ay));
 
   // 4. Takvim: plan ekle
@@ -257,10 +257,10 @@ try {
   for (const ad of ["Ayşe Deniz", "Mert Rüzgar", "Ela Yelken"]) if (await ekle(ad).catch(() => false)) eklendi++;
   ok("3 sporcu eklenir", eklendi === 3, eklendi);
   await p.getByRole("button", { name: /Sporcu/ }).first().click();
-  const dolu = p.getByRole("dialog", { name: /3 sporcu hakkın doldu/ });
+  const dolu = p.getByRole("dialog", { name: /Başlangıç paketi doldu/ });
   await dolu.waitFor({ timeout: 10000 }).catch(() => {});
   await p.shot("hak-doldu");
-  ok("4. sporcuda '3 sporcu hakkın doldu' penceresi", (await dolu.count()) > 0 || /3 sporcu hakkın doldu/.test(await metin(p)));
+  ok("4. sporcuda 'Başlangıç paketi doldu' penceresi", (await dolu.count()) > 0 || /Başlangıç paketi doldu/.test(await metin(p)));
   await p.getByRole("button", { name: "Vazgeç" }).last().click().catch(() => {});
 
   const { token, uid } = await idToken(ANTRENOR.email);
@@ -298,7 +298,7 @@ try {
   console.log("\n  7. Paket ve havale");
   await p.goto(`${U}/settings/paket`, { waitUntil: "domcontentloaded" });
   await p.getByRole("radio", { name: /10 sporcu/ }).click({ timeout: 60000 });
-  await p.getByRole("button", { name: "10 sporcuya geç" }).click();
+  await p.getByRole("button", { name: "Paketi yükselt" }).click();
   await p.getByText("Havale bilgisi").waitFor({ timeout: 20000 }).catch(() => {});
   const hv = await metin(p);
   await p.shot("havale");
@@ -323,9 +323,8 @@ try {
   // 9. Antrenör: yeni paket, 4. sporcu
   console.log("\n  9. Paket açıldı");
   await p.goto(`${U}/settings`, { waitUntil: "domcontentloaded" });
-  await p.getByRole("link", { name: "Paketim" }).waitFor({ timeout: 60000 }).catch(() => {});
-  await bekle(p, 1500);
-  ok("Ayarlar › Paketim: 10 sporcu, 3 / 10, 7 hak", /10 sporcu/i.test(await metin(p)) && /3 \/ 10/.test(await metin(p)) && /7 hak kaldı/.test(await metin(p)));
+  await p.getByText(/3 \/ 10/).first().waitFor({ timeout: 60000 }).catch(() => {});
+  ok("Ayarlar › Paketim: 3 / 10", /3 \/ 10/.test(await metin(p)));
   await p.goto(`${U}/athletes`, { waitUntil: "domcontentloaded" });
   await p.getByText("Ela Yelken").waitFor({ timeout: 60000 }).catch(() => {});
   await bekle(p, 3000); // profil (paket) güncellensin

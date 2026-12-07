@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { DURUM, UCRETSIZ, kalanOf, paketGecerli } from "@/lib/paket";
+import { BASLANGIC, DURUM, UCRETSIZ, kalanOf, paketGecerli } from "@/lib/paket";
 import { paketGetir } from "./paketApi";
 import { Row } from "@/features/settings/ui";
 
@@ -11,7 +11,7 @@ import { Row } from "@/features/settings/ui";
 export function PaketSayac({ count, limit, paket }) {
   const sinirsiz = limit === Infinity;
   const kalan = kalanOf(count, limit);
-  const ad = sinirsiz ? "Sınırsız" : limit === UCRETSIZ ? `Ücretsiz · ${UCRETSIZ} sporcu` : `${limit} sporcu`;
+  const ad = sinirsiz ? "Sınırsız" : limit === UCRETSIZ ? `${BASLANGIC} · ${UCRETSIZ} sporcu` : `${limit} sporcu`;
   const bitis = paket?.until ? new Date(`${paket.until}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) : "";
   return (
     <div className="space-y-2 rounded-[1.25rem] border border-line bg-card p-4">
@@ -63,6 +63,6 @@ export function PaketRow() {
     };
   }, []);
   if (!profile || profile.role !== "owner") return null;
-  const sub = !v ? "" : v.limit == null ? "Sınırsız" : `${v.count} / ${v.limit}`;
+  const sub = !v ? "" : v.limit == null ? "Sınırsız" : `${v.limit === UCRETSIZ ? `${BASLANGIC} · ` : ""}${v.count} / ${v.limit}`;
   return <Row title="Paketim" sub={v?.istek ? DURUM[v.istek.durum] || DURUM.bekliyor : sub} href="/settings/paket" />;
 }

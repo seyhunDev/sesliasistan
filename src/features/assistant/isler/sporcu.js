@@ -64,7 +64,7 @@ export async function athleteCmd(ctx, s, viaVoice, pre = null) {
     } catch (e) {
       stepsEnd(false);
       reply(
-        e?.code === "paket-dolu" ? `${e.limit || 3} sporcu hakkın doldu. Ayarlar › Paketim'den paketini büyütebilirsin.` : e?.code === "permission-denied" ? "Bu hesabın sporcu ekleme izni yok." : "Sporcuyu ekleyemedim.",
+        e?.code === "paket-dolu" ? `${(e.limit || 3) === 3 ? "Başlangıç paketin doldu" : `${e.limit} sporcu hakkın doldu`}. Ayarlar › Paketim'den paketini yükseltebilirsin.` : e?.code === "permission-denied" ? "Bu hesabın sporcu ekleme izni yok." : "Sporcuyu ekleyemedim.",
         { fail: true, engine: "local" },
         viaVoice,
       );
