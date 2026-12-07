@@ -20,7 +20,7 @@ import { EXPIRY, raceExpired } from "@/lib/expiry";
 import { withResults } from "@/lib/raceResults";
 import { girlPlaces, ourPlaces } from "@/lib/raceDay";
 import { isActive } from "./data";
-import { COACH_DOCS, COACH_FIELDS, DOCS, DOC_DEFAULT, cleanDocs, buildRaceDocs, cleanCoach, clubInfo, coachMissing, hotelInfo, loadFonts, missing, nextNo, phoneMissing, rangeText, splitPages } from "./raceDocs";
+import { COACH_DOCS, COACH_FIELDS, DOCS, DOC_DEFAULT, cleanDocs, buildRaceDocs, cleanCoach, clubInfo, coachMissing, leaveOf, hotelInfo, loadFonts, missing, nextNo, phoneMissing, rangeText, splitPages } from "./raceDocs";
 import { raceNames } from "./raceNames";
 import { applyNotice, kindOf, noticeDiff, readNotice, readNoticeText } from "./raceNotice";
 import { dropNoticeFile, loadNoticeFile, noticeName, noticePdf, saveNoticeFile } from "./noticeFile";
@@ -247,7 +247,10 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   };
   // Yalnız değer gerçekten değişince (aynı sporcuyu yeniden eklemek, aynı oteli seçmek evrakı bozmaz)
   const same = (a, b) => (Array.isArray(a) ? a.join() === (b || []).join() : (a ?? "") === (b ?? ""));
+  // Evrak tarihi elle seçildiyse ilk hazırlamada bugünle değişmez (Seyhun 2026-12-07 "evrak tarihini belirleyerek")
+  const dateSet = useRef(false);
   const set = (k) => (v) => {
+    if (k === "letterDate") dateSet.current = true;
     if (!same(v, latest.current[k])) dropFile();
     setR((p) => {
       const n = { ...p, [k]: v };
@@ -267,6 +270,19 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   // Otel izninde Yolculuk'taki oteller seçilir (dokununca otel adı olur)
   const hotels = [...new Set(raceHotels(r).map((h) => String(h?.name || "").trim()).filter(Boolean))].slice(0, 6);
   const clubDate = (k, v) => <input type="date" value={r[k] || v || ""} onChange={(e) => set(k)(e.target.value)} className={input} />;
+  // Sporcu başına izin tarihi (Seyhun 2026-12-07): ortak tarihten farklıysa yazılır, aynıya dönünce silinir
+  const leaveDate = (id, k, v) => {
+    dropFile();
+    setR((p) => {
+      const all = { ...(p.clubLeave || {}) };
+      const x = { ...(all[id] || {}), [k]: v };
+      const c = clubInfo(p);
+      if (x[k] === c[k]) x[k] = "";
+      if (x.from || x.to) all[id] = x;
+      else delete all[id];
+      return { ...p, clubLeave: all };
+    });
+  };
 
   const byId = new Map(athletes.map((a) => [a.id, a]));
   const chosen = r.athleteIds.map((id) => byId.get(id)).filter(Boolean);
@@ -426,7 +442,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     try {
       // Evrak tarihi tüm belgelerde aynı: ilk hazırlamada (docsAt yok) bugün yazılır, "Yenile"de değişmez (sonra elle değiştirilebilir).
       // Eski yarışlardaki tarih yarışın açıldığı gündü; ilk hazırlamada o da bugüne çekilir.
-      const dated = { ...(r.docsAt ? { ...r, letterDate: r.letterDate || todayStr() } : { ...r, letterDate: todayStr(), docsAt: new Date().toISOString() }), docsKey: docsKeyNow };
+      const dated = { ...(r.docsAt ? { ...r, letterDate: r.letterDate || todayStr() } : { ...r, letterDate: (dateSet.current && r.letterDate) || todayStr(), docsAt: new Date().toISOString() }), docsKey: docsKeyNow };
       if (dated.letterDate !== r.letterDate || dated.docsAt !== r.docsAt || dated.docsKey !== r.docsKey) {
         latest.current = dated;
         first.current = true; // kaydı aşağıda yapıyoruz, tekrar kaydedilmesin
@@ -1544,6 +1560,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                           <Row label="İzin başlangıcı">{clubDate("clubFrom", r.startDate)}</Row>
                           <Row label="İzin bitişi">{clubDate("clubTo", r.endDate || r.startDate)}</Row>
                         </Pair>
+                        <Row label="Evrak tarihi">{field("letterDate", "", "date")}</Row>
                         <Row label="Etkinlik adı">{field("clubEvent", r.name || "Optimist Gelişim Kampı")}</Row>
                         <Row label="Yeri">{field("clubPlace", club.place || "Çeşme-İzmir")}</Row>
                         <Pair>
@@ -1551,13 +1568,32 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                           <Row label="Görevi">{field("clubTitle", "Antrenör")}</Row>
                         </Pair>
                       </div>
+                      {chosen.length > 0 && (
+                        <>
+                          <span className="mt-3 block px-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-mut">Sporcuların izni</span>
+                          <div className="mt-1 divide-y divide-line overflow-hidden rounded-xl bg-bg ring-1 ring-line">
+                            {chosen.map((a) => {
+                              const d = leaveOf(club, a);
+                              return (
+                                <div key={a.id} className="px-4 py-2.5">
+                                  <b className="block break-words text-[0.875rem] font-semibold">{a.studentName}</b>
+                                  <div className="grid grid-cols-2 gap-3">
+                                    <input type="date" value={d.from || ""} onChange={(e) => leaveDate(a.id, "from", e.target.value)} aria-label={`${a.studentName} izin başlangıcı`} className={input} />
+                                    <input type="date" value={d.to || ""} onChange={(e) => leaveDate(a.id, "to", e.target.value)} aria-label={`${a.studentName} izin bitişi`} className={input} />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
                       <p className="mt-1.5 px-1 text-[0.75rem] text-mut">
                         {[club.no && chosen.length > 1 && `Sayı sporcu başına artar: ${club.no} … ${nextNo(club.no, chosen.length - 1)}.`, "Boşlar yarış bilgisinden gelir."].filter(Boolean).join(" ")}
                       </p>
-                      {(r.clubFrom || r.clubTo || r.clubEvent || r.clubPlace) && (
+                      {(r.clubFrom || r.clubTo || r.clubEvent || r.clubPlace || Object.keys(r.clubLeave || {}).length > 0) && (
                         <button
                           type="button"
-                          onClick={() => (dropFile(), setR((p) => ({ ...p, clubFrom: "", clubTo: "", clubEvent: "", clubPlace: "" })))}
+                          onClick={() => (dropFile(), setR((p) => ({ ...p, clubFrom: "", clubTo: "", clubEvent: "", clubPlace: "", clubLeave: null })))}
                           data-press className="btn btn-text btn-sm mt-1 text-acc"
                         >
                           Yarışın tarih, ad ve yerine dön

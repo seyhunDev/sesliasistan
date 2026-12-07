@@ -1131,6 +1131,13 @@ group("Tekne takibi")([
       const id = /raceId: r\.id/.test(r("features/athletes/races.js")) && /raceId: r\.id/.test(r("features/athletes/raceNotice.js")) && /d\.raceId \? \{ raceId: d\.raceId \}/.test(r("features/data/DataProvider.jsx"));
       return [use, id, /onSyncPlan/.test(r("features/athletes/RaceEditor.jsx"))];
     }, ok: (a) => a.every(Boolean) }],
+    ["kulüp izni sporcu başına", { desc: "Seyhun 2026-12-07: sporcunun kendi izin tarihi varsa yazıda o, yoksa ortak tarih; bitiş başlangıçtan önceyse ortak bitiş; temizlik geçersizi atar", fn: async () => {
+      const D = await import("../../../src/features/athletes/raceDocs.js");
+      const R = await import("../../../src/features/athletes/races.js");
+      const c = D.clubInfo({ startDate: "2026-12-18", endDate: "2026-12-20", clubLeave: { b: { from: "2026-12-17", to: "2026-12-21" }, c: { from: "2026-12-19" } } });
+      const L = (id) => Object.values(D.leaveOf(c, { id })).join("/");
+      return [L("a"), L("b"), L("c"), JSON.stringify(R.cleanClubLeave({ x: { from: "bad", to: "" }, "y y": { from: "2026-12-01" }, z: { to: "2026-12-02" } }))];
+    }, ok: ([a, b, c, d]) => a === "2026-12-18/2026-12-20" && b === "2026-12-17/2026-12-21" && c === "2026-12-19/2026-12-20" && d === JSON.stringify({ z: { from: "", to: "2026-12-02" } }) }],
     ["detayda kızlar, genel sonuç, yalnız Yönet", { desc: "Seyhun 2026-12-04: yarış günü sonuçlarında KIZLAR ve Genel sonuçlar satırı, bitmiş yarışta 'Kızlarda'; üstte Canlı/Ekran yok, Yönet o yarışı açar (?yaris=)", fn: () => {
       const top = r("features/athletes/RaceDayTop.jsx"), page = r("app/(app)/athletes/races/[id]/page.jsx"), ui = r("features/athletes/raceUi.jsx");
       return [/girlPlaces\(places\)/.test(top) && /title="KIZLAR"/.test(top) && /\/sonuclar`/.test(top), /Kızlarda /.test(r("features/athletes/RaceEditor.jsx")), !/<LiveBtn/.test(page) && /<BilgiBtns id=\{race\.id\}/.test(page), /bilgi\/yonet\?yaris=/.test(ui) && !/href="\/bilgi"/.test(ui), /q\.get\("yaris"\)/.test(r("features/bilgi/BilgiAdmin.jsx")) && /let id = want/.test(r("features/liveScreen/sonuclar.jsx"))];

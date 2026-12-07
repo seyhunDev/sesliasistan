@@ -123,6 +123,7 @@ export function locative(word) {
 export function athleteInfo(a) {
   const b = toDate(a.studentBirthDate);
   return {
+    id: a.id || "",
     name: up(a.studentName),
     tc: a.studentTc || "",
     license: a.licenseNo || "",
@@ -658,7 +659,7 @@ function clubLetter(pdf, f, c, a, no) {
   const cls = a.cls ? `${a.cls} sınıfı ` : "";
   const num = a.schoolNo ? `${a.schoolNo} numaralı ` : "";
   let top = p.para(
-    `Okulunuz ${num}${cls}öğrenciniz ${a.plainName}, ${rangeTitle(c.from, c.to)} tarihleri arasında ${c.place}${placeSuffix(c.place)} düzenlenecek olan ${c.event} organizasyonuna kulübümüz sporcusu olarak katılacaktır.`,
+    `Okulunuz ${num}${cls}öğrenciniz ${a.plainName}, ${rangeTitle(leaveOf(c, a).from, leaveOf(c, a).to)} tarihleri arasında ${c.place}${placeSuffix(c.place)} düzenlenecek olan ${c.event} organizasyonuna kulübümüz sporcusu olarak katılacaktır.`,
     L, 272, R - L, f.serif, 12, lead, { indent: 36 },
   );
   top = p.para("Söz konusu tarihlerde sporcumuzun izinli sayılması hususunda gereğini rica ederiz.", L, top + 8, R - L, f.serif, 12, lead, { indent: 36 });
@@ -1009,6 +1010,14 @@ export async function splitPages(bytes) {
   return out;
 }
 
+// Sporcunun izin tarihleri (Seyhun 2026-12-07 "her sporcu için izin tarihleri"): kendi tarihi yoksa yazının ortak tarihleri
+export function leaveOf(c, a) {
+  const x = c?.leave?.[a?.id] || {};
+  const from = x.from || c.from;
+  const to = x.to && x.to >= from ? x.to : x.from ? (c.to >= x.from ? c.to : x.from) : c.to;
+  return { from, to };
+}
+
 // Kulüp izin yazısının bilgileri: boş bırakılanlar yarıştan gelir
 export function clubInfo(r) {
   const place = [r.district, r.city].map((x) => String(x || "").trim()).filter(Boolean).join("-");
@@ -1021,6 +1030,7 @@ export function clubInfo(r) {
     place: String(r.clubPlace || "").trim() || place,
     signer: String(r.clubSigner || "").trim(),
     title: String(r.clubTitle || "").trim(),
+    leave: r.clubLeave && typeof r.clubLeave === "object" ? r.clubLeave : {},
   };
 }
 
