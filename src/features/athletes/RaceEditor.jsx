@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { todayStr } from "@/lib/utils/format";
 import { RACE_SECS } from "@/lib/raceMenu";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { Label, Seg, card } from "@/components/ui/Page";
 import { Sheet } from "@/components/ui/Sheet";
 import { PdfViewer } from "@/components/ui/PdfViewer";
@@ -1118,7 +1119,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         <ul className={`${card} divide-y divide-line overflow-hidden`}>
           {[
             // Yayın yerine Yarış Yönet (Seyhun 2026-12-07 "yayın butonu artık yönet olsun"); Yayın kurulumu Yarış Yönet ⋯ içinde
-            isOwner && start.id && ["Yönet", () => router.push(`/yaris?r=${start.id}`)],
+            isOwner && start.id && (isVeloraAdmin(me?.email) ? ["Yönet", () => router.push(`/yaris?r=${start.id}`)] : ["Yayın", () => router.push(`/athletes/races/${start.id}/yayin`)]),
             ["Bilgileri düzenle", () => setEdit(true)],
             // Kendi açtığın yarışı sitedeki yarışa bağla (Seyhun 2026-11-07 "hem kendim oluşturabilmeliyim hem siteden ekleyebilmeliyim")
             isOwner && start.id && !r.site?.act && ["Siteden bağla", () => router.push(`/athletes/races/site?into=${start.id}`)],

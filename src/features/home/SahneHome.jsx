@@ -397,7 +397,7 @@ function Kokpit() {
       <h3 className="kg-lab sh-sec">Kulüp</h3>
       <div className="sh-tiles">
         {sport && <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={race.open} />}</div> : <NextRace open={race.open} today={today} />}</div>}
-        {h.owner && <YarisTile open={race.open} today={today} />}
+        {h.owner && isVeloraAdmin(h.profile?.email) && <YarisTile open={race.open} today={today} />}
         {sport && <AttTile today={today} />}
         {fw.n > 0 && (
           <Link href={`/fitness?sporcular=1&gun=${today}`} data-press className="sh-tile">

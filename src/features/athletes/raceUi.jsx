@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { openInApp } from "@/features/liveScreen/InAppBack";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { todayStr } from "@/lib/utils/format";
 import { placeText } from "./RaceList";
 
@@ -115,7 +117,10 @@ export function whereText(r) {
 // Yarış detayında yalnız Yönet (Seyhun 2026-12-04 "canlı sayfası butonunu şimdilik kaldır, Yönet kalsın; Yönet o yarış için açılsın"):
 // /bilgi/yonet?yaris=<id> o yarışın sonuç, grup ve programını açar. Ekran ve Canlı düğmeleri yarış detayından kalktı (LiveBtn duruyor).
 // 2026-12-07: Yönet artık Yarış Yönet (/yaris?r=); antrenman Yönet'ine Yarış Yönet › Sporcularım'dan gidilir
+// Yalnız Seyhun (Seyhun 2026-12-07 "normal kullanıcı yönet ile sadece kendi antrenmanını yönetir, buraya yarış eklemeyelim")
 export function BilgiBtns({ id = "" }) {
+  const { profile } = useAuth();
+  if (!isVeloraAdmin(profile?.email)) return null;
   return (
     <Link href={id ? `/yaris?r=${encodeURIComponent(id)}` : "/bilgi/yonet"} data-press className="rz-pill">
       Yönet

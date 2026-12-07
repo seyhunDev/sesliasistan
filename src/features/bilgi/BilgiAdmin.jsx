@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { bilgiOrg } from "@/lib/kinds";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { Button } from "@/components/ui/Button";
 import { useWeather } from "@/features/weather/useWeather";
 import { nowOf, windName } from "@/features/weather/weather";
@@ -1036,7 +1037,8 @@ export function BilgiAdmin() {
   const endPick = () => (setPick(null), setSheet("parkur"));
   const ask = useConfirm();
   // Canlı'nın Sonuçlar, Gruplar, Program'ı (Seyhun 2026-11-19 örnek onaylandı): o günün yarışı; pencere açıkken 20 sn, kapalıyken 2 dk'da bir
-  const yaris = useCanliRace(club && !!org, ["sonuc", "grup", "prog"].includes(sheet) ? 20e3 : 120e3, yarisId);
+  // Yarış araçları (Sonuçlar, Gruplar, Program) yalnız Seyhun'da; diğer antrenörlerin Yönet'i yalnız antrenman (Seyhun 2026-12-07)
+  const yaris = useCanliRace(club && isVeloraAdmin(profile?.email) && !!org, ["sonuc", "grup", "prog"].includes(sheet) ? 20e3 : 120e3, yarisId);
   const [resMsg, setResMsg] = useState("");
   const addRes = (file) => {
     setResMsg("Okunuyor…");
