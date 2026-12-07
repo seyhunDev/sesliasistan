@@ -153,3 +153,6 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yy-red { color: #c2473f; }
 .yy-del .yy-n { color: #c2473f; }
 .yy-map .tkm { pointer-events: auto; cursor: pointer; }
+.yy-q { display: block; width: 100%; height: 2.375rem; margin: 0 0 .5rem; padding: 0 .85rem; border: 1px solid #e3e0d8; border-radius: .75rem; background: #fbfaf7; color: #26262a; font: inherit; font-size: 1rem; }
+.yy-qn { position: static; display: inline-block; margin: 0 0 .5rem; }
+@media (min-width: 64rem) { .yy-yon > .yy-q { grid-column: 1; grid-row: 1; margin-top: 2.25rem; } .yy-yon > .yy-sq, .yy-yon > .yy-map { margin-top: 5.25rem; } }

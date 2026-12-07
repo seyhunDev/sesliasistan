@@ -37,10 +37,14 @@ export function useSaha({ raceName = "", sails = [], grpName = "" }) {
   const sbOf = (sail) => ceza[devOf(sail)?.id]?.k === "sb";
   const grpDevs = sails.map(devOf).filter(Boolean);
   // Haritadaki tekneler: yalnız bu grubun sporcuları; ceza rozeti
-  const mapBoats = grpDevs.map((m) => {
-    const c = ceza[m.id];
-    return { ...m, ...(c && PEN[c.k] ? { pen: PEN[c.k].short, penK: c.k } : {}) };
-  });
+  const boatsOf = (list) =>
+    list
+      .map(devOf)
+      .filter(Boolean)
+      .map((m) => {
+        const c = ceza[m.id];
+        return { ...m, ...(c && PEN[c.k] ? { pen: PEN[c.k].short, penK: c.k } : {}) };
+      });
   const ptt = usePtt({
     send: (blob, dur, to) => sendSes(org, blob, dur, ctx, to),
     max: 60,
@@ -96,5 +100,5 @@ export function useSaha({ raceName = "", sails = [], grpName = "" }) {
   };
   const recSec = ptt.rec ? Math.max(0, Math.floor((now - ptt.rec.t0) / 1000)) : 0;
   const recTime = `${Math.floor(recSec / 60)}:${pad(recSec % 60)}`;
-  return { tname, org, ch, ptt, talk, msg, sb, sbOf, devOf, mapBoats, recTime, live: grpDevs.length };
+  return { tname, org, ch, ptt, talk, msg, sb, sbOf, devOf, boatsOf, recTime, live: grpDevs.length };
 }

@@ -326,6 +326,7 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
   const [row, setRow] = useState(null);
   const [whoS, setWho] = useState("");
   const [view, setView] = useState("kare");
+  const [q, setQ] = useState("");
   const dayList = useMemo(() => groupsOn(d.groups, today), [d, today]);
   const gm = useMemo(() => groupMap(dayList), [dayList]);
   const classes = [...new Set(rows.map((r) => r.cls))];
@@ -335,11 +336,17 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
   const label = (c) => `${many && c.g !== NONE ? `${short(c.top)} ` : ""}${c.g || "Grupsuz"}`;
   const shown = cur ? rows.filter((r) => (gm[r.sail] || NONE) === cur.g).sort((a, b) => Number(a.sail) - Number(b.sail)) : [];
   const saha = useSaha({ raceName: race.name || "", sails: shown.map((r) => r.sail), grpName: cur?.g || "" });
-  const whoRow = shown.find((r) => r.sail === whoS) || null;
+  // Ara (Seyhun 2026-12-07 "sporcu arayabilmeliyim, kareler ve haritada"): numara ya da ad; bugünkü tüm gruplarda
+  const qk = q.trim().toLocaleLowerCase("tr");
+  const qd = qk.replace(/\D/g, "");
+  const found = qk ? rows.filter((r) => (qd && String(r.sail).includes(qd)) || title(r.name).toLocaleLowerCase("tr").includes(qk) || String(r.club || "").toLocaleLowerCase("tr").includes(qk)).sort((a, b) => Number(a.sail) - Number(b.sail)) : null;
+  const list = found || shown;
+  const mapBoats = saha.boatsOf(list.map((r) => r.sail));
+  const whoRow = list.find((r) => r.sail === whoS) || null;
   const who = whoRow ? { ...whoRow, title: title(whoRow.name) || "—", cls: short(whoRow.cls), grp: gm[whoRow.sail] || "", pen: st.pen[whoRow.sail] || "" } : null;
   const tapDev = (id) => {
-    const m = saha.mapBoats.find((x) => x.id === id);
-    const r = m && shown.find((x) => saha.devOf(x.sail)?.id === id);
+    const m = mapBoats.find((x) => x.id === id);
+    const r = m && list.find((x) => saha.devOf(x.sail)?.id === id);
     if (r) setWho(r.sail);
   };
   if (!rows.length)
@@ -386,14 +393,16 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
               </button>
             </div>
           </div>
+          <input className="yy-q" type="search" value={q} onChange={(e) => (setQ(e.target.value), setWho(""))} placeholder="Sporcu ara: numara ya da ad" enterKeyHint="search" aria-label="Sporcu ara" />
+          {found && !found.length && <p className="yy-mapn yy-qn">Bulunamadı.</p>}
           {view === "harita" ? (
             <div className="yy-map">
-              <TekneMap boats={saha.mapBoats} talk={saha.devOf(whoS)?.id || ""} full me onTap={tapDev} />
-              {!saha.live && <p className="yy-mapn">{saha.ch ? "Bu gruptan kanalda kimse yok." : "Kanal kapalı."}</p>}
+              <TekneMap boats={mapBoats} talk={saha.devOf(whoS)?.id || ""} full me onTap={tapDev} />
+              {!mapBoats.length && <p className="yy-mapn">{!saha.ch ? "Kanal kapalı." : found ? "Aranan kanalda değil." : "Bu gruptan kanalda kimse yok."}</p>}
             </div>
           ) : (
             <div className="yy-sq">
-              {shown.map((r) => {
+              {list.map((r) => {
                 const pen = st.pen[r.sail];
                 const fin = st.fin[r.sail];
                 const sb = saha.sbOf(r.sail);
