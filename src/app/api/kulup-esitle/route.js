@@ -22,8 +22,14 @@ export async function POST(request) {
   const { tyfDurum, tyfdenAktar } = await import("@/lib/server/tyfSunucu");
   const tyf = (await tyfDurum(db)).at;
   const e = u.kulupEsit || {};
-  if (e.tyf === tyf && Date.now() - Date.parse(e.at || 0) < ARA) return NextResponse.json({ n: 0 });
-  const n = await tyfdenAktar(db, au.uid, clubId);
-  await ref.set({ kulupEsit: { tyf, at: new Date().toISOString() } }, { merge: true });
+  if (e.havuzTemiz && e.tyf === tyf && Date.now() - Date.parse(e.at || 0) < ARA) return NextResponse.json({ n: 0 });
+  // Bir kez: yarış listelerinden girmiş fazla sporcular silinir (Seyhun 2026-12-07)
+  let sil = 0;
+  if (!e.havuzTemiz) {
+    const { havuzTemizle } = await import("@/lib/server/kulupHesap");
+    sil = await havuzTemizle(db, au.uid).catch(() => 0);
+  }
+  const n = (await tyfdenAktar(db, au.uid, clubId)) + sil;
+  await ref.set({ kulupEsit: { tyf, at: new Date().toISOString(), havuzTemiz: true } }, { merge: true });
   return NextResponse.json({ n });
 }

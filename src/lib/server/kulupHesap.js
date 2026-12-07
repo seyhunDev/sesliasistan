@@ -118,3 +118,18 @@ export async function anadanAktar(db, kaynakOrg, uid) {
   if (say) await b.commit();
   return { yeni, birlesen };
 }
+
+// Yarış listelerinden (havuz) kulübe girmiş sporcuları siler (Seyhun 2026-12-07 "silelim, fazlalıklar olmasın"): kaynak "yaris" olup TYF
+// sicili olmayan ve antrenöre verilmemiş kayıtlar. TYF'den gelen, kulübün elle eklediği ve ana hesaptan kopyalanan kayıtlara dokunmaz.
+// Dönüş silinen sayı
+export async function havuzTemizle(db, uid) {
+  if (!uid) return 0;
+  const snap = await db.collection("orgs").doc(uid).collection("athletes").where("kaynak", "==", "yaris").get();
+  const sil = snap.docs.filter((d) => !d.get("tyfNo") && !(d.get("antrenorlar") || []).length);
+  for (let i = 0; i < sil.length; i += 400) {
+    const b = db.batch();
+    for (const d of sil.slice(i, i + 400)) b.delete(d.ref);
+    await b.commit();
+  }
+  return sil.length;
+}
