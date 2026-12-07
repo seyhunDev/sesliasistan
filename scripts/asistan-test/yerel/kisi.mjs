@@ -72,3 +72,22 @@ group("Kişi ekleme (hesap)")([
   ["evet aç", { desc: "giriş değişmez", fn: (s) => PA.loginIn(s), ok: (r) => r === "" }],
 ]);
 
+
+// Gizli sayfa adresle açılmaz (lib/sayfaIzni.js, tarama 2026-12-07)
+const SI = await import("@/lib/sayfaIzni");
+const { VELORA_ADMIN } = await import("@/lib/sharedRace");
+const ADM = { role: "owner", kind: "owner", email: VELORA_ADMIN };
+const KUL = { role: "owner", kind: "owner", email: "kulup@ornek.com", kulupHesap: "foca" };
+const BIR = { role: "owner", kind: "owner", email: "antrenor@ornek.com" };
+const ANT = { role: "staff", kind: "staff", email: "a@ornek.com" };
+const SPO = { role: "staff", kind: "athlete", email: "s@ornek.com" };
+const IZ = (p, want) => ({ desc: want ? "açılır" : "ana sayfaya döner", fn: (path) => SI.sayfaIzni(path, p), ok: (r) => (want ? r === "" : r === "/") });
+group("Gizli sayfa adresle açılmaz")([
+  ["/settings/admin/kulupler", IZ(ADM, true)], ["/mail/setup", IZ(ADM, true)], ["/settings/tests", IZ(ADM, true)],
+  ["/settings/admin/uzmanlar", IZ(KUL, false)], ["/mail", IZ(KUL, false)], ["/posts/new", IZ(BIR, false)], ["/payments", IZ(KUL, false)],
+  ["/settings/tests", IZ(BIR, false)], ["/settings/push-test", IZ(ANT, false)], ["/debts", IZ(ANT, false)],
+  ["/settings/paket", IZ(KUL, true)], ["/settings/paket", IZ(ANT, false)], ["/invoices", IZ(SPO, false)],
+  ["/kulup/antrenorler", IZ(KUL, true)], ["/kulup/antrenorler", IZ(BIR, false)], ["/kulup/antrenorler", IZ(ANT, false)],
+  ["/receipts", IZ(ANT, true)], ["/receipts/abc", IZ(SPO, false)], ["/settings/report", IZ(SPO, true)],
+  ["/mailler", IZ(BIR, true)], ["/athletes/races", IZ(KUL, true)], ["/settings", IZ(SPO, true)],
+]);
