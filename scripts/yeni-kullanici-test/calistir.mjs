@@ -395,6 +395,22 @@ try {
   const bm = await metin(a);
   ok("Admin › Başvurular'da başvuru görünür (ad, kulüp)", /Selin Rüzgar/.test(bm) && /Didim/.test(bm), bm.slice(0, 300));
 
+  // Başvurudan hesap aç (2026-12-07): kullanıcı adı = e-posta, şifre üretilir ve Admin'de görünür; kişi onunla girer
+  if (!(await a.getByRole("button", { name: "Hesabı aç" }).count())) await a.getByText("Selin Rüzgar").first().click().catch(() => {});
+  await a.getByRole("button", { name: "Hesabı aç" }).first().click({ timeout: 30000 });
+  await a.getByRole("dialog").getByRole("button", { name: "Hesabı aç" }).click({ timeout: 20000 });
+  await a.getByRole("button", { name: "Giriş bilgilerini kopyala" }).waitFor({ timeout: 180000 }).catch(() => {}); // ilk istekte sayfa derlenir
+  await a.shot("basvuru-hesap");
+  const hmB = await metin(a);
+  const sifreB = (hmB.match(/Şifre ([A-Z][a-z]{4}-\d{4})/) || [])[1];
+  ok("Başvuru › Hesabı aç: kullanıcı adı ve şifre görünür", /selin@ornek\.com/.test(hmB) && !!sifreB, hmB.slice(0, 300));
+  if (sifreB) {
+    const s2 = await yeni("selin");
+    await girisYap(s2, "selin@ornek.com", sifreB).catch(() => {});
+    ok("Açılan hesapla giriş yapılır", !new URL(s2.url()).pathname.startsWith("/login"), s2.url());
+    await s2.context().close();
+  }
+
   // Admin › Açılış: işaret kaydedilir, sayfa yenilenince durur
   await a.goto(`${U}/settings/admin`, { waitUntil: "domcontentloaded" });
   await a.getByRole("link", { name: /Açılış/ }).click({ timeout: 60000 });

@@ -164,11 +164,44 @@ function Basvurular({ org, list, setList }) {
   const [acik, setAcik] = useState(list.find((b) => b.durum === "yeni")?.id || "");
   const ask = useConfirm();
   const toast = useToast();
+  const [acan, setAcan] = useState("");
   if (!list.length) return <Bos>Henüz başvuru yok. Tanıtımdaki &quot;Velora&apos;ya katıl&quot; formundan gelenler burada görünür.</Bos>;
   const durumYaz = async (b, durum) => {
     setList((l) => l.map((x) => (x.id === b.id ? { ...x, durum } : x)));
     await updateDoc(doc(db, "orgs", org, "basvurular", b.id), { durum }).catch(() => toast?.("Kaydedilemedi"));
   };
+  // Hesabı aç (2026-12-07): /api/basvuru-hesap kullanıcı adı (e-posta) ve şifreyi üretir; şimdilik şifre burada görünür
+  const hesapAc = (b) =>
+    ask({
+      title: `${b.ad} için hesap açılsın mı?`,
+      text: `Kullanıcı adı ${b.mail} olur, şifre üretilir.`,
+      yes: "Hesabı aç",
+      danger: false,
+      run: async () => {
+        setAcan(b.id);
+        try {
+          const { authFetch } = await import("@/lib/authFetch");
+          const r = await authFetch("/api/basvuru-hesap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: b.id }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || "Hesap açılamadı.");
+          setList((l) => l.map((x) => (x.id === b.id ? { ...x, durum: "acildi", hesap: j.hesap } : x)));
+          toast?.("Hesap açıldı");
+        } catch (e) {
+          toast?.(e.message);
+        } finally {
+          setAcan("");
+        }
+      },
+    });
+  const kopya = async (t, ad) => {
+    try {
+      await navigator.clipboard.writeText(t);
+      toast?.(`${ad} kopyalandı`);
+    } catch {
+      toast?.(t);
+    }
+  };
+  const girisMetni = (b) => `Velora hesabın açıldı.\nAdres: ${location.origin}/login\nKullanıcı adı: ${b.hesap.kullanici}\nŞifre: ${b.hesap.sifre}\nGirdikten sonra istersen "Şifremi unuttum" ile kendi şifreni belirleyebilirsin.`;
   const sil = (b) =>
     ask({
       title: `${b.ad} silinsin mi?`,
@@ -199,12 +232,24 @@ function Basvurular({ org, list, setList }) {
               <Bilgi ad="Telefon">{telGoster(b.tel)}</Bilgi>
               <Bilgi ad="E-posta">{b.mail}</Bilgi>
               <Bilgi ad="Geldiği yer">{[b.kaynak, b.cihaz].filter(Boolean).join(" · ")}</Bilgi>
+              {b.hesap && (
+                <>
+                  <Bilgi ad="Kullanıcı adı">{b.hesap.kullanici}</Bilgi>
+                  <Bilgi ad="Şifre">{b.hesap.sifre}</Bilgi>
+                </>
+              )}
               <div className="flex flex-wrap gap-2 pt-1">
-                <Dugme href={`tel:${b.tel}`} main>
-                  Ara
-                </Dugme>
+                {b.hesap ? (
+                  <Dugme main onClick={() => kopya(girisMetni(b), "Giriş bilgileri")}>
+                    Giriş bilgilerini kopyala
+                  </Dugme>
+                ) : ["Antrenör", "Kulüp"].includes(b.rol) ? (
+                  <Dugme main onClick={() => !acan && hesapAc(b)}>
+                    {acan === b.id ? "Açılıyor…" : "Hesabı aç"}
+                  </Dugme>
+                ) : null}
+                <Dugme href={`tel:${b.tel}`}>Ara</Dugme>
                 <Dugme href={`mailto:${b.mail}`}>Mail</Dugme>
-                <Dugme href="/staff">Kişilere ekle</Dugme>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 {DURUM.map(([k, l]) => (
