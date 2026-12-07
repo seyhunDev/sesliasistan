@@ -89,3 +89,6 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
   .yk { position: sticky; top: 1rem; bottom: auto; max-width: none; margin: 0; padding: 1rem; border: 1px solid #e3e0d8; border-radius: 1rem; background: #fbfaf7; }
   .yk-fl button { background: #f4f3ef; }
 }
+/* Silme: kırmızı yazı, sade */
+.yy-red { color: #c2473f; }
+.yy-del .yy-n { color: #c2473f; }
