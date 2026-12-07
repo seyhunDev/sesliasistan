@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { ROLLER, adHata, kulupHata, mailHata, telHata, telYaz } from "@/lib/basvuru";
+import { KulupSec } from "@/features/auth/KulupSec";
 
 // "Kayıt ol" = başvuru (Seyhun 2026-11-27, kart "Başvuru formu (Katıl ile aynı)"): kayıt kapalıyken giriş ekranındaki Kayıt ol
 // tanıtımdaki "Velora'ya katıl" formunun aynısını açar. Aynı kurallar (lib/basvuru), aynı yer (/api/basvuru › Ayarlar › Admin ›
@@ -18,7 +19,7 @@ export function Basvuru() {
   const [ad, setAd] = useState("");
   const [tel, setTel] = useState("");
   const [mail, setMail] = useState("");
-  const [kulup, setKulup] = useState("");
+  const [kulupId, setKulupId] = useState(null); // null: seçilmedi, "": Kulüpsüz, yoksa hazır listedeki kimlik (ClubPick)
   const [web, setWeb] = useState(""); // bot tuzağı (görünmez)
   const [hata, setHata] = useState({});
   const [genel, setGenel] = useState("");
@@ -45,7 +46,7 @@ export function Basvuru() {
   async function gonder(e) {
     e.preventDefault();
     setGenel("");
-    const h = { ad: metin(adHata(ad)), tel: telHata(tel), kulup: kulupHata(kulup) };
+    const h = { ad: metin(adHata(ad)), tel: telHata(tel), kulup: kulupId === null ? "Kulübünü listeden seç." : kulupHata("", kulupId) };
     const mh = mailHata(mail);
     if (typeof mh === "string") h.mail = mh;
     Object.keys(h).forEach((k) => !h[k] && delete h[k]);
@@ -56,7 +57,7 @@ export function Basvuru() {
       const r = await fetch("/api/basvuru", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ rol, ad: ad.trim(), tel, mail: mail.trim(), kulup: kulup.trim(), kaynak: "Uygulama", web }),
+        body: JSON.stringify({ rol, ad: ad.trim(), tel, mail: mail.trim(), kulupId, kaynak: "Uygulama", web }),
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok) return setBitti(true);
@@ -120,7 +121,7 @@ export function Basvuru() {
           {alt("mail")}
         </div>
         <div>
-          <Field label="Kulüp ve şehir" placeholder="Kulübün adı ve ili" value={kulup} onChange={(e) => setKulup(e.target.value)} />
+          <KulupSec value={kulupId} onChange={(id) => (setKulupId(id), setHata((h) => ({ ...h, kulup: undefined })))} />
           {alt("kulup")}
         </div>
         <input type="text" name="web" tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" value={web} onChange={(e) => setWeb(e.target.value)} />
