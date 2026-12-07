@@ -142,7 +142,7 @@ function DersPick({ onClose, onPhoto }) {
   const router = useRouter();
   useEsc(true, onClose);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Ders programı ekle" data-theme="dark" className={`shm-dim ${liveHead.variable}`} onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Ders programı ekle" data-theme="light" className={`shm-dim kg-m ${liveHead.variable}`} onClick={onClose}>
       <div className="shm-sheet" onClick={(e) => e.stopPropagation()}>
         <span className="shm-grab" aria-hidden="true" />
         <h2 className="sh-c shm-title">Ders programı ekle</h2>
