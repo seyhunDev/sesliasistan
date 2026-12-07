@@ -1,8 +1,8 @@
-Commit: 7518eb2 · Velora Sailing karesi Sailing ana sayfasını açar (#1772)
-Zaman: 2026-12-07-1658 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/47832001642
+Commit: d83cca3 · Tanıtım: sahneler yeni kâğıt görünümde (#1773)
+Zaman: 2026-12-07-1803 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/47844427963
 
-TAM TEST · 07.12.2026 16:34:56
+TAM TEST · 07.12.2026 17:39:32
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1284/1315 geçti · 31 kalan · 1423 sn
+SONUÇ: 1284/1315 geçti · 31 kalan · 1421 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -221,10 +221,10 @@ SONUÇ: 1284/1315 geçti · 31 kalan · 1423 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: I:atalkW · değişen: g×25670
+          olan:     stil 59.6/sn · yerleşim 59.6/sn · süren: I:atalkW · değişen: g×25500
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×25670
+          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: I:atalkW · değişen: g×26010
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
