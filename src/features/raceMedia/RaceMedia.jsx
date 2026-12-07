@@ -36,7 +36,6 @@ import { CourseTab } from "./CourseTab";
 import { MEDIA_MENU, RACE_SECS } from "@/lib/raceMenu";
 import { VoiceLight } from "@/features/home/TabBar";
 import { useAssistant } from "@/features/assistant/AssistantProvider";
-import { useAuth } from "@/features/auth/AuthProvider";
 
 // Yarış günü sayfası (Seyhun 2026-10-18; onaylı örnek /mnt/project-files/yaris-tasarim/multimedya/sayfa.png):
 // Süre: start sayacı (5 dk dizisi)
@@ -57,7 +56,6 @@ const RACE_TABS = [["course", "Saha"], ["sure", "Start"], ["res", "Sonuç"]];
 // ilk sekme Yarış (yarış sayfası /athletes/races/<id>), diğerleri multimedya (/media?tab=…); geçiş replace ile, geri tuşu listeye (Yayın ayrı sayfa: push, geri yarışa döner)
 // Yarış günlerinde Yarış sekmesi yok (Seyhun 2026-10-30, yaris-yapi: altta Saha · Start · Sonuç); hazırlık ⋯ içinde. Yarıştan sonra yine var.
 export const racing = (r) => !!r?.startDate && todayStr() >= r.startDate && todayStr() <= (r.endDate || r.startDate);
-// Herkese açık ekranın yönetimi ayrı Yayın sayfasında (/yayin; Seyhun 2026-11-01 "ayrı bir sayfada yöneteceğiz"); ⋯ › Yayın oraya gider
 export const raceDock = (r) => [...(racing(r) ? [] : [["race", "Yarış"]]), ...RACE_TABS];
 // Sayfa günün evresiyle açılır: sonuç geldiyse, gün bittiyse ya da yarış bittiyse Sonuç; yoksa Start
 export const firstTab = (r, starts, now = new Date()) => {
@@ -69,9 +67,8 @@ export const firstTab = (r, starts, now = new Date()) => {
 const dayLabel = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 
 // ⋯ menüsünün multimedya işleri (lib/raceMenu.js MEDIA_MENU): menüden ya da yarış sayfasının ⋯ menüsünden (?do=)
-function menuAct(k, { setSum, setTab, setAddDay, setReset, goLive }) {
+function menuAct(k, { setSum, setTab, setAddDay, setReset }) {
   if (k === "sum") setSum(true);
-  else if (k === "canli") goLive();
   else if (k === "shot") (setTab("sure"), setTimeout(openMediaSettings, 150));
   else if (k === "day") setAddDay(true);
   else if (k === "reset") setReset(true);
@@ -98,7 +95,6 @@ export function RaceMedia({ orgId, id }) {
   const [addDay, setAddDay] = useState(false);
   const [pickDay, setPickDay] = useState(false);
   const [reset, setReset] = useState(false);
-  const { isOwner } = useAuth();
   const rdays = useMemo(() => (race ? raceDays(race) : null), [race]);
   // Açılışta bugün seçili (Seyhun 2026-10-19: "açtığım zaman bugün gösterilmesi lazım"). Telefon uygulamayı arkada açık tutar:
   // ana ekrandan ya da başka uygulamadan geri dönünce (30 sn.den uzun ara ya da gün değişti) elle seçilen gün bırakılır, yeniden bugün görünür.
@@ -194,7 +190,7 @@ export function RaceMedia({ orgId, id }) {
   // Yarış sayfasının ⋯ menüsünden gelen iş (?do=sum|shot|day|reset) yarış yüklenince bir kez açılır
   const todo = useRef(q.get("do") || "");
   const ready = !!race;
-  const sets = { setSum, setTab, setAddDay, setReset, goLive: () => router.push(`/athletes/races/${id}/yayin`) };
+  const sets = { setSum, setTab, setAddDay, setReset };
   const run = (k) => menuAct(k, sets);
   useEffect(() => {
     const k = todo.current;
@@ -333,7 +329,7 @@ export function RaceMedia({ orgId, id }) {
       <Sheet open={menu} onClose={() => setMenu(false)} title={race.name || "Yarış"}>
         {[
           RACE_SECS.map(([k, l]) => [k, l, () => router.replace(`/athletes/races/${id}?sec=${k}`)]),
-          MEDIA_MENU.map(([k, l]) => [k, l, () => run(k)]).filter(([k]) => k !== "canli" || isOwner),
+          MEDIA_MENU.map(([k, l]) => [k, l, () => run(k)]),
           [["edit", "Bilgileri düzenle", () => router.replace(`/athletes/races/${id}?sec=edit`)]],
           [["del", "Yarışı sil", () => router.replace(`/athletes/races/${id}?sec=del`), true]],
         ].map((group, i) => (

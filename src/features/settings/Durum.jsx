@@ -10,7 +10,6 @@ import { spendOf } from "@/lib/aiPrice";
 import { SERVICE_LINKS, monthName, servicesOf, ttsUsage, usageRows } from "@/lib/aiUsage";
 import { SERVER, levelOf, snapshot, subscribe } from "@/lib/energyMeter";
 import { readOpens } from "@/lib/openTime";
-import { lastDays } from "@/lib/visitStats";
 import { DeviceDataRow, measureDevice } from "./DeviceData";
 import { EnergyRow } from "./Energy";
 import { SpendList } from "./Spend";
@@ -19,7 +18,7 @@ import { Group, Mini, Row } from "./ui";
 
 // Ayarlar › Durum (ana hesap; Sahne + grafikler, örnek project-files/ayarlar-sade/sahne-grafik/ornek.html, Seyhun 2026-11-26 "yap"):
 // büyük Harcama kartı (bütçe halkası, gün gün çubuk, servis şeridi, Ayrıntı · Fatura), Açılış (son açılışlar çizgisi), Telefonda
-// (video/evrak/uygulama şeridi), İstekler (en çok 3 iş), Enerji (son ölçüm; ayrı "Ölçüm" bölümü kalktı), Canlı yayın (30 gün gün gün).
+// (video/evrak/uygulama şeridi), İstekler (en çok 3 iş), Enerji (son ölçüm; ayrı "Ölçüm" bölümü kalktı).
 // Telefonda 2 sütun, dik iPad ve üstünde 4 sütun (Harcama 2×2). Sayfa açılınca bir kez okunur.
 const sec = (ms) => (ms / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
 const n0 = (n) => Math.round(Number(n) || 0).toLocaleString("tr-TR");
@@ -175,18 +174,6 @@ function Spark({ vals }) {
   );
 }
 
-// Canlı yayın: son 30 gün, gün başına kişi
-function DayBars({ vals }) {
-  const max = Math.max(...vals, 1);
-  return (
-    <span className="flex h-8 min-w-0 flex-1 items-end gap-[2px]" aria-hidden="true">
-      {vals.map((v, i) => (
-        <i key={i} className={`flex-1 rounded-[1px] ${v ? "bg-[#60a5fa]" : "bg-line"}`} style={{ height: `${v ? Math.max(8, (v / max) * 100) : 6}%` }} />
-      ))}
-    </span>
-  );
-}
-
 function HBars({ rows }) {
   const max = Math.max(...rows.map((r) => r[1]), 1);
   return (
@@ -211,17 +198,12 @@ const DEV_C = ["#60a5fa", "#a78bfa", "var(--acc)", "#52525b"];
 export function Durum() {
   const j = useUsage();
   const [dev, setDev] = useState(null);
-  const [yayin, setYayin] = useState(null);
   const [opens] = useState(() => (typeof window === "undefined" ? [] : readOpens()));
   const [budget] = useState(() => (typeof window === "undefined" ? 250 : readBudget()));
   const energy = useSyncExternalStore(subscribe, snapshot, () => SERVER);
   const [sheet, setSheet] = useState("");
   useEffect(() => {
     let on = true;
-    authFetch("/api/canli-iz?days=30")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((x) => on && setYayin(x?.total || false))
-      .catch(() => on && setYayin(false));
     measureDevice()
       .then((d) => on && setDev(d || false))
       .catch(() => on && setDev(false));
@@ -248,10 +230,6 @@ export function Durum() {
         { k: "Diğer", v: Math.max(0, dev.total - dev.mediaBytes - dev.pendBytes - dev.docBytes - dev.extraBytes - dev.appBytes) },
       ].map((p, i) => ({ ...p, c: DEV_C[i] }))
     : [];
-  const byDay = new Map((yayin?.days || []).map((d) => [d.day, d.people]));
-  const days30 = lastDays(30)
-    .reverse()
-    .map((d) => byDay.get(d) || 0);
   const e = energy.last;
 
   return (
@@ -330,14 +308,6 @@ export function Durum() {
             </span>
           )}
           <span className="truncate text-[0.75rem] text-mut">{energy.running ? "Ölçülüyor" : e ? levelOf(e.cpu) : "Ölç"}</span>
-        </Tile>
-
-        <Tile href="/settings/yayin" className="col-span-2 md:col-span-4">
-          <Head label="Canlı yayın · 30 gün" right={yayin?.live ? `Şu an ${yayin.live} kişi` : ""} />
-          <span className="flex items-end gap-3">
-            <Big value={yayin ? n0(yayin.people) : null} unit="kişi" />
-            {yayin === null ? <Wait className="h-8 min-w-0 flex-1" /> : yayin && <DayBars vals={days30} />}
-          </span>
         </Tile>
       </div>
 

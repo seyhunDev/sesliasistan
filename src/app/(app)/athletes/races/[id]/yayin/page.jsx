@@ -1,22 +1,20 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { BroadcastPage } from "@/features/broadcast/BroadcastPage";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 
-// Yarışın yayın sayfası (Seyhun 2026-11-01 "herkese açık multimedyasını ayrı bir sayfada yöneteceğiz"): yalnız ana hesap.
+// Yayın sayfası kalktı (Seyhun 2026-12-07 "canlı yayını tamamen kaldıralım, her şey Yarış Yönet'e"). Bu adres yalnız yönlendirme:
+// süre adası, eski bildirimler ve sayacın sahibi (startFlow yayinPath) hâlâ bu adresi taşır. Velora ana hesabı Yarış Yönet'e,
+// öteki hesaplar yarışın sayfasına gider.
 export default function Page() {
-  const { user, profile, isOwner } = useAuth();
+  const { profile } = useAuth();
   const router = useRouter();
   const { id } = useParams();
   useEffect(() => {
-    if (profile && !isOwner) router.replace(`/athletes/races/${id}`);
-  }, [profile, isOwner, router, id]);
-  if (!isOwner || !profile?.orgId || !user) return null;
-  return (
-    <Suspense>
-      <BroadcastPage orgId={profile.orgId} id={id} />
-    </Suspense>
-  );
+    if (!profile) return;
+    router.replace(isVeloraAdmin(profile.email) ? `/yaris?r=${encodeURIComponent(id)}` : `/athletes/races/${id}`);
+  }, [profile, router, id]);
+  return null;
 }
