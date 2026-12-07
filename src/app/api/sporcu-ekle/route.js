@@ -29,7 +29,7 @@ export async function POST(request) {
   const admin = String(au.email || "").toLowerCase() === VELORA_ADMIN;
   const u = (await db.collection("users").doc(au.uid).get()).data() || {};
   if (!admin && dogrulanmadi(u, au)) return bad(DOGRULA, 403, { dogrula: true });
-  // Kulüp hesabı (lib/server/kulupHesap.js) şimdilik sınırsız: paket kulübe bağlanınca (plan 5. adım) değişecek
+  // Kulüp hesabı listesine sporcu eklemek ücretsiz; paket antrenöre verilen sporcuları sayar (/api/antrenor-ata, lib/server/paketSay.js)
   const limit = limitOf(u.paket, { admin: admin || !!u.kulupHesap });
   const count = await sayOf(db, au.uid);
   if (count >= limit) return bad(`${limit} sporcu hakkın doldu.`, 402, { full: true, count, limit });

@@ -231,7 +231,10 @@ service cloud.firestore {
     match /orgs/{orgId} {
       // Ana hesap: kendi işletmesindeki her şey (doğum günleri hariç: kişiye özel, aşağıda)
       match /{col}/{document=**} {
-        allow read, update, delete: if isOwner(orgId) && !(col in ["birthdays", "chats", "calls"]);
+        allow read, delete: if isOwner(orgId) && !(col in ["birthdays", "chats", "calls"]);
+        // Sporcunun antrenörleri (antrenorlar; kulüp sistemi 2026-12-07) yalnız sunucudan (/api/antrenor-ata): paket kulübe bağlı
+        allow update: if isOwner(orgId) && !(col in ["birthdays", "chats", "calls"])
+                      && (col != "athletes" || request.resource.data.get("antrenorlar", []) == resource.data.get("antrenorlar", []));
         // Yeni sporcu belgesi (orgs/{org}/athletes/{id}) istemciden açılmaz: paket sınırı için /api/sporcu-ekle'den (lib/paket.js,
         // 2026-11-27). Sporcunun alt belgeleri (geçmiş) aşağıda; Velora ana hesabı istemciden de ekleyebilir (sınırsız).
         allow create: if isOwner(orgId) && !(col in ["birthdays", "chats", "calls", "athletes"]);

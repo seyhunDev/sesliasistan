@@ -69,7 +69,7 @@ export function PaketSayfasi() {
         <ListLoading height="20rem" />
       ) : (
         <div className="space-y-4">
-          <PaketSayac count={v.count} limit={limit} paket={paket} />
+          <PaketSayac count={v.count} limit={limit} paket={paket} kulup={!!v.kulup} />
           {limit === Infinity && !paket ? null : ist ? (
             <Havale v={v} ist={ist} bekle={bekle} odedim={() => is(odemeYaptim, "Bildirildi, onay bekliyor")} iptal={() => is(istekIptal, "İstek geri alındı")} />
           ) : (

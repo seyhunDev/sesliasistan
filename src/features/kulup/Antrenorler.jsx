@@ -9,12 +9,13 @@ import { Sheet, SheetActions, SheetTone } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { canSeeAthletes } from "@/features/athletes/access";
-import { isActive, loadAthletes, updateAthlete, useDikili } from "@/features/athletes/data";
+import { forget, isActive, loadAthletes, useDikili } from "@/features/athletes/data";
+import { LimitSheet } from "@/features/paket/LimitSheet";
 import { useData } from "@/features/data/DataProvider";
 import { loginMessage, suggestUsername, validUsername } from "@/lib/kinds";
 
 // Kulübün antrenörleri (Seyhun 2026-12-07 kulüp sistemi; plan MPw1df6MxSQUgqmw9ZwVpR): kulüp hesabı antrenör ekler (ad, kullanıcı adı,
-// şifre; /api/staff çalışan hesabı, tür staff) ve sporcularını atar (sporcu belgesinde antrenorlar = [uid]). Antrenör kendi adı ve
+// şifre; /api/staff çalışan hesabı, tür staff) ve sporcularını atar (/api/antrenor-ata; sporcu belgesinde antrenorlar = [uid]; paket kulübe bağlı). Antrenör kendi adı ve
 // şifresiyle girer, Sporcularım'da yalnız ona verilen sporcuları görür (firestore.rules athletes okuma).
 const low = (s) => String(s || "").toLocaleLowerCase("tr-TR");
 const inputCls = "h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[0.9375rem] outline-none focus:border-acc";
@@ -44,6 +45,7 @@ function Antrenorler() {
   const { data, err, reload } = useDikili("list", loadAthletes);
   const [ekle, setEkle] = useState(false);
   const [acik, setAcik] = useState(null); // antrenör
+  const [dolu, setDolu] = useState(0); // paket sınırı (lib/paket.js)
   const coaches = members.filter((m) => m.kind === "staff" && m.status !== "left" && m.account !== false).sort((a, b) => String(a.name).localeCompare(String(b.name), "tr"));
   const athletes = (data?.athletes || []).filter(isActive);
   const say = (uid) => athletes.filter((a) => a.antrenorlar.includes(uid)).length;
@@ -85,7 +87,8 @@ function Antrenorler() {
         </ul>
       )}
       <YeniAntrenor open={ekle} kapat={() => setEkle(false)} />
-      <SporcuVer key={acik?.uid || "yok"} coach={acik} athletes={athletes} names={data} kapat={() => setAcik(null)} bitti={reload} />
+      <SporcuVer key={acik?.uid || "yok"} coach={acik} athletes={athletes} kapat={() => setAcik(null)} bitti={reload} onFull={(l) => setDolu(l || 3)} />
+      <LimitSheet open={!!dolu} limit={dolu} kulup onClose={() => setDolu(0)} />
     </main>
   );
 }
@@ -167,7 +170,7 @@ function YeniAntrenor({ open, kapat }) {
 }
 
 // Antrenöre sporcu ver: işaretli sporcuların antrenorlar listesine antrenörün uid'si girer, işareti kalkanlardan çıkar
-function SporcuVer({ coach, athletes, names, kapat, bitti }) {
+function SporcuVer({ coach, athletes, kapat, bitti, onFull }) {
   const toast = useToast();
   const [sec, setSec] = useState(() => new Set(coach ? athletes.filter((a) => a.antrenorlar.includes(coach.uid)).map((a) => a.id) : []));
   const [q, setQ] = useState("");
@@ -188,23 +191,21 @@ function SporcuVer({ coach, athletes, names, kapat, bitti }) {
       else n.add(id);
       return n;
     });
+  // Sunucudan (/api/antrenor-ata): paket kulübe bağlı, antrenöre verilen sporcu sayısı sınırı geçerse 402 → LimitSheet
   const kaydet = async () => {
     setBekle(true);
-    let n = 0;
     try {
-      for (const a of athletes) {
-        const vardi = a.antrenorlar.includes(coach.uid);
-        const olsun = sec.has(a.id);
-        if (vardi === olsun) continue;
-        const next = olsun ? [...a.antrenorlar, coach.uid] : a.antrenorlar.filter((x) => x !== coach.uid);
-        await updateAthlete(a.id, a, { antrenorlar: next }, names);
-        n++;
-      }
-      toast(n ? "Kaydedildi" : "Değişiklik yok");
+      const { authFetch } = await import("@/lib/authFetch");
+      const r = await authFetch("/api/antrenor-ata", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ coach: coach.uid, ids: [...sec] }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.full) return onFull?.(j.limit);
+      if (!r.ok) throw new Error(j.error || "Kaydedilemedi");
+      forget();
+      toast(j.n ? "Kaydedildi" : "Değişiklik yok");
       bitti?.();
       kapat();
-    } catch {
-      toast("Kaydedilemedi");
+    } catch (e) {
+      toast(e.message || "Kaydedilemedi");
     } finally {
       setBekle(false);
     }
