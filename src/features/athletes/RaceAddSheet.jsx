@@ -23,13 +23,14 @@ import { setRaceDraft } from "./raceDraft";
 const ayak = (s) => String(s || "").replace(/AYAK/i, "Ayak");
 const dm = (at) => new Date(`${String(at).slice(0, 10)}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 
-export function RaceAddSheet({ open, onClose, orgId, uid, races, onAdded }) {
+// site: TFF'den seç sekmesi (yalnız Velora ana hesabı; kulüpte Talimatla · Elle, Seyhun 2026-12-07)
+export function RaceAddSheet({ site = false, open, onClose, orgId, uid, races, onAdded }) {
   const router = useRouter();
   // Talimatla / Elle: yeni yarış sayfası açılır, iş orada sürer
   const toNew = (d) => (setRaceDraft(d), onClose(), router.push("/athletes/races/new"));
   return (
     <Sheet open={open} onClose={onClose} title="Yarış ekle" navy>
-      <RaceAdd site live={open} orgId={orgId} uid={uid} races={races} onAdded={onAdded} onGo={onClose} onNotice={(f) => toNew({ notice: f })} onManual={(f) => toNew({ fields: f })} />
+      <RaceAdd site={site} live={open} orgId={orgId} uid={uid} races={races} onAdded={onAdded} onGo={onClose} onNotice={(f) => toNew({ notice: f })} onManual={(f) => toNew({ fields: f })} />
     </Sheet>
   );
 }

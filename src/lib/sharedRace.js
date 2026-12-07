@@ -74,6 +74,11 @@ export function pickable(list, mine, today) {
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
+// Kulübün Yarışlar listesinde başka kulüplerin herkese açık yarışları (Seyhun 2026-12-07): gizli olmayan, kulübün açmadığı (by),
+// kulübün listesine bağlı ya da aynısı olmayan ortak yarışlar
+export const othersOf = (list, mine, uid) =>
+  (list || []).filter((s) => s?.name && DAY.test(s.startDate || "") && !s.hidden && s.by !== uid && !(mine || []).some((r) => r.shared === s.id || sameRace(r, s)));
+
 // Ortakta olup kulübün sonuçlarına henüz işlenmemiş sonuç listeleri
 export const newSheets = (s, race) => (s?.sheets || []).filter((id) => !(race?.results?.files || []).some((f) => f.id === id));
 

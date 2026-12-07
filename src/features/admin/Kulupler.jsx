@@ -97,7 +97,7 @@ function Kulupler() {
   const bul = async () => {
     setOneri("yukleniyor");
     try {
-      const races = await loadSharedAll();
+      const races = await loadSharedAll(true);
       const sheets = [];
       for (const r of races.filter((x) => (x.sheets || []).length)) sheets.push(...(await loadSharedSheets(r.id).catch(() => [])));
       setOneri(clubSuggestions(sheets, list || []));

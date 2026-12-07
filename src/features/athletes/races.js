@@ -20,6 +20,9 @@ import { storedOf } from "@/lib/storedFile";
 export const RACE_FIELDS = [
   // abroad: yurt dışı yarışı (city = ülke, district = şehir; Türkiye'de yapılacaklar listesi açılır), skips: listeden çıkarılan hazır işler
   "abroad", "skips", "done",
+  // gizli: yarış ortak listeye (sharedRaces) açılmaz (Seyhun 2026-12-07 "herkese açık yaparsam herkes görebilsin"); yeni yarış gizli
+  // başlar, alanı olmayan eski yarışlar açık kalır; yarışın ⋯ menüsünde "Herkese açık" anahtarı
+  "gizli",
   "name", "federation", "city", "district", "startDate", "endDate", "leaveStart", "leaveEnd", "letterDate", "docsAt",
   // docsKey: evrak hazırlandığındaki bilgilerin özeti (RaceEditor docsHash); bilgi değişince farklılaşır, her cihazda "evrak eski" anlaşılır
   "docsKey",
@@ -259,7 +262,7 @@ const clean = (r) =>
           ? (Array.isArray(r[k]) ? r[k] : []).filter((x) => typeof x === "string").slice(0, 400)
         : k === "checks"
           ? Object.fromEntries(Object.entries(r.checks || {}).filter(([c, v]) => typeof v === "boolean" && /^[\p{L}\p{N}:-]{1,48}$/u.test(c)).slice(0, 60))
-          : k === "planAdded" || k === "abroad"
+          : k === "planAdded" || k === "abroad" || k === "gizli"
             ? !!r[k]
             : k === "notice"
               ? cleanNotice(r[k])
@@ -316,7 +319,7 @@ export const cleanSite = (s) =>
 // Kulüp izin yazısının sayısı son yarışın son sayısından devam eder.
 export function freshRace(last = {}, today = "") {
   return {
-    abroad: false, skips: [], done: [],
+    abroad: false, gizli: true, skips: [], done: [],
     name: "", federation: last.federation || "Yelken", city: last.city || "İzmir", district: "",
     startDate: "", endDate: "", leaveStart: "", leaveEnd: "", letterDate: "", docsAt: "", docsKey: "",
     signer: last.signer || "", signerTitle: last.signerTitle || "Başkan",
