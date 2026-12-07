@@ -167,3 +167,18 @@ main.en-kg .en-card span[style*="color"], main.en-kg .en-card i[style*="backgrou
 .atalk[data-state="speaking"] .atalk-bars i { animation-duration: .7s; }
 .sidenav .atalk { --tk-bg: transparent; --tk-fg: currentColor; border-color: var(--sn-line, #e3e0d8); }
 @media (prefers-reduced-motion: reduce) { .atalk-bars i { animation: none; } }
+
+/* Ayarlar kâğıt (Seyhun 2026-12-07 "Ayarlar sayfasını da yap"): kart yok; gruplar ince çizgili düz liste, Durum sayıları ince, başlıklar normal harf */
+html main.sahne-pg.ayr h1.sahne-t { font-family: inherit; font-weight: 300; text-transform: none; letter-spacing: -.02em; }
+html main.sahne-pg.ayr h2.lh { text-transform: none; font-weight: 400; letter-spacing: 0; font-size: 0.8125rem; color: #8a877e; padding: 0; }
+html main.sahne-pg.ayr .ayr-g { border: 0; border-radius: 0; background: transparent; border-top: 1px solid #e3e0d8; border-bottom: 1px solid #e3e0d8; overflow: visible; }
+html main.sahne-pg.ayr .ayr-g .px-4 { padding-left: 0; padding-right: 0; }
+html main.sahne-pg.ayr .ayr-g :is(.font-medium, .font-semibold) { font-weight: 400; }
+html main.sahne-pg.ayr .ayr-g a:active, html main.sahne-pg.ayr .ayr-g button:active { background: transparent; opacity: .6; }
+html main.sahne-pg.ayr .ayr-dg { gap: 0 1.25rem; border-top: 1px solid #e3e0d8; }
+html main.sahne-pg.ayr .ayr-t { border: 0; border-bottom: 1px solid #e3e0d8; border-radius: 0; background: transparent; padding: 0.875rem 0; }
+html main.sahne-pg.ayr .ayr-t .sahne-t, html main.sahne-pg.ayr a[aria-label="Paketim"] .sahne-t { font-family: inherit; font-weight: 200; text-transform: none; letter-spacing: -.02em; }
+html main.sahne-pg.ayr .ayr-t :is(.font-semibold, .font-bold) { font-weight: 400; }
+html main.sahne-pg.ayr .ayr-t button, html main.sahne-pg.ayr .ayr-t a.btn { font-weight: 400; }
+html main.sahne-pg.ayr a[aria-label="Paketim"] > div { border: 0; border-radius: 0; background: transparent; padding: 0.25rem 0 0.875rem; }
+html main.sahne-pg.ayr a[aria-label="Paketim"] :is(.font-semibold, .font-bold) { font-weight: 400; }
