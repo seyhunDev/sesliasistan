@@ -1318,3 +1318,17 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 .bz-sesac { position: fixed; z-index: 40; top: calc(.8rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); height: 2.75rem; padding: 0 1.4rem; border-radius: 999px; background: #2f6f5e; color: #fff; font-size: 1rem; font-weight: 400; box-shadow: 0 4px 16px rgba(38, 38, 42, .15); animation: bzSesac 1.8s ease-in-out infinite; }
 @keyframes bzSesac { 50% { box-shadow: 0 0 0 .5rem rgba(47, 111, 94, .12), 0 4px 16px rgba(38, 38, 42, .15); } }
 @media (prefers-reduced-motion: reduce) { .bz-sesac { animation: none; } }
+
+/* Günü başlat › Otomatik katılım (Seyhun 2026-12-07, örnek 4u9mwDpGhjhbj7DJkxH82e): Başlat'ın üstünde ince çizgili tek satır; pencerede liste */
+.bzy-oto { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .6rem; margin: .9rem 0 .2rem; padding: .8rem .1rem; border-top: 1px solid #e3e0d8; border-bottom: 1px solid #e3e0d8; font-size: .95rem; color: #26262a; text-align: left; }
+.bzy-oto em { font-style: normal; color: #8a877e; }
+.bzy-oto em b { color: #2f6f5e; font-weight: 400; }
+.bzy-otoh { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin-bottom: .3rem; font-size: .82rem; opacity: .7; }
+.bzy-otoh button { color: #2f6f5e; font-size: .9rem; flex-shrink: 0; }
+.bzy-otor { display: flex; width: 100%; align-items: center; gap: .8rem; padding: .7rem .1rem; border-bottom: 1px solid rgba(138, 135, 126, .3); text-align: left; color: inherit; }
+.bzy-otos { width: 3rem; opacity: .6; font-size: .88rem; flex-shrink: 0; }
+.bzy-oton { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bzy-otor i { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1.5px solid #b3b0a6; flex-shrink: 0; display: grid; place-items: center; }
+.bzy-otor[aria-checked="true"] i { background: #2f6f5e; border-color: #2f6f5e; }
+.bzy-otor[aria-checked="true"] i::after { content: ""; width: .5rem; height: .26rem; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.bzy-otor[aria-checked="false"] .bzy-oton { opacity: .5; }

@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { authFetch } from "@/lib/authFetch";
 import { RecPick } from "@/features/raceMedia/RecPick";
 import { setShooting } from "@/features/raceMedia/shooting";
-import { KALIP_HAZIR, KALIP_ONERI, addYaziKalip, delKalip, openKanal, readSaat, renameKalip, reopenKanal, saveKalip, saveSaat, sendKalip } from "./bilgiStore";
+import { KALIP_HAZIR, KALIP_ONERI, addYaziKalip, delKalip, openKanal, readOtoYok, readSaat, renameKalip, reopenKanal, saveKalip, saveOtoYok, saveSaat, sendKalip, setOtoKanal, useOtoSporcular } from "./bilgiStore";
 import { KAPAN_SAAT } from "@/lib/bilgi";
 import { sayWith } from "@/lib/speech/ttsClient";
 import { voiceType } from "@/lib/chatFile";
@@ -60,9 +60,25 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
   const [busy, setBusy] = useState(false);
   const [saat, setSaat] = useState(readSaat);
   const have = (kanallar || []).find((k) => kanalDay(k) === day);
+  // Otomatik katılım: uygulamayı kullanan sporcular, başta hepsi; çıkarılanlar bu cihazda kalır
+  const sporcular = useOtoSporcular(org);
+  const [yok, setYok] = useState(readOtoYok);
+  const [otoOpen, setOtoOpen] = useState(false);
+  const yokHere = sporcular ? yok.filter((u) => sporcular.some((r) => r.uid === u)) : yok;
+  const toggle = (uid) => {
+    const v = yok.includes(uid) ? yok.filter((x) => x !== uid) : [...yok, uid];
+    setYok(v);
+    saveOtoYok(v);
+  };
+  const setAll = (on) => {
+    const v = on ? [] : (sporcular || []).map((r) => r.uid);
+    setYok(v);
+    saveOtoYok(v);
+  };
+  const before = (id) => setOtoKanal(org, id, yokHere);
   const go = async () => {
     setBusy(true);
-    await (have ? reopenKanal(org, have, kanal, saat) : openKanal(org, pick, kanal, day, saat)).catch(() => toast("Başlatılamadı"));
+    await (have ? reopenKanal(org, have, kanal, saat, before) : openKanal(org, pick, kanal, day, saat, before)).catch(() => toast("Başlatılamadı"));
     setBusy(false);
   };
   const past = (kanallar || []).filter((k) => kanalDay(k) !== day && !k.arsiv && !hidden.includes(k.id)).slice(0, 3);
@@ -103,9 +119,40 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
           ))}
         </div>
       </div>
+      {sporcular && sporcular.length > 0 && (
+        <button type="button" className="bzy-oto" onClick={() => setOtoOpen(true)} data-press>
+          <span>Otomatik katılım</span>
+          <em>
+            <b>{sporcular.length - yokHere.length}</b>/{sporcular.length} sporcu ›
+          </em>
+        </button>
+      )}
       <Button full loading={busy} className="bzy-open" onClick={go}>
         {have ? "Devam et" : "Başlat"}
       </Button>
+      <Sheet open={otoOpen} onClose={() => setOtoOpen(false)} title="Otomatik katılım">
+        <div className="bzy-otol">
+          <div className="bzy-otoh">
+            <span>Seçilmeyenler ana sayfadaki Katıl ile girer.</span>
+            <button type="button" onClick={() => setAll(yokHere.length > 0)} data-press>
+              {yokHere.length > 0 ? "Hepsi" : "Hiçbiri"}
+            </button>
+          </div>
+          {(sporcular || []).map((r) => {
+            const on = !yok.includes(r.uid);
+            return (
+              <button key={r.uid} type="button" role="checkbox" aria-checked={on} className="bzy-otor" onClick={() => toggle(r.uid)}>
+                <span className="bzy-otos num">{r.sail || "—"}</span>
+                <span className="bzy-oton">{r.name}</span>
+                <i aria-hidden="true" />
+              </button>
+            );
+          })}
+          <Button full variant="secondary" className="mt-3" onClick={() => setOtoOpen(false)}>
+            Tamam
+          </Button>
+        </div>
+      </Sheet>
       {/* Liste gelene kadar aynı boyda iskelet (pencere zıplamasın) */}
       {!kanallar && (
         <div className="bzy-days" aria-hidden="true">

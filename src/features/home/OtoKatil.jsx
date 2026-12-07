@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useHesap } from "@/features/auth/useHesap";
 import { useNow } from "@/hooks/useNow";
 import { kanalLive } from "@/lib/bilgi";
+import { useBilgiDoc } from "@/features/bilgi/bilgiStore";
 import { todayStr } from "@/lib/utils/format";
 
 // Otomatik katılma (Seyhun 2026-12-07 "uygulama açıksa otomatik katılsın… uyarı gösterip 3 sn geri sayım"; örnek
@@ -37,7 +38,10 @@ export function OtoKatil({ kanal }) {
   const id = kanal?.id || "";
   const now = useNow(30000);
   const [done, setDone] = useState("");
-  const ok = !!id && kanalLive(kanal, +now) && visible && h.kind !== "parent" && !h.preview && done !== id && !seen(id);
+  // Antrenör bu sporcuyu otomatik katılımdan çıkardıysa (Yönet › Günü başlat › Otomatik katılım) sayaç yok, Katıl kartı durur
+  const oto = useBilgiDoc(h.profile?.orgId || "", "oto");
+  const out = oto === undefined || (oto?.kanal === id && (oto.yok || []).includes(h.profile?.uid));
+  const ok = !!id && !out && kanalLive(kanal, +now) && visible && h.kind !== "parent" && !h.preview && done !== id && !seen(id);
   const [left, setLeft] = useState(SEC);
   const go = () => {
     mark(id);

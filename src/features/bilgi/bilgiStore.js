@@ -395,14 +395,17 @@ async function startKanal(org, id, name, prev, saat = 0) {
 }
 // day: "YYYY-AA-GG" (Seyhun 2026-11-25 "kanal hep aynı, o günün verisi o tarihte"): Yönet "Günü başlat" gün başına bir kayıt açar;
 // aynı tarih zaten varsa reopenKanal ile o gün sürer
-export async function openKanal(org, name, prev = null, day = "", saat = readSaat()) {
+// before(id): kanal açılmadan önce (otomatik katılım listesi, sporcu kanalı görmeden yazılsın)
+export async function openKanal(org, name, prev = null, day = "", saat = readSaat(), before = null) {
   const id = newId();
   const n = kanalName(name);
+  if (before) await before(id).catch(() => {});
   const at = await startKanal(org, id, n, prev, saat);
   await setDoc(kanalRef(org, id), { name: n, at, end: null, ...(day ? { day } : {}) });
 }
 // Eski kanalı tekrar aç (aynı link; izler ve kayıtlar aynı kanalda birikir)
-export async function reopenKanal(org, k, prev = null, saat = readSaat()) {
+export async function reopenKanal(org, k, prev = null, saat = readSaat(), before = null) {
+  if (before) await before(k.id).catch(() => {});
   await startKanal(org, k.id, kanalName(k.name), prev, saat);
   await setDoc(kanalRef(org, k.id), { name: kanalName(k.name), at: k.at || Date.now(), end: null }, { merge: true });
 }
@@ -800,4 +803,43 @@ export function notSes(org, pub, id) {
     p.then((x) => !x && NSES.delete(id));
   }
   return NSES.get(id);
+}
+
+// Otomatik katılım (Seyhun 2026-12-07 "başlatırken sporcu da seçebilmeli… başlangıçta hepsi"): uygulamayı kullanan sporcular
+// (orgs/{org}/athleteAtt: hesabı olan sporcu, ad + yelken no). Çıkarılanlar bu cihazda saklanır, ertesi güne kalır; yeni sporcu seçili gelir.
+// Günü başlatınca orgs/{org}/bilgi/oto = { kanal, yok: [uid] } yazılır (ayrı belge: herkese açık ekran linkine kopyalanmaz);
+// sporcu ana sayfası (home/OtoKatil.jsx) kendi uid'i "yok"ta ise geri sayım göstermez, Katıl kartı yine durur.
+const OTO_KEY = "sa-oto-yok";
+export const readOtoYok = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(OTO_KEY) || "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+export const saveOtoYok = (v) => {
+  try {
+    localStorage.setItem(OTO_KEY, JSON.stringify(v));
+  } catch {}
+};
+export const setOtoKanal = (org, kanal, yok) => setDoc(ref(org, "oto"), { kanal: kanal || "", yok: (yok || []).slice(0, 300), at: Date.now() });
+export function useOtoSporcular(org) {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    if (!org) return;
+    let off = false;
+    getDocs(collection(db, "orgs", org, "athleteAtt"))
+      .then((q) => {
+        if (off) return;
+        const rows = q.docs.map((d) => ({ uid: d.id, name: String(d.data().name || "").trim(), sail: String(d.data().sailNo || "") })).filter((r) => r.name);
+        rows.sort((a, b) => a.name.localeCompare(b.name, "tr"));
+        setList(rows);
+      })
+      .catch(() => !off && setList([]));
+    return () => {
+      off = true;
+    };
+  }, [org]);
+  return list;
 }
