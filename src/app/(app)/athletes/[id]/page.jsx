@@ -1,5 +1,6 @@
 "use client";
 
+import { poolUnlink } from "@/features/havuz/havuz";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -430,6 +431,7 @@ function Manage({ a, names, onChanged }) {
     setBusy(true);
     try {
       await deleteAthlete(a.id);
+      poolUnlink(a.id); // ortak havuzdaki bağ kalkar, kayıt kalır (lib/havuz.js)
       let kept = [];
       try {
         kept = await unlinkMembers(myUid, members, a.id);

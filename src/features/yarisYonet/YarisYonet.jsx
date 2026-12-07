@@ -17,6 +17,7 @@ import { loadRaces, saveRaceResults } from "@/features/athletes/races";
 import { clearStarts, dropSheetDoc, loadRoundsOf, loadSheets, saveRounds } from "@/features/athletes/raceLiveStore";
 import { PenSheet } from "@/features/broadcast/PenSheet";
 import { YarisKontrol } from "./YarisKontrol";
+import { poolAdd, poolOnce } from "@/features/havuz/havuz";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { EntriesView } from "@/features/rounds/EntriesView";
 import { dropGroups, loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
@@ -221,7 +222,11 @@ function Race({ orgId, race, today, tab }) {
   useEffect(() => {
     let on = true;
     loadEntryDoc(orgId, race.id).then(
-      (x) => on && setD(x),
+      (x) => {
+        if (!on) return;
+        setD(x);
+        if (x.rows.length) poolOnce(race.id, x.rows);
+      },
       () => on && setD({ rows: [], groups: {} }),
     );
     loadRoundsOf(orgId, race.id).then(
@@ -411,6 +416,7 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
       const next = dayGroups(d.groups[day] || null, grouped.map((r) => [r.sail, r.grp]));
       await writeDay(day, next);
       // grup listesindeki yeni yarışmacılar kayıt listesine de eklenir
+      poolAdd(add, race.id); // ortak sporcu havuzu (ad + kulüp; lib/havuz.js)
       const merged = mergeEntries(rows, add);
       if (merged.length !== rows.length || merged.some((r, i) => r.name !== rows[i]?.name)) {
         await saveEntries(orgId, race.id, merged);

@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 // Sporcu ekleme sunucudan (Seyhun 2026-11-27 sporcu paketleri; lib/paket.js): ana hesap kendi alanına (orgs/{uid}/athletes)
 // ekler; sporcu sayısı paket sınırına ulaştıysa 402 { error, full: true, count, limit }. firestore.rules istemciden yeni
 // sporcu belgesini yalnız Velora ana hesabına bırakır, öteki hesaplar buradan geçer.
-// POST { fields: { studentName, studentBirthDate (YYYY-MM-DD), ... } } → { id }
+// POST { fields: { studentName, studentBirthDate (YYYY-MM-DD), ... }, havuz?: havuz kaydı anahtarı (Kulübünün sporcuları) } → { id }
 const bad = (error, status = 400, extra = {}) => NextResponse.json({ error, ...extra }, { status });
 const KEY = /^[a-zA-Z][\w]{0,40}$/;
 
@@ -40,5 +40,11 @@ export async function POST(request) {
   data.studentBirthDate = /^\d{4}-\d{2}-\d{2}$/.test(d) ? Timestamp.fromDate(new Date(`${d}T12:00:00`)) : null;
   data.createdAt = Timestamp.now();
   const ref = await db.collection("orgs").doc(au.uid).collection("athletes").add(data);
+  // Ortak sporcu havuzu (lib/havuz.js): elle eklenen sporcu da girer, bu antrenörün bağıyla. Yarış listesinden eklenen (raceClub) kendi kulübüyle.
+  try {
+    const { poolLink } = await import("@/lib/server/havuzSunucu");
+    const other = typeof f.raceClub === "string" && f.raceClub.trim();
+    await poolLink(db, { uid: au.uid, athleteId: ref.id, name, clubText: other ? f.raceClub : "", clubId: other ? "" : typeof u.clubId === "string" ? u.clubId : "", sail: String(f.sailNo || ""), key: String(body.havuz || "") });
+  } catch {}
   return NextResponse.json({ id: ref.id, count: count + 1, limit: limit === Infinity ? null : limit });
 }
