@@ -19,10 +19,10 @@ import { PenSheet } from "@/features/broadcast/PenSheet";
 import { YarisKontrol } from "./YarisKontrol";
 import { useSaha } from "./useSaha";
 import { TekneMap } from "@/features/bilgi/TekneMap";
-import { poolAdd, poolOnce } from "@/features/havuz/havuz";
+import { poolAdd, poolDropRace, poolOnce } from "@/features/havuz/havuz";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { EntriesView } from "@/features/rounds/EntriesView";
-import { dropGroups, loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
+import { dropEntries, dropGroups, loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
 import { cleanStarts, raceName } from "@/lib/raceLive";
 import { PEN_NAME } from "@/lib/raceRounds";
 import { GROUP_PICK, cleanGroups, dayGroups, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
@@ -76,6 +76,14 @@ export function YarisYonet() {
   const ask = useConfirm();
   const toast = useToast();
   // Denemeleri sil (Seyhun 2026-12-07 "denemeler yapıyorum, eklediklerimi silebilmeliyim"): her biri ayrı, onaylı
+  const dropResults = async () => {
+    for (const x of await loadSheets(orgId, race.id).catch(() => [])) await dropSheetDoc(orgId, race.id, x.id);
+    await saveRaceResults(orgId, race.id, null);
+  };
+  const dropAll = async () => {
+    await Promise.all([dropEntries(orgId, race.id), clearStarts(orgId, race.id), dropResults()]);
+    await poolDropRace(race.id).catch(() => null);
+  };
   const wipe = (title, text, job) => {
     setMore(false);
     ask({
@@ -166,6 +174,12 @@ export function YarisYonet() {
               </Link>
             ))}
             <p className="yy-sec">Denemeleri sil</p>
+            <button type="button" className="yy-row yy-del" onClick={() => wipe("Bu yarışla ilgili her şey silinsin mi?", "Sporcu listesi, gruplar, startlar, dönüşler, bitişler, cezalar ve sonuçlar silinir. Yarışın kendisi kalır.", () => dropAll())} data-press>
+              <span className="yy-n">Hepsini sil</span>
+            </button>
+            <button type="button" className="yy-row yy-del" onClick={() => wipe("Sporcu listesi silinsin mi?", "Kayıt listesi ve bütün günlerin grupları silinir.", () => Promise.all([dropEntries(orgId, race.id), poolDropRace(race.id).catch(() => null)]))} data-press>
+              <span className="yy-n">Sporcu listesini sil</span>
+            </button>
             <button type="button" className="yy-row yy-del" onClick={() => wipe("Bütün gruplar silinsin mi?", "Bütün günlerin grup listeleri silinir. Kayıt listesi kalır.", () => dropGroups(orgId, race.id))} data-press>
               <span className="yy-n">Grupları sil</span>
             </button>
@@ -176,10 +190,7 @@ export function YarisYonet() {
               type="button"
               className="yy-row yy-del"
               onClick={() =>
-                wipe("Sonuçlar silinsin mi?", "Yüklenen sonuç listeleri ve sporcuların sıraları silinir.", async () => {
-                  for (const x of await loadSheets(orgId, race.id).catch(() => [])) await dropSheetDoc(orgId, race.id, x.id);
-                  await saveRaceResults(orgId, race.id, null);
-                })
+                wipe("Sonuçlar silinsin mi?", "Yüklenen sonuç listeleri ve sporcuların sıraları silinir.", dropResults)
               }
               data-press
             >

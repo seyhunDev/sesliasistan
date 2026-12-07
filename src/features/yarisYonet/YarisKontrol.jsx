@@ -35,14 +35,13 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const [live, setLive] = useState(() => cleanLive({}));
   const [rounds, setRounds] = useState({});
   const [course, setCourse] = useState(() => cleanCourse({}));
-  const [prepOpen, setPrepOpen] = useState(false);
   const [penOpen, setPenOpen] = useState(false);
   const [voice, setVoice] = useState(false);
-  const [durOpen, setDurOpen] = useState(false);
   const [apOpen, setApOpen] = useState(false);
   const [nOpen, setNOpen] = useState(false);
   const [finOpen, setFinOpen] = useState(null);
   const [msgOpen, setMsgOpen] = useState(false);
+  const [ayar, setAyar] = useState(false);
   const [msgText, setMsgText] = useState("");
   const [clock, setClock] = useState(0);
   useEffect(() => {
@@ -144,13 +143,11 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   };
   const resetCd = () => (writeTimer({ ...t, end: null, left: t.dur || 300, own: t.own || own }), push());
   const setDur = (sec) => {
-    setDurOpen(false);
     const t0 = readTimer();
     writeTimer(t0.left != null ? { ...t0, dur: sec, left: sec } : { ...t0, dur: sec });
     push();
   };
   const putPrep = (p) => {
-    setPrepOpen(false);
     if (idx >= 0) changePlan({ prep: p, order: order.map((o, k) => (k === idx ? { ...o, prep: p } : o)) });
     else changePlan({ prep: p, order: [...order, { ...row, prep: p }] });
   };
@@ -336,6 +333,10 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
                 <span className="yk-n">
                   {c.label} · {x.name}
                 </span>
+                {x.k !== "run" && x.k !== "ap" && row.prep && <span className="yk-flag" title={prepName(row.prep)} dangerouslySetInnerHTML={{ __html: flagSvg(row.prep) || "" }} />}
+                <button type="button" className="yk-set" onClick={() => setAyar(true)} data-press>
+                  Ayarlar
+                </button>
               </div>
               <div className="yk-big">
                 <b className={`num${x.k === "cd" && !x.paused ? " yk-cd" : ""}`}>{x.k === "ap" ? "Tehir" : x.time}</b>
@@ -366,38 +367,6 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
                   </button>
                 )}
               </div>
-              {x.k !== "run" && x.k !== "ap" && (
-                <div className="yk-prep">
-                  {row.prep ? (
-                    <>
-                      <span className="yk-flag" dangerouslySetInnerHTML={{ __html: flagSvg(row.prep) || "" }} />
-                      <span>{prepName(row.prep)}</span>
-                    </>
-                  ) : (
-                    <span>Hazırlık bayrağı</span>
-                  )}
-                  <button type="button" onClick={() => setPrepOpen(true)} data-press>
-                    {row.prep ? "Değiştir" : "Seç"}
-                  </button>
-                </div>
-              )}
-              {(x.k === "idle" || (x.k === "cd" && x.paused)) && (
-                <div className="yk-mini">
-                  {x.k === "cd" && (
-                    <button type="button" onClick={resetCd} data-press>
-                      Baştan başlat
-                    </button>
-                  )}
-                  {x.k === "cd" && (
-                    <button type="button" onClick={cancel} data-press>
-                      İptal
-                    </button>
-                  )}
-                  <button type="button" onClick={() => setDurOpen(true)} data-press>
-                    Süreyi değiştir
-                  </button>
-                </div>
-              )}
             </div>
           );
         })}
@@ -453,39 +422,73 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
           </div>
         </div>
       ) : (
-        <div className="yk" aria-label="Hepsi için">
-          <div className="yk-who">
-            <b>Hepsi</b>
-            <span>{grp ? `${grp} grup` : "Grupsuz"}</span>
+        <div className="yk yk-one">
+          <button type="button" className="yk-all" onClick={(e) => saha?.talk(e)} data-press>
+            Hepsiyle konuş
+          </button>
+        </div>
+      )}
+      <Sheet open={ayar} onClose={() => setAyar(false)} title={`Ayarlar · ${[grp || "Grupsuz", cur.name].join(" · ")}`}>
+        <div className="yk-set-sh">
+          {cur.k === "cd" && (
+            <>
+              <p className="yk-kk">Geri sayım</p>
+              <div className="yk-ops yk-ops2">
+                <button type="button" onClick={() => (setAyar(false), resetCd())} data-press>
+                  Baştan başlat
+                </button>
+                <button type="button" onClick={() => (setAyar(false), cancel())} data-press>
+                  İptal
+                </button>
+              </div>
+            </>
+          )}
+          <p className="yk-kk">Süre</p>
+          <div className="yk-durl">
+            {[1, 2, 3, 4, 5, 6, 10].map((m) => (
+              <button key={m} type="button" aria-pressed={(t.dur || 300) === m * 60} onClick={() => setDur(m * 60)} data-press>
+                {m} dk
+              </button>
+            ))}
           </div>
-          <div className="yk-ac">
-            <button type="button" className="yk-talk" onClick={(e) => saha?.talk(e)} data-press>
-              Konuş
-            </button>
-            <button type="button" onClick={() => setApOpen(true)} data-press>
+          <p className="yk-kk">Hazırlık bayrağı</p>
+          <div className="yk-prepl">
+            {PREP_PICK.map((p) => (
+              <button key={p} type="button" aria-pressed={row.prep === p} onClick={() => putPrep(p)} data-press>
+                <span dangerouslySetInnerHTML={{ __html: flagSvg(p) || "" }} />
+                {prepName(p)}
+              </button>
+            ))}
+          </div>
+          <p className="yk-kk">Bayraklar</p>
+          <div className="yk-ops yk-ops2">
+            <button type="button" onClick={() => (setAyar(false), setApOpen(true))} data-press>
               Tehir
             </button>
-            <button type="button" onClick={() => flagShow("X", "X · ferdi geri çağırma")} data-press>
-              X
-            </button>
-            <button type="button" onClick={generalRecall} data-press>
-              Genel
-            </button>
-            <button type="button" onClick={() => setNOpen(true)} data-press>
+            <button type="button" onClick={() => (setAyar(false), setNOpen(true))} data-press>
               Abandone
             </button>
-            <button type="button" onClick={() => (curS ? setVoice(true) : toast("Henüz start yok."))} data-press>
+            <button type="button" onClick={() => (setAyar(false), flagShow("X", "X · ferdi geri çağırma"))} data-press>
+              X · ferdi
+            </button>
+            <button type="button" onClick={() => (setAyar(false), generalRecall())} data-press>
+              Genel geri çağırma
+            </button>
+          </div>
+          <p className="yk-kk">Yarış</p>
+          <div className="yk-ops yk-ops2">
+            <button type="button" onClick={() => (setAyar(false), curS ? setVoice(true) : toast("Henüz start yok."))} data-press>
               Dönüş
             </button>
-            <button type="button" onClick={() => (raceRows.length ? setFinOpen(runS?.id || raceRows[0].id) : toast("Devam eden yarış yok."))} data-press>
+            <button type="button" onClick={() => (setAyar(false), raceRows.length ? setFinOpen(runS?.id || raceRows[0].id) : toast("Devam eden yarış yok."))} data-press>
               Bitiş
             </button>
-            <button type="button" onClick={() => setMsgOpen(true)} data-press>
+            <button type="button" onClick={() => (setAyar(false), setMsgOpen(true))} data-press>
               Mesaj
             </button>
           </div>
         </div>
-      )}
+      </Sheet>
       <Sheet open={msgOpen} onClose={() => setMsgOpen(false)} title={who ? `Mesaj · ${who.sail}` : `Mesaj · ${grp ? `${grp} grubu` : "Hepsi"}`}>
         <form
           className="yk-msg"
@@ -501,31 +504,13 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
           </button>
         </form>
       </Sheet>
-      <Sheet open={prepOpen} onClose={() => setPrepOpen(false)} title="Hazırlık bayrağı">
-        <div className="yk-prepl">
-          {PREP_PICK.map((p) => (
-            <button key={p} type="button" aria-pressed={row.prep === p} onClick={() => putPrep(p)} data-press>
-              <span dangerouslySetInnerHTML={{ __html: flagSvg(p) || "" }} />
-              {prepName(p)}
-            </button>
-          ))}
-        </div>
-      </Sheet>
-      <Sheet open={durOpen} onClose={() => setDurOpen(false)} title="Geri sayım süresi">
-        <div className="yk-durl">
-          {[1, 2, 3, 4, 5, 6, 10].map((m) => (
-            <button key={m} type="button" aria-pressed={(t.dur || 300) === m * 60} onClick={() => setDur(m * 60)} data-press>
-              {m} dk
-            </button>
-          ))}
-        </div>
-      </Sheet>
       <FlagSheet
         open={apOpen}
         onClose={() => setApOpen(false)}
+        key={`ap${grp}${apOpen}`}
         title="Tehir"
         groups={apGroups}
-        defGrp=""
+        defGrp={grp || ""}
         held={apOn ? [{ g: "", label: "Hepsi tehirde" }] : held.map((h) => ({ g: h.grp, label: `${h.grp} tehirde` }))}
         onLower={(g) => (g ? lowerGrp(g) : lowerAll())}
         opts={[

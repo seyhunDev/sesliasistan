@@ -10,6 +10,7 @@ export const runtime = "nodejs";
 // Ortak sporcu havuzu (lib/havuz.js). POST { op }:
 //  "ekle" { rows: [{ name, club, sail, cls, sex, born }], raceId }: yalnız Velora ana hesabı (grup, kayıt, sonuç listesi yükleyince) → { n }
 //  "liste": ana hesabın kendi kulübünün kayıtları (users/{uid}.clubId) → { club, rows: [{ key, name, sail, cls, sex, born, mine }] }
+//  "yarisSil" { raceId }: yalnız ana hesap; yarışın denemesi silinince o yarıştan gelen kayıtlar (lib/server/havuzSunucu poolDropRace)
 //  "birak" { athleteId }: antrenörün bu sporcuyla bağı kalkar (havuzdan silinmez)
 const bad = (error, status = 400, extra = {}) => NextResponse.json({ error, ...extra }, { status });
 
@@ -22,12 +23,16 @@ export async function POST(request) {
   const db = adminDb();
   const admin = String(au.email || "").toLowerCase() === VELORA_ADMIN;
   const op = String(body.op || "");
-  const { poolAdd, poolUnlink } = await import("@/lib/server/havuzSunucu");
+  const { poolAdd, poolDropRace, poolUnlink } = await import("@/lib/server/havuzSunucu");
 
   if (op === "ekle") {
     if (!admin) return bad("Yalnız yarışı yöneten hesap.", 403);
     const rows = Array.isArray(body.rows) ? body.rows.slice(0, 1500) : [];
     return NextResponse.json({ n: await poolAdd(db, rows, body.raceId || "") });
+  }
+  if (op === "yarisSil") {
+    if (!admin) return bad("Yalnız yarışı yöneten hesap.", 403);
+    return NextResponse.json({ n: await poolDropRace(db, String(body.raceId || "").replace(/[^\w-]/g, "")) });
   }
   if (!(await ownsAthletes(au))) return bad("Ana hesap gerekir.", 403);
   if (op === "birak") {

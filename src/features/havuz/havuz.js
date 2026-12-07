@@ -8,6 +8,12 @@ async function call(body) {
 }
 // Yarışın listesi havuza (yalnız Velora ana hesabı; sessiz)
 export const poolAdd = (rows, raceId = "") => (rows?.length ? call({ op: "ekle", rows, raceId }).catch(() => null) : Promise.resolve(null));
+export async function poolDropRace(raceId) {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) if (localStorage.key(i)?.startsWith(`sa-havuz-${raceId}-`)) localStorage.removeItem(localStorage.key(i));
+  } catch {}
+  return call({ op: "yarisSil", raceId });
+}
 export const poolList = () => call({ op: "liste" });
 export const poolUnlink = (athleteId) => call({ op: "birak", athleteId }).catch(() => null);
 

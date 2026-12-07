@@ -29,6 +29,8 @@ export const saveGroups = (orgId, id, day, list) => {
   const g = Object.fromEntries(cleanGroups({ [day]: list })[day] || []);
   return setDoc(ref(orgId, id), { groups: { [day]: g } }, { mergeFields: [new FieldPath("groups", day)] });
 };
+// Kayıt (sporcu) listesini sil (Seyhun 2026-12-07 "deneme amaçlı sporcu listesi ekledim, silemiyorum"): gruplar da gider
+export const dropEntries = (orgId, id) => setDoc(ref(orgId, id), { rows: [], groups: {}, at: new Date().toISOString() }, { mergeFields: ["rows", "groups", "at"] });
 // Grup listesini sil (Seyhun 2026-12-07 "denemeler yapıyorum, eklediklerimi silebilmeliyim"): gün verilirse yalnız o gün, yoksa bütün günler
 export const dropGroups = (orgId, id, day = "") =>
   day ? setDoc(ref(orgId, id), { groups: { [day]: deleteField() } }, { merge: true }) : setDoc(ref(orgId, id), { groups: {} }, { mergeFields: ["groups"] });
