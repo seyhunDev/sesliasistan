@@ -230,3 +230,27 @@ main.kg .sh-top[data-s="2"] .sh-d2 { opacity: 1; transform: none; }
 .shm-dim.kg-m .sh-opt > svg { color: #2f6f5e; }
 .shm-dim.kg-m .sh-opt b { font-weight: 400; font-size: 1.05rem; }
 .shm-dim.kg-m .sh-opt small { color: #8a877e; opacity: 1; }
+
+/* Otomatik katılma penceresi (OtoKatil.jsx, örnek B): alttan açık pencere, solda ince halka + büyük ince sayı (3-2-1), sağda
+   "Antrenman başladı" (yeşil nabız) ve kanal adı; altta Vazgeç | Şimdi katıl. iPad'de ortada dar. */
+.ok-dim { position: fixed; inset: 0; z-index: 70; background: rgba(38, 38, 42, .22); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; animation: shm-fade .15s ease-out; }
+.ok-sh { width: 100%; max-width: 30rem; background: #fbfaf7; color: #26262a; border-radius: 1.4rem 1.4rem 0 0; padding: .7rem 1.4rem calc(1.4rem + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(38, 38, 42, .08); font-weight: 300; animation: shm-up .2s ease-out; }
+.ok-grab { display: block; width: 2.3rem; height: .25rem; border-radius: .2rem; background: #e3e0d8; margin: 0 auto 1.1rem; }
+.ok-top { display: flex; align-items: center; gap: 1rem; }
+.ok-ring { position: relative; width: 4.75rem; height: 4.75rem; flex-shrink: 0; display: grid; place-items: center; }
+.ok-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ok-ring circle { fill: none; stroke-width: 3; }
+.ok-bg { stroke: #e3e0d8; }
+.ok-fg { stroke: #2f6f5e; stroke-linecap: round; stroke-dasharray: 226; animation: ok-dr 3s linear forwards; }
+@keyframes ok-dr { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 226; } }
+.ok-ring b { position: relative; font-size: 2.25rem; font-weight: 200; line-height: 1; font-variant-numeric: tabular-nums; animation: ok-nm .3s ease-out; }
+@keyframes ok-nm { from { opacity: 0; transform: scale(1.1); } }
+.ok-t { font-size: .9rem; display: flex; align-items: center; gap: .5rem; }
+.ok-t i { width: .5rem; height: .5rem; border-radius: 50%; background: #2f6f5e; animation: ok-pl 1.6s ease-out infinite; }
+@keyframes ok-pl { 0% { box-shadow: 0 0 0 0 rgba(47, 111, 94, .5); } 100% { box-shadow: 0 0 0 .5rem rgba(47, 111, 94, 0); } }
+.ok-ch { font-size: 1.25rem; margin-top: .1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ok-acts { display: flex; gap: .6rem; margin-top: 1.3rem; }
+.ok-acts button { flex: 1; height: 3.1rem; border-radius: 999px; font-size: 1rem; font-weight: 400; }
+.ok-no { border: 1px solid #e3e0d8; color: #26262a; background: none; }
+.ok-go { background: #2f6f5e; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .ok-dim, .ok-sh, .ok-fg, .ok-ring b, .ok-t i { animation: none; } }
