@@ -198,7 +198,7 @@ export async function buildGunKaydiPdf(g, fonts) {
   all.forEach((p, i) => {
     page = p;
     hr(H - 30, 0.4);
-    text("Velora · Yönet gün kaydı", L, H - 18, f.r, 7.5, { color: MUT });
+    text("Velora · Antrenman gün kaydı", L, H - 18, f.r, 7.5, { color: MUT });
     text(`Sayfa ${i + 1} / ${all.length}`, R, H - 18, f.r, 7.5, { align: "right", color: MUT });
   });
   const bytes = await pdf.save();

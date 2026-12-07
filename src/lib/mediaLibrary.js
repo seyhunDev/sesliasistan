@@ -32,7 +32,7 @@ export function librarySections(docs, { plans = [], races = [], today = dayOf(ne
     if (d.id.startsWith("ant-yonet-")) {
       // Yönet'te çekilen videolar (Seyhun 2026-11-25): her gün bir bölüm, etiketli (sporcu, Orsa, Pupa…)
       const day = d.id.slice(10);
-      ant.push({ key: d.id, id: d.id, title: "Yönet", sub: `${dayText(day, today)} · ${n}`, href: "", items, last });
+      ant.push({ key: d.id, id: d.id, title: "Antrenman", sub: `${dayText(day, today)} · ${n}`, href: "", items, last });
     } else if (d.id.startsWith("ant-")) {
       const pid = d.id.slice(4);
       const p = plans.find((x) => x.id === pid);
