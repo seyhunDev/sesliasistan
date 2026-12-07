@@ -24,7 +24,7 @@ export const TANITIM_SES = {
   "etiket-3": "Galeriye kaydet; video etiketleriyle birlikte saklanır.",
   "ev-1": "Ana sayfada bugünün rüzgârı ve planların bir arada.",
   "ev-2": "Bir güne dokun; o günün havası ve planları açılır.",
-  "ev-3": "Kulüp bölümünden denizdeki yönetime ya da simülatöre geç.",
+  "ev-3": "Antrenmanı yönet ile denize, Velora Sailing ile simülatöre geç.",
   "fit-1": "Sporcunu seç ve program ekle.",
   "fit-2": "İstersen uzman bir antrenörle çalış; planlarını paylaşıp paylaşmamaya sporcu karar verir.",
   "fit-3": "Ya da hazırlardan birini al; tam gün ya da saatli.",
