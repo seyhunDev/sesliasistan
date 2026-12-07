@@ -3,7 +3,7 @@
 // bulunamayan kayıt clubId "" ile durur, kimseye görünmez. Antrenörün elle eklediği sporcu da girer; by { antrenör uid: sporcu kimliği }
 // hangi antrenörlerin eklediğini tutar. Antrenör listesinden silince yalnız bağ kalkar, havuzdan silinmez.
 // Okuma ve yazma yalnız sunucudan (/api/havuz, /api/sporcu-ekle); istemci kuralı yok (firestore.rules kapalı). Saf modül.
-import { clubKey, plainTr } from "@/lib/club";
+import { clubKey, plainTr } from "./club.js";
 
 export const HAVUZ = "sporcuHavuz";
 const S = (v, n = 80) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);

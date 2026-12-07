@@ -7,7 +7,7 @@ import { aheadWind, cleanLive, dayOf, dayTime, pickTimer, raceDays, raceName, ro
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
 import { cleanCourseShow, cleanRounds, cleanScreen, cleanStream, currentStart } from "@/lib/raceRounds";
 import { cleanSheet, joinGroups } from "@/lib/resultSheet";
-import { cleanEntries, sailOf } from "@/lib/roundSay";
+import { cleanEntries } from "@/lib/roundSay";
 import { cleanCamBy, cleanOnAir, onAirStart } from "@/lib/raceCams";
 import { cleanGroups } from "@/lib/roundScore";
 import { nearestStation, obsRows, parseSynop, utcRange } from "@/lib/windObs";
@@ -287,10 +287,7 @@ export async function GET(request) {
   if (!id) {
     try {
       // ?takip=1: yalnız Yarış Yönet'te takibe açılanlar (ana sayfa ve Yarışlar'daki "Canlı", Seyhun 2026-12-07)
-      // &sail=<yelken no>: sporcunun ana sayfası (Seyhun 2026-12-07 "sporcu eğer yarışmada varsa gösterilsin"): yalnız kayıt listesinde o numara olan
-      const all = (await openList()).filter((r) => !q.get("takip") || r.takip);
-      const sail = sailOf(q.get("sail") || "");
-      const picked = !q.get("sail") ? all : !sail ? [] : (await Promise.all(all.map(async (r) => ((await entriesOf(r.org, r.id).catch(() => ({ entries: [] }))).entries.some((e) => sailOf(e.sail) === sail) ? r : null)))).filter(Boolean);
+      const picked = (await openList()).filter((r) => !q.get("takip") || r.takip);
       return NextResponse.json({ list: picked.map(({ org, ...r }) => r), now: Date.now() }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10", "Netlify-Vary": "query" } });
     } catch (e) {
       console.warn("[canli]", e?.message?.slice(0, 160));
