@@ -22,6 +22,7 @@ import { takipForget, useTakip } from "@/features/liveScreen/Takip";
 import { TekneMap } from "@/features/bilgi/TekneMap";
 import { poolAdd, poolDropRace, poolOnce } from "@/features/havuz/havuz";
 import { nameKey } from "@/lib/havuz";
+
 import { liveHead } from "@/features/liveScreen/fonts";
 import { EntriesView } from "@/features/rounds/EntriesView";
 import { bagla, dropEntries, dropGroups, loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
@@ -32,6 +33,7 @@ import { mergeEntries, sailOf } from "@/lib/roundSay";
 import { todayStr } from "@/lib/utils/format";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import "@/features/bilgi/bilgi.css";
+const bagli = new Set(); // bu oturumda bağı kurulan yarışlar (eski listeler için bir kez)
 import "./yaris.css";
 
 // Yarış Yönet (Seyhun 2026-12-07, örnek VhHRMZDj1XQdzAsC8bnFGf "Yap"): yarış detayının altındaki "Yarışı yönet" ile açılan ayrı sayfa,
@@ -244,8 +246,8 @@ function Race({ orgId, race, today, tab }) {
         if (!on) return;
         setD(x);
         if (x.rows.length) poolOnce(race.id, x.rows);
-        // Bu sistemden önce yüklenmiş liste: bağ (races/{id}.listeIds) hiç kurulmadıysa bir kez kur
-        if (x.rows.length && !Array.isArray(race.listeIds)) bagla(race.id);
+        // Bu sistemden önce yüklenmiş liste: bağ (races/{id}.listeIds) oturumda bir kez kurulur (sonrası liste kaydedilince)
+        if (x.rows.length && !bagli.has(race.id)) bagli.add(race.id) && bagla(race.id);
       },
       () => on && setD({ rows: [], groups: {} }),
     );
