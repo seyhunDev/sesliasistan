@@ -1,4 +1,3 @@
-import { cleanSrcLive } from "@/lib/srcLive";
 import { NextResponse } from "next/server";
 import { getStorage } from "firebase-admin/storage";
 import { requireUser, unauthorized } from "@/lib/server/auth";
@@ -221,7 +220,6 @@ async function build(id, y) {
     courseShow: cleanCourseShow(d.courseShow),
     camBy: cleanCamBy(d.camBy),
     onAir: cleanOnAir(d.onAir),
-    srcLive: cleanSrcLive(d.srcLive),
     stream: cleanStream(d.stream),
     media,
     wind: live.wind.filter((w) => dayOf(w.at) === day || trDay(Date.parse(w.at)) === day).slice(-40),
@@ -370,33 +368,12 @@ async function wipeLive(org, race) {
   const pref = db.collection("canliEkran").doc(race);
   const ptr = await pref.get().catch(() => null);
   if (ptr?.exists && ptr.data()?.org === org) await pref.delete().catch(() => {});
-  await dropVisits(race);
   ptrMemo.delete(race);
   sheetMemo.delete(`${org}/${race}`);
   entryMemo.delete(`${org}/${race}`);
   trackMemo.delete(race);
   for (const k of [...memo.keys()]) if (k.startsWith(`${race}/`)) memo.delete(k);
   listMemo = null;
-}
-// Herkese açık sayfanın isimsiz ziyaret sayıları (Netlify Blobs "canli-iz", api/canli-iz): o yarışın ham oturumları (z/<gün>/<yarış>/…)
-// ve gün özetlerindeki satırı (o/<gün>)
-async function dropVisits(race) {
-  try {
-    const { getStore } = await import("@netlify/blobs");
-    const st = getStore({ name: "canli-iz" });
-    const { blobs: z } = await st.list({ prefix: "z/" });
-    for (const b of z) if (b.key.split("/")[2] === race) await st.delete(b.key).catch(() => {});
-    const { blobs: o } = await st.list({ prefix: "o/" });
-    for (const b of o) {
-      const v = await st.get(b.key, { type: "json" }).catch(() => null);
-      if (v && typeof v === "object" && race in v) {
-        delete v[race];
-        await st.setJSON(b.key, v).catch(() => {});
-      }
-    }
-  } catch {
-    /* Netlify dışında (yerelde) depo yok */
-  }
 }
 // Yetimler: işareti, canlı kaydı ya da tekne takibi olup yarış belgesi olmayanlar. Antrenman kayıtları (ant-…) ve ortak yarışlar dokunulmaz.
 async function orphansOf(org) {

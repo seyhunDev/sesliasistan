@@ -169,7 +169,6 @@ export function YarisYonet() {
           <div className="yy-list">
             <TakipAc raceId={race.id} />
             {[
-              [`/athletes/races/${race.id}/yayin`, "Yayın ayarları"],
               [`/athletes/races/${race.id}/sonuclar`, "Sonuçlar"],
               [`/athletes/races/${race.id}`, "Yarış sayfası"],
             ].map(([h, l]) => (

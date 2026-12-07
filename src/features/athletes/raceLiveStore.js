@@ -12,9 +12,8 @@ import { app, db } from "@/lib/firebase/clientApp";
 import { compressImage } from "@/lib/image";
 import { cleanBuoys, cleanDays, cleanLive, cleanMedia, cleanStarts, cleanWind, cleanPlan, mergeOrder, mergeStarts, pickTimer } from "@/lib/raceLive";
 import { cleanCards, cleanCourse, cleanObs } from "@/lib/raceCourse";
-import { EV_V, cleanCourseShow, cleanEvOne, cleanShowTpl, cleanRounds, cleanScreen, cleanStream, entryPatch } from "@/lib/raceRounds";
+import { cleanCourseShow, cleanRounds, cleanScreen, cleanStream, entryPatch } from "@/lib/raceRounds";
 import { cleanCamBy, cleanOnAir } from "@/lib/raceCams";
-import { cleanSrcLive } from "@/lib/srcLive";
 import { isVideoFile, shrinkVideo, videoMeta } from "@/features/fitness/fitMedia";
 
 const VIDEO_SEC = 120;
@@ -380,26 +379,9 @@ export const saveCourseShow = (orgId, id, c) => {
   const { ev: _e, pin: _p, evre: _v, ...rest } = cleanCourseShow(c);
   return setDoc(live(orgId, id), { courseShow: rest }, { merge: true });
 };
-// Tek evrenin görüntüsü + gösterilecekler + süre (Yayın › Ekran); yalnız courseShow.ev.<evre> değişir
-export const saveEvre = (orgId, id, k, e) => setDoc(live(orgId, id), { courseShow: { ev: { [k]: cleanEvOne(e, k) } } }, { mergeFields: [new FieldPath("courseShow", "ev", k)] });
 // Sayaç belgeye (/canli Start penceresi; sayacın sahibi Yayın sayfası olduğundan useLiveSync bu sayfada göndermez)
 export const saveTimer = (orgId, id, t) => setDoc(live(orgId, id), { timer: { ...pickTimer(t), at: Date.now() } }, { merge: true });
-// Senin evre listelerin (bütün yarışlar; raceRounds cleanShowTpl): orgs/{org}/yayinEkran/ev, evre evre yazılır
-const showTplRef = (orgId) => doc(db, "orgs", orgId, "yayinEkran", "ev");
-export const loadShowTpl = (orgId) => getDoc(showTplRef(orgId)).then((s) => cleanShowTpl(s.exists() ? s.data().ev : null));
-export const saveShowTpl = (orgId, k, e) => setDoc(showTplRef(orgId), { ev: { [k]: { v: EV_V, items: e.items, sec: e.sec, side: e.side } } }, { mergeFields: [new FieldPath("ev", k)] });
-// Elle seçilen evre; boş = kendiliğinden (yarışın durumuna göre)
-export const saveEvreMan = (orgId, id, k) => setDoc(live(orgId, id), { courseShow: { evre: k || "" } }, { merge: true });
-// Elle sabitlenen öğe; boş = otomatik (sesle açılan "one" da kalkar)
-export const savePin = (orgId, id, item) => setDoc(live(orgId, id), { courseShow: { pin: item || "", ...(item ? {} : { one: "" }), scene: "" } }, { merge: true });
-// Ekrandaki yarış (sid boş = en son başlayan) ve kameraların grupları (alan bütün yazılır: çözülen grup silinir)
-export const saveOnAir = (orgId, id, o) => setDoc(live(orgId, id), { onAir: cleanOnAir(o) }, { merge: true });
-export const saveCamBy = (orgId, id, m) => setDoc(live(orgId, id), { camBy: cleanCamBy(m) }, { mergeFields: ["camBy"] });
-// Yayında olan kaynaklar { id: son görülme } (lib/srcLive.js; alan bütün yazılır)
-export const saveSrcLive = (orgId, id, m) => setDoc(live(orgId, id), { srcLive: cleanSrcLive(m) }, { mergeFields: ["srcLive"] });
 // s: { url, drone } (eski çağrı yalnız bağlantı yazısı verir)
-// Görüntü kaynakları (antrenman ekranının Kamera'sı; cleanLive stream'i taşımaz)
-export const loadStream = async (orgId, id) => cleanStream((await getDoc(live(orgId, id))).data()?.stream);
 export const saveStream = (orgId, id, s) => setDoc(live(orgId, id), { stream: cleanStream(typeof s === "string" ? { url: s } : s) }, { merge: true });
 // Dönüşleri canlı dinle (Yayın sayfası: başka telefondan girilen dönüşler hemen görünür; aynı belgeyi useLiveSync de dinler, okuma ortak)
 export function watchRounds(orgId, id, cb) {
@@ -408,7 +390,7 @@ export function watchRounds(orgId, id, cb) {
     (snap) => {
       if (snap.metadata.hasPendingWrites) return;
       const d = snap.exists() ? snap.data() : {};
-      cb({ rounds: cleanRounds(d.rounds), screen: cleanScreen(d.screen), stream: cleanStream(d.stream), timer: d.timer || null, camBy: cleanCamBy(d.camBy), onAir: cleanOnAir(d.onAir), srcLive: cleanSrcLive(d.srcLive) });
+      cb({ rounds: cleanRounds(d.rounds), screen: cleanScreen(d.screen), stream: cleanStream(d.stream), timer: d.timer || null, camBy: cleanCamBy(d.camBy), onAir: cleanOnAir(d.onAir) });
     },
     () => {},
   );
@@ -416,5 +398,5 @@ export function watchRounds(orgId, id, cb) {
 export async function loadRoundsOf(orgId, id) {
   const snap = await readServer(live(orgId, id));
   const d = snap.exists() ? snap.data() : {};
-  return { ...cleanLive(d), timer: d.timer || null, rounds: cleanRounds(d.rounds), screen: cleanScreen(d.screen), stream: cleanStream(d.stream), courseShow: cleanCourseShow(d.courseShow), camBy: cleanCamBy(d.camBy), onAir: cleanOnAir(d.onAir), srcLive: cleanSrcLive(d.srcLive), cards: d.cards || null };
+  return { ...cleanLive(d), timer: d.timer || null, rounds: cleanRounds(d.rounds), screen: cleanScreen(d.screen), stream: cleanStream(d.stream), courseShow: cleanCourseShow(d.courseShow), camBy: cleanCamBy(d.camBy), onAir: cleanOnAir(d.onAir), cards: d.cards || null };
 }
