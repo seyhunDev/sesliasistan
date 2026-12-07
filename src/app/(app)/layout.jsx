@@ -32,6 +32,7 @@ import { OfflineBanner, PushSync } from "@/features/pwa/Pwa";
 import { UpdateNote } from "@/features/pwa/UpdateNote";
 import { AttNote } from "@/features/athletes/AttNote";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
+import { sayfaIzni } from "@/lib/sayfaIzni";
 import { NewVersionBar } from "@/features/pwa/NewVersionBar";
 import { Onboarding } from "@/features/onboarding/Onboarding";
 import { TryAssistant } from "@/features/onboarding/TryAssistant";
@@ -62,6 +63,12 @@ export default function AppLayout({ children }) {
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);
+
+  // Menüde görünmeyen sayfa adresle de açılmaz (lib/sayfaIzni.js)
+  const kapali = user && profile ? sayfaIzni(path, profile) : "";
+  useEffect(() => {
+    if (kapali) router.replace(kapali);
+  }, [kapali, router]);
 
   if (loading || !user) return <Splash />;
 
@@ -107,7 +114,7 @@ export default function AppLayout({ children }) {
                   {!live && isVeloraAdmin(user?.email || profile?.email) && <UpdateNote />}
                   {!live && <NewVersionBar />}
                   <PushSync profile={profile} />
-                  {children}
+                  {kapali ? null : children}
                   {!live && !study && <TabBarHost />}
                   {!live && <TimerChip />}
                   {!live && <AttNote />}
