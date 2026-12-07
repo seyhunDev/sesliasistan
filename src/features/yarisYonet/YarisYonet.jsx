@@ -21,9 +21,11 @@ import { useSaha } from "./useSaha";
 import { takipForget, useTakip } from "@/features/liveScreen/Takip";
 import { TekneMap } from "@/features/bilgi/TekneMap";
 import { poolAdd, poolDropRace, poolOnce } from "@/features/havuz/havuz";
+import { nameKey } from "@/lib/havuz";
+
 import { liveHead } from "@/features/liveScreen/fonts";
 import { EntriesView } from "@/features/rounds/EntriesView";
-import { dropEntries, dropGroups, loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
+import { bagla, dropEntries, dropGroups, loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
 import { cleanStarts, raceName } from "@/lib/raceLive";
 import { PEN_NAME } from "@/lib/raceRounds";
 import { GROUP_PICK, cleanGroups, dayGroups, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
@@ -32,6 +34,8 @@ import { todayStr } from "@/lib/utils/format";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import "@/features/bilgi/bilgi.css";
 import "./yaris.css";
+
+const bagli = new Set(); // bu oturumda bağı kurulan yarışlar (eski listeler için bir kez)
 
 // Yarış Yönet (Seyhun 2026-12-07, örnek VhHRMZDj1XQdzAsC8bnFGf "Yap"): yarış detayının altındaki "Yarışı yönet" ile açılan ayrı sayfa,
 // yalnız Seyhun. Üç sekme aynı yerde: Yönet (grup kareleri; süre, bayrak, ceza, dönüş, bitiş sıradaki parçada), Gruplar (gün gün, grup
@@ -243,6 +247,8 @@ function Race({ orgId, race, today, tab }) {
         if (!on) return;
         setD(x);
         if (x.rows.length) poolOnce(race.id, x.rows);
+        // Bu sistemden önce yüklenmiş liste: bağ (races/{id}.listeIds) oturumda bir kez kurulur (sonrası liste kaydedilince)
+        if (x.rows.length && !bagli.has(race.id)) bagli.add(race.id) && bagla(race.id);
       },
       () => on && setD({ rows: [], groups: {} }),
     );
@@ -260,10 +266,13 @@ function Race({ orgId, race, today, tab }) {
   }, [orgId, race.id]);
 
   const rows = useMemo(() => d?.rows || [], [d]);
-  const bySail = useMemo(() => new Map(ath.filter((a) => sailOf(a.sailNo)).map((a) => [sailOf(a.sailNo), a])), [ath]);
+  // Listedeki sporcu ↔ uygulamadaki sporcu: yelken no değil ad (Seyhun 2026-12-07 "numaraları değil ismi önemli"; sunucu tarafı lib/server/yarisBag.js)
+  const byName = useMemo(() => new Map(ath.map((a) => [nameKey(a.studentName || ""), a]).filter(([k]) => k.length >= 3)), [ath]);
+  const nameBySail = useMemo(() => new Map(rows.map((r) => [r.sail, r.name])), [rows]);
+  const athOf = (r) => byName.get(nameKey(r?.name || nameBySail.get(r?.sail) || "")) || null;
   const linked = useMemo(() => new Set(members.filter((m) => m.athleteId && m.account !== false && m.status !== "left").map((m) => m.athleteId)), [members]);
   const inApp = (sail) => {
-    const a = bySail.get(sail);
+    const a = athOf({ sail });
     return !!a && linked.has(a.id);
   };
 
@@ -272,7 +281,7 @@ function Race({ orgId, race, today, tab }) {
     setD((x) => ({ ...x, groups: { ...x.groups, ...cleanGroups({ [day]: next }) } }));
   };
   const addApp = async (r) => {
-    let a = bySail.get(r.sail);
+    let a = athOf(r);
     if (!a) {
       setBusy(r.sail);
       try {

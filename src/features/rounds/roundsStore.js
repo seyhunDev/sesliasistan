@@ -23,14 +23,17 @@ export async function loadEntryDoc(orgId, id) {
   return { rows: cleanEntries(d.rows), groups: cleanGroups(d.groups) };
 }
 export const loadEntries = (orgId, id) => loadEntryDoc(orgId, id).then((d) => d.rows);
-export const saveEntries = (orgId, id, rows) => setDoc(ref(orgId, id), { rows: cleanEntries(rows).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "grp"))), at: new Date().toISOString() }, { merge: true });
+// Liste değişince sunucu adları kulübün sporcularıyla bir kez eşler (races/{id}.listeIds; lib/server/yarisBag.js). Hata yazmayı bozmaz.
+export const bagla = (id) => authFetch("/api/yaris-bagla", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ race: id }) }).catch(() => null);
+export const saveEntries = (orgId, id, rows) =>
+  setDoc(ref(orgId, id), { rows: cleanEntries(rows).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "grp"))), at: new Date().toISOString() }, { merge: true }).then((x) => (bagla(id), x));
 // Günün grup listesi: o günün eskisi tümüyle değişir. Kayıtta { yelken: grup } (eski [[yelken, grup]] biçimini Firestore reddediyordu)
 export const saveGroups = (orgId, id, day, list) => {
   const g = Object.fromEntries(cleanGroups({ [day]: list })[day] || []);
   return setDoc(ref(orgId, id), { groups: { [day]: g } }, { mergeFields: [new FieldPath("groups", day)] });
 };
 // Kayıt (sporcu) listesini sil (Seyhun 2026-12-07 "deneme amaçlı sporcu listesi ekledim, silemiyorum"): gruplar da gider
-export const dropEntries = (orgId, id) => setDoc(ref(orgId, id), { rows: [], groups: {}, at: new Date().toISOString() }, { mergeFields: ["rows", "groups", "at"] });
+export const dropEntries = (orgId, id) => setDoc(ref(orgId, id), { rows: [], groups: {}, at: new Date().toISOString() }, { mergeFields: ["rows", "groups", "at"] }).then((x) => (bagla(id), x));
 // Grup listesini sil (Seyhun 2026-12-07 "denemeler yapıyorum, eklediklerimi silebilmeliyim"): gün verilirse yalnız o gün, yoksa bütün günler
 export const dropGroups = (orgId, id, day = "") =>
   day ? setDoc(ref(orgId, id), { groups: { [day]: deleteField() } }, { merge: true }) : setDoc(ref(orgId, id), { groups: {} }, { mergeFields: ["groups"] });

@@ -9,6 +9,7 @@ import { BOARD_URL, SITE, classesOf, legUrl, parseBoard } from "../siteBoard.js"
 import { docKind, mergeSchedule, newDocs } from "../siteDocs.js";
 import { cleanEntries, mergeEntries } from "../roundSay.js";
 import { cleanGroups } from "../roundScore.js";
+import { yarisBagla } from "./yarisBag.js";
 
 export const RESULTS_URL = `${SITE}/home/results/`;
 export const resultsLegUrl = (n) => `${SITE}/Home/GetResultsLeg?legNumber=${encodeURIComponent(n)}`;
@@ -186,6 +187,7 @@ export async function mergeSite({ db, orgId, from, to }) {
     const groups = { ...Object.fromEntries(Object.entries(cleanGroups(x.groups)).map(([d, l]) => [d, Object.fromEntries(l)])), ...Object.fromEntries(Object.entries(cleanGroups(y.groups)).map(([d, l]) => [d, Object.fromEntries(l)])) };
     const rows = mergeEntries(cleanEntries(y.rows), cleanEntries(x.rows)).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "grp")));
     await live.doc(to).collection("entries").doc("list").set({ rows, groups, at: new Date().toISOString() });
+    await yarisBagla(db, orgId, to).catch(() => null);
   }
   // Yayın programı: to'da yoksa from'unki
   const [la, lb] = await Promise.all([live.doc(from).get(), live.doc(to).get()]);
