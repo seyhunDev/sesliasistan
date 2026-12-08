@@ -691,24 +691,28 @@ function TakipAc({ raceId }) {
   const toast = useToast();
   const list = useTakip(120e3);
   const [on, setOn] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const busy = useRef(false);
   const cur = on ?? list.some((r) => r.id === raceId);
+  // Anahtar dokununca hemen döner, kayıt arkada yapılır; olmazsa geri döner (Seyhun 2026-12-08 "anahtar önce açılmalı, sonra işlem")
   const flip = async () => {
-    setBusy(true);
+    if (busy.current) return;
+    busy.current = true;
+    const next = !cur;
+    setOn(next);
     try {
       const { authFetch } = await import("@/lib/authFetch");
-      const res = await authFetch("/api/canli", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ race: raceId, takip: !cur }) });
+      const res = await authFetch("/api/canli", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ race: raceId, takip: next }) });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "");
       takipForget();
-      setOn(!cur);
-      toast(!cur ? "Takip açıldı. Herkes ana sayfasında görür." : "Takip kapandı.");
+      toast(next ? "Takip açıldı. Herkes ana sayfasında görür." : "Takip kapandı.");
     } catch (e) {
+      setOn(!next);
       toast(e?.message || "Olmadı. İnterneti kontrol et.");
     }
-    setBusy(false);
+    busy.current = false;
   };
   return (
-    <button type="button" className="yy-row yy-tk" role="switch" aria-checked={cur} disabled={busy} onClick={flip} data-press>
+    <button type="button" className="yy-row yy-tk" role="switch" aria-checked={cur} onClick={flip} data-press>
       <span className="yy-n">
         Takip
         <small>{"Herkes ana sayfasında ve Yarışlar'da görür, izler"}</small>
