@@ -49,7 +49,8 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
   if (!cols.length) return null;
   const acik = tone === "acik";
   const vars = { ...(acik ? ACIK : tone === "light" ? LIGHT : DARK), ...(flat ? { "--ht-card": "transparent" } : {}) };
-  const labels = [["Saat"], [""], ["Sıcaklık"], ...(hasFeel ? [["Hissedilen"]] : []), ["Yağmur", "mm"], ["Rüzgâr", "kn"], ["Sağanak", "kn"], ["Yön"], ...(anyObs ? [["Ölçülen", "kn", true]] : []), ...(lines.length ? [[""]] : [])];
+  const sade = acik; // kâğıt görünümünde yalnız saat, rüzgâr, sağanak, yön, yağmur (Seyhun 2026-12-08 sade harman)
+  const labels = [["Saat"], ...(sade ? [] : [[""], ["Sıcaklık"], ...(hasFeel ? [["Hissedilen"]] : [])]), ...(sade ? [["Rüzgâr", "kn"], ["Sağanak", "kn"], ["Yön"], ["Yağmur", "mm"]] : [["Yağmur", "mm"], ["Rüzgâr", "kn"], ["Sağanak", "kn"], ["Yön"]]), ...(anyObs ? [["Ölçülen", "kn", true]] : []), ...(lines.length ? [[""]] : [])];
 
   return (
     <div style={scale !== 1 ? { ...vars, zoom: scale } : vars} className={className}>
@@ -85,15 +86,21 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
                 >
                   {i === nowAt && <span aria-hidden className="pointer-events-none absolute inset-x-0.5 bottom-0.5 top-0.5 rounded-lg border border-[color:var(--ht-now)]" />}
                   <Cell className={`text-[0.75rem] font-semibold ${c.first ? "text-[color:var(--ht-fg)]" : "text-[color:var(--ht-mut)]"}`}>{c.first ? c.dname : c.hh}</Cell>
+                  {!sade && (
+                    <>
                   <Cell>
                     <Icon name={s.icon} className={`size-[1.15rem] ${tone !== "dark" ? skyTone(s.icon) : DARK_SKY[s.icon] || "text-white/80"}`} />
                   </Cell>
                   <Cell className="text-[0.9375rem] font-bold">{c.t}°</Cell>
                   {hasFeel && <Cell className="text-[0.8125rem] text-[color:var(--ht-mut)]">{c.feel != null ? `${c.feel}°` : ""}</Cell>}
+                    </>
+                  )}
+                  {!sade && (
                   <Cell className="relative text-[0.75rem] font-bold text-[color:var(--ht-rain)]">
                     {rain && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1" style={{ background: rain }} />}
                     {mmText(c.mm)}
                   </Cell>
+                  )}
                   <Cell className="text-[0.875rem] font-bold">
                     {c.wind != null && acik ? <span className="grid h-6 w-9 place-items-center rounded-[3px] text-[0.8125rem] font-semibold text-[#1d1d1d]" style={{ background: knColor(c.wind) }}>{c.wind}</span> : c.wind}
                   </Cell>
@@ -113,6 +120,12 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
                       </svg>
                     )}
                   </Cell>
+                  {sade && (
+                  <Cell className="relative text-[0.75rem] font-bold text-[color:var(--ht-rain)]">
+                    {rain && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1" style={{ background: rain }} />}
+                    {mmText(c.mm)}
+                  </Cell>
+                  )}
                   {anyObs && (
                     <Cell className="whitespace-nowrap text-[0.75rem] font-bold tracking-[-.02em] text-[color:var(--ht-obs)]">
                       {c.ob ? (c.ob.gust != null && c.ob.gust > c.ob.wind ? `${c.ob.wind}–${c.ob.gust}` : c.ob.wind) : ""}

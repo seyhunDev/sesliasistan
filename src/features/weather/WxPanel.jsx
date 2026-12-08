@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useWindObs } from "./useWindObs";
 import { fmtRainMm, rainSpan } from "./WindRibbon";
-import { dayHours, dirDeg, getPlace, nowOf, sky, windName, windTop } from "./weather";
+import { dayHours, dirDeg, getPlace, knColor, nowOf, sky, windName, windTop } from "./weather";
 import { dayPlans, dayWeather, planTone } from "@/lib/homeTiles";
 
 // Ortak Hava kutusu (Seyhun 2026-11-12 "hava durumu sayfasını da ana sayfa hava durumuna göre yap… gerçekleşen değerleri de göster… birleştir";
@@ -181,7 +181,7 @@ function curve(p) {
 // Seçili günün rüzgâr eğrisi (06–24), kutunun bir kenarından öbürüne, eksensiz: dolgu rüzgâr (tahmin), kesik çizgi sağanak, beyaz çizgi ölçülen (istasyon);
 // yağış saatleri mavi bantta (WindRibbon.rainSpan, #1210, üstünde mm); bugünse kırmızı çizgi şimdi. Gök + sıcaklık grafiğin arkasında soluk (.iph-sky);
 // altında 3 saatlik bloklar: ok + rüzgâr aralığı, derece
-export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 0 }) {
+export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 0, colored = false }) {
   const [ref, W] = useWidth();
   const H = 208;
   const pts = (rows || []).filter((h) => +h.hh >= H0).map((h) => ({ ...h, x: +h.hh }));
@@ -280,10 +280,10 @@ export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 
       {W > 0 && (
         <div className="absolute inset-x-0 bottom-0 flex px-2 pb-2.5">
           {blocks.map((b) => {
-            const col = b.obs ? "var(--wx-obs)" : windColor((b.wind + b.gust) / 2);
+            const col = colored ? "#1d1d1d" : b.obs ? "var(--wx-obs)" : windColor((b.wind + b.gust) / 2);
             return (
               <span key={b.h} className="flex min-w-0 flex-1 flex-col items-center">
-                <b className="num flex items-center gap-0.5 whitespace-nowrap text-[clamp(0.6875rem,3.1vw,0.8125rem)] font-semibold" style={{ color: col }}>
+                <b className={`num flex items-center gap-0.5 whitespace-nowrap text-[clamp(0.6875rem,3.1vw,0.8125rem)] font-semibold ${colored ? "rounded-[3px] px-1" : ""}`} style={{ color: col, ...(colored ? { background: knColor(Math.max(b.wind, b.gust * 0.6)), outline: b.obs ? "1.5px solid var(--wx-obs)" : undefined } : {}) }}>
                   <WindArrow dir={b.dir} size={13} color={col} />
                   {Math.round(b.wind)}–{Math.round(b.gust)}
                 </b>
