@@ -61,3 +61,13 @@ html .rsh-wx .sh-day-on b { color: #2f6f5e; }
 .hv-links a { color: #2f6f5e; }
 /* Ana sayfadaki saatlik tablo (HourTable tone=acik, Windguru tarzı renkli hücreler) kâğıt renklerini bu kutudan alır. */
 .hk-tbl { --fg: #26262a; --mut: #8a877e; --mut2: #8a877e; --line: #e3e0d8; --card: transparent; --acc: #2f6f5e; --rec: #c2473f; margin-top: .6rem; }
+
+/* Kapalı kompakt hâl (ana sayfa): küçük rakam, 7 günlük renkli şerit */
+.hk[data-c] .hk-big { font-size: 2.8rem; }
+.hk-wk { display: flex; gap: 3px; margin-top: .55rem; }
+.hk-d { flex: 1; min-width: 0; padding: 0; text-align: center; font-size: .66rem; color: #8a877e; }
+.hk-d i { position: relative; display: block; height: 1.35rem; margin-bottom: 2px; border-radius: 2px; font-style: normal; font-size: .72rem; line-height: 1.35rem; color: #1d1d1d; }
+.hk-d i u { position: absolute; right: 2px; bottom: 2px; width: 5px; height: 5px; border-radius: 50%; background: #3b6590; }
+.hk-d.on { color: #2f6f5e; }
+.hk-d.on i { outline: 1.5px solid #2f6f5e; outline-offset: 1px; }
+.hk-pg { display: block; margin: .5rem 0 0 auto; font-size: .82rem; font-weight: 500; color: #2f6f5e; }

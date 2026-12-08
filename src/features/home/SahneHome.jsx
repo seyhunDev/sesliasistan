@@ -17,9 +17,6 @@ import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { useRaceHome } from "@/features/athletes/raceHome";
 import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { liveHead } from "@/features/liveScreen/fonts";
-import { useWeather } from "@/features/weather/useWeather";
-import { dayHours, knColor } from "@/features/weather/weather";
-import { rainSpan } from "@/features/weather/WindRibbon";
 import { HavaKutu } from "@/features/weather/HavaKutu";
 import { useNow } from "@/hooks/useNow";
 import { invoiceTile } from "@/lib/invoices";
@@ -118,8 +115,7 @@ function Layout({ side, inbox, onInbox, vitrin }) {
       <TakipSatir />
       <div className="kg-l">
         <section className="kg-blk" aria-label="Hava">
-          <HavaKutu date={date} today={today} nowH={nowH} tablo />
-          <Days days={days} date={date} today={today} onSel={setSel} />
+          <HavaKutu date={date} today={today} nowH={nowH} compact days={days} onSel={setSel} />
         </section>
         {vitrin && (
           <section className="kg-blk">
@@ -164,39 +160,6 @@ function Hello({ now, today }) {
 }
 
 // Gün şeridi: 7 gün (telefonda yana kayar), gün adı, tarih, gündüzün rüzgârı dört çubukta, en düşük–en yüksek kn. Dokununca hava ve planlar o güne geçer.
-function Days({ days, date, today, onSel }) {
-  const { w } = useWeather();
-  return (
-    <div className="sh-days" role="tablist" aria-label="Günler">
-      {days.map((d) => {
-        const rows = (dayHours(w, d) || []).filter((r) => r.hh >= "06" && r.hh <= "21");
-        const ws = rows.map((r) => r.wind ?? 0);
-        const bars = [6, 10, 14, 18].map((h) => Math.max(0, ...rows.filter((r) => +r.hh >= h && +r.hh < h + 4).map((r) => r.wind ?? 0)));
-        const top = Math.max(15, ...bars);
-        const gust = Math.max(0, ...rows.map((r) => r.gust ?? r.wind ?? 0));
-        const rs = rows.length ? rainSpan(rows) : null;
-        const x = new Date(`${d}T12:00`);
-        return (
-          <button key={d} type="button" role="tab" aria-selected={d === date} data-press onClick={() => onSel(d)} className={`sh-day ${d === date ? "sh-day-on" : ""}`}>
-            {d === today ? "BUGÜN" : x.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "").toLocaleUpperCase("tr-TR")}
-            <b>{x.getDate()}</b>
-            {rows.length > 0 && (
-              <span className="sh-day-s" aria-hidden="true">
-                {rows.filter((r) => +r.hh % 3 === 0).map((r) => (
-                  <i key={r.hh} style={{ background: knColor(r.wind) }} />
-                ))}
-              </span>
-            )}
-            <span className="num">{ws.length ? `${Math.round(Math.min(...ws))}–${Math.round(Math.max(...ws))} kn` : "—"}</span>
-            {gust > 0 && <span className="num sh-day-g">sağnak {Math.round(gust)}</span>}
-            {rs?.here && <span className="num sh-day-r">yağmur {rs.from}–{rs.to + 1}</span>}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 // Seçili günün planları: saat, tür rengi, başlık, yer ya da kişi sayısı; şu an süren plan limon zeminli. Dokununca plan açılır.
 // Ana hesapta fitness planı Fitness sayfasında o günün sporcularıyla açılır (Seyhun 2026-11-25 "fitness'a basınca benim fitness'ıma gidiyor, yanlış;
 // benimkine de fitness sayfasına gitmeli"); diğer hesaplarda plan kendisi açılır.
@@ -254,8 +217,7 @@ export function SporcuHava() {
   const nowH = now.getHours() + now.getMinutes() / 60;
   return (
     <div className="sh-ipwx">
-      <HavaKutu date={date} today={today} nowH={date === today ? nowH : null} tablo />
-      <Days days={days} date={date} today={today} onSel={setSel} />
+      <HavaKutu date={date} today={today} nowH={date === today ? nowH : null} compact days={days} onSel={setSel} />
     </div>
   );
 }
