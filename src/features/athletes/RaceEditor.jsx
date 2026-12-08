@@ -35,7 +35,7 @@ import { tl, totals } from "./budget";
 import { BUDGET_ONLY, buildAthleteSheet, sheetParts } from "./athleteSheet";
 import { AroundView } from "./AroundView";
 import { RaceSahneWx } from "./RaceWx";
-import { Fold, RaceTitle } from "./raceUi";
+import { Fold, RaceBarMid } from "./raceUi";
 import { ResultsAdd } from "./ResultCards";
 import { RaceTrack } from "./RaceTrack";
 import { RaceAdd } from "./RaceAddSheet";
@@ -1042,8 +1042,8 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const now = raceDay && rid ? dayStats({ r, phase, races: dayRaces, dayAll }).filter(([, v]) => v !== "" && v != null) : null;
   const top = (
     <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
-      {head}
-      <RaceTitle r={r} sub={autoClasses.slice(0, 3).join(", ")} />
+      {/* Üst çubuk A (Seyhun 2026-12-08): ad, tarih · yer ve kalan gün çubukta; ayrı büyük başlık yok */}
+      {head?.(<RaceBarMid r={r} />)}
       {/* Yarış havası başlığın altında hep açık (Seyhun 2026-12-08 "yarış detayında hava durumumuz vardı, ne oldu?"; sade detayda Hava satırına
           gizlenmişti): yarıştan önce yarış günlerinin tahmini ve harita, yarış günü Bugün'de (RaceDayTop) */}
       {rid && !over && !raceDay && (
@@ -1071,8 +1071,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   );
   const navy = (body) => (
     <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
-      {head}
-      <h1 className="rsk-name">{title || r.name || "Yarış"}</h1>
+      {head?.(<RaceBarMid r={{ ...r, name: r.name || title || "Yarış" }} />)}
       {body}
     </section>
   );

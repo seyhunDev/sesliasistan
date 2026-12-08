@@ -43,3 +43,17 @@ main.rsk .race-body :is(ul, div).bg-card { border-radius: 0; background: transpa
 main.rsk .rz-res-h { color: var(--mut); }
 /* Yeşil düğmede beyaz yazı (raceSahne.css'teki limon için koyu yazı kuralı kâğıtta geçerli değil) */
 html main.rsk :is(.bg-acc, .bg-ok).text-white, html body:has(main.rsk) :is(.bg-acc, .bg-ok).text-white { color: #fff; }
+
+/* Üst çubuk A (Seyhun 2026-12-08 "A"; örnek 8pMnGgsDPoqNnn4f1eWyJt): geri · ad ve tarih · yer · kalan gün hapı · ⋯; ayrı büyük başlık yok */
+main.rsk .rsk-bar { gap: .6rem; min-height: 2.75rem; }
+main.rsk .rsk-mid { flex: 1; min-width: 0; line-height: 1.2; }
+main.rsk .rsk-mid b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; color: var(--fg); }
+main.rsk .rsk-mid small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: .1rem; font-size: .8125rem; color: var(--mut); }
+main.rsk .rsk-pill { flex-shrink: 0; white-space: nowrap; border-radius: 999px; padding: .35rem .7rem; font-size: .8125rem; font-weight: 600; background: var(--accbg); color: var(--acc); }
+main.rsk .rsk-pill-on { background: var(--fill); color: var(--fg); }
+main.rsk .rsk-pill-on::before { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-right: .35rem; border-radius: 50%; background: var(--rec); vertical-align: .08rem; }
+main.rsk .rsk-pill-over { background: var(--fill); color: var(--mut); }
+@media (min-width: 48rem) {
+  main.rsk .rsk-mid b { font-size: 1.25rem; }
+  main.rsk .rsk-mid small { font-size: .875rem; }
+}
