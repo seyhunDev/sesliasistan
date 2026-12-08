@@ -68,6 +68,8 @@ main.sh.kg .sh-day { background: none; border: 0; border-radius: 0; padding: .35
 main.sh.kg .sh-day b { font-family: inherit; color: var(--kg-fg); font-weight: 400; font-size: 1.05rem; }
 main.sh.kg .sh-day-w { display: none; }
 main.sh.kg .sh-day span.num { color: var(--kg-mut); font-size: .68rem; }
+main.sh.kg .sh-day span.sh-day-g { color: var(--kg-fg); }
+main.sh.kg .sh-day span.sh-day-r { color: #3b6590; }
 main.sh.kg .sh-day-on { border-bottom-color: var(--kg-acc); }
 main.sh.kg .sh-day-on b { color: var(--kg-acc); }
 @media (min-width: 48rem) { main.sh.kg .sh-days { margin: 1.1rem 0 0; padding: 0; display: flex; } main.sh.kg .sh-day { flex: 1 1 0; } }

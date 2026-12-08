@@ -19,6 +19,7 @@ import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { useWeather } from "@/features/weather/useWeather";
 import { dayHours } from "@/features/weather/weather";
+import { rainSpan } from "@/features/weather/WindRibbon";
 import { HavaKutu } from "@/features/weather/HavaKutu";
 import { useNow } from "@/hooks/useNow";
 import { invoiceTile } from "@/lib/invoices";
@@ -172,6 +173,8 @@ function Days({ days, date, today, onSel }) {
         const ws = rows.map((r) => r.wind ?? 0);
         const bars = [6, 10, 14, 18].map((h) => Math.max(0, ...rows.filter((r) => +r.hh >= h && +r.hh < h + 4).map((r) => r.wind ?? 0)));
         const top = Math.max(15, ...bars);
+        const gust = Math.max(0, ...rows.map((r) => r.gust ?? r.wind ?? 0));
+        const rs = rows.length ? rainSpan(rows) : null;
         const x = new Date(`${d}T12:00`);
         return (
           <button key={d} type="button" role="tab" aria-selected={d === date} data-press onClick={() => onSel(d)} className={`sh-day ${d === date ? "sh-day-on" : ""}`}>
@@ -185,6 +188,8 @@ function Days({ days, date, today, onSel }) {
               </span>
             )}
             <span className="num">{ws.length ? `${Math.round(Math.min(...ws))}–${Math.round(Math.max(...ws))} kn` : "—"}</span>
+            {gust > 0 && <span className="num sh-day-g">sağnak {Math.round(gust)}</span>}
+            {rs?.here && <span className="num sh-day-r">yağmur {rs.from}–{rs.to + 1}</span>}
           </button>
         );
       })}
