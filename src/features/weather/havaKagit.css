@@ -1,0 +1,61 @@
+/* Hava kutusu kâğıt (HavaKutu.jsx, ana sayfa ve Hava sayfası) ve yarış havası paneli (.rsh-wx .sh-wxp) kâğıt rengine geçer.
+   Renkler: zemin #f4f3ef, yazı #26262a, ince çizgi #e3e0d8, tek vurgu yeşil #2f6f5e, yağış mavisi #3b6590. */
+.hk, html .rsh-wx .sh-wxp {
+  --wx-strong: #26262a; --wx-t2: #3d3b36; --wx-t3: #6d6a62; --wx-mut: #8a877e; --wx-faint: #b3b0a6; --wx-line: #e3e0d8; --wx-line2: #d6d3ca;
+  --wx-acc: #2f6f5e; --wx-obs: #2f6f5e; --wx-fc: #3d3b36; --wx-area: rgba(38, 38, 42, .1); --wx-gust: #b3b0a6; --wx-axis: #b3b0a6; --wx-grid: #ebe9e3;
+  --wx-rain: #3b6590; --wx-raint: #3b6590; --wx-raindot: #3b6590; --wx-mm: #3b6590; --rec: #2f6f5e;
+  --wc0: #b3b0a6; --wc1: #8a877e; --wc2: #3d3b36; --wc3: #26262a; --wc4: #a66a1f;
+  --sky-sun: #c08a2b; --sky-sun2: #c08a2b; --sky-cloud: #a8a59a; --sky-rain: #3b6590; --sky-storm: #7a6aa6; --sky-snow: #8aa7b8;
+  color: #26262a;
+}
+.hk { min-width: 0; }
+.hk-loc { display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-size: .82rem; color: #8a877e; }
+.hk-where { display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hk-where i { flex: none; width: 7px; height: 7px; margin-right: .45rem; border-radius: 50%; background: #b3b0a6; }
+.hk-where i[data-auto] { background: #2f6f5e; box-shadow: 0 0 0 3px rgba(47, 111, 94, .16); }
+.hk-chg { flex: none; padding: .35rem 0 .35rem .8rem; font-size: .82rem; font-weight: 500; color: #2f6f5e; }
+.hk-now { display: flex; flex-direction: column; gap: .1rem; width: 100%; margin-top: .5rem; text-align: left; color: #26262a; }
+.hk-live { font-size: .78rem; color: #8a877e; }
+.hk-row { display: flex; align-items: flex-end; gap: .9rem; }
+.hk-big { font-size: 4.4rem; font-weight: 200; line-height: .95; letter-spacing: -.04em; }
+.hk-big small { margin-left: .25rem; font-size: 1rem; font-weight: 300; letter-spacing: 0; color: #8a877e; }
+.hk-info { flex: 1; min-width: 0; padding-bottom: .25rem; font-size: .86rem; line-height: 1.35; color: #8a877e; }
+.hk-info b { display: inline-flex; align-items: center; gap: .2rem; font-weight: 400; color: #26262a; }
+.hk-info span { display: block; }
+.hk-t { padding-bottom: .2rem; text-align: right; font-size: .82rem; color: #8a877e; white-space: nowrap; }
+.hk-t b { display: block; font-size: 1.9rem; font-weight: 200; line-height: 1; color: #26262a; }
+.hk .iph-wch { margin-top: .2rem; }
+.hk-lg { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin: .4rem 0 0; font-size: .7rem; color: #8a877e; }
+.hk-lg span::before { content: ""; display: inline-block; width: 14px; margin-right: .3rem; border-top: 1.5px solid #3d3b36; vertical-align: middle; }
+.hk-lg span[data-k="g"]::before { border-top: 1.2px dotted #b3b0a6; }
+.hk-lg span[data-k="o"]::before { border-top: 2.4px solid #2f6f5e; }
+.hk-rain { margin: .6rem 0 0; padding-top: .6rem; border-top: 1px solid #e3e0d8; font-size: .84rem; color: #5c5a53; }
+.hk-sk { display: grid; gap: .6rem; margin-top: .6rem; }
+.hk-sk-a { height: 4rem; width: 55%; border-radius: .75rem; }
+.hk-sk-b { height: 11rem; border-radius: .75rem; }
+
+/* Yarış havası paneli (RaceSahneWx; yarış detayı ve ortak yarış sayfası): koyu kutu yerine düz kâğıt */
+html .rsh-wx .sh-wxp { background: none; border: 0; border-top: 1px solid #e3e0d8; border-radius: 0; }
+html .rsh-wx .sh-wx-now { padding-left: 0; padding-right: 0; color: #26262a; }
+html .rsh-wx .sh-wx-big, html .rsh-wx .sh-wx-info b, html .rsh-wx .sh-wx-t b { color: #26262a; font-family: inherit; }
+html .rsh-wx .sh-wx-big { font-weight: 200; }
+html .rsh-wx .sh-wx-info, html .rsh-wx .sh-wx-t small, html .rsh-wx .sh-wx-big small { color: #8a877e; }
+html .rsh-wx .sh-wx-live { color: #8a877e; font-weight: 400; letter-spacing: 0; text-transform: none; }
+html .rsh-wx .sh-wx-live i { background: #2f6f5e; }
+html .rsh-wx .sh-wx-ar path { stroke: #26262a; }
+html .rsh-wx .sh-wxp .iph-wch svg path[stroke="url(#iph-wl)"] { stroke: #26262a; stroke-dasharray: none; opacity: 1; }
+html .rsh-wx .sh-wxp .iph-sky { color: #8a877e; }
+html .rsh-wx .sh-wx-rain { border-top-color: #e3e0d8; color: #5c5a53; font-weight: 400; }
+html .rsh-wx .sh-wx-wait { color: #8a877e; }
+html .rsh-wx .rsh-wx-open { border-top-color: #e3e0d8; }
+html .rsh-wx .sh-days { margin: 0; padding: 0; gap: .2rem; }
+html .rsh-wx .sh-day { background: none; border: 0; border-radius: 0; border-bottom: 2px solid transparent; color: #8a877e; font-weight: 400; letter-spacing: 0; }
+html .rsh-wx .sh-day b { font-family: inherit; font-weight: 400; color: #26262a; }
+html .rsh-wx .sh-day span.num { color: #8a877e; }
+html .rsh-wx .sh-day-w { display: none; }
+html .rsh-wx .sh-day-on { border-bottom-color: #2f6f5e; }
+html .rsh-wx .sh-day-on b { color: #2f6f5e; }
+
+/* Hava sayfası: MGM / Windy düz bağlantılar */
+.hv-links { display: flex; gap: 1.4rem; padding-top: .8rem; border-top: 1px solid #e3e0d8; font-size: .86rem; }
+.hv-links a { color: #2f6f5e; }

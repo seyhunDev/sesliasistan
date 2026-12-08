@@ -12,6 +12,8 @@ import { dirDeg, kn, sky, windName } from "@/features/weather/weather";
 import { SkyIcon, WindArrow, WindChart, rainText } from "@/features/weather/WxPanel";
 import { todayStr } from "@/lib/utils/format";
 import "@/features/home/sporcu.css";
+import "./raceSahne.css";
+import "@/features/weather/havaKagit.css";
 import { forecastFrom, lastForecastDay, loadRaceDay, raceDays, wxDays } from "./raceWeather";
 import { RacePlaceSheet } from "./RacePlace";
 import { saveRaceSpot } from "./races";

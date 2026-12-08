@@ -18,13 +18,13 @@ import { useRaceHome } from "@/features/athletes/raceHome";
 import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { useWeather } from "@/features/weather/useWeather";
-import { dayHours, dirDeg, nowOf, windName, windTop } from "@/features/weather/weather";
-import { SkyIcon, WindArrow, WindChart, rainText, useObsRows } from "@/features/weather/WxPanel";
+import { dayHours } from "@/features/weather/weather";
+import { HavaKutu } from "@/features/weather/HavaKutu";
 import { useNow } from "@/hooks/useNow";
 import { invoiceTile } from "@/lib/invoices";
 import { isFit } from "@/lib/fitness/model";
 import { canReceipts } from "@/lib/kinds";
-import { attHref, clubDues, dayPlans, dayWeather, duesLive, fitDays, fitWeek, lastTraining, liveRace, planTone, readSum, saveSum } from "@/lib/homeTiles";
+import { attHref, clubDues, dayPlans, duesLive, fitDays, fitWeek, lastTraining, liveRace, planTone, readSum, saveSum } from "@/lib/homeTiles";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
 import { InboxSheet, useInbox } from "./Inbox";
@@ -117,7 +117,7 @@ function Layout({ side, inbox, onInbox, vitrin }) {
       <TakipSatir />
       <div className="kg-l">
         <section className="kg-blk" aria-label="Hava">
-          <KgHava date={date} today={today} nowH={nowH} />
+          <HavaKutu date={date} today={today} nowH={nowH} />
           <Days days={days} date={date} today={today} onSel={setSel} />
         </section>
         {vitrin && (
@@ -159,139 +159,6 @@ function Hello({ now, today }) {
       </p>
       <p className="kg-sum">{sum}</p>
     </div>
-  );
-}
-
-// Hava (B): ölçülen ya da tahmin rüzgâr büyük ince rakam, yanında yön adı, sağanak ve sıcaklık; altında 06–00 arası 3 saatlik en yüksek rüzgâr
-// çubukları (şimdiki dilim vurgulu). Dokununca Hava sayfası.
-const SLOTS = [6, 9, 12, 15, 18, 21];
-function KgHava({ date, today, nowH }) {
-  const { w, err, refresh } = useWeather();
-  const router = useRouter();
-  const isToday = date === today;
-  const rows = dayHours(w, date) || [];
-  const n = nowOf(w);
-  const nowObs = useObsRows(today, today);
-  const last = nowObs.rows.at(-1);
-  const real = isToday && last && new Date().getHours() - +last.hh <= 2 ? last : null;
-  const base = isToday ? n : rows.find((r) => r.hh === "12") || rows[0];
-  const cur = base && (real ? { ...base, wind: Math.round(real.wind), gust: real.gust != null ? Math.round(real.gust) : base.gust, dir: real.dir ?? base.dir } : base);
-  const bars = SLOTS.map((h) => Math.max(0, ...rows.filter((r) => +r.hh >= h && +r.hh < h + 3).map((r) => r.wind ?? 0)));
-  const top = Math.max(15, ...bars);
-  const on = isToday ? SLOTS.findIndex((h) => nowH >= h && nowH < h + 3) : -1;
-  const open = () => (w ? router.push("/weather") : refresh(true));
-  const dname = isToday ? "" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long" });
-  return (
-    <button type="button" onClick={open} className="kg-wx" aria-label="Hava ayrıntısı">
-      <span className="kg-lab">
-        {real ? `Ölçülen ${real.hh}:00` : "Hava"}
-        {dname ? ` · ${dname}` : ""}
-      </span>
-      {cur ? (
-        <>
-          <span className="kg-wx-row">
-            <span className="kg-wx-big num">{Math.round(cur.wind ?? 0)}</span>
-            <span className="kg-wx-info">
-              kn {windName(cur.dir)?.[0] || ""}
-              <br />
-              sağanak {Math.round(cur.gust ?? cur.wind ?? 0)}
-              {cur.t != null ? ` · ${Math.round(cur.t)}°` : ""}
-            </span>
-          </span>
-          {rows.length > 0 && (
-            <>
-              <span className="kg-bars" aria-hidden="true">
-                {bars.map((v, i) => (
-                  <i key={i} data-on={i === on ? "1" : undefined} style={{ height: `${Math.max(10, (v / top) * 100)}%` }} />
-                ))}
-              </span>
-              <span className="kg-bl num" aria-hidden="true">
-                {SLOTS.map((h, i) => (
-                  <span key={h} data-on={i === on ? "1" : undefined}>
-                    {pad(h)}
-                  </span>
-                ))}
-              </span>
-            </>
-          )}
-        </>
-      ) : (
-        err ? (
-          <span className="kg-wx-wait">Hava alınamadı · dokun, yenile</span>
-        ) : (
-          // Yüklenirken aynı boyda iskelet (ortak .shimmer): veri gelince alan oynamaz
-          <span className="kg-wx-sk" aria-label="Hava yükleniyor">
-            <span className="kg-wx-row">
-              <i className="shimmer kg-sk-big" />
-              <i className="shimmer kg-sk-info" />
-            </span>
-            <i className="shimmer kg-sk-bars" />
-            <span className="kg-bl" aria-hidden="true">
-              <span>&nbsp;</span>
-            </span>
-          </span>
-        )
-      )}
-    </button>
-  );
-}
-
-// HAVA (Sahne): üstte ölçülen ya da tahmin rüzgâr dev rakamla, ok, adı ve derece, sağanak; sağda sıcaklık ve gün aralığı.
-// Altında ortak rüzgâr eğrisi (WindChart; renkleri sporcu.css .sh-wxp: ölçülen limon, tahmin beyaz kesik) ve 3 saatlik aralıklar; en altta tek satır yağış.
-// Dokununca Hava sayfası.
-function SahneHava({ date, today, nowH }) {
-  const { w, err, refresh } = useWeather();
-  const router = useRouter();
-  const isToday = date === today;
-  const rows = dayHours(w, date);
-  const n = nowOf(w);
-  const dw = dayWeather(w, rows, date);
-  const nowObs = useObsRows(today, today);
-  const day = useObsRows(date, today);
-  const last = nowObs.rows.at(-1);
-  const real = last && new Date().getHours() - +last.hh <= 2 ? last : null;
-  const cur = n && (real ? { ...n, wind: Math.round(real.wind), gust: real.gust != null ? Math.round(real.gust) : n.gust, dir: real.dir ?? n.dir } : n);
-  const rain = rainText(rows, isToday ? nowH : -1, null);
-  const open = () => (w ? router.push("/weather") : refresh(true));
-  const dname = isToday ? "" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric" });
-  return (
-    <section className="sh-wxp" aria-label="Hava">
-      <button type="button" onClick={open} className="sh-wx-now" aria-label="Hava ayrıntısı">
-        {cur ? (
-          <>
-            <span className="sh-wx-live">
-              {real ? <i /> : null}
-              {real ? `ÖLÇÜLEN ${real.hh}:00` : "TAHMİN"}
-              {dname ? ` · ${dname}` : ""}
-            </span>
-            <span className="sh-wx-row">
-              <WindArrow dir={cur.dir} size={34} color="var(--sh-lime)" className="sh-wx-ar" />
-              <b className="sh-c sh-wx-big">
-                {Math.round(cur.wind ?? 0)}
-                <small>KN</small>
-              </b>
-              <span className="sh-wx-info">
-                <b>
-                  {windName(cur.dir)?.[0] || ""} {dirDeg(cur.dir)}
-                </b>
-                <span>sağanak {Math.round(cur.gust ?? cur.wind ?? 0)}</span>
-              </span>
-              <span className="sh-wx-t">
-                <b className="num">{cur.t}°</b>
-                <small className="num">
-                  <SkyIcon code={cur.code} day={cur.day} size="size-4" />
-                  {dw ? `${dw.min}° / ${dw.max}°` : ""}
-                </small>
-              </span>
-            </span>
-          </>
-        ) : (
-          <span className="sh-wx-wait">{err ? "Hava alınamadı · dokun, yenile" : "Hava yükleniyor…"}</span>
-        )}
-      </button>
-      <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} maxKn={windTop(w)} />
-      {rain && <p className="sh-wx-rain">Yağış · {rain}</p>}
-    </section>
   );
 }
 
@@ -364,7 +231,7 @@ function Plans({ date, nowH }) {
   );
 }
 
-// Sporcu ana sayfasında iPad'de (dik ve yatay) Hava kutusu grafiğiyle ve 7 gün (Seyhun 2026-11-27): ortak SahneHava + Days, ana sayfadakiyle aynı.
+// Sporcu ana sayfasında iPad'de (dik ve yatay) Hava kutusu grafiğiyle ve 7 gün (Seyhun 2026-11-27): ortak HavaKutu + Days, ana sayfadakiyle aynı.
 // Telefonda gizli (sporcu.css .sh-ipwx): orada selamın altındaki tek satır hava, dokununca Hava sayfası.
 export function SporcuHava() {
   const now = useNow(30000);
@@ -382,7 +249,7 @@ export function SporcuHava() {
   const nowH = now.getHours() + now.getMinutes() / 60;
   return (
     <div className="sh-ipwx">
-      <SahneHava date={date} today={today} nowH={date === today ? nowH : null} />
+      <HavaKutu date={date} today={today} nowH={date === today ? nowH : null} />
       <Days days={days} date={date} today={today} onSel={setSel} />
     </div>
   );

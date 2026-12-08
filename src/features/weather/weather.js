@@ -16,15 +16,84 @@ export function getPlace() {
   return PLACE;
 }
 export const samePlace = (a, b) => !!a && !!b && placeKey(a) === placeKey(b);
-// Konumu değiştirir: önbellek geçersiz olur, açık ekranlar yenilenir
-export function setPlace(p) {
-  const clean = { name: String(p.name).slice(0, 60), region: String(p.region || "").slice(0, 60), lat: +p.lat, lon: +p.lon };
+// Konum modu (Seyhun 2026-12-08 "kim girerse girsin ana sayfadaki hava kullanıcının bulunduğu yeri göstermeli, yer seçimini değiştirebilmeli"):
+// varsayılan "otomatik": hava cihazın konumundan alınır; yer elle seçilince (auto: false) o sabit kalır, "Konumumu kullan" otomatiğe döner.
+export function isAutoPlace() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PKEY) || "null");
+    return !p || p.auto !== false;
+  } catch {
+    return true;
+  }
+}
+// Konumu değiştirir: önbellek geçersiz olur, açık ekranlar yenilenir. auto: cihaz konumundan (kullanıcı seçmedi)
+export function setPlace(p, auto = false) {
+  const clean = { name: String(p.name).slice(0, 60), region: String(p.region || "").slice(0, 60), lat: +p.lat, lon: +p.lon, auto: !!auto };
   try {
     localStorage.setItem(PKEY, JSON.stringify(clean));
     localStorage.removeItem(KEY);
   } catch {}
   window.dispatchEvent(new Event("sa-place"));
   return clean;
+}
+// Dokunulan noktanın adı (OpenStreetMap): köy / mahalle / ilçe; bulunamazsa "Seçilen nokta"
+export async function pointName({ lat, lon }) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=tr&lat=${lat}&lon=${lon}`);
+    const j = r.ok ? await r.json() : null;
+    const a = j?.address || {};
+    const name = a.village || a.suburb || a.neighbourhood || a.town || a.hamlet || a.city_district || a.county || a.city || "";
+    return { name: name || "Seçilen nokta", region: a.province || a.state || "" };
+  } catch {
+    return { name: "Seçilen nokta", region: "" };
+  }
+}
+const kmBetween = (a, b) => {
+  const r = (x) => (x * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+// Otomatik modda cihaz konumunu alır; kayıtlı yerden 5 km'den fazla uzaktaysa yeri günceller (uygulama açılınca ve öne gelince; 2 dk'da bir en çok).
+// Konum izni yoksa ya da alınamazsa son yer kalır. force: "Konumumu kullan" (süre sınırı yok)
+let locAt = 0;
+let locBusy = false;
+export function refreshAutoPlace(force = false) {
+  if (typeof navigator === "undefined" || !navigator.geolocation || locBusy || !isAutoPlace()) return Promise.resolve(false);
+  if (!force && Date.now() - locAt < 120e3) return Promise.resolve(false);
+  locAt = Date.now();
+  locBusy = true;
+  return new Promise((done) => {
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const at = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          let stored = null;
+          try {
+            stored = JSON.parse(localStorage.getItem(PKEY) || "null");
+          } catch {}
+          if (stored?.auto === true && kmBetween(at, stored) < 5) return done(false);
+          const got = await pointName(at);
+          if (isAutoPlace()) setPlace({ ...got, ...at }, true);
+          done(true);
+        } finally {
+          locBusy = false;
+        }
+      },
+      () => {
+        locBusy = false;
+        done(false);
+      },
+      { timeout: 10000, maximumAge: 5 * 60e3 },
+    );
+  });
+}
+// "Konumumu kullan" (goAutoPlace): otomatiğe döner (yer hemen konumdan alınır)
+export function goAutoPlace() {
+  try {
+    const cur = getPlace();
+    localStorage.setItem(PKEY, JSON.stringify({ ...cur, auto: true }));
+  } catch {}
+  return refreshAutoPlace(true);
 }
 export const placeLabel = (p = getPlace()) => (p.region && p.region !== p.name ? `${p.name} · ${p.region}` : p.name);
 

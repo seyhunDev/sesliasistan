@@ -18,9 +18,6 @@ import { markStart } from "@/features/fitness/guideVoice";
 import { Pic } from "@/features/fitness/FitWorkout";
 import "@/features/fitness/athleteFit.css";
 import { liveHead } from "@/features/liveScreen/fonts";
-import { useWeather } from "@/features/weather/useWeather";
-import { dayHours, nowOf, windName } from "@/features/weather/weather";
-import { WindArrow } from "@/features/weather/WxPanel";
 import { useNow } from "@/hooks/useNow";
 import { athleteNext, statusOf } from "@/lib/fitness/model";
 import { nextChunk, pathStats } from "@/lib/englishChunkStudy";
@@ -90,7 +87,7 @@ export function SporcuHome() {
     <>
       <main data-theme="light" className={`sh pro sp kg ${liveHead.variable}`} data-home-sporcu>
         <SahneTop inbox={inbox} onInbox={() => setSheet(true)} onMenu={() => setMenu(true)} onAdd={() => setAdd(true)} />
-        <Hello tr={tr} now={now} />
+        <Hello now={now} />
         <SporcuTakip />
         <div className="sp-grid">
           <div className="sp-a">
@@ -122,39 +119,15 @@ function SporcuTakip() {
   return <TakipSatir only={only} />;
 }
 
-// Selam ve tek satır hava (şimdi; bugün antrenman varsa onun saatindeki rüzgâr). Dokununca Hava sayfası.
-function Hello({ tr, now }) {
+// Selam (hava ana sayfada HavaKutu: her hesap türünde grafik, cihaz konumuna göre)
+function Hello({ now }) {
   const { profile } = useHesap();
-  const { w } = useWeather();
-  const n = nowOf(w);
-  const at = tr?.time && dayHours(w, todayStr())?.find((r) => r.hh === tr.time.slice(0, 2));
   const first = (profile?.name || "").trim().split(/\s+/)[0];
   return (
-    <>
-      <h1 className="sh-hi sh-c">
-        {now.getHours() < 12 ? "Günaydın" : now.getHours() < 18 ? "Selam" : "İyi akşamlar"}
-        {first ? <em> {first}</em> : null}
-      </h1>
-      {n && (
-        <Link href="/weather" className="sh-wx" aria-label="Hava">
-          <WindArrow dir={n.dir} size={16} color="#fff" />
-          <b className="num">{Math.round(n.wind ?? 0)} kn</b>
-          {n.dir != null && <span>{windName(n.dir)}</span>}
-          <i />
-          <b className="num">{Math.round(n.t ?? 0)}°</b>
-          {at && tr.time > hm(now) && (
-            <>
-              <i />
-              <span>
-                {tr.time.slice(0, 5)}
-                {"'te "}
-                <b className="num">{Math.round(at.wind ?? 0)} kn</b>
-              </span>
-            </>
-          )}
-        </Link>
-      )}
-    </>
+    <h1 className="sh-hi sh-c">
+      {now.getHours() < 12 ? "Günaydın" : now.getHours() < 18 ? "Selam" : "İyi akşamlar"}
+      {first ? <em> {first}</em> : null}
+    </h1>
   );
 }
 

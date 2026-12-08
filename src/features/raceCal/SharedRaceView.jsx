@@ -9,13 +9,14 @@ import { Loading } from "@/components/ui/Loader";
 import { card } from "@/components/ui/Page";
 import { useToast } from "@/components/ui/ToastProvider";
 import { NoticeDetails } from "@/features/athletes/NoticeView";
+import { RaceSahneWx } from "@/features/athletes/RaceWx";
 import { addToClub, dropShared, loadShared, loadSharedSheets } from "@/features/athletes/sharedRaces";
 import { canEditShared, filtersOf, fleetsOf, rankView, shortRange } from "@/lib/sharedRace";
 import { todayStr } from "@/lib/utils/format";
 import { placeOf } from "./RaceCalendar";
 
 // Ortak yarışın sayfası (/races/{id}, herkes görür): lacivertte ad, yer · tarih, kalan gün, Talimat (PDF) ve Sonuçlar;
-// altta talimattan okunan bilgiler (program, son tarihler, ücretler…). Kulüp hesabında altta "Kulübüme ekle" (yarış kulübün
+// üstte yarışın yerinin havası (RaceSahneWx; 2026-12-08 kulüp ve antrenör de görsün), altta talimattan okunan bilgiler (program, son tarihler, ücretler…). Kulüp hesabında altta "Kulübüme ekle" (yarış kulübün
 // Yarışlar listesine gelir, sporcular orada eklenir). Sonuçlar: sınıf, Junior/Bambino, Kızlar ve arama (ad, kulüp, yelken no).
 const diff = (s, today) => Math.round((new Date(`${s}T12:00:00`) - new Date(`${today}T12:00:00`)) / 864e5);
 const pill = "flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[0.875rem] font-semibold";
@@ -105,6 +106,7 @@ export function SharedRaceView({ id, club }) {
       <div className="relative -mx-5 -mt-6 rounded-t-[1.75rem] bg-bg px-5 pt-1">
         {s === undefined && <Loading label="Yarış yükleniyor" />}
         {s === null && <p className="pt-6 text-center text-[0.875rem] text-mut">Yarış bulunamadı.</p>}
+        {s?.startDate && !ended && <RaceSahneWx r={s} />}
         {s && (s.notice ? <NoticeDetails n={s.notice} /> : <p className="pt-6 text-center text-[0.875rem] text-mut">Talimat bilgisi henüz yok.</p>)}
       </div>
       {s && club && (!ended || canDrop) && (

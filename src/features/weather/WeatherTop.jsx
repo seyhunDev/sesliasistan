@@ -12,7 +12,8 @@ import { db } from "@/lib/firebase/clientApp";
 import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
 import { HourTable } from "./HourTable";
-import { DayCell, HavaPanel, useObsRows } from "./WxPanel";
+import { DayCell, useObsRows } from "./WxPanel";
+import { HavaKutu } from "./HavaKutu";
 import { nextDay } from "./hourCols";
 import { todayStr } from "@/lib/utils/format";
 import { dayHours, getPlace, placeLabel, setPlace, compareLinks, windTop } from "./weather";
@@ -32,7 +33,7 @@ const shift = (date, k) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-export function WeatherTop({ w, err, refresh }) {
+export function WeatherTop({ w, refresh }) {
   const today = todayStr();
   const [sel, setSel] = useState(today);
   const place = getPlace();
@@ -82,7 +83,7 @@ export function WeatherTop({ w, err, refresh }) {
           <Icon name="load" className="size-4" />
         </button>
       </header>
-      <HavaPanel w={ww} err={err} refresh={refresh} date={sel} today={today} rows={rows} nowH={nowH} title="Şimdi" onOpen={() => refresh(true)} radar={radar} />
+      <HavaKutu w={ww} date={sel} today={today} rows={rows} nowH={nowH} radar={radar} onOpen={() => refresh(true)} />
       <div ref={strip} className="iph-wk iph-wk-x" aria-label="Günler">
         {days.map((d) => (
           <DayCell key={d} date={d} today={today} w={w} on={d === sel} nowH={d === today ? nowH : null} onSel={() => setSel(d)} />
@@ -102,9 +103,9 @@ export function WeatherTop({ w, err, refresh }) {
           <RegionMap place={place} day={sel} station={st} obs={obToday.rows} onPick={movePoint} inline />
         </section>
       </div>
-      <div className="flex gap-2">
-        <a href={links.mgm} target="_blank" rel="noopener noreferrer" data-press className="btn btn-secondary flex-1">MGM</a>
-        <a href={links.windy} target="_blank" rel="noopener noreferrer" data-press className="btn btn-secondary flex-1">Windy</a>
+      <div className="hv-links">
+        <a href={links.mgm} target="_blank" rel="noopener noreferrer" data-press>MGM</a>
+        <a href={links.windy} target="_blank" rel="noopener noreferrer" data-press>Windy</a>
       </div>
       <p className="px-1 text-[0.75rem] leading-snug text-mut">
         Kaynak: Open-Meteo · {ago(w.at)}
