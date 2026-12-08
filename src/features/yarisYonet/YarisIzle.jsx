@@ -356,7 +356,7 @@ export function YarisIzle({ raceId }) {
           ) : (
             <>
               <button type="button" className="yi-m" onClick={(e) => saha.talk(e, who)} data-press>
-                {who ? `Konuş · ${first(who.name)}` : kulup && !hoca ? "Kulüple konuş" : "Hepsiyle konuş"}
+                {who ? `Konuş · ${first(who.name)}` : "Hepsiyle konuş"}
               </button>
               <button type="button" onClick={() => setYaz(true)} data-press>
                 Mesaj
