@@ -169,13 +169,14 @@ export function YarisIzle({ raceId }) {
     return r?.pen?.[sail] || "";
   };
   const sbN = sbCount(data.starts, data.rounds);
-  const cz = cezaList(data.starts, data.rounds, (sail) => mineSet.has(sail));
+  // Herkesin cezası bilgi olarak (Seyhun 2026-12-08 "tüm sporcuların cezalarını görmeli"); kendi sporcuları üstte, yeşil
+  const cz = cezaList(data.starts, data.rounds).map((x) => ({ ...x, items: [...x.items].sort((a, b) => Number(mineSet.has(b.sail)) - Number(mineSet.has(a.sail))) }));
   const czN = cz.reduce((n, x) => n + x.items.length, 0);
   const czDay = (d) => (d === day ? "bugün" : new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }));
   const czHm = (at) => (at ? new Date(at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }) : "");
   const cezalar = (
     <>
-      {!cz.length && <p className="yi-none">{kulup ? "Kulübün sporcularına" : "Sporcularına"} ceza verilmedi.</p>}
+      {!cz.length && <p className="yi-none">Ceza verilmedi.</p>}
       {cz.map(({ s, grp, items }) => (
         <div key={s.id} className="yi-cz">
           <p className="yi-czh">
@@ -183,11 +184,11 @@ export function YarisIzle({ raceId }) {
             <span>{[czDay(s.day), czHm(s.at)].filter(Boolean).join(" ")}</span>
           </p>
           {items.map(({ sail, code, n }) => (
-            <div key={`${sail}-${code}`} className="yi-czr">
+            <div key={`${sail}-${code}`} className="yi-czr" data-mine={mineSet.has(sail) ? "1" : undefined}>
               <span className="num">{sail}</span>
               <span className="yi-n">
                 {titleTr(bySail.get(sail)?.name || "") || "—"}
-                {kulup && bySail.get(sail)?.club ? <small>{bySail.get(sail).club}</small> : null}
+                {bySail.get(sail)?.club ? <small>{bySail.get(sail).club}</small> : null}
               </span>
               <i data-sb={code === "SB" ? "1" : undefined}>{code === "SB" ? `${n || 1}. sarı bayrak` : `${PEN_NAME[code] || code} · ${code}`}</i>
             </div>
@@ -341,7 +342,11 @@ export function YarisIzle({ raceId }) {
                     .map((s) => (
                       <li key={s} data-mine={mineSet.has(s) ? "1" : undefined}>
                         <b className="num">{s}</b>
-                        <span>{titleTr(bySail.get(s)?.name || "")}</span>
+                        <span>
+                          {titleTr(bySail.get(s)?.name || "")}
+                          {badge(s) ? <i className="yi-glp">{badge(s)}</i> : null}
+                          {sbN[s] ? <i className="yi-glp" data-sb="1">{sbN[s]}. sarı</i> : null}
+                        </span>
                         <small>{bySail.get(s)?.club || ""}</small>
                       </li>
                     ))}
