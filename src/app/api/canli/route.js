@@ -4,7 +4,7 @@ import { requireUser, unauthorized } from "@/lib/server/auth";
 import { adminDb, adminReady, profileOf } from "@/lib/server/admin";
 import { aheadWind, cleanLive, liveFlags, dayOf, dayTime, pickTimer, raceDays, raceName, rollPlan, screenDay, nextRaceDay } from "@/lib/raceLive";
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
-import { cleanCourseShow, cleanRounds, cleanScreen, cleanStream, currentStart } from "@/lib/raceRounds";
+import { cleanCourseShow, cleanRounds, cleanScreen, cleanStream, currentStart, sbCount } from "@/lib/raceRounds";
 import { cleanSheet, joinGroups } from "@/lib/resultSheet";
 import { cleanEntries } from "@/lib/roundSay";
 import { cleanCamBy, cleanOnAir, onAirStart } from "@/lib/raceCams";
@@ -317,12 +317,13 @@ export async function GET(request) {
         const g = st.grp || rds[st.id]?.grp || "";
         if (!lastG.has(g) || String(st.at) > String(lastG.get(g).at)) lastG.set(g, st);
       }
+      const sbN = sbCount(lv.starts, rds);
       let pens = [];
       for (const [g, st] of lastG) {
         const e = rds[st.id] || {};
         const race = [raceName(st), g].filter(Boolean).join(" · ");
         for (const [sail, code] of Object.entries(e.pen || {})) pens.push({ sail, code, race });
-        for (const sail of Object.keys(e.sb || {})) pens.push({ sail, code: "SB", race });
+        for (const sail of Object.keys(e.sb || {})) pens.push({ sail, code: "SB", race, n: sbN[sail] || 1 });
       }
       if (pens.length) {
         const en = await entriesOf(org, id).catch(() => ({ entries: [] }));

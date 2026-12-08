@@ -28,7 +28,7 @@ import { liveHead } from "@/features/liveScreen/fonts";
 import { EntriesView } from "@/features/rounds/EntriesView";
 import { bagla, dropEntries, dropGroups, loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
 import { cleanStarts, raceName } from "@/lib/raceLive";
-import { PEN_NAME } from "@/lib/raceRounds";
+import { PEN_NAME, cezaList } from "@/lib/raceRounds";
 import { GROUP_PICK, cleanGroups, dayGroups, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
 import { mergeEntries, sailOf } from "@/lib/roundSay";
 import { todayStr } from "@/lib/utils/format";
@@ -343,7 +343,7 @@ function chipsOf(rows, gm) {
 // Yönet: grubun yarışmacıları kare kare (soluk = uygulaması yok). Süre, bayraklar, ceza, dönüş, bitiş sıradaki parçada alta gelir.
 function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) {
   const [sel, setSel] = useState(null);
-  const [st, setSt] = useState({ fin: {}, pen: {}, sb: {} });
+  const [st, setSt] = useState({ fin: {}, pen: {}, sb: {}, sbN: {} });
   const [row, setRow] = useState(null);
   const [whoS, setWho] = useState("");
   const [view, setView] = useState("kare");
@@ -426,7 +426,7 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
               {list.map((r) => {
                 const pen = st.pen[r.sail];
                 const fin = st.fin[r.sail];
-                const sb = saha.sbOf(r.sail) || !!st.sb?.[r.sail];
+                const sb = st.sbN?.[r.sail] || (saha.sbOf(r.sail) || st.sb?.[r.sail] ? 1 : 0);
                 return (
                   <button
                     key={`${r.cls}|${r.sail}`}
@@ -435,12 +435,17 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
                     aria-pressed={whoS === r.sail}
                     data-off={inApp(r.sail) ? undefined : "1"}
                     data-pen={pen ? "1" : undefined}
-                    data-sb={!pen && sb ? "1" : undefined}
-                    data-fin={!pen && !sb && fin ? "1" : undefined}
+                                        data-fin={!pen && fin ? "1" : undefined}
                     onClick={() => setWho(whoS === r.sail ? "" : r.sail)}
                     data-press
                   >
-                    {pen ? <em>{pen}</em> : sb ? <em>Sarı bayrak</em> : fin ? <em>{fin}.</em> : null}
+                    {pen ? <em>{pen}</em> : fin ? <em>{fin}.</em> : null}
+                    {sb ? (
+                      <i className="yy-sbf" aria-label={`${sb}. sarı bayrak`}>
+                        <SariBayrak />
+                        {sb}
+                      </i>
+                    ) : null}
                     <b className="num">{r.sail}</b>
                     <span>{title(r.name).split(" ")[0] || "—"}</span>
                   </button>
@@ -597,6 +602,16 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
 }
 
 // Cezalar: arama (ad ya da yelken no), yarış yarış liste; "+ Ceza" son starta (birden çok start varsa seçilir)
+// Küçük sarı bayrak simgesi (sporcu karesi; arka plan sarı olmaz)
+function SariBayrak() {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M2 1v10" stroke="#8a877e" strokeWidth="1.2" />
+      <path d="M2.6 1.5h7.4v5H2.6z" fill="#e8c33a" stroke="#c9a520" strokeWidth=".6" />
+    </svg>
+  );
+}
+
 function Cezalar({ orgId, race, rows, d, today, L, setL }) {
   const toast = useToast();
   const [q, setQ] = useState("");
@@ -612,6 +627,7 @@ function Cezalar({ orgId, race, rows, d, today, L, setL }) {
     .reverse()
     .map((s) => ({ s, pens: [...Object.entries(L?.rounds?.[s.id]?.pen || {}), ...Object.keys(L?.rounds?.[s.id]?.sb || {}).map((sail) => [sail, "SB"])].filter(([sail]) => hit(sail)) }))
     .filter((x) => x.pens.length);
+  const sbNth = Object.fromEntries(cezaList(starts, L?.rounds).flatMap((x) => x.items.filter((i) => i.code === "SB").map((i) => [`${x.s.id}|${i.sail}`, i.n])));
   const st = starts.find((s) => s.id === stId) || null;
   const pen = st ? L?.rounds?.[st.id]?.pen || {} : {};
   const members = st && grpOf(st) ? Object.entries(groupMap(groupsOn(d.groups, st.day))).filter(([, g]) => g === grpOf(st)).map(([s]) => s) : null;
@@ -648,7 +664,7 @@ function Cezalar({ orgId, race, rows, d, today, L, setL }) {
             {pens.map(([sail, code]) => (
               <button key={`${sail}-${code}`} type="button" className="yy-row" onClick={() => setStId(s.id)} data-press>
                 <span className="yy-c" data-sb={code === "SB" ? "1" : undefined} title={PEN_NAME[code] || (code === "SB" ? "Sarı bayrak" : code)}>
-                  {code === "SB" ? "Sarı" : code}
+                  {code === "SB" ? `${sbNth[`${s.id}|${sail}`] || 1}. sarı` : code}
                 </span>
                 <span className="yy-sl num">{sail}</span>
                 <span className="yy-n">{title(who[sail]?.name) || "—"}</span>

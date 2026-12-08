@@ -14,7 +14,7 @@ import { canliDay, scBoards, useCanliRace } from "@/features/liveScreen/sonuclar
 import { startView } from "@/lib/bilgi";
 import { nameKey, titleTr } from "@/lib/havuz";
 import { liveFlags, raceName } from "@/lib/raceLive";
-import { PEN_NAME, cezaList, currentStart } from "@/lib/raceRounds";
+import { PEN_NAME, cezaList, currentStart, sbCount } from "@/lib/raceRounds";
 import { groupColor, groupMap, groupsOn } from "@/lib/roundScore";
 import { useSaha } from "./useSaha";
 import { Bayraklar } from "./Bayraklar";
@@ -152,8 +152,9 @@ export function YarisIzle({ raceId }) {
   const badge = (sail) => {
     const st = lastOf(gmap[sail] || "");
     const r = st ? data.rounds?.[st.id] : null;
-    return r?.pen?.[sail] || (r?.sb?.[sail] ? "SB" : "");
+    return r?.pen?.[sail] || "";
   };
+  const sbN = sbCount(data.starts, data.rounds);
   const cz = cezaList(data.starts, data.rounds, (sail) => mineSet.has(sail));
   const czN = cz.reduce((n, x) => n + x.items.length, 0);
   const czDay = (d) => (d === day ? "bugün" : new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }));
@@ -167,14 +168,14 @@ export function YarisIzle({ raceId }) {
             <b>{[raceName(s), grp].filter(Boolean).join(" · ")}</b>
             <span>{[czDay(s.day), czHm(s.at)].filter(Boolean).join(" ")}</span>
           </p>
-          {items.map(({ sail, code }) => (
+          {items.map(({ sail, code, n }) => (
             <div key={`${sail}-${code}`} className="yi-czr">
               <span className="num">{sail}</span>
               <span className="yi-n">
                 {titleTr(bySail.get(sail)?.name || "") || "—"}
                 {kulup && bySail.get(sail)?.club ? <small>{bySail.get(sail).club}</small> : null}
               </span>
-              <i data-sb={code === "SB" ? "1" : undefined}>{code === "SB" ? "Sarı bayrak" : `${PEN_NAME[code] || code} · ${code}`}</i>
+              <i data-sb={code === "SB" ? "1" : undefined}>{code === "SB" ? `${n || 1}. sarı bayrak` : `${PEN_NAME[code] || code} · ${code}`}</i>
             </div>
           ))}
         </div>
@@ -265,8 +266,17 @@ export function YarisIzle({ raceId }) {
                   const inCh = !!saha.devOf(e.sail);
                   const bd = badge(e.sail);
                   return (
-                    <button key={e.sail} type="button" aria-pressed={sel === e.sail} data-off={inCh ? undefined : "1"} data-pen={bd && bd !== "SB" ? "1" : undefined} onClick={() => setSel((x) => (x === e.sail ? "" : e.sail))} data-press>
-                      {bd ? <strong className="yi-bd" data-sb={bd === "SB" ? "1" : undefined}>{bd === "SB" ? "Sarı" : bd}</strong> : <em aria-hidden="true" />}
+                    <button key={e.sail} type="button" aria-pressed={sel === e.sail} data-off={inCh ? undefined : "1"} data-pen={bd ? "1" : undefined} onClick={() => setSel((x) => (x === e.sail ? "" : e.sail))} data-press>
+                      {bd ? <strong className="yi-bd">{bd}</strong> : <em aria-hidden="true" />}
+                      {sbN[e.sail] ? (
+                        <i className="yi-sbf" aria-label={`${sbN[e.sail]}. sarı bayrak`}>
+                          <svg viewBox="0 0 12 12" aria-hidden="true">
+                            <path d="M2 1v10" stroke="#8a877e" strokeWidth="1.2" />
+                            <path d="M2.6 1.5h7.4v5H2.6z" fill="#e8c33a" stroke="#c9a520" strokeWidth=".6" />
+                          </svg>
+                          {sbN[e.sail]}
+                        </i>
+                      ) : null}
                       <b className="num">{e.sail}</b>
                       <span>{first(e.name)}</span>
                       <small>
@@ -282,7 +292,7 @@ export function YarisIzle({ raceId }) {
                   <b>
                     {titleTr(who.name)} · {who.sail}
                   </b>
-                  <span>{[gmap[who.sail] ? `${gmap[who.sail]} grup` : "", who.cls, saha.devOf(who.sail) ? "kanalda" : "kanalda değil", badge(who.sail) === "SB" ? "Sarı bayrak" : badge(who.sail)].filter(Boolean).join(" · ")}</span>
+                  <span>{[gmap[who.sail] ? `${gmap[who.sail]} grup` : "", who.cls, saha.devOf(who.sail) ? "kanalda" : "kanalda değil", badge(who.sail), sbN[who.sail] ? `${sbN[who.sail]}. sarı bayrak` : ""].filter(Boolean).join(" · ")}</span>
                 </div>
               )}
             </>

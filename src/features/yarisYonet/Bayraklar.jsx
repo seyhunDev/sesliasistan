@@ -13,7 +13,7 @@ export function Bayraklar({ list, pens = null, className = "" }) {
       {(pens || []).map((p) => (
         <span key={p.code} className="bf-i bf-pen" data-sb={p.code === "SB" ? "1" : undefined}>
           <span className="bf-t">
-            {p.code === "SB" ? "Sarı bayrak" : `${PEN_NAME[p.code] || p.code} · ${p.code}`}
+            {p.code === "SB" ? `${p.n || 1}. sarı bayrak` : `${PEN_NAME[p.code] || p.code} · ${p.code}`}
             {p.race && <small>{p.race}</small>}
           </span>
         </span>

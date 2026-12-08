@@ -15,7 +15,7 @@ import { RoundsScreen } from "@/features/rounds/RoundsScreen";
 import { audio, keepDur, raceCancel, raceFinish, raceStart, readTimer, useTimerRun, writeTimer } from "@/features/training/Countdown";
 import { AP_WHY, apLower, apRaise, cleanLive, cleanPlan, dayTime, dropRace, finishRace, grpHold, grpRelease, heldGrps, nextRaceNo, openWin, raceName, rollPlan, winLeft, zeroRace } from "@/lib/raceLive";
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
-import { PREP_PICK, prepName } from "@/lib/raceRounds";
+import { PREP_PICK, prepName, sbCount } from "@/lib/raceRounds";
 import { flagSvg, signalOf } from "@/lib/raceSignals";
 import { groupColor, groupMap, groupsOn } from "@/lib/roundScore";
 
@@ -269,8 +269,8 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   useEffect(() => {
     const k = (ent?.route || []).lastIndexOf("F");
     const fin = k >= 0 ? ent.legs?.[k] || [] : [];
-    onStatus?.({ fin: Object.fromEntries(fin.map((s, i) => [s, i + 1])), pen: ent?.pen || {}, sb: rounds[lastS?.id]?.sb || {} });
-  }, [ent, onStatus, rounds, lastS]);
+    onStatus?.({ fin: Object.fromEntries(fin.map((s, i) => [s, i + 1])), pen: ent?.pen || {}, sb: rounds[lastS?.id]?.sb || {}, sbN: sbCount(live.starts, rounds) });
+  }, [ent, onStatus, rounds, lastS, live.starts]);
 
   // Ceza: bu grubun son startına (PenSheet, Yayın'daki aynı pencere)
   const penS = lastS;
@@ -417,7 +417,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
               <b>
                 {who.sail} · {who.title}
               </b>
-              <span>{[who.cls, who.grp ? `${who.grp} grup` : "", inApp?.(who.sail) ? "" : "uygulamada değil", who.pen, sbNow(who.sail) ? "Sarı bayrak" : ""].filter(Boolean).join(" · ")}</span>
+              <span>{[who.cls, who.grp ? `${who.grp} grup` : "", inApp?.(who.sail) ? "" : "uygulamada değil", who.pen, sbNow(who.sail) ? "Sarı bayrak" : "", sbCount(live.starts, rounds)[who.sail] ? `${sbCount(live.starts, rounds)[who.sail]}. sarı` : ""].filter(Boolean).join(" · ")}</span>
             </button>
             <button type="button" className="yk-x yk-gear" onClick={() => setWhoSet(true)} aria-label="Sporcu ayarları" data-press>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

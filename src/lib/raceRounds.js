@@ -833,15 +833,23 @@ export function windAhead(data, now) {
 }
 // Cezalar listesi (Seyhun 2026-12-08 "yarış yarış, sondan başa kim ne ceza aldı"): starts (iptal olmayan) en yeniden eskiye,
 // her biri { s, grp, items: [{ sail, code }] } (code: OCS…, sarı bayrak "SB"); keep(sail) süzer (kendi sporcuları)
+// sarı bayrakta n: o yarışta sporcunun kaçıncı sarı bayrağı (Seyhun 2026-12-08 "kaçıncı sarı olduğu gösterilmeli")
 export function cezaList(starts, rounds, keep = () => true) {
-  return [...(starts || [])]
-    .filter((s) => s && !s.void)
-    .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")))
+  const asc = [...(starts || [])].filter((s) => s && !s.void).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+  const seen = {};
+  return asc
     .map((s) => {
       const e = rounds?.[s.id] || {};
       const pen = Object.entries(e.pen || {}).map(([sail, code]) => ({ sail, code }));
-      const sb = Object.keys(e.sb || {}).map((sail) => ({ sail, code: "SB" }));
+      const sb = Object.keys(e.sb || {}).map((sail) => ({ sail, code: "SB", n: (seen[sail] = (seen[sail] || 0) + 1) }));
       return { s, grp: s.grp || e.grp || "", items: [...pen, ...sb].filter((x) => keep(x.sail)) };
     })
+    .reverse()
     .filter((x) => x.items.length);
+}
+// Yarış boyunca sarı bayrak sayısı { yelken: n } (iptal olmayan startlar)
+export function sbCount(starts, rounds) {
+  const out = {};
+  for (const s of starts || []) if (s && !s.void) for (const sail of Object.keys(rounds?.[s.id]?.sb || {})) out[sail] = (out[sail] || 0) + 1;
+  return out;
 }
