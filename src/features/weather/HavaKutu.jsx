@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useWeather, usePlace } from "./useWeather";
 import { PlacePicker } from "./PlacePicker";
+import { HourTable } from "./HourTable";
 import { dayHours, dirDeg, nowOf, placeLabel, windName, windTop } from "./weather";
 import { WindArrow, WindChart, rainText, useObsRows } from "./WxPanel";
 import { dayWeather } from "@/lib/homeTiles";
@@ -14,7 +15,13 @@ import "./havaKagit.css";
 // sayfası bu tek bileşeni kullanır: üstte "Konumun · yer" + Değiştir (hava yeri penceresi), ölçülen ya da tahmin rüzgâr büyük ince rakam, yön ve
 // sağanak, sıcaklık; altında ortak rüzgâr grafiği (WindChart: yeşil ölçülen, ince tahmin, noktalı sağanak, mavi yağış bandı, 3 saatlik aralıklar),
 // en altta tek satır yağış. Hava sayfası kendi w / rows / radar değerlerini (radarla düzeltilmiş) verir, ana sayfa vermez.
-export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null, onOpen, className = "" }) {
+const nextDate = (d) => {
+  const x = new Date(`${d}T12:00`);
+  x.setDate(x.getDate() + 1);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+};
+
+export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null, onOpen, className = "", tablo = false }) {
   const own = useWeather();
   const w = wIn || own.w;
   const router = useRouter();
@@ -86,6 +93,7 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
         </p>
       )}
       {rain && <p className="hk-rain">Yağış · {rain}</p>}
+      {tablo && rows.length > 0 && <HourTable key={date} rows={rows} next={dayHours(w, nextDate(date))} date={date} tone="acik" flat noChart className="hk-tbl" />}
       <PlacePicker open={pick} onClose={() => setPick(false)} />
     </section>
   );

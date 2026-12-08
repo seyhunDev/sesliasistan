@@ -18,7 +18,7 @@ import { useRaceHome } from "@/features/athletes/raceHome";
 import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { useWeather } from "@/features/weather/useWeather";
-import { dayHours } from "@/features/weather/weather";
+import { dayHours, knColor } from "@/features/weather/weather";
 import { rainSpan } from "@/features/weather/WindRibbon";
 import { HavaKutu } from "@/features/weather/HavaKutu";
 import { useNow } from "@/hooks/useNow";
@@ -118,7 +118,7 @@ function Layout({ side, inbox, onInbox, vitrin }) {
       <TakipSatir />
       <div className="kg-l">
         <section className="kg-blk" aria-label="Hava">
-          <HavaKutu date={date} today={today} nowH={nowH} />
+          <HavaKutu date={date} today={today} nowH={nowH} tablo />
           <Days days={days} date={date} today={today} onSel={setSel} />
         </section>
         {vitrin && (
@@ -181,9 +181,9 @@ function Days({ days, date, today, onSel }) {
             {d === today ? "BUGÜN" : x.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "").toLocaleUpperCase("tr-TR")}
             <b>{x.getDate()}</b>
             {rows.length > 0 && (
-              <span className="sh-day-w" aria-hidden="true">
-                {bars.map((v, i) => (
-                  <i key={i} style={{ height: `${Math.max(12, (v / top) * 100)}%` }} />
+              <span className="sh-day-s" aria-hidden="true">
+                {rows.filter((r) => +r.hh % 3 === 0).map((r) => (
+                  <i key={r.hh} style={{ background: knColor(r.wind) }} />
                 ))}
               </span>
             )}
@@ -254,7 +254,7 @@ export function SporcuHava() {
   const nowH = now.getHours() + now.getMinutes() / 60;
   return (
     <div className="sh-ipwx">
-      <HavaKutu date={date} today={today} nowH={date === today ? nowH : null} />
+      <HavaKutu date={date} today={today} nowH={date === today ? nowH : null} tablo />
       <Days days={days} date={date} today={today} onSel={setSel} />
     </div>
   );
