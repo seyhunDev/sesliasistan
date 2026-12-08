@@ -262,6 +262,7 @@ function KulupForm({ k, list, kapat, bitti, hesap, hesapDegisti }) {
       footer={<SheetActions onCancel={kapat} onDelete={!yeni ? sil : undefined} onYes={kaydet} yes={bekle ? "Kaydediliyor…" : "Kaydet"} disabled={bekle} />}
     >
       <div className="space-y-4 pb-2">
+        {!yeni && hesap && <KulupAntrenorler clubId={k.id} />}
         {!yeni && <KulupSporcular clubId={k.id} />}
         {CLUB_FIELDS.map(([x, ad, type]) => (
           <div key={x} className="space-y-1.5">
@@ -284,6 +285,40 @@ function KulupForm({ k, list, kapat, bitti, hesap, hesapDegisti }) {
         {!yeni && <KulupHesap k={k} hesap={hesap} degisti={hesapDegisti} />}
       </div>
     </Sheet>
+  );
+}
+
+// Kulübün antrenörleri (Seyhun 2026-12-08): arşivdekiler ve kulübün sildikleri de etiketle görünür (veri uygulamada kalır)
+function KulupAntrenorler({ clubId }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    hesapApi({ op: "antrenorler", clubId }).then(
+      (j) => alive && setRows(j.rows || []),
+      () => alive && setRows([]),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [clubId]);
+  if (!rows?.length) return null;
+  const etiket = { arsiv: "Arşivde", silindi: "Silindi", ayrildi: "Ayrıldı" };
+  const gun = (s) => (s ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : "");
+  return (
+    <section className="space-y-1">
+      <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-mut">Antrenörler · {rows.filter((r) => r.durum === "aktif").length}</p>
+      <ul className="divide-y divide-line">
+        {rows.map((r, i) => (
+          <li key={`${r.login}-${i}`} className="flex items-center gap-3 py-2">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[0.9375rem]">{r.ad}</span>
+              <span className="block truncate text-[0.8125rem] text-mut">{[r.login, r.durum === "aktif" ? `${r.sporcu} sporcu` : gun(r.at)].filter(Boolean).join(" · ")}</span>
+            </span>
+            {etiket[r.durum] && <span className={`shrink-0 rounded-lg border px-2 py-0.5 text-[0.75rem] font-semibold ${r.durum === "silindi" ? "border-rec/40 text-rec" : "border-line text-mut"}`}>{etiket[r.durum]}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
