@@ -2,7 +2,7 @@
 // genel sıralama süzgeci ve asistan cümleleri. Kayıt orgs/{org}/raceLive/{yarışId} belgesinde (raceLiveStore.js):
 // { wind: [{ at, dir, kn, gust, src }], starts: [{ id, day, n, at, dir, kn, course, flag, note }], media: [{ id, kind, type, size, url, at, ath }] }
 import { cleanAgenda } from "./raceProgram";
-import { cleanSig } from "./raceSignals";
+import { cleanSig, signalOf } from "./raceSignals";
 import { FINAL_ORDER, finalsOnly, groupOf, isFinalGrp } from "./roundScore";
 // (ath: fotoğrafta/videoda etiketlenen sporcuların id'leri; phase/sec/end: çekildiği an start sayacına göre, momentOf).
 // Rüzgâr kaydının `src` alanı "elle" ya da ileride bağlanacak ölçüm cihazının adı: grafik ikisini aynı noktalarla çizer.
@@ -961,4 +961,28 @@ export function mergeOrder(known, mine, srv) {
   const removed = take(known, mine);
   const added = take(mine, known);
   return [...take(srv, removed), ...added];
+}
+
+// Şu an çekili bayraklar (Seyhun 2026-12-08 "tehir ya da diğer bayraklar çekildiyse sporcuda, kulüpte, antrenörde göster"): Yarış Yönet'in
+// yazdığı plan ve startlardan. Hepsi için tehir (plan.ap), grup tehiri (order[].ap), çekili işaret (plan.sig, bugün; X, S, C, L, Y…),
+// grubun son startı abandone ya da genel geri çağırma ise o (yeni start gelene kadar). Dönüş: [{ id, flags, text, grp }]
+export function liveFlags(plan, starts, rounds, today) {
+  const pl = rollPlan(plan, today);
+  const out = [];
+  const add = (id, grp, why = "") => {
+    const s = signalOf(id);
+    if (s) out.push({ id: s.id, flags: s.flags, text: [s.short, why].filter(Boolean).join(" · "), grp: grp || "" });
+  };
+  const genel = pl.status === "ap" && pl.ap;
+  if (genel) add(apSigId(pl), "", pl.ap.why);
+  if (!genel) for (const x of heldGrps(pl.order)) add("AP", x.grp, x.ap?.why || "");
+  if (pl.sig && dayOf(pl.sig.at) === today && !out.some((x) => x.id === pl.sig.id)) add(pl.sig.id, pl.sig.grp);
+  const last = new Map();
+  for (const st of (starts || []).filter((x) => x.day === today)) {
+    const g = st.grp || rounds?.[st.id]?.grp || "";
+    const o = last.get(g);
+    if (!o || String(st.at) > String(o.at)) last.set(g, st);
+  }
+  for (const [g, st] of last) if (st.void === "Abandone" || st.void === "Genel geri çağırma") add(st.void === "Abandone" ? "N" : "FS", g);
+  return out;
 }
