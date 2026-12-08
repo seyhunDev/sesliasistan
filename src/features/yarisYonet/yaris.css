@@ -72,8 +72,9 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yy-seg button { height: 1.75rem; padding: 0 .75rem; border: 0; border-radius: .6rem; background: none; color: #8a877e; font: inherit; font-size: .75rem; }
 .yy-seg button[aria-pressed="true"] { background: #fbfaf7; color: #26262a; box-shadow: 0 1px 2px rgba(38,38,42,.12); }
 .yy-k[aria-pressed="true"] { outline: 2px solid #26262a; outline-offset: -1px; }
-.yy-k[data-sb] { background: #f8efcf; border-color: #e8d690; }
-.yy-k[data-sb] em { color: #8a6d0f; left: 0; right: 0; text-align: center; max-width: none; }
+/* Sarı bayrak sayısı (Seyhun 2026-12-08 "arka plan sarı olmasın, kaçıncı sarı"): sol üstte küçük bayrak + sayı */
+.yy-sbf { position: absolute; top: .2rem; left: .3rem; display: flex; align-items: center; gap: 2px; font-style: normal; font-size: .6875rem; font-weight: 600; color: #8a6d0f; }
+.yy-sbf svg { width: .75rem; height: .75rem; }
 .yy-map { position: relative; height: 22rem; border-radius: .875rem; overflow: hidden; border: 1px solid #e3e0d8; }
 .yy-map > div { height: 100%; }
 .yy-mapn { position: absolute; left: .75rem; top: .75rem; margin: 0; padding: .3rem .6rem; border-radius: .6rem; background: rgba(251,250,247,.92); font-size: .75rem; color: #8a877e; z-index: 2; }
