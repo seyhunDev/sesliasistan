@@ -6,8 +6,8 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 
 // Yarış takibi (Seyhun 2026-12-07 örnek FTra1aLDZYuPLVmjj1RHtm): Yarış Yönet › ⋯ › Takip açılan yarışlar herkesin ana sayfasında ve
-// Yarışlar'ın üstünde. İzle (Seyhun 2026-12-08, canlı yayın kalktı): yarışı yöneten → Yarış Yönet; sporcu (kendi kulübünün yarışı,
-// Yarışlarım'da) → tekne ekranı /bilgi (kanala katılır, pusula + süre); antrenör, kulüp, veli → /bilgi?yaris= (pusula + süre, yalnız izleme). Veri /api/canli?takip=1 (sunucu, kural değişmez; 10 sn önbellek).
+// Yarışlar'ın üstünde. İzle (Seyhun 2026-12-08, örnek 9q2sBpkUqu1t8yueENhNFx): yarışı yöneten → Yarış Yönet; sporcu → tekne ekranı
+// /bilgi?yaris= (kanal, mesaj, bas-konuş + yarışın süresi); veli → aynı adres, yalnız izleme; antrenör ve kulüp → /yaris/izle (Sporcularım | Gruplar | Sonuçlar). Veri /api/canli?takip=1 (sunucu, kural değişmez; 10 sn önbellek).
 const memo = new Map(); // sorgu → { t, list }
 export function useTakip(ms = 60e3) {
   const key = "";
@@ -56,7 +56,8 @@ export function TakipBolum() {
 }
 function TakipSatirlar({ list }) {
   const { profile } = useAuth();
-  const href = (id) => (isVeloraAdmin(profile?.email) ? `/yaris?r=${id}` : profile?.kind === "athlete" || profile?.kind === "student" ? "/bilgi" : `/bilgi?yaris=${id}`);
+  const k = profile?.kind;
+  const href = (id) => (isVeloraAdmin(profile?.email) ? `/yaris?r=${id}` : k === "athlete" || k === "student" || k === "parent" ? `/bilgi?yaris=${id}` : `/yaris/izle?r=${id}`);
   return list.map((r) => (
     <Link key={r.id} href={href(r.id)} className="tk-row" data-press>
       <span className="tk-dot" data-live={r.live ? "1" : undefined} aria-hidden="true" />
