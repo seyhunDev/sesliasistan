@@ -1,8 +1,8 @@
-Commit: fbdf062 · Hava kâğıt görünümü: ortak Hava kutusu her hesapta, cihaz konumuna göre, hava yeri değiştirme; ortak yarış sayfasında hava (#1828)
-Zaman: 2026-12-08-1934 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/48102714241
+Commit: 05aa1ba · Windguru tarzı renkli saatlik tablo ve gün şeridi (#1835)
+Zaman: 2026-12-08-2037 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/48115237641
 
-TAM TEST · 08.12.2026 19:11:38
+TAM TEST · 08.12.2026 20:12:13
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1284/1315 geçti · 31 kalan · 1382 sn
+SONUÇ: 1282/1315 geçti · 33 kalan · 1531 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -200,10 +200,10 @@ SONUÇ: 1284/1315 geçti · 31 kalan · 1382 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: shimmer:shimmer, I:atalkW · değişen: g×14496
+          olan:     stil 59.2/sn · yerleşim 59.2/sn · süren: shimmer:shimmer, I:atalkW · değişen: g×14400
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: shimmer:shimmer, I:atalkW · değişen: g×14496
+          olan:     stil 54.8/sn · yerleşim 54.8/sn · süren: shimmer:shimmer, I:atalkW · değişen: g×13344
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
@@ -252,14 +252,17 @@ Call log:
   ✓ iPhone: 2/2
   ✓ Arkada güncellenince: 2/2
 
-3. YARIŞ SAYFASI: sporcu seçili yarış, yarış günü, sekmeler, Multimedya (sahte Firebase): 8/19
-  ✗ Yarış sayfası: 7/14
+3. YARIŞ SAYFASI: sporcu seçili yarış, yarış günü, sekmeler, Multimedya (sahte Firebase): 6/19
+  ✗ Yarış sayfası: 6/14
       ✗ “yarış günü, sporcu seçili”
           beklenen: çökmeden açılır, "Canlı ekran" görünür
           olan:     "Canlı ekran" görünmedi
+      ✗ “yarıştan önce, sporcu seçili”
+          beklenen: çökmeden açılır, "gün kaldı" görünür
+          olan:     "gün kaldı" görünmedi
       ✗ “havada gün düğmeleri”
           beklenen: çökmeden açılır, "gün kaldı" görünür
-          olan:     gün satırı yok
+          olan:     "gün kaldı" görünmedi
       ✗ “bütün sekmeler”
           beklenen: her sekme çökmeden açılır
           olan:     0 sekme açıldı
@@ -275,10 +278,26 @@ Call log:
       ✗ “Sonuç”
           beklenen: açılır
           olan:     hata: locator.click: Timeout 30000ms exceeded.
-      … 1 kalan daha (hepsi sonuç dosyasında)
-  ✗ Asılı bağlantı: 1/2
+      … 2 kalan daha (hepsi sonuç dosyasında)
+  ✗ Asılı bağlantı: 0/2
       ✗ “asılı bağlantıda multimedya”
           beklenen: "Start sayacı" 5 sn içinde görünür (yükleniyor'da kalmaz)
+          olan:     görünmedi: Oluştur
+KAYIT
+Plan
+Tarih ve saat
+Görev
+Yapılacak iş
+Not
+Kısa not
+Doğum günü
+Hatırlat
+KULÜP
+Yoklama
+Bugün kim geldi
+Yarış
+      ✗ “asılı bağlantıda yarıştan önceki sayfa”
+          beklenen: "gün kaldı" 5 sn içinde görünür (yükleniyor'da kalmaz)
           olan:     görünmedi: Oluştur
 KAYIT
 Plan
