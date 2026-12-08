@@ -184,7 +184,7 @@ export function YarisIzle({ raceId }) {
             <span>{[czDay(s.day), czHm(s.at)].filter(Boolean).join(" ")}</span>
           </p>
           {items.map(({ sail, code, n }) => (
-            <div key={`${sail}-${code}`} className="yi-czr" data-mine={mineSet.has(sail) ? "1" : undefined}>
+            <div key={`${sail}-${code}-${n || 0}`} className="yi-czr" data-mine={mineSet.has(sail) ? "1" : undefined}>
               <span className="num">{sail}</span>
               <span className="yi-n">
                 {titleTr(bySail.get(sail)?.name || "") || "—"}

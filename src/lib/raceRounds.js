@@ -99,11 +99,12 @@ export function cleanEntry(e) {
     const c = String(v || "").toUpperCase();
     if (SAIL.test(s) && PEN_CODES.includes(c)) pen[s] = c;
   }
-  // sb: { yelken: 1 } sarı bayrak (Seyhun 2026-12-08 "uygulamada olmasa da verilebilmeli"); puana girmez, yalnız gösterilir
+  // sb: { yelken: kaç sarı } sarı bayrak (Seyhun 2026-12-08 "uygulamada olmasa da verilebilmeli"); puana girmez, yalnız gösterilir
   const sb = {};
   for (const k of Object.keys(e?.sb && typeof e.sb === "object" ? e.sb : {}).slice(0, 200)) {
     const s = digits(k);
-    if (SAIL.test(s) && e.sb[k]) sb[s] = 1;
+    const n = e.sb[k] === true ? 1 : Math.round(Number(e.sb[k]) || 0);
+    if (SAIL.test(s) && n > 0) sb[s] = Math.min(9, n);
   }
   const hasTm = tm.some((t) => Object.keys(t).length);
   return { route, legs, ...(hasTm ? { tm } : {}), ...(at.some(Boolean) ? { at } : {}), ...(grp ? { grp } : {}), ...(cls ? { cls } : {}), ...(prep ? { prep } : {}), ...(card ? { card } : {}), ...(Object.keys(pen).length ? { pen } : {}), ...(Object.keys(sb).length ? { sb } : {}) };
@@ -141,7 +142,7 @@ export function entryPatch(base0, next0) {
   const drop = Object.keys(bp).filter((s) => !np[s]);
   const bs = base.sb || {};
   const ns = next.sb || {};
-  for (const s of Object.keys(ns)) if (!bs[s]) (patch.sb ||= {})[s] = 1;
+  for (const [s, n] of Object.entries(ns)) if (bs[s] !== n) (patch.sb ||= {})[s] = n;
   const dropSb = Object.keys(bs).filter((s) => !ns[s]);
   return { patch, drop, dropSb };
 }
@@ -841,7 +842,7 @@ export function cezaList(starts, rounds, keep = () => true) {
     .map((s) => {
       const e = rounds?.[s.id] || {};
       const pen = Object.entries(e.pen || {}).map(([sail, code]) => ({ sail, code }));
-      const sb = Object.keys(e.sb || {}).map((sail) => ({ sail, code: "SB", n: (seen[sail] = (seen[sail] || 0) + 1) }));
+      const sb = Object.entries(e.sb || {}).flatMap(([sail, k]) => Array.from({ length: Number(k) || 1 }, () => ({ sail, code: "SB", n: (seen[sail] = (seen[sail] || 0) + 1) })));
       return { s, grp: s.grp || e.grp || "", items: [...pen, ...sb].filter((x) => keep(x.sail)) };
     })
     .reverse()
@@ -850,6 +851,6 @@ export function cezaList(starts, rounds, keep = () => true) {
 // Yarış boyunca sarı bayrak sayısı { yelken: n } (iptal olmayan startlar)
 export function sbCount(starts, rounds) {
   const out = {};
-  for (const s of starts || []) if (s && !s.void) for (const sail of Object.keys(rounds?.[s.id]?.sb || {})) out[sail] = (out[sail] || 0) + 1;
+  for (const s of starts || []) if (s && !s.void) for (const [sail, k] of Object.entries(rounds?.[s.id]?.sb || {})) out[sail] = (out[sail] || 0) + (Number(k) || 1);
   return out;
 }
