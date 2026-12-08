@@ -402,6 +402,33 @@ function KorPick() {
   );
 }
 
+// Yarış ekranına giriş: tek dokunuş (iPhone pusula izni ve ekranın açık kalması dokunuş ister)
+function IzleCard({ race, onGo, onClose }) {
+  return (
+    <div className="bz-go">
+      <button type="button" className="btn btn-round bz-x" onClick={onClose} aria-label="Kapat" data-press>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      {race === undefined ? null : race === null ? (
+        <div className="bz-card bz-none" role="status">
+          <b>Yarış takipte değil</b>
+          <span>Yarış takibe açılınca burada izlenir.</span>
+        </div>
+      ) : (
+        <div className="bz-card">
+          <div className="bz-ch">{race.name || "Yarış"}</div>
+          <span className="bz-izl">{race.label || "Pusula ve yarış süresi"}</span>
+          <button type="button" className="btn btn-primary" onClick={onGo} data-press>
+            İzle
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
   // Saklı kimlik ilk çizimden sonra okunur (sunucu çizimiyle uyuşsun): sunucuda null
   const raw = useSyncExternalStore(noSub, whoRaw, () => null);
@@ -1027,16 +1054,36 @@ function GeoAsk({ pos }) {
 }
 
 // pub: herkese açık linkle (/ekran/{anahtar}) girişsiz açılış; veri kopya belgeden, pusula kaydı yok, geri düğmesi yok
-export function BilgiScreen({ pub = "" }) {
+// Yarış ekranı (Seyhun 2026-12-08 "yarış özelinde pusula, saat başlatılınca saat"): takipteki yarışın sayacı (/api/canli?sure=1),
+// 1 sn'de bir. Yalnız izleme: kanal, ses, mesaj, ceza, harita yok; sayacı yalnız Yarış Yönet başlatır.
+function useYarisSure(id) {
+  const [v, setV] = useState({ id: "", d: undefined });
+  useEffect(() => {
+    if (!id) return;
+    let on = true;
+    const load = () =>
+      fetch(`/api/canli?id=${encodeURIComponent(id)}&sure=1`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : r.status === 404 ? { gone: true } : null))
+        .then((j) => on && j && setV({ id, d: j.gone ? null : { timer: j.timer || null, label: j.label || "", name: j.name || "", show: SHOW_DEF } }))
+        .catch(() => {});
+    load();
+    const i = setInterval(() => !document.hidden && load(), 1000);
+    return () => ((on = false), clearInterval(i));
+  }, [id]);
+  return v.id === id ? v.d : undefined;
+}
+
+export function BilgiScreen({ pub = "", yaris = "" }) {
   const router = useRouter();
   const { profile } = useAuth();
-  const org = pub ? "" : profile?.orgId || "";
+  const org = pub || yaris ? "" : profile?.orgId || "";
   const own = useBilgi(org);
   const ownSes = useBilgiDoc(org, "ses");
   const [pb, pses, porg, pwhy] = usePublic(pub);
+  const ry = useYarisSure(yaris);
   const [who, setWho] = useState(null);
-  const b = pub ? pb : own;
-  const ses = pub ? pses : ownSes;
+  const b = yaris ? ry : pub ? pb : own;
+  const ses = yaris ? null : pub ? pses : ownSes;
   const [on, setOn] = useState(false);
   // Sunucu saati farkı (lib/serverClock): açılışta ve öne gelince ölçülür (anlık sesler yalnız gönderildiği an çalar)
   useEffect(() => {
@@ -1158,7 +1205,7 @@ export function BilgiScreen({ pub = "" }) {
   const course = buildCourse(b?.parkur);
   const wind = <WindDial wind={course.up} head={h} />;
   // Harita köşede küçük (Seyhun 2026-11-18 örnek B "pusula ortada büyük, konum ek bilgi"): dokununca tam ekran, tekrar dokununca küçülür
-  const showMap = mode !== "last" && (mode !== "race" || show.parkur);
+  const showMap = !yaris && mode !== "last" && (mode !== "race" || show.parkur);
   const mapNote = pos.me ? "" : big ? pos.denied ? <GeoAsk pos={pos} /> : pos.err || "Konum bekleniyor…" : pos.denied ? "Konum izni" : "Konum…";
   const map = (
     <div className={`bz-rt${big ? " big" : ""}`} role="button" tabIndex={0} aria-label={big ? "Haritayı küçült" : "Haritayı büyüt"} onClick={(e) => !e.target.closest("button") && setBig((x) => !x)}>
@@ -1299,7 +1346,7 @@ export function BilgiScreen({ pub = "" }) {
         </span>
       )}
       {showMap && map}
-      {dev && <Notlar org={org} pub={pub} dev={dev} now={now} />}
+      {dev && !yaris && <Notlar org={org} pub={pub} dev={dev} now={now} />}
       {active && sesAc && (
         <button
           type="button"
@@ -1314,7 +1361,13 @@ export function BilgiScreen({ pub = "" }) {
           Sesi aç
         </button>
       )}
-      {!active && <StartCard onGo={start} onClose={!pub || canBack ? leave : null} kanal={kanal} why={pub ? pwhy : ""} acct={acct} uid={profile?.uid || ""} />}
+      {yaris && on && (
+        <button type="button" className="bz-out" onClick={leave} data-press>
+          Çıkış
+        </button>
+      )}
+      {yaris && !on && <IzleCard race={b} onGo={() => izin().then(() => setOn(true))} onClose={leave} />}
+      {!yaris && !active && <StartCard onGo={start} onClose={!pub || canBack ? leave : null} kanal={kanal} why={pub ? pwhy : ""} acct={acct} uid={profile?.uid || ""} />}
     </main>
   );
 }

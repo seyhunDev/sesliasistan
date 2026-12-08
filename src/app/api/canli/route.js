@@ -293,6 +293,30 @@ export async function GET(request) {
     }
   }
   if (!ID.test(id) || (y && !ID.test(y))) return NextResponse.json({ error: "bad" }, { status: 400 });
+  // ?sure=1: yalnız yarışın adı, sayacı ve süren yarışı (takip "İzle" → yarış ekranı, pusula + süre; Seyhun 2026-12-08).
+  // Hafif: iki belge okunur, takibe açık değilse yok; 1 sn önbellek.
+  if (q.get("sure")) {
+    try {
+      const ptr = await adminDb().collection("canliEkran").doc(id).get();
+      const org = ptr.exists ? S(ptr.data()?.org, 80) : "";
+      if (!org || ptr.data()?.takip !== true) return NextResponse.json({ error: "yok" }, { status: 404 });
+      const base = adminDb().collection("orgs").doc(org);
+      const [r, l] = await Promise.all([base.collection("races").doc(id).get(), base.collection("raceLive").doc(id).get()]);
+      if (!r.exists) return NextResponse.json({ error: "yok" }, { status: 404 });
+      const ld = l.exists ? l.data() : {};
+      const timer = ld.timer ? { ...pickTimer(ld.timer), at: Number(ld.timer.at) || 0 } : null;
+      const cur = currentStart(cleanLive(ld).starts, timer);
+      const grp = cur ? cur.grp || cleanRounds(ld.rounds)?.[cur.id]?.grp || "" : "";
+      const label = cur ? [grp, raceName(cur)].filter(Boolean).join(" · ") : "";
+      return NextResponse.json(
+        { name: S(r.data()?.name, 120), timer: timer && { dur: timer.dur, end: timer.end, left: timer.left, mode: timer.mode }, label, now: Date.now() },
+        { headers: { "Cache-Control": "public, max-age=0, s-maxage=1", "Netlify-Vary": "query" } },
+      );
+    } catch (e) {
+      console.warn("[canli] sure", e?.message?.slice(0, 160));
+      return NextResponse.json({ error: "fail" }, { status: 502 });
+    }
+  }
   const key = `${id}/${y}`;
   const hit = memo.get(key);
   let body = hit && Date.now() - hit.t < MEMO ? hit.body : null;
