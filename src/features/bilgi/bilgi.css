@@ -1332,3 +1332,6 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 .bzy-otor[aria-checked="true"] i { background: #2f6f5e; border-color: #2f6f5e; }
 .bzy-otor[aria-checked="true"] i::after { content: ""; width: .5rem; height: .26rem; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
 .bzy-otor[aria-checked="false"] .bzy-oton { opacity: .5; }
+
+/* Yarış ekranı giriş kartı (IzleCard, Seyhun 2026-12-08) */
+.bz-izl { text-align: center; font-size: 0.9375rem; color: #8a877e; }
