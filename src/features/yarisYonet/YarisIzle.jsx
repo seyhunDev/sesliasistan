@@ -13,10 +13,12 @@ import { isCoach } from "@/lib/kinds";
 import { canliDay, scBoards, useCanliRace } from "@/features/liveScreen/sonuclar";
 import { startView } from "@/lib/bilgi";
 import { nameKey, titleTr } from "@/lib/havuz";
-import { raceName } from "@/lib/raceLive";
+import { liveFlags, raceName } from "@/lib/raceLive";
 import { currentStart } from "@/lib/raceRounds";
 import { groupColor, groupMap, groupsOn } from "@/lib/roundScore";
 import { useSaha } from "./useSaha";
+import { Bayraklar } from "./Bayraklar";
+import "./bayraklar.css";
 import "./yaris-izle.css";
 
 // Yarış İzle (Seyhun 2026-12-08, örnek 9q2sBpkUqu1t8yueENhNFx "yap"): antrenör ve kulüp takipteki yarışta. Süre, bayrak, ceza yalnız Yarış Yönet'te
@@ -179,6 +181,7 @@ export function YarisIzle({ raceId }) {
         </span>
         <b className="yi-big num">{sv.phase === "none" ? "--:--" : sv.phase === "down" ? `−${sv.txt.replace(/^0/, "")}` : sv.txt}</b>
       </div>
+      <Bayraklar list={liveFlags(data.plan, data.starts, data.rounds, day)} className="yi-bf" />
 
       <div className="yi-seg" role="tablist">
         {[

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getStorage } from "firebase-admin/storage";
 import { requireUser, unauthorized } from "@/lib/server/auth";
 import { adminDb, adminReady, profileOf } from "@/lib/server/admin";
-import { aheadWind, cleanLive, dayOf, dayTime, pickTimer, raceDays, raceName, rollPlan, screenDay, nextRaceDay } from "@/lib/raceLive";
+import { aheadWind, cleanLive, liveFlags, dayOf, dayTime, pickTimer, raceDays, raceName, rollPlan, screenDay, nextRaceDay } from "@/lib/raceLive";
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
 import { cleanCourseShow, cleanRounds, cleanScreen, cleanStream, currentStart } from "@/lib/raceRounds";
 import { cleanSheet, joinGroups } from "@/lib/resultSheet";
@@ -305,11 +305,13 @@ export async function GET(request) {
       if (!r.exists) return NextResponse.json({ error: "yok" }, { status: 404 });
       const ld = l.exists ? l.data() : {};
       const timer = ld.timer ? { ...pickTimer(ld.timer), at: Number(ld.timer.at) || 0 } : null;
-      const cur = currentStart(cleanLive(ld).starts, timer);
+      const lv = cleanLive(ld);
+      const cur = currentStart(lv.starts, timer);
+      const flags = liveFlags(ld.plan, lv.starts, cleanRounds(ld.rounds), trDay());
       const grp = cur ? cur.grp || cleanRounds(ld.rounds)?.[cur.id]?.grp || "" : "";
       const label = cur ? [grp, raceName(cur)].filter(Boolean).join(" · ") : "";
       return NextResponse.json(
-        { name: S(r.data()?.name, 120), timer: timer && { dur: timer.dur, end: timer.end, left: timer.left, mode: timer.mode }, label, now: Date.now() },
+        { name: S(r.data()?.name, 120), timer: timer && { dur: timer.dur, end: timer.end, left: timer.left, mode: timer.mode }, label, flags, now: Date.now() },
         { headers: { "Cache-Control": "public, max-age=0, s-maxage=1", "Netlify-Vary": "query" } },
       );
     } catch (e) {

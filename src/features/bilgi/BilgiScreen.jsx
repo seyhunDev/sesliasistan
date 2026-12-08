@@ -14,6 +14,8 @@ import { Wave } from "./Wave";
 import { mineOf, useCanliRace } from "@/features/liveScreen/sonuclar";
 import { groupColor } from "@/lib/roundScore";
 import { liveHead } from "@/features/liveScreen/fonts";
+import { Bayraklar } from "@/features/yarisYonet/Bayraklar";
+import "@/features/yarisYonet/bayraklar.css";
 import "./bilgi.css";
 
 // Sporcu bilgi ekranı (Seyhun 2026-11-15, örnek 4): başlıksız tek ekran, dokunulmaz. Üstte en büyük pusula derecesi (telefonun
@@ -1064,7 +1066,7 @@ function useYarisSure(id) {
     const load = () =>
       fetch(`/api/canli?id=${encodeURIComponent(id)}&sure=1`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : r.status === 404 ? { gone: true } : null))
-        .then((j) => on && j && setV({ id, d: j.gone ? null : { timer: j.timer || null, label: j.label || "", name: j.name || "", show: SHOW_DEF } }))
+        .then((j) => on && j && setV({ id, d: j.gone ? null : { timer: j.timer || null, label: j.label || "", name: j.name || "", flags: Array.isArray(j.flags) ? j.flags : [], show: SHOW_DEF } }))
         .catch(() => {});
     load();
     const i = setInterval(() => !document.hidden && load(), 1000);
@@ -1370,6 +1372,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
           Çıkış
         </button>
       )}
+      {yaris && (izle ? on : active) && <Bayraklar list={ry?.flags} className="bf-bz" />}
       {izle && !on && <IzleCard race={b} onGo={() => izin().then(() => setOn(true))} onClose={leave} />}
       {!izle && !active && <StartCard onGo={start} onClose={!pub || canBack ? leave : null} kanal={kanal} why={pub ? pwhy : ""} acct={acct} uid={profile?.uid || ""} />}
     </main>

@@ -1,0 +1,14 @@
+/* Çekili bayraklar satırı (Bayraklar.jsx) */
+.bf { display: flex; flex-direction: column; gap: .375rem; }
+.bf-i { display: flex; align-items: center; gap: .625rem; padding: .5rem .75rem; border-radius: .875rem; background: #f8efcf; color: #5c4a0c; border: 1px solid #ecdca4; }
+.bf-fl { display: flex; gap: 3px; flex: none; }
+.bf-fl i { display: block; width: 1.75rem; height: 1.25rem; border-radius: 2px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+.bf-fl i svg { display: block; width: 100%; height: 100%; }
+.bf-t { font-size: .9375rem; font-weight: 500; line-height: 1.2; min-width: 0; }
+.bf-t small { display: block; font-weight: 400; font-size: .75rem; opacity: .75; }
+/* Sporcu tekne ekranı: üstte ortada, büyük */
+.bf.bf-bz { position: fixed; top: calc(3.5rem + env(safe-area-inset-top)); left: 1rem; right: 1rem; z-index: 30; align-items: center; pointer-events: none; }
+.bf.bf-bz .bf-i { padding: .625rem 1rem; }
+.bf.bf-bz .bf-fl i { width: 2.5rem; height: 1.75rem; }
+.bf.bf-bz .bf-t { font-size: 1.125rem; }
+.bf.yi-bf { margin: -.125rem 0 .625rem; }
