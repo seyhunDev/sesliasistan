@@ -277,10 +277,13 @@ function Race({ orgId, uid, email, by, mail, coach }) {
   // Üst çubuk (Sahne, Seyhun 2026-11-25 "Yap"; örnek project-files/yaris-detay-sahne/ornek.html): yuvarlak geri, ortada küçük büyük harfle
   // "Yarışlar" ya da yarış günü kırmızı noktalı "Yarışta · 2. gün", sağda (ana hesap, yarış günleri) Yönet (o yarış, 2026-12-04) ve ⋯ (Yayın, düzenle,
   // siteden bağla, sil). Yarışın adı, tarih ve yer altındaki yarış kartında (RaceHero, RaceEditor).
-  const head = (
-    <header className="rsh-bar">
+  const title = (head0 || race)?.name || (id === "new" ? "Yeni yarış" : "Yarış");
+  // Üst çubuk A (Seyhun 2026-12-08 "A"; örnek https://claude.ai/artifact/8pMnGgsDPoqNnn4f1eWyJt): geri, yanında ad ve tarih · yer, sağda kalan gün ve ⋯.
+  // Ortası (mid) RaceEditor'dan gelir (raceUi.RaceBarMid; canlı ad ve tarih); yüklenirken yalnız ad.
+  const bar = (mid) => (
+    <header className="rsh-bar rsk-bar">
       <BackButton href="/athletes/races" />
-      <span className="rsh-mid" />
+      {mid || <span className="rsk-mid"><b>{title}</b></span>}
       {(race?.id || head0) && (
         <button type="button" onClick={() => setMenu(true)} aria-label="Yarış ayarları" data-press className="rz-more btn btn-round">
           <Icon name="more" className="size-6" />
@@ -288,16 +291,12 @@ function Race({ orgId, uid, email, by, mail, coach }) {
       )}
     </header>
   );
-  const title = (head0 || race)?.name || (id === "new" ? "Yeni yarış" : "Yarış");
 
   return (
     <main className={`rz rzc rzd fs rsh rsk ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
       {!race || missingRace ? (
         <>
-          <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]">
-            {head}
-            <h1 className="rsk-name">{title}</h1>
-          </section>
+          <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]">{bar()}</section>
           <div className="rzc-body bg-bg pb-4">
             {missingRace ? <p className="mt-6 text-center text-[0.875rem] text-mut">Yarış bulunamadı.</p> : fail && !race ? <LoadFail onRetry={() => (setFail(false), setRetry((n) => n + 1))} /> : <Loading label="Yarış yükleniyor" />}
           </div>
@@ -308,7 +307,7 @@ function Race({ orgId, uid, email, by, mail, coach }) {
             key={ver}
             sec={sec}
             uid={uid}
-            head={head}
+            head={bar}
             title={title}
             sharedList={id === "new" ? sharedList : []}
             orgId={orgId}

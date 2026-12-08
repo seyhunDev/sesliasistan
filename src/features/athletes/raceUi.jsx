@@ -89,25 +89,22 @@ export function RaceHero({ r, sub = "", now = null }) {
   );
 }
 
-// Yarış başlığı (Seyhun 2026-12-07 sade detay; örnek https://claude.ai/artifact/MA1rzRVH3aVuvk5vT7w1fz): üstte tarih · yer (yarış günü kırmızı
-// noktalı "Yarışta · N. gün"), ince büyük ad, altında kalan gün (yeşil) ya da Bitti ve sınıflar (sub). Koyu yarış kartının (RaceHero) yerine.
-export function RaceTitle({ r, sub = "" }) {
+// Üst çubuğun ortası (Seyhun 2026-12-08 "üst tarafı daha minimal"; örnek A https://claude.ai/artifact/8pMnGgsDPoqNnn4f1eWyJt): ad, altında tarih · yer;
+// sağda kalan gün hapı (yarış günü kırmızı noktalı "Yarışta · N. gün", bittiyse "Bitti"). Eski büyük başlığın (RaceTitle) yerine.
+export function RaceBarMid({ r }) {
   const t = todayStr();
   const n = r.startDate ? gap(t, r.startDate) : null;
   const over = !!r.startDate && t > (r.endDate || r.startDate);
   const on = racing(r);
-  const where = whereText(r);
-  const left = over ? "Bitti" : n > 1 ? `${n} gün kaldı` : n === 1 ? "Yarın" : n === 0 ? "Bugün başlıyor" : "";
+  const pill = on ? kickText(r) : over ? "Bitti" : n > 1 ? `${n} gün` : n === 1 ? "Yarın" : n === 0 ? "Bugün" : "";
   return (
-    <div className="rsk-ttl">
-      {on ? <span className="rsk-on">{kickText(r)}</span> : where && <span className="rsk-when">{where}</span>}
-      <h1 className="rsk-name">{r.name || "Yarış"}</h1>
-      {(on ? where : left || sub) && (
-        <p className="rsk-left">
-          {on ? where : [left && <b key="l" className={over ? "rsk-over" : ""}>{left}</b>, left && sub && " · ", sub].filter(Boolean)}
-        </p>
-      )}
-    </div>
+    <>
+      <span className="rsk-mid">
+        <b>{r.name || "Yarış"}</b>
+        {whereText(r) && <small>{whereText(r)}</small>}
+      </span>
+      {pill && <span className={`rsk-pill ${on ? "rsk-pill-on" : over ? "rsk-pill-over" : ""}`}>{pill}</span>}
+    </>
   );
 }
 
