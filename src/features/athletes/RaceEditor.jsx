@@ -210,7 +210,6 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const [pick, setPick] = useState(false);
   const [allPeople, setAllPeople] = useState(false);
   const [docsMore, setDocsMore] = useState(false); // Evrak › Belgeler ve ayarlar
-  const [wxOpen, setWxOpen] = useState(false); // Yarış › Hava
   // Yarış › Takip / Belgeler (sitesi bağlı yarış): yarış günü ve sonrası Takip açık gelir
   const [trk, setTrk] = useState(() => (siteDocs && (sec0 === "site" || sec0 === "belge" || (start.startDate && todayStr() >= start.startDate)) ? (sec0 === "belge" ? "belge" : "site") : ""));
   const [fix, setFix] = useState(null); // bilgisi tamamlanacak sporcu
@@ -945,8 +944,6 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const span = (a, b) => (!b || b === a ? shortDay(a) : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}–${shortDay(b)}` : `${shortDay(a)}–${shortDay(b)}`);
   const planSub = (p) => [p.date && span(p.date, p.endDate), p.time && `çıkış ${p.time}`].filter(Boolean).join(" · ");
   const raceRows = [
-    // Hava tek satır (2026-12-07 sade detay): dokununca saatlik tablo ve harita (RaceSahneWx); yarış günü Bugün'de
-    rid && !over && !(r.startDate && todayStr() >= r.startDate) && { k: "wx", title: "Hava", main: wxOpen ? "Kapat" : "Rüzgâr ve harita", onClick: () => setWxOpen((v) => !v) },
     // Sitesi bağlı yarış (eski Takip ve Belgeler sekmeleri): satıra dokununca altında açılır
     siteDocs && rid && { k: "site", title: "Takip", main: trk === "site" ? "Kapat" : siteNew ? `${siteNew} yeni` : "Sonuçlar, duyurular", act: !!siteNew && trk !== "site", onClick: () => setTrk((v) => (v === "site" ? "" : "site")) },
     siteDocs && rid && { k: "belge", title: "Belgeler", main: trk === "belge" ? "Kapat" : "Siteden gelenler", onClick: () => setTrk((v) => (v === "belge" ? "" : "belge")) },
@@ -1047,6 +1044,13 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
       {head}
       <RaceTitle r={r} sub={autoClasses.slice(0, 3).join(", ")} />
+      {/* Yarış havası başlığın altında hep açık (Seyhun 2026-12-08 "yarış detayında hava durumumuz vardı, ne oldu?"; sade detayda Hava satırına
+          gizlenmişti): yarıştan önce yarış günlerinin tahmini ve harita, yarış günü Bugün'de (RaceDayTop) */}
+      {rid && !over && !raceDay && (
+        <div className="mt-4">
+          <RaceSahneWx orgId={orgId} r={{ ...r, id: rid }} />
+        </div>
+      )}
       {now && (
         <>
           <Label>Bugün</Label>
@@ -1840,11 +1844,6 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               />
             </li>
           </ul>
-          {wxOpen && rid && !over && !raceDay && (
-            <div className="mt-3">
-              <RaceSahneWx orgId={orgId} r={{ ...r, id: rid }} />
-            </div>
-          )}
           {siteDocs && rid && (
             <div hidden={!trk} className="mt-3">
               <RaceTrack orgId={orgId} race={{ ...r, id: rid }} chosen={chosen} view={trk === "belge" ? "docs" : "track"} onAll={() => setTrk("belge")} more={siteDocs(!!trk)} onResultsFile={onResultsFile} />
