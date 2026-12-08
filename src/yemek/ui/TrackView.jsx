@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { goBack } from "@/lib/navTrail";
 import { useRouter } from "next/navigation";
 import { BackButton } from "@/components/ui/BackButton";
 import { Button } from "@/components/ui/Button";
@@ -53,8 +54,7 @@ export function TrackView({ orgId, id }) {
   // Teslim ekranı kapanınca (yıldız ya da ✕) gelinen sayfaya dönülür
   const leave = () => {
     setShut(true);
-    if (window.history.length > 1) router.back();
-    else router.push("/shopping?tab=yemek");
+    goBack(router, "/shopping?tab=yemek");
   };
   const rate = async (n, note) => {
     try {

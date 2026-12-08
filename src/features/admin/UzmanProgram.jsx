@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { goBack } from "@/lib/navTrail";
 import { useRouter } from "next/navigation";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase/clientApp";
@@ -187,7 +188,7 @@ export function UzmanProgram({ id, istekId }) {
             <NewProgram
               inline
               open
-              onClose={() => router.push(geriHref)}
+              onClose={() => goBack(router, geriHref)}
               uzmanAd={u.ad}
               ek={ek}
               hafta={istekHafta(i.sure)}

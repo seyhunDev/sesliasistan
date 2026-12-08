@@ -3,7 +3,7 @@
 import "@/features/home/sporcu.css";
 import "@/features/athletes/yoklamaSahne.css";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { BackLink } from "@/components/ui/BackLink";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { Loading } from "@/components/ui/Loader";
@@ -190,9 +190,9 @@ function Attendance({ kind }) {
   return (
     <main data-theme="dark" className={`sh ya-sh ${liveHead.variable}`}>
       <header className="sh-top">
-        <Link href="/" aria-label="Geri" data-press className="sh-rb">
+        <BackLink href="/" aria-label="Geri" data-press className="sh-rb">
           <Icon name="back" className="size-5" />
-        </Link>
+        </BackLink>
         <h1 className="sh-date m-0">{parent ? "Yoklama" : "Yoklamam"}</h1>
         <span className="w-10 shrink-0" />
       </header>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { BackLink } from "@/components/ui/BackLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
@@ -126,9 +127,9 @@ export function YarisYonet() {
   return (
     <main className={`sahne-pg yy ${liveHead.variable}`}>
       <header className="yy-hd">
-        <Link href={race ? `/athletes/races/${race.id}` : "/"} className="yy-exit" data-press>
+        <BackLink href={race ? `/athletes/races/${race.id}` : "/"} className="yy-exit" data-press>
           Çıkış
-        </Link>
+        </BackLink>
         <button type="button" className="yy-tt" onClick={() => races?.length > 1 && setPickOpen(true)} data-press>
           <b>{race?.name || "Yarış Yönet"}</b>
           <small className={live ? "yy-live" : ""}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { goBack } from "@/lib/navTrail";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { SIMULATOR_URL, sailingToken } from "@/lib/externalLinks";
@@ -35,8 +36,7 @@ export default function Sailing() {
     const onMsg = (e) => {
       if (e.origin !== ORIGIN || e.data?.type !== "velora-sailing") return;
       if (e.data.event === "close") {
-        if (window.history.length > 1) router.back();
-        else router.replace("/");
+        goBack(router, "/");
       }
     };
     window.addEventListener("message", onMsg);
