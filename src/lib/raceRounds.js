@@ -99,8 +99,14 @@ export function cleanEntry(e) {
     const c = String(v || "").toUpperCase();
     if (SAIL.test(s) && PEN_CODES.includes(c)) pen[s] = c;
   }
+  // sb: { yelken: 1 } sarı bayrak (Seyhun 2026-12-08 "uygulamada olmasa da verilebilmeli"); puana girmez, yalnız gösterilir
+  const sb = {};
+  for (const k of Object.keys(e?.sb && typeof e.sb === "object" ? e.sb : {}).slice(0, 200)) {
+    const s = digits(k);
+    if (SAIL.test(s) && e.sb[k]) sb[s] = 1;
+  }
   const hasTm = tm.some((t) => Object.keys(t).length);
-  return { route, legs, ...(hasTm ? { tm } : {}), ...(at.some(Boolean) ? { at } : {}), ...(grp ? { grp } : {}), ...(cls ? { cls } : {}), ...(prep ? { prep } : {}), ...(card ? { card } : {}), ...(Object.keys(pen).length ? { pen } : {}) };
+  return { route, legs, ...(hasTm ? { tm } : {}), ...(at.some(Boolean) ? { at } : {}), ...(grp ? { grp } : {}), ...(cls ? { cls } : {}), ...(prep ? { prep } : {}), ...(card ? { card } : {}), ...(Object.keys(pen).length ? { pen } : {}), ...(Object.keys(sb).length ? { sb } : {}) };
 }
 // Kaydederken: yeni yazılan her numaraya o anın saati (önceden yazılmış saat kalır; Seyhun 2026-11-02 "lidere fark")
 export function stampLegs(e0, now = Date.now()) {
@@ -133,7 +139,11 @@ export function entryPatch(base0, next0) {
   const np = next.pen || {};
   for (const [s, c] of Object.entries(np)) if (bp[s] !== c) (patch.pen ||= {})[s] = c;
   const drop = Object.keys(bp).filter((s) => !np[s]);
-  return { patch, drop };
+  const bs = base.sb || {};
+  const ns = next.sb || {};
+  for (const s of Object.keys(ns)) if (!bs[s]) (patch.sb ||= {})[s] = 1;
+  const dropSb = Object.keys(bs).filter((s) => !ns[s]);
+  return { patch, drop, dropSb };
 }
 // Noktayı ilk dönen tekne ve saati: { sail, at } | null
 export const leaderAt = (e, k) => (e?.legs?.[k]?.length ? { sail: e.legs[k][0], at: e.at?.[k] || "" } : null);
@@ -820,4 +830,18 @@ export function windAhead(data, now) {
   const a = (data?.forecast?.rows || []).filter((r) => r.wind != null && +r.hh >= h0).map((r) => ({ ...r, tm: false }));
   const b = (data?.forecast?.next || []).filter((r) => r.wind != null).map((r) => ({ ...r, tm: true }));
   return [...a, ...b].slice(0, 12);
+}
+// Cezalar listesi (Seyhun 2026-12-08 "yarış yarış, sondan başa kim ne ceza aldı"): starts (iptal olmayan) en yeniden eskiye,
+// her biri { s, grp, items: [{ sail, code }] } (code: OCS…, sarı bayrak "SB"); keep(sail) süzer (kendi sporcuları)
+export function cezaList(starts, rounds, keep = () => true) {
+  return [...(starts || [])]
+    .filter((s) => s && !s.void)
+    .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")))
+    .map((s) => {
+      const e = rounds?.[s.id] || {};
+      const pen = Object.entries(e.pen || {}).map(([sail, code]) => ({ sail, code }));
+      const sb = Object.keys(e.sb || {}).map((sail) => ({ sail, code: "SB" }));
+      return { s, grp: s.grp || e.grp || "", items: [...pen, ...sb].filter((x) => keep(x.sail)) };
+    })
+    .filter((x) => x.items.length);
 }

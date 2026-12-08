@@ -12,3 +12,9 @@
 .bf.bf-bz .bf-fl i { width: 2.5rem; height: 1.75rem; }
 .bf.bf-bz .bf-t { font-size: 1.125rem; }
 .bf.yi-bf { margin: -.125rem 0 .625rem; }
+/* Sporcunun kendi cezası (kırmızı) ve sarı bayrak (sarı) */
+.bf-i.bf-pen { background: #c2473f; border-color: #c2473f; color: #fff; justify-content: center; text-align: center; }
+.bf-i.bf-pen[data-sb] { background: #e8c33a; border-color: #e2c75a; color: #3d3104; }
+.bf.bf-bz .bf-i.bf-pen { min-width: 14rem; }
+.bf.bf-bz .bf-i.bf-pen .bf-t { font-size: 1.25rem; font-weight: 600; }
+.bf.bf-bz .bf-i.bf-pen .bf-t small { font-size: .8125rem; font-weight: 400; opacity: .9; }

@@ -370,6 +370,7 @@ export function saveRounds(orgId, id, sid, entry, base = null) {
   if (p.all) return setDoc(live(orgId, id), { rounds: { [sid]: p.doc } }, { mergeFields: [new FieldPath("rounds", sid)] });
   const patch = { ...p.patch };
   if (p.drop.length) patch.pen = { ...(patch.pen || {}), ...Object.fromEntries(p.drop.map((s) => [s, deleteField()])) };
+  if (p.dropSb?.length) patch.sb = { ...(patch.sb || {}), ...Object.fromEntries(p.dropSb.map((s) => [s, deleteField()])) };
   if (!Object.keys(patch).length) return Promise.resolve();
   return setDoc(live(orgId, id), { rounds: { [sid]: patch } }, { merge: true });
 }

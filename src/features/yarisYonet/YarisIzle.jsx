@@ -14,7 +14,7 @@ import { canliDay, scBoards, useCanliRace } from "@/features/liveScreen/sonuclar
 import { startView } from "@/lib/bilgi";
 import { nameKey, titleTr } from "@/lib/havuz";
 import { liveFlags, raceName } from "@/lib/raceLive";
-import { currentStart } from "@/lib/raceRounds";
+import { PEN_NAME, cezaList, currentStart } from "@/lib/raceRounds";
 import { groupColor, groupMap, groupsOn } from "@/lib/roundScore";
 import { useSaha } from "./useSaha";
 import { Bayraklar } from "./Bayraklar";
@@ -147,6 +147,41 @@ export function YarisIzle({ raceId }) {
   const groups = Object.values(gs).sort((a, b) => a.g.localeCompare(b.g, "tr"));
   const bySail = new Map(data.entries.map((e) => [e.sail, e]));
 
+  // Cezalar (Seyhun 2026-12-08): karede sporcunun grubunun bugünkü son yarışındaki cezası / sarı bayrağı; sekmede yarış yarış, en yeni üstte
+  const lastOf = (g) => [...today].filter((x) => !g || grpOfStart(x, data.rounds) === g).sort((a, b) => b.at.localeCompare(a.at))[0] || null;
+  const badge = (sail) => {
+    const st = lastOf(gmap[sail] || "");
+    const r = st ? data.rounds?.[st.id] : null;
+    return r?.pen?.[sail] || (r?.sb?.[sail] ? "SB" : "");
+  };
+  const cz = cezaList(data.starts, data.rounds, (sail) => mineSet.has(sail));
+  const czN = cz.reduce((n, x) => n + x.items.length, 0);
+  const czDay = (d) => (d === day ? "bugün" : new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }));
+  const czHm = (at) => (at ? new Date(at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }) : "");
+  const cezalar = (
+    <>
+      {!cz.length && <p className="yi-none">{kulup ? "Kulübün sporcularına" : "Sporcularına"} ceza verilmedi.</p>}
+      {cz.map(({ s, grp, items }) => (
+        <div key={s.id} className="yi-cz">
+          <p className="yi-czh">
+            <b>{[raceName(s), grp].filter(Boolean).join(" · ")}</b>
+            <span>{[czDay(s.day), czHm(s.at)].filter(Boolean).join(" ")}</span>
+          </p>
+          {items.map(({ sail, code }) => (
+            <div key={`${sail}-${code}`} className="yi-czr">
+              <span className="num">{sail}</span>
+              <span className="yi-n">
+                {titleTr(bySail.get(sail)?.name || "") || "—"}
+                {kulup && bySail.get(sail)?.club ? <small>{bySail.get(sail).club}</small> : null}
+              </span>
+              <i data-sb={code === "SB" ? "1" : undefined}>{code === "SB" ? "Sarı bayrak" : `${PEN_NAME[code] || code} · ${code}`}</i>
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+
   // Sonuçlar
   const boards = scBoards(data);
   const cats = ["Genel", ...new Set(boards.flatMap((b) => b.catList || []))];
@@ -188,9 +223,10 @@ export function YarisIzle({ raceId }) {
         {[
           ["sp", kulup ? "Sporcular" : "Sporcularım"],
           ["gr", "Gruplar"],
+          ["cz", czN ? `Cezalar · ${czN}` : "Cezalar"],
           ["so", "Sonuçlar"],
         ].map(([k, t]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-press>
+          <button key={k} type="button" role="tab" className={k === "cz" ? "yi-tcz" : undefined} aria-selected={tab === k} onClick={() => setTab(k)} data-press>
             {t}
           </button>
         ))}
@@ -227,9 +263,10 @@ export function YarisIzle({ raceId }) {
                 {mine.map((e) => {
                   const g = gmap[e.sail] || "";
                   const inCh = !!saha.devOf(e.sail);
+                  const bd = badge(e.sail);
                   return (
-                    <button key={e.sail} type="button" aria-pressed={sel === e.sail} data-off={inCh ? undefined : "1"} onClick={() => setSel((x) => (x === e.sail ? "" : e.sail))} data-press>
-                      <em aria-hidden="true" />
+                    <button key={e.sail} type="button" aria-pressed={sel === e.sail} data-off={inCh ? undefined : "1"} data-pen={bd && bd !== "SB" ? "1" : undefined} onClick={() => setSel((x) => (x === e.sail ? "" : e.sail))} data-press>
+                      {bd ? <strong className="yi-bd" data-sb={bd === "SB" ? "1" : undefined}>{bd === "SB" ? "Sarı" : bd}</strong> : <em aria-hidden="true" />}
                       <b className="num">{e.sail}</b>
                       <span>{first(e.name)}</span>
                       <small>
@@ -245,13 +282,19 @@ export function YarisIzle({ raceId }) {
                   <b>
                     {titleTr(who.name)} · {who.sail}
                   </b>
-                  <span>{[gmap[who.sail] ? `${gmap[who.sail]} grup` : "", who.cls, saha.devOf(who.sail) ? "kanalda" : "kanalda değil"].filter(Boolean).join(" · ")}</span>
+                  <span>{[gmap[who.sail] ? `${gmap[who.sail]} grup` : "", who.cls, saha.devOf(who.sail) ? "kanalda" : "kanalda değil", badge(who.sail) === "SB" ? "Sarı bayrak" : badge(who.sail)].filter(Boolean).join(" · ")}</span>
                 </div>
               )}
             </>
           )}
         </section>
       )}
+
+      {tab === "cz" && <section className="yi-body yi-czb">{cezalar}</section>}
+      <aside className="yi-side" aria-label="Cezalar">
+        <p className="yi-sideh">Cezalar{czN ? ` · ${czN}` : ""}</p>
+        {cezalar}
+      </aside>
 
       {tab === "gr" && (
         <section className="yi-body">

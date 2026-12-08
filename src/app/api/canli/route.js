@@ -310,8 +310,27 @@ export async function GET(request) {
       const flags = liveFlags(ld.plan, lv.starts, cleanRounds(ld.rounds), trDay());
       const grp = cur ? cur.grp || cleanRounds(ld.rounds)?.[cur.id]?.grp || "" : "";
       const label = cur ? [grp, raceName(cur)].filter(Boolean).join(" · ") : "";
+      // Cezalar (Seyhun 2026-12-08): her grubun bugünkü son yarışındaki ceza ve sarı bayraklar; sporcu ekranı yalnız kendininkini gösterir
+      const rds = cleanRounds(ld.rounds);
+      const lastG = new Map();
+      for (const st of lv.starts.filter((x) => x.day === trDay() && !x.void)) {
+        const g = st.grp || rds[st.id]?.grp || "";
+        if (!lastG.has(g) || String(st.at) > String(lastG.get(g).at)) lastG.set(g, st);
+      }
+      let pens = [];
+      for (const [g, st] of lastG) {
+        const e = rds[st.id] || {};
+        const race = [raceName(st), g].filter(Boolean).join(" · ");
+        for (const [sail, code] of Object.entries(e.pen || {})) pens.push({ sail, code, race });
+        for (const sail of Object.keys(e.sb || {})) pens.push({ sail, code: "SB", race });
+      }
+      if (pens.length) {
+        const en = await entriesOf(org, id).catch(() => ({ entries: [] }));
+        const nm = new Map(en.entries.map((x) => [x.sail, x.name]));
+        pens = pens.slice(0, 300).map((x) => ({ ...x, name: S(nm.get(x.sail) || "", 80) }));
+      }
       return NextResponse.json(
-        { name: S(r.data()?.name, 120), timer: timer && { dur: timer.dur, end: timer.end, left: timer.left, mode: timer.mode }, label, flags, now: Date.now() },
+        { name: S(r.data()?.name, 120), timer: timer && { dur: timer.dur, end: timer.end, left: timer.left, mode: timer.mode }, label, flags, pens, now: Date.now() },
         { headers: { "Cache-Control": "public, max-age=0, s-maxage=1", "Netlify-Vary": "query" } },
       );
     } catch (e) {
