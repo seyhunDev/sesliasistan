@@ -16,6 +16,7 @@ import { mineOf, useCanliRace } from "@/features/liveScreen/sonuclar";
 import { groupColor } from "@/lib/roundScore";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { Bayraklar } from "@/features/yarisYonet/Bayraklar";
+import { nameKey } from "@/lib/havuz";
 import "@/features/yarisYonet/bayraklar.css";
 import "./bilgi.css";
 
@@ -1059,6 +1060,17 @@ function GeoAsk({ pos }) {
 // pub: herkese açık linkle (/ekran/{anahtar}) girişsiz açılış; veri kopya belgeden, pusula kaydı yok, geri düğmesi yok
 // Yarış ekranı (Seyhun 2026-12-08 "yarış özelinde pusula, saat başlatılınca saat"): takipteki yarışın sayacı (/api/canli?sure=1),
 // 1 sn'de bir. Yalnız izleme: kanal, ses, mesaj, ceza, harita yok; sayacı yalnız Yarış Yönet başlatır.
+// Sporcunun kendi cezası (Seyhun 2026-12-08): yelken no ya da adıyla eşleşen; en çok bir ceza + sarı bayrak
+function myPens(list, who, pname) {
+  if (!Array.isArray(list) || !list.length) return null;
+  const sail = String(who?.sail || "");
+  const keys = new Set([who?.name, pname].filter(Boolean).map(nameKey).filter((k) => k.length >= 3));
+  const mine = list.filter((x) => (sail && x.sail === sail) || (x.name && keys.has(nameKey(x.name))));
+  const pen = mine.find((x) => x.code !== "SB");
+  const sb = mine.find((x) => x.code === "SB");
+  return [pen, sb].filter(Boolean);
+}
+
 function useYarisSure(id) {
   const [v, setV] = useState({ id: "", d: undefined });
   useEffect(() => {
@@ -1067,7 +1079,7 @@ function useYarisSure(id) {
     const load = () =>
       fetch(`/api/canli?id=${encodeURIComponent(id)}&sure=1`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : r.status === 404 ? { gone: true } : null))
-        .then((j) => on && j && setV({ id, d: j.gone ? null : { timer: j.timer || null, label: j.label || "", name: j.name || "", flags: Array.isArray(j.flags) ? j.flags : [], show: SHOW_DEF } }))
+        .then((j) => on && j && setV({ id, d: j.gone ? null : { timer: j.timer || null, label: j.label || "", name: j.name || "", flags: Array.isArray(j.flags) ? j.flags : [], pens: Array.isArray(j.pens) ? j.pens : [], show: SHOW_DEF } }))
         .catch(() => {});
     load();
     const i = setInterval(() => !document.hidden && load(), 1000);
@@ -1372,7 +1384,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
           Çıkış
         </button>
       )}
-      {yaris && (izle ? on : active) && <Bayraklar list={ry?.flags} className="bf-bz" />}
+      {yaris && (izle ? on : active) && <Bayraklar list={ry?.flags} className="bf-bz" pens={izle ? null : myPens(ry?.pens, who, profile?.name)} />}
       {izle && !on && <IzleCard race={b} onGo={() => izin().then(() => setOn(true))} onClose={leave} />}
       {!izle && !active && <StartCard onGo={start} onClose={!pub || canBack ? leave : null} kanal={kanal} why={pub ? pwhy : ""} acct={acct} uid={profile?.uid || ""} />}
     </main>

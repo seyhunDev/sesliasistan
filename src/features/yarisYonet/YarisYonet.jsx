@@ -343,7 +343,7 @@ function chipsOf(rows, gm) {
 // Yönet: grubun yarışmacıları kare kare (soluk = uygulaması yok). Süre, bayraklar, ceza, dönüş, bitiş sıradaki parçada alta gelir.
 function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) {
   const [sel, setSel] = useState(null);
-  const [st, setSt] = useState({ fin: {}, pen: {} });
+  const [st, setSt] = useState({ fin: {}, pen: {}, sb: {} });
   const [row, setRow] = useState(null);
   const [whoS, setWho] = useState("");
   const [view, setView] = useState("kare");
@@ -426,7 +426,7 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
               {list.map((r) => {
                 const pen = st.pen[r.sail];
                 const fin = st.fin[r.sail];
-                const sb = saha.sbOf(r.sail);
+                const sb = saha.sbOf(r.sail) || !!st.sb?.[r.sail];
                 return (
                   <button
                     key={`${r.cls}|${r.sail}`}
@@ -610,7 +610,7 @@ function Cezalar({ orgId, race, rows, d, today, L, setL }) {
   const grpOf = (s) => s.grp || L?.rounds?.[s.id]?.grp || "";
   const sections = [...starts]
     .reverse()
-    .map((s) => ({ s, pens: Object.entries(L?.rounds?.[s.id]?.pen || {}).filter(([sail]) => hit(sail)) }))
+    .map((s) => ({ s, pens: [...Object.entries(L?.rounds?.[s.id]?.pen || {}), ...Object.keys(L?.rounds?.[s.id]?.sb || {}).map((sail) => [sail, "SB"])].filter(([sail]) => hit(sail)) }))
     .filter((x) => x.pens.length);
   const st = starts.find((s) => s.id === stId) || null;
   const pen = st ? L?.rounds?.[st.id]?.pen || {} : {};
@@ -646,9 +646,9 @@ function Cezalar({ orgId, race, rows, d, today, L, setL }) {
           </p>
           <div className="yy-list">
             {pens.map(([sail, code]) => (
-              <button key={sail} type="button" className="yy-row" onClick={() => setStId(s.id)} data-press>
-                <span className="yy-c" title={PEN_NAME[code] || code}>
-                  {code}
+              <button key={`${sail}-${code}`} type="button" className="yy-row" onClick={() => setStId(s.id)} data-press>
+                <span className="yy-c" data-sb={code === "SB" ? "1" : undefined} title={PEN_NAME[code] || (code === "SB" ? "Sarı bayrak" : code)}>
+                  {code === "SB" ? "Sarı" : code}
                 </span>
                 <span className="yy-sl num">{sail}</span>
                 <span className="yy-n">{title(who[sail]?.name) || "—"}</span>

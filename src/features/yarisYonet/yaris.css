@@ -189,3 +189,18 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yk-gear svg { width: 1.1rem; height: 1.1rem; }
 .yk-ops button:disabled { opacity: .6; }
 .yk-ops .yk-app { flex-direction: column; align-items: flex-start; gap: .15rem; }
+/* Tek sporcu Ceza penceresi (CezaSheet.jsx) */
+.cz-who { display: flex; align-items: baseline; gap: .6rem; margin: 0; }
+.cz-who b { font-weight: 200; font-size: 2rem; color: #26262a; }
+.cz-who span { font-size: 1.0625rem; color: #26262a; }
+.cz-sub { margin: .1rem 0 0; font-size: .8125rem; color: #8a877e; }
+.cz-gr { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .75rem; }
+.cz-gr button { border: 1px solid #e3e0d8; background: #fff; border-radius: .875rem; padding: .8rem .25rem; font-size: 1rem; font-weight: 600; color: #26262a; box-shadow: 0 2px 0 #e3e0d8; text-align: center; }
+.cz-gr button small { display: block; font-size: .6875rem; font-weight: 400; color: #8a877e; margin-top: .15rem; }
+.cz-gr button[aria-pressed="true"] { background: #c2473f; border-color: #c2473f; color: #fff; }
+.cz-gr button[aria-pressed="true"] small { color: #fbe3df; }
+.cz-gr .cz-sb { grid-column: span 3; background: #f3dc7c; border-color: #e2c75a; color: #3d3104; }
+.cz-gr .cz-sb[aria-pressed="true"] { background: #fbf6e2; color: #6b5608; border-color: #e2c75a; }
+.cz-gr button:active { transform: translateY(1px); box-shadow: none; }
+.cz-rm { display: block; width: 100%; margin-top: .75rem; padding: .8rem; border-radius: .875rem; background: #ece9e2; font-size: .9375rem; color: #26262a; }
+.yy-c[data-sb] { color: #9a7a07; }

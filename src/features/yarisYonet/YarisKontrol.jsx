@@ -8,6 +8,7 @@ import { raceDays } from "@/features/athletes/raceWeather";
 import { loadCourse, loadRoundsOf, savePlanKeys, saveRounds, saveTimer, watchRounds } from "@/features/athletes/raceLiveStore";
 import { finishSteps, orderWithout, startBlock, startedRow, yayinPath } from "@/features/broadcast/startFlow";
 import { PenSheet } from "@/features/broadcast/PenSheet";
+import { CezaSheet } from "./CezaSheet";
 import { useLiveSync } from "@/features/raceMedia/useLiveSync";
 import { VoidSheet, useRaceFlow } from "@/features/raceMedia/useRaceFlow";
 import { RoundsScreen } from "@/features/rounds/RoundsScreen";
@@ -268,8 +269,8 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   useEffect(() => {
     const k = (ent?.route || []).lastIndexOf("F");
     const fin = k >= 0 ? ent.legs?.[k] || [] : [];
-    onStatus?.({ fin: Object.fromEntries(fin.map((s, i) => [s, i + 1])), pen: ent?.pen || {} });
-  }, [ent, onStatus]);
+    onStatus?.({ fin: Object.fromEntries(fin.map((s, i) => [s, i + 1])), pen: ent?.pen || {}, sb: rounds[lastS?.id]?.sb || {} });
+  }, [ent, onStatus, rounds, lastS]);
 
   // Ceza: bu grubun son startına (PenSheet, Yayın'daki aynı pencere)
   const penS = lastS;
@@ -284,6 +285,24 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     try {
       await saveRounds(orgId, raceId, penS.id, { ...prev, pen: next }, prev);
       setRounds((r) => ({ ...r, [penS.id]: { ...prev, pen: next } }));
+    } catch {
+      fail();
+    }
+  };
+  // Sarı bayrak (Seyhun 2026-12-08): yarışa yazılır (uygulamada olmasa da; Cezalar, antrenör/kulüp görür); uygulamadaysa ekranına da gider
+  const sbRace = (sail) => !!(penS && rounds[penS.id]?.sb?.[sail]);
+  const sbNow = (sail) => sbRace(sail) || !!saha?.sbOf(sail);
+  const setSb = async (row, on) => {
+    if (saha?.devOf(row.sail) && !!saha.sbOf(row.sail) !== on) saha.sb(row);
+    if (!penS) return on && !saha?.devOf(row.sail) ? toast("Henüz start yok.") : undefined;
+    const prev = rounds[penS.id] || { route: [], legs: [] };
+    const next = { ...(prev.sb || {}) };
+    if (on) next[row.sail] = 1;
+    else delete next[row.sail];
+    try {
+      await saveRounds(orgId, raceId, penS.id, { ...prev, sb: next }, prev);
+      setRounds((r) => ({ ...r, [penS.id]: { ...prev, sb: next } }));
+      if (!saha?.devOf(row.sail)) toast(on ? `${row.sail} · Sarı bayrak verildi` : "Sarı bayrak kaldırıldı");
     } catch {
       fail();
     }
@@ -398,7 +417,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
               <b>
                 {who.sail} · {who.title}
               </b>
-              <span>{[who.cls, who.grp ? `${who.grp} grup` : "", inApp?.(who.sail) ? "" : "uygulamada değil", who.pen, saha?.sbOf(who.sail) ? "Sarı bayrak" : ""].filter(Boolean).join(" · ")}</span>
+              <span>{[who.cls, who.grp ? `${who.grp} grup` : "", inApp?.(who.sail) ? "" : "uygulamada değil", who.pen, sbNow(who.sail) ? "Sarı bayrak" : ""].filter(Boolean).join(" · ")}</span>
             </button>
             <button type="button" className="yk-x yk-gear" onClick={() => setWhoSet(true)} aria-label="Sporcu ayarları" data-press>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -418,7 +437,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
             <button type="button" onClick={() => (penS ? setPenOpen(who.sail) : toast("Henüz start yok."))} data-press>
               Ceza
             </button>
-            <button type="button" aria-pressed={!!saha?.sbOf(who.sail)} onClick={() => saha?.sb(who)} data-press>
+            <button type="button" aria-pressed={sbNow(who.sail)} onClick={() => setSb(who, !sbNow(who.sail))} data-press>
               Sarı bayrak
             </button>
             {inApp?.(who.sail) && (
@@ -600,7 +619,18 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
         </div>
       </Sheet>
       <VoidSheet ask={rf.ask} onChoose={(r) => (rf.choose(r), push())} />
-      <PenSheet key={String(penOpen)} open={!!penOpen} onClose={() => setPenOpen(false)} title={penS ? `Ceza · ${[typeof penOpen === "string" ? penOpen : grp, raceName(penS)].filter(Boolean).join(" · ")}` : "Ceza"} entries={entries} members={typeof penOpen === "string" ? [penOpen] : members} pen={penOf} onSet={setPen} />
+      <CezaSheet
+        open={typeof penOpen === "string"}
+        onClose={() => setPenOpen(false)}
+        sail={typeof penOpen === "string" ? penOpen : ""}
+        name={who && who.sail === penOpen ? who.title : ""}
+        sub={penS ? [raceName(penS), grp || "", saha?.devOf(penOpen) ? "" : "uygulamada değil"].filter(Boolean).join(" · ") : ""}
+        code={typeof penOpen === "string" ? penOf[penOpen] || "" : ""}
+        sb={typeof penOpen === "string" && sbNow(penOpen)}
+        onCode={(c) => setPen(penOpen, c)}
+        onSb={(on) => setSb(who && who.sail === penOpen ? who : { sail: penOpen, name: "" }, on)}
+      />
+      <PenSheet key={String(penOpen)} open={penOpen === true} onClose={() => setPenOpen(false)} title={penS ? `Ceza · ${[typeof penOpen === "string" ? penOpen : grp, raceName(penS)].filter(Boolean).join(" · ")}` : "Ceza"} entries={entries} members={typeof penOpen === "string" ? [penOpen] : members} pen={penOf} onSet={setPen} />
       <RoundsScreen open={voice} onClose={() => setVoice(false)} orgId={orgId} raceId={raceId} startId={curS?.id || ""} />
     </>
   );
