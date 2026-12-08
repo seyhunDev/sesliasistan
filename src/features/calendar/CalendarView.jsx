@@ -6,6 +6,7 @@ import "@/features/home/kagit.css";
 import "./calKagit.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { BackLink } from "@/components/ui/BackLink";
 import { ImpTag } from "@/components/ui/ImpTag";
 import { isImportant } from "@/lib/planImportant";
 import { Icon } from "@/components/ui/Icon";
@@ -132,9 +133,9 @@ export function CalendarView({ initial }) {
   return (
     <main data-theme="light" className={`sh cal-sh kg ${liveHead.variable}`}>
       <header className="sh-top">
-        <Link href="/" aria-label="Geri" data-press className="sh-rb">
+        <BackLink href="/" aria-label="Geri" data-press className="sh-rb">
           <Icon name="back" className="size-5" />
-        </Link>
+        </BackLink>
         <h1 className="sh-date m-0">Takvim</h1>
         <Link href="/schedule" aria-label="Ders programı" data-press className="sh-rb">
           <Icon name="book" className="size-5" />

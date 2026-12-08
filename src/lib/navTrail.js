@@ -131,6 +131,12 @@ export function goBack(router, href = "/") {
   if (typeof window === "undefined") return;
   scoreBack(); // puanlama: asistanın açtığı sayfadan hemen geri dönüldüyse
   if (pending && Date.now() - pending < (pendingWait || WAIT)) return;
+  // Uygulama dışı sayfa (herkese açık ekran, iz kurulmamış): tarayıcı geçmişi varsa ona, yoksa verilen sayfaya
+  if (!installed) {
+    if (window.history.length > 1) router.back();
+    else router.replace(href);
+    return;
+  }
   if (!canGoBack()) {
     router.replace(href);
     return;

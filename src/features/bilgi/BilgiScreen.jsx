@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { goBack } from "@/lib/navTrail";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { sunsetHM } from "@/lib/attRemind";
@@ -1164,8 +1165,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   const canBack = useSyncExternalStore(noSub, () => window.history.length > 1, () => false);
   const leave = () => {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-    if (window.history.length > 1) router.back();
-    else router.replace("/");
+    goBack(router, "/");
   };
   // Çıkış (Seyhun 2026-11-25, geri düğmesinin yerine): iki dokunuş (denizde yanlışlıkla çıkılmasın: ilki "Çıkılsın mı?", 3 sn içinde
   // ikincisi çıkar). GPS, iz, pusula kaydı, ses ve ekran kilidi durur; Yönet'te tekne hemen Offline, konumu gösterilmez.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { BackLink } from "@/components/ui/BackLink";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase/clientApp";
 import { authFetch } from "@/lib/authFetch";
@@ -78,7 +78,8 @@ function useMyAthletes(profile, uid) {
 const grpOfStart = (s, rounds) => (s ? s.grp || rounds?.[s.id]?.grp || "" : "");
 
 export function YarisIzle({ raceId }) {
-  const router = useRouter();
+  // Geri: gelinen sayfaya; uygulama burada açıldıysa (bildirim, yenileme) yarışın sayfasına (ortak BackLink)
+  const up = raceId ? `/athletes/races/${raceId}` : "/athletes/races";
   const { profile, user } = useAuth();
   const { members } = useData();
   const { data } = useCanliRace(!!raceId, 3000, raceId);
@@ -112,9 +113,9 @@ export function YarisIzle({ raceId }) {
     return (
       <main className="sahne-pg yi">
         <header className="yi-top">
-          <button type="button" className="yi-rb" onClick={() => router.back()} data-press>
+          <BackLink href={up} className="yi-rb" aria-label="Geri" data-press>
             ‹
-          </button>
+          </BackLink>
           <b className="yi-tt">Yarış</b>
           <span className="yi-rb" style={{ visibility: "hidden" }} />
         </header>
@@ -163,9 +164,9 @@ export function YarisIzle({ raceId }) {
   return (
     <main className="sahne-pg yi">
       <header className="yi-top">
-        <button type="button" className="yi-rb" onClick={() => router.back()} aria-label="Geri" data-press>
+        <BackLink href={up} className="yi-rb" aria-label="Geri" data-press>
           ‹
-        </button>
+        </BackLink>
         <span className="yi-tt">
           <b>{data.race?.name || "Yarış"}</b>
           <small>{kulup ? "Kulübün sporcuları" : "Sporcularım"} · {all.length}</small>

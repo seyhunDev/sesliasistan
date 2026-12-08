@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { BackLink } from "@/components/ui/BackLink";
 import { Icon } from "@/components/ui/Icon";
 import { STATUS, addDays, dowOf } from "@/lib/fitness/model";
 
@@ -58,9 +58,9 @@ export function FsHead({ label, back = "/", onBack, onMore, onAdd, addLabel = "E
           <Icon name="back" className="size-5" />
         </button>
       ) : (
-        <Link href={back} aria-label="Geri" data-press className="fs-rb">
+        <BackLink href={back} aria-label="Geri" data-press className="fs-rb">
           <Icon name="back" className="size-5" />
-        </Link>
+        </BackLink>
       )}
       <span className="fs-date">{label ?? `Fitness · ${d}`}</span>
       {children}
