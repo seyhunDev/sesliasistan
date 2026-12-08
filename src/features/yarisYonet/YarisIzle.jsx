@@ -109,17 +109,31 @@ export function YarisIzle({ raceId }) {
   const mineSet = useMemo(() => new Set(mine.map((e) => e.sail)), [mine]);
   const saha = useSaha({ raceName: data?.race?.name || "", sails: mine.map((e) => e.sail), grpName: hoca ? hocalar.find((h) => h.uid === hoca)?.name || "" : "" });
 
-  if (!data)
+  // Yüklenirken sayfanın iskeleti (Seyhun 2026-12-08 "önce loading, sayfayı hazır açalım"): yarış ve sporcular gelince tam açılır
+  if (!data || names === null)
     return (
-      <main className="sahne-pg yi">
+      <main className="sahne-pg yi" aria-busy="true">
         <header className="yi-top">
           <BackLink href={up} className="yi-rb" aria-label="Geri" data-press>
             ‹
           </BackLink>
-          <b className="yi-tt">Yarış</b>
+          <span className="yi-tt">
+            <b>{data?.race?.name || "Yarış"}</b>
+            <small>Yükleniyor…</small>
+          </span>
           <span className="yi-rb" style={{ visibility: "hidden" }} />
         </header>
         <div className="yi-ts shimmer" style={{ height: "4.25rem" }} />
+        <div className="yi-seg shimmer" style={{ height: "2.375rem" }} />
+        <div className="yi-sq" style={{ marginTop: "1.5rem" }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="shimmer" style={{ height: "4.5rem", borderRadius: "0.75rem" }} />
+          ))}
+        </div>
+        <div className="yi-bar">
+          <div className="shimmer" style={{ flex: 1.6, height: "3rem", borderRadius: "0.875rem" }} />
+          <div className="shimmer" style={{ flex: 1, height: "3rem", borderRadius: "0.875rem" }} />
+        </div>
       </main>
     );
 
