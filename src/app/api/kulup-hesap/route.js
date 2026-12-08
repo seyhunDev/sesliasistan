@@ -7,6 +7,7 @@ export const runtime = "nodejs";
 // Kulüp hesapları (lib/server/kulupHesap.js; Admin › Kulüpler). Yalnız Velora ana hesabı. POST { op }:
 //  "liste" → { hesaplar: { [kulüp]: { uid, kullanici, sifre, at, sporcu, antrenor, tyf (TYF listesindeki etkin sporcu) } } }
 //  "ac" { clubId, kullanici? } → { hesap }
+//  "antrenorler" { clubId } → { rows: [{ ad, login, durum (aktif|arsiv|ayrildi|silindi), at, sporcu }] }
 //  "sporcular" { clubId } → { hesap, rows: [{ ad, yil, sinif, lisans, arsiv }] } (Admin'de kulübe dokununca)
 //  "anadan" { clubId } → { yeni, birlesen } ana hesabın sporcu listesini kendi kulübünün hesabına kopyalar (kulupHesap.anadanAktar)
 //  "aktar" { clubId } → { n } TYF listesindeki ve havuzdaki sporcuları kulübün listesine işler (var olanı günceller)
@@ -62,6 +63,23 @@ export async function POST(request) {
     const { tyfdenAktar } = await import("@/lib/server/tyfSunucu");
     await K.havuzTemizle(db, uid).catch(() => 0);
     return NextResponse.json({ n: await tyfdenAktar(db, uid, clubId) });
+  }
+  if (op === "antrenorler") {
+    // Kulübün antrenörleri, arşivdekiler ve silinenler dahil (Seyhun 2026-12-08 "ben admin tarafından silinmiş, arşivlenmiş diye göreyim")
+    const uid = await K.kulupUid(db, clubId);
+    if (!uid) return NextResponse.json({ rows: [] });
+    const [mem, ath] = await Promise.all([
+      db.collection("orgs").doc(uid).collection("members").where("kind", "==", "staff").get(),
+      db.collection("orgs").doc(uid).collection("athletes").select("antrenorlar").get(),
+    ]);
+    const say = {};
+    for (const d of ath.docs) for (const c of d.get("antrenorlar") || []) say[c] = (say[c] || 0) + 1;
+    const rows = mem.docs.map((d) => {
+      const x = d.data() || {};
+      return { ad: x.name || "", login: x.loginName || "", durum: x.silindi ? "silindi" : x.status === "archived" ? "arsiv" : x.status === "left" ? "ayrildi" : "aktif", at: (x.silindi ? x.leftAt : x.arsivAt) || "", sporcu: say[d.id] || 0 };
+    });
+    const sira = { aktif: 0, arsiv: 1, ayrildi: 2, silindi: 3 };
+    return NextResponse.json({ rows: rows.sort((a, b) => sira[a.durum] - sira[b.durum] || a.ad.localeCompare(b.ad, "tr")) });
   }
   if (op === "sporcular") {
     // Kulübün sporcuları: hesabı varsa kulübün kendi listesi, yoksa TYF listesi
