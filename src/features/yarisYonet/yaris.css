@@ -180,3 +180,12 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yy-sw::after { content: ""; position: absolute; left: .1875rem; top: .1875rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #fff; transition: transform .15s; }
 .yy-tk[aria-checked="true"] .yy-sw { background: #2f6f5e; }
 .yy-tk[aria-checked="true"] .yy-sw::after { transform: translateX(1.125rem); }
+
+/* Sporcu paneli büyük kare düğmeler ve ayar simgesi (Seyhun 2026-12-08) */
+.yk-ac.yk-big { grid-template-columns: repeat(4, 1fr); gap: .45rem; }
+.yk-ac.yk-big3 { grid-template-columns: repeat(3, 1fr); }
+.yk-ac.yk-big button { height: auto; aspect-ratio: 1; max-height: 6.5rem; border-radius: 1rem; font-size: .9375rem; }
+.yk-gear { display: grid; place-items: center; }
+.yk-gear svg { width: 1.1rem; height: 1.1rem; }
+.yk-ops button:disabled { opacity: .6; }
+.yk-ops .yk-app { flex-direction: column; align-items: flex-start; gap: .15rem; }

@@ -42,6 +42,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const [finOpen, setFinOpen] = useState(null);
   const [msgOpen, setMsgOpen] = useState(false);
   const [ayar, setAyar] = useState(false);
+  const [whoSet, setWhoSet] = useState(false); // sporcu ayarları (Uygulamaya ekle; Seyhun 2026-12-08)
   const [msgText, setMsgText] = useState("");
   const [clock, setClock] = useState(0);
   useEffect(() => {
@@ -399,11 +400,18 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
               </b>
               <span>{[who.cls, who.grp ? `${who.grp} grup` : "", inApp?.(who.sail) ? "" : "uygulamada değil", who.pen, saha?.sbOf(who.sail) ? "Sarı bayrak" : ""].filter(Boolean).join(" · ")}</span>
             </button>
+            <button type="button" className="yk-x yk-gear" onClick={() => setWhoSet(true)} aria-label="Sporcu ayarları" data-press>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+              </svg>
+            </button>
             <button type="button" className="yk-x" onClick={() => onWho?.(null)} aria-label="Hepsine dön" data-press>
               ✕
             </button>
           </div>
-          <div className="yk-ac">
+          {/* Büyük kare düğmeler (Seyhun 2026-12-08 "daha büyük butonlar, kare, kolay tıklayayım"); Uygulamaya ekle ayar simgesinde */}
+          <div className={`yk-ac yk-big${inApp?.(who.sail) ? "" : " yk-big3"}`}>
             <button type="button" className="yk-talk" onClick={(e) => saha?.talk(e, who)} data-press>
               Konuş
             </button>
@@ -413,13 +421,9 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
             <button type="button" aria-pressed={!!saha?.sbOf(who.sail)} onClick={() => saha?.sb(who)} data-press>
               Sarı bayrak
             </button>
-            {inApp?.(who.sail) ? (
+            {inApp?.(who.sail) && (
               <button type="button" onClick={() => (curS ? setVoice(true) : toast("Henüz start yok."))} data-press>
                 Dönüş
-              </button>
-            ) : (
-              <button type="button" onClick={() => onApp?.(who)} data-press>
-                Uygulamaya ekle
               </button>
             )}
           </div>
@@ -506,6 +510,24 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
             <button type="button" onClick={() => (setAyar(false), setMsgOpen(true))} data-press>
               Mesaj
             </button>
+          </div>
+        </div>
+      </Sheet>
+      <Sheet open={whoSet && !!who} onClose={() => setWhoSet(false)} title={who ? `${who.sail} · ${who.title}` : "Sporcu"}>
+        <div className="yk-set-sh">
+          <p className="yk-kk">Uygulama</p>
+          <div className="yk-ops">
+            {who && inApp?.(who.sail) ? (
+              <button type="button" className="yk-app" disabled data-press>
+                Uygulamada
+                <small>Sporcu uygulamaya ekli</small>
+              </button>
+            ) : (
+              <button type="button" className="yk-app" onClick={() => (setWhoSet(false), onApp?.(who))} data-press>
+                Uygulamaya ekle
+                <small>Sporcu hesabı açılır, giriş bilgisi paylaşılır</small>
+              </button>
+            )}
           </div>
         </div>
       </Sheet>
