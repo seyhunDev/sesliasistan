@@ -8,7 +8,7 @@ import { MAP_ATTR, MAP_STYLE, loadMapLibre } from "@/lib/maplibre";
 import { denseArrows, regionSteps, regionUrl, shapeRegion, mmColor, pTone, rainShare } from "@/lib/regionMap";
 import { colorOf } from "@/lib/windMap";
 import { km } from "@/lib/windObs";
-import { PLACE, dirDeg, kn as knTxt, windName } from "./weather";
+import { PLACE, dirDeg, kn as knTxt, pointName, windName } from "./weather";
 
 // Bölge haritası (Seyhun 2026-10-28 "Evet, böyle yap", örnek bolge-haritasi): Yemek'teki gibi akıcı vektör harita (MapLibre, OpenFreeMap)
 // koyu "Fiord" görünümde; bulunduğun yer ortada. Üstte Rüzgâr · Yağış. Rüzgâr: ~5 km'de bir renkli oklar (renk şiddet, yön rüzgârın estiği yön)
@@ -360,15 +360,5 @@ function nearest(spots, p) {
   return best;
 }
 
-// Dokunulan noktanın adı (OpenStreetMap): köy / mahalle / ilçe; bulunamazsa "Seçilen nokta"
-export async function pointName({ lat, lon }) {
-  try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=tr&lat=${lat}&lon=${lon}`);
-    const j = r.ok ? await r.json() : null;
-    const a = j?.address || {};
-    const name = a.village || a.suburb || a.neighbourhood || a.town || a.hamlet || a.city_district || a.county || a.city || "";
-    return { name: name || "Seçilen nokta", region: a.province || a.state || "" };
-  } catch {
-    return { name: "Seçilen nokta", region: "" };
-  }
-}
+// Dokunulan noktanın adı (weather.js pointName)
+export { pointName };

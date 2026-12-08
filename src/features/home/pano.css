@@ -115,6 +115,7 @@ body.sh-pro { background: #0b0b0c; }
 .sp-race { order: 5; }
 .sp .sh-tiles { order: 6; }
 .sp .sh-ipwx { order: 7; }
+@media (max-width: 47.99rem) { .sp .sh-ipwx { order: -1; } }
 .sp .sh-hi { font-size: clamp(1.9rem, 8vw, 2.6rem); margin: .8rem 0 .3rem; }
 .sp .sh-hi em { color: #d4ff3a; }
 @media (min-width: 48rem) {

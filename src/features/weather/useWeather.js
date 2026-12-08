@@ -2,15 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { cached, dayHours, getPlace, loadWeather, samePlace, setPlace } from "./weather";
+import { cached, dayHours, getPlace, isAutoPlace, loadWeather, refreshAutoPlace, samePlace, setPlace } from "./weather";
 
 // Seçili konumun (varsayılan Dikili) hava durumu: önbellekten hemen, sonra 15 dakikada bir ve uygulamaya dönünce yenilenir.
 // Konum profilde (users.weatherPlace) de saklanır; başka cihazda seçildiyse bu cihaza da uygulanır.
 export function useWeather() {
   const { profile } = useAuth();
   const saved = profile?.weatherPlace;
+  // Elle seçilen yer (auto: false) başka cihaza da geçer; otomatik mod cihaz konumundan (refreshAutoPlace) güncellenir
   useEffect(() => {
-    if (saved?.lat != null && !samePlace(saved, getPlace())) setPlace(saved);
+    if (saved?.auto === false && saved.lat != null && (isAutoPlace() || !samePlace(saved, getPlace()))) setPlace(saved, false);
   }, [saved]);
   const [w, setW] = useState(() => (typeof window === "undefined" ? null : cached()));
   const [err, setErr] = useState(false);
@@ -24,7 +25,11 @@ export function useWeather() {
   }, []);
   useEffect(() => {
     let alive = true;
-    const run = () => alive && refresh(false);
+    const run = () => {
+      if (!alive) return;
+      refresh(false);
+      refreshAutoPlace();
+    };
     run();
     const t = setInterval(run, 15 * 60e3);
     const onVis = () => document.visibilityState === "visible" && run();
@@ -54,3 +59,15 @@ export function windAt(w, date, time) {
 
 // Varsayılan rüzgâr sınırı (kn): üstündeyse "Senin için"de uyarı çıkar. Ayarlardan değiştirilebilir (users.windLimit).
 export const WIND_LIMIT = 15;
+
+// Seçili hava yeri (sa-place olayıyla güncellenir) ve konumdan mı geldiği
+export function usePlace() {
+  const [p, setP] = useState(() => (typeof window === "undefined" ? null : { ...getPlace(), auto: isAutoPlace() }));
+  useEffect(() => {
+    const on = () => setP({ ...getPlace(), auto: isAutoPlace() });
+    on();
+    window.addEventListener("sa-place", on);
+    return () => window.removeEventListener("sa-place", on);
+  }, []);
+  return p;
+}

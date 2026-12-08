@@ -8,9 +8,9 @@ import { getPlace } from "@/features/weather/weather";
 
 // Hava durumu tam sayfa (ana sayfadaki Hava kutusu açar). 2026-11-22'den beri ana sayfayla aynı açık tema ve aynı Hava kutusu (WeatherTop, WxPanel).
 export default function WeatherPage() {
-  const { w, err, refresh } = useWeather();
+  const { w, refresh } = useWeather();
   const place = getPlace();
-  if (w?.today) return <WeatherTop key={w.place || place.name} w={w} err={err} refresh={refresh} />;
+  if (w?.today) return <WeatherTop key={w.place || place.name} w={w} refresh={refresh} />;
   return (
     <main className="iph iph-page acik sahne-pg hv-kg">
       <header className="iph-hd">
