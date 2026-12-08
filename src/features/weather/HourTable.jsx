@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useNow } from "@/hooks/useNow";
 import { colorOf } from "@/lib/windMap";
-import { PLACE, getPlace, mmTone, sky, skyTone } from "./weather";
+import { PLACE, getPlace, knColor, mmTone, sky, skyTone } from "./weather";
 import { STEP, hourCols, markAt, mmText } from "./hourCols";
 import { useWindObs } from "./useWindObs";
 
@@ -24,7 +24,7 @@ const DARK_SKY = { sun: "text-amber-300", cloudSun: "text-amber-200", moon: "tex
 // ("8–11" rüzgâr–sağanak) ve grafikte açık mavi nokta; tahmin satırları hep tahmin kalır (2026-11-04, sütunları karıştırmıyordu). Altta "Ölçülen: Dikili istasyonu". Bugünse şimdiki saatin sütunu kırmızı çerçeveli ve açılışta solda görünür;
 // başka günde sabah 6'dan başlar. marks: [{ at: "HH:MM", label }] plan / start saatleri pembe dikey çizgi ve altında kısa yazı.
 // Renkler CSS değişkeniyle (--ht-mut, --ht-line, --ht-rain, --ht-now, --ht-obs, --ht-mark, --ht-cell): lacivert kartta varsayılanlar, açık sayfada tone="light".
-export function HourTable({ rows, next = null, date, tone = "dark", onClick, className = "", place = null, far = false, marks = [], obs = null, station = null, nowMs = null, scale = 1, flat = false, maxKn = 0 }) {
+export function HourTable({ rows, next = null, date, tone = "dark", onClick, className = "", place = null, far = false, marks = [], obs = null, station = null, nowMs = null, scale = 1, flat = false, maxKn = 0, noChart = false }) {
   const clock = useNow();
   const now = nowMs != null ? new Date(nowMs) : clock;
   const ref = useRef(null);
@@ -59,7 +59,7 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
         className={`flex overflow-hidden rounded-[1.125rem] bg-[color:var(--ht-card)] ${onClick ? "cursor-pointer" : ""}`}
       >
         <div className="shrink-0 border-r border-[color:var(--ht-line)]">
-          <div style={{ height: CH }} aria-hidden="true" />
+          <div style={{ height: noChart ? 4 : CH }} aria-hidden="true" />
           <div className="py-1">
           {labels.map(([a, b, o], i) => (
             <div key={i} className={`flex h-7 items-center whitespace-nowrap pl-3 pr-2 text-[0.6875rem] font-semibold ${o ? "text-[color:var(--ht-obs)]" : "text-[color:var(--ht-mut)]"}`}>
@@ -70,7 +70,7 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
           </div>
         </div>
         <div ref={ref} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <WindChart cols={cols} nowAt={nowAt} maxKn={maxKn} />
+          {noChart ? <div aria-hidden="true" className="h-1" /> : <WindChart cols={cols} nowAt={nowAt} maxKn={maxKn} />}
           <div className="relative flex w-max py-1">
             {cols.map((c, i) => {
               const s = sky(c.code, c.day);
@@ -94,10 +94,12 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
                     {rain && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1" style={{ background: rain }} />}
                     {mmText(c.mm)}
                   </Cell>
-                  <Cell className="text-[0.875rem] font-bold">{c.wind}</Cell>
+                  <Cell className="text-[0.875rem] font-bold">
+                    {c.wind != null && acik ? <span className="grid h-6 w-9 place-items-center rounded-[3px] text-[0.8125rem] font-semibold text-[#1d1d1d]" style={{ background: knColor(c.wind) }}>{c.wind}</span> : c.wind}
+                  </Cell>
                   <Cell>
                     {(c.gust ?? c.wind) != null && acik ? (
-                      <span className={`text-[0.875rem] font-bold ${(c.gust ?? c.wind) >= 18 ? "text-[color:var(--warn)]" : ""}`}>{c.gust ?? c.wind}</span>
+                      <span className="grid h-6 w-9 place-items-center rounded-[3px] text-[0.8125rem] font-semibold text-[#1d1d1d]" style={{ background: knColor(c.gust ?? c.wind) }}>{c.gust ?? c.wind}</span>
                     ) : (c.gust ?? c.wind) != null && (
                       <span className="grid h-6 w-9 place-items-center rounded-md text-[0.8125rem] font-bold text-[#0b1730]" style={{ background: colorOf(c.gust ?? c.wind) }}>
                         {c.gust ?? c.wind}

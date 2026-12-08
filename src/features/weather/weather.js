@@ -379,3 +379,12 @@ export function weatherDigest(w) {
   w.days.forEach((d) => lines.push(`${dname(d.date)}: ${d.min}–${d.max}°C, ${sky(d.code).label}, en yüksek rüzgâr ${wind(d.wind, d.gust, d.dir)}`));
   return lines.join("\n");
 }
+
+// Windguru tarzı hücre rengi (Seyhun 2026-12-08 "Windguru gibi göstersek, grafiğin altında ve günlerde"): kâğıt görünümünde saatlik tablonun rüzgâr ve
+// sağanak hücreleri ile ana sayfa gün şeridi aynı tek ölçeği kullanır (kn → pastel zemin; koyu yazı).
+const KN_RAMP = [[0, "#e8eef2"], [6, "#b8e0d0"], [10, "#8fd49a"], [14, "#d9e36a"], [18, "#f3c75a"], [22, "#f0954a"], [28, "#e0605a"], [34, "#b05ab0"]];
+export function knColor(v) {
+  let c = KN_RAMP[0][1];
+  for (const [t, x] of KN_RAMP) if ((v ?? 0) >= t) c = x;
+  return c;
+}
