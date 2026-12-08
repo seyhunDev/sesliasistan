@@ -99,7 +99,18 @@ export function useSaha({ raceName = "", sails = [], grpName = "" }) {
       toast("Gönderilemedi");
     }
   };
+  // Sarı bayrağı ekrana yeniden gönder ya da kaldır (aç/kapa değil; Seyhun 2026-12-08 "tekrar verince geri çekiliyor")
+  const sbSet = async (row, on) => {
+    const m = devOf(row.sail);
+    if (!m) return;
+    try {
+      await setCeza(org, m.id, on ? "sb" : null);
+      logEv(org, on ? { kind: "ceza", k: "sb", to: row.sail, dev: m.id } : { kind: "ceza-off", k: "sb", to: row.sail, dev: m.id }, ctx);
+    } catch {
+      toast("Ekrana gönderilemedi");
+    }
+  };
   const recSec = ptt.rec ? Math.max(0, Math.floor((now - ptt.rec.t0) / 1000)) : 0;
   const recTime = `${Math.floor(recSec / 60)}:${pad(recSec % 60)}`;
-  return { openIt, closeIt, kanalName: kanal?.name || "", inCh: members.length, tname, org, ch, ptt, talk, msg, sb, sbOf, devOf, boatsOf, recTime, live: grpDevs.length };
+  return { openIt, closeIt, kanalName: kanal?.name || "", inCh: members.length, tname, org, ch, ptt, talk, msg, sb, sbSet, sbOf, devOf, boatsOf, recTime, live: grpDevs.length };
 }

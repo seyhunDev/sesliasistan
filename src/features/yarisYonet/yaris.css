@@ -205,3 +205,5 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .cz-gr button:active { transform: translateY(1px); box-shadow: none; }
 .cz-rm { display: block; width: 100%; margin-top: .75rem; padding: .8rem; border-radius: .875rem; background: #ece9e2; font-size: .9375rem; color: #26262a; }
 .yy-c[data-sb] { color: #9a7a07; }
+.cz-gr .cz-sb small { color: #6b5608; }
+.cz-gr .cz-sbu { grid-column: span 3; background: #fbfaf7; color: #6b5608; font-weight: 500; padding: .6rem; }
