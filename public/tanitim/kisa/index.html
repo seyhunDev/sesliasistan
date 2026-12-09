@@ -177,7 +177,7 @@ button{font:inherit;color:inherit}
 const LOGO='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#26262a"/><path d="M28 27 L37.6 27 C 43 41, 46.5 52, 50 59 L58.6 27 L72 27 L56 71 L44 71 Z" fill="#d4ff3a"/></svg>';
 /* Katıl ve giriş adresleri: sitede /tanitim/?k=kisa#katil, örnekte canlı site */
 const SITE=/sesliasistan\.netlify\.app$/.test(location.hostname)?'':'https://sesliasistan.netlify.app';
-const JOIN=SITE+'/tanitim/?k=kisa#katil', LOGIN=SITE+'/';
+const JOIN=SITE+'/register?k=kisa', LOGIN=SITE+'/';
 /* Uygulama içinde (?app): Velora ilk girişte bu sayfayı tam ekran açar (src/features/onboarding/IlkTanitim.jsx). Atla ya da son sahne
    uygulamaya "velora-tanitim-bitti" iletisi gönderir; Katıl/Giriş ekranı gösterilmez. İçerik (yazı, ses) yine bu sayfada, tek kaynak. */
 const APP=new URLSearchParams(location.search).has('app');
