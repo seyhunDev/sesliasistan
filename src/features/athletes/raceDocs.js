@@ -1044,12 +1044,19 @@ export function loadFonts() {
   if (fontLogo !== LOGO()) fontCache = null;
   fontLogo = LOGO();
   fontCache ||= Promise.all(
-    [...Object.entries(FONT_FILES).map(([k, file]) => [k, `/fonts/${file}`]), ...(fontLogo ? [["logo", fontLogo]] : []), ...Object.entries(FORM_LOGOS)].map(async ([k, url]) => {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("Belge dosyaları alınamadı.");
-      return [k, new Uint8Array(await res.arrayBuffer())];
+    [...Object.entries(FONT_FILES).map(([k, file]) => [k, `/fonts/${file}`]), ...(fontLogo ? [["logo", fontLogo, true]] : []), ...Object.entries(FORM_LOGOS).map(([k, u]) => [k, u, true])].map(async ([k, url, opt]) => {
+      // Logolar isteğe bağlı (Seyhun 2026-12-09 "PDF hazırla çalışmıyor"): kulüp logosu başka siteden gelip alınamazsa
+      // (CORS, silinmiş dosya) belge logosuz çizilir; yalnız yazı tipleri olmadan belge hazırlanamaz
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(String(res.status));
+        return [k, new Uint8Array(await res.arrayBuffer())];
+      } catch (e) {
+        if (opt) return [k, null];
+        throw new Error("Belge dosyaları alınamadı.", { cause: e });
+      }
     }),
-  ).then(Object.fromEntries, (e) => {
+  ).then((list) => Object.fromEntries(list.filter(([, v]) => v)), (e) => {
     fontCache = null;
     throw e;
   });
