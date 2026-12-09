@@ -1161,7 +1161,8 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         <ul className={`${card} divide-y divide-line overflow-hidden`}>
           {[
             // Yayın yerine Yarış Yönet (Seyhun 2026-12-07 "yayın butonu artık yönet olsun"); Yayın kurulumu Yarış Yönet ⋯ içinde
-            isOwner && start.id && admin && ["Yarış Yönet", () => router.push(`/yaris?r=${start.id}`)],
+            // Yarışı yönet yalnız burada (Seyhun 2026-12-09 "ana sayfada değil sade ayarlarda"); sayfanın altındaki düğme kalktı
+            isOwner && start.id && admin && ["Yarışı yönet", () => router.push(`/yaris?r=${start.id}`)],
             !admin && takip && ["Takip", () => router.push(`/canli/${takip.id}`)],
             ["Bilgileri düzenle", () => setEdit(true)],
             // Kendi açtığın yarışı sitedeki yarışa bağla (Seyhun 2026-11-07 "hem kendim oluşturabilmeliyim hem siteden ekleyebilmeliyim"); yalnız Velora sahibi

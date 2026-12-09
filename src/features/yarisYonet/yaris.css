@@ -53,8 +53,6 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yy-big { font-size: 1rem; text-align: center; padding: .5rem 0; }
 .yy-sh .yy-row { border-bottom-color: color-mix(in srgb, currentColor 12%, transparent); }
 /* Yarış detayının altında "Yarışı yönet" (yalnız Seyhun) */
-.rz-yy { position: fixed; left: 0; right: 0; bottom: calc(var(--bar-b, var(--dome-h, var(--stage-h, 5.5rem))) + .75rem); z-index: 30; max-width: 30rem; margin: 0 auto; padding: 0 1.25rem; }
-.rz-yy .btn { width: 100%; }
 /* Yönet: kare durumları (yeşil = bitirdi + sırası, kırmızı = ceza kodu) */
 .yy-k { position: relative; }
 .yy-k em { position: absolute; top: .25rem; right: .4rem; font-style: normal; font-size: .625rem; color: #2f6f5e; max-width: calc(100% - .5rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

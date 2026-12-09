@@ -29,7 +29,6 @@ import { goBack } from "@/lib/navTrail";
 import { siteDocBlob } from "@/features/athletes/raceSite";
 import { SiteDocs } from "@/features/athletes/SiteDocs";
 import { addResults, importResults, importToast } from "@/features/athletes/resultsImport";
-import { YarisBtn } from "@/features/yarisYonet/YarisBtn";
 import { liveHead } from "@/features/liveScreen/fonts";
 import "@/features/fitness/fitSahne.css";
 import "@/features/athletes/raceSahne.css";
@@ -335,7 +334,6 @@ function Race({ orgId, uid, email, by, mail, coach }) {
             siteDocs={race.id && race.site?.act ? (shown) => <SiteDocs orgId={orgId} race={race} shown={shown} onNew={setSiteNew} ready={!!athletes} onResults={onSiteResults} onUndo={onSiteUndo} onRefresh={onSiteRefresh} /> : null}
             onMailTo={(list) => updateDoc(doc(db, "users", uid), { mailTo: list }).catch(() => toast("Adres kaydedilemedi"))}
           />
-          {isOwner && race.id && <YarisBtn id={race.id} />}
         </>
       )}
     </main>
