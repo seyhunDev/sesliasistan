@@ -8,6 +8,7 @@ import { EXPIRY_KEYS } from "@/lib/expiry";
 import { attTakenIn, markAttTaken } from "./attTaken";
 import { todayStr } from "@/lib/utils/format";
 import { addBody, cleanBody, dropBody } from "@/lib/athleteBody";
+import { fastGet } from "@/lib/firebase/swr";
 
 // Firestore değerlerini düz hale getirir (Timestamp -> ISO tarih)
 function plain(v) {
@@ -32,7 +33,7 @@ async function src() {
 
 // Sınıf ve antrenör adları
 async function names(S) {
-  const [cls, coa] = await Promise.all([getDocs(S.col(S.classes)), getDocs(S.col("coaches"))]);
+  const [cls, coa] = await Promise.all([fastGet(S.col(S.classes)), fastGet(S.col("coaches"))]);
   const map = (snap) => snap.docs.map((d) => ({ id: d.id, name: d.data().name || "" }));
   return { classes: map(cls), coaches: map(coa) };
 }
@@ -41,6 +42,8 @@ async function names(S) {
 // Yazınca (forget) silinir; Yenile düğmesi de taze okur.
 const LIST_MS = 3 * 60e3;
 let listMemo = null; // { at, p: Promise }
+// Telefondaki kopyayla açılıp sunucudan farklı liste gelince (lib/firebase/swr.js) bellek bırakılır, sayfa tazesini okur
+if (typeof window !== "undefined") window.addEventListener("sa-fresh", () => (listMemo = null));
 
 export function loadAthletes({ fresh = false } = {}) {
   if (!fresh && listMemo && Date.now() - listMemo.at < LIST_MS) return listMemo.p;
@@ -52,7 +55,7 @@ export function loadAthletes({ fresh = false } = {}) {
 
 async function fetchAthletes() {
   const S = await src();
-  const [snap, n] = await Promise.all([getDocs(query(S.col("athletes"), orderBy("createdAt", "desc"))), names(S)]);
+  const [snap, n] = await Promise.all([fastGet(query(S.col("athletes"), orderBy("createdAt", "desc"))), names(S)]);
   const athletes = snap.docs.map((d) => {
     const a = d.data();
     return plain({
@@ -182,8 +185,8 @@ export async function deleteAthlete(id) {
 export async function loadAthlete(id) {
   const S = await src();
   const [d, hist, n] = await Promise.all([
-    getDoc(S.ref("athletes", id)),
-    getDocs(query(S.col("athletes", id, "history"), orderBy("date", "desc"))),
+    fastGet(S.ref("athletes", id)),
+    fastGet(query(S.col("athletes", id, "history"), orderBy("date", "desc"))),
     names(S),
   ]);
   if (!d.exists()) throw Object.assign(new Error("Sporcu bulunamadı."), { code: "not-found" });

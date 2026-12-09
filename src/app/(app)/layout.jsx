@@ -41,6 +41,7 @@ import { DogrulaGate } from "@/features/auth/DogrulaGate";
 import { ClubGate } from "@/features/clubs/ClubGate";
 import { installTrail } from "@/lib/navTrail";
 import { NavProgress } from "@/components/ui/NavProgress";
+import { FreshPage } from "@/components/ui/FreshPage";
 import { OpenTimer } from "@/components/ui/OpenTimer";
 import { SyncLine } from "@/components/ui/SyncLine";
 import { SwipeBack } from "@/components/ui/SwipeBack";
@@ -114,7 +115,7 @@ export default function AppLayout({ children }) {
                   {!live && isVeloraAdmin(user?.email || profile?.email) && <UpdateNote />}
                   {!live && <NewVersionBar />}
                   <PushSync profile={profile} />
-                  {kapali ? null : children}
+                  {kapali ? null : <FreshPage>{children}</FreshPage>}
                   {!live && !study && <TabBarHost />}
                   {!live && <TimerChip />}
                   {!live && <AttNote />}

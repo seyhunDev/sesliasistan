@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs, query, where } from "firebase/firesto
 import { useAuth } from "@/features/auth/AuthProvider";
 import { db } from "@/lib/firebase/clientApp";
 import { todayStr } from "@/lib/utils/format";
+import { fastGet } from "@/lib/firebase/swr";
 
 // Sporcu kendi yoklamasını, veli bağlı olduğu sporcuların yoklamasını okur (orgs/{orgId}/athleteAtt).
 // Yoklamam sayfası ve ana sayfadaki Yoklama kartı aynı kaydı kullanır. { recs: null (yükleniyor) | [...], err }
@@ -17,8 +18,8 @@ export function useMyAttendance(kind, on = true) {
     const col = collection(db, "orgs", profile.orgId, "athleteAtt");
     const job =
       kind === "parent"
-        ? getDocs(query(col, where("parents", "array-contains", profile.uid))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() })))
-        : getDoc(doc(col, profile.uid)).then((d) => (d.exists() ? [{ id: d.id, ...d.data() }] : []));
+        ? fastGet(query(col, where("parents", "array-contains", profile.uid))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() })))
+        : fastGet(doc(col, profile.uid)).then((d) => (d.exists() ? [{ id: d.id, ...d.data() }] : []));
     job.then(setRecs).catch((e) => {
       setErr(e.code === "permission-denied" ? "Yoklama bilgisine erişim yok." : "Yoklama yüklenemedi.");
       setRecs([]);
