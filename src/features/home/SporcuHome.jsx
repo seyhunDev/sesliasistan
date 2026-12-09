@@ -106,7 +106,7 @@ export function SporcuHome() {
       )}
       <YoklamaFold parent={parent} />
       {!parent && (
-        <Fold id="sp-uyg" title="Uygulamalar" sum="Velora Sailing" wideOpen>
+        <Fold id="sp-uyg-a" defOpen title="Uygulamalar" sum="Velora Sailing" wideOpen>
           <SailDay />
         </Fold>
       )}
