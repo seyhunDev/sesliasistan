@@ -28,7 +28,10 @@ import { todayStr } from "@/lib/utils/format";
 import { InboxSheet, useInbox } from "./Inbox";
 import { DersCard } from "./DersCard";
 import { SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
-import { SporcuHava } from "./SahneHome";
+import { Layout } from "./SahneHome";
+import { Fold, Simdi, takipHref, useHavaOzet } from "./Simdi";
+import { useTakip } from "@/features/liveScreen/Takip";
+import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { SailDay } from "./SailDay";
 import { OtoKatil } from "./OtoKatil";
 import { useStill } from "./Vitrin";
@@ -83,25 +86,37 @@ export function SporcuHome() {
     document.body.classList.add("sh-body", "sh-pro", "sh-kg");
     return () => document.body.classList.remove("sh-body", "sh-pro", "sh-kg");
   }, []);
+  const parent = profile?.kind === "parent";
+  const simdi = <SporcuSimdi fit={fit} live={live} tr={tr} parent={parent} />;
+  const folds = (
+    <>
+      <YarisFold />
+      {fit && !parent && (
+        <Fold id="sp-fit" title="Fitness" sum={`${fit.p.fit?.name || fit.p.title} · ${fit.fin ? (fit.st === "done" ? "yapıldı" : "atlandı") : "bugün"}`}>
+          <FitWide fit={fit} />
+        </Fold>
+      )}
+      <Fold id="sp-ders" title="Dersler" sum="Ders programı">
+        <DersCard tile />
+      </Fold>
+      {!parent && (
+        <Fold id="sp-en" title="İngilizce" sum="Sıradaki kalıp">
+          <EnCard />
+        </Fold>
+      )}
+      <YoklamaFold parent={parent} />
+      {!parent && (
+        <Fold id="sp-uyg" title="Uygulamalar" sum="Velora Sailing" wideOpen>
+          <SailDay />
+        </Fold>
+      )}
+    </>
+  );
   return (
     <>
       <main data-theme="light" className={`sh pro sp kg ${liveHead.variable}`} data-home-sporcu>
         <SahneTop inbox={inbox} onInbox={() => setSheet(true)} onMenu={() => setMenu(true)} onAdd={() => setAdd(true)} />
-        <Hello now={now} />
-        <SporcuTakip />
-        <div className="sp-grid">
-          <div className="sp-a">
-            {fit && <FitHero fit={fit} />}
-            {(live || tr) && <Katil live={!!live} />}
-            <Tiles />
-            <SporcuHava />
-          </div>
-          <div className="sp-b">
-            <SailDay />
-            <EnCard />
-            <RaceCard />
-          </div>
-        </div>
+        <Layout inbox={inbox} onInbox={() => setSheet(true)} folds={folds} simdi={simdi} bugun={<Gorevler />} />
       </main>
       <InboxSheet inbox={inbox} open={inbox.open} onClose={() => setSheet(false)} />
       <SporcuMenu open={menu} onClose={() => setMenu(false)} />
@@ -111,23 +126,85 @@ export function SporcuHome() {
   );
 }
 
-// Takibe açık yarış (Yarış Yönet › Takip): yalnız sporcunun Yarışlarım'daki yarışları (elle kayıt ya da sporcu listesinde adı; /api/my-races)
-function SporcuTakip() {
+// YENİ DÜZEN (Seyhun 2026-12-09 "Yap", örnek 5vDXbnBDwJxsNiJeMe8y7W): sporcu/veli için Şimdi kartı. Sırayla:
+// kendi yarışı canlı/bugün → büyük Yarış (veli: İzle) · Yönet günü başlattıysa ya da antrenman varsa Katıl videolu kart (veli: çocuğun antrenmanı)
+// · kuvvetli rüzgâr · bitmemiş fitness · 7 gün içindeki yarış. Veli sayfasında Velora Sailing ve İngilizce yok (çocuğun hesabında).
+function useMyTakip() {
   const races = useMyRaces();
-  const only = useMemo(() => new Set((races || []).map((r) => r.id)), [races]);
-  if (!only.size) return null;
-  return <TakipSatir only={only} />;
+  const takip = useTakip(60e3);
+  const mine = new Set((races || []).map((r) => r.id));
+  const list = takip.filter((r) => mine.has(r.id));
+  return { races, list, cur: list.find((r) => r.live) || list.find((r) => r.today) || null };
 }
 
-// Selam (hava ana sayfada HavaKutu: her hesap türünde grafik, cihaz konumuna göre)
-function Hello({ now }) {
-  const { profile } = useHesap();
-  const first = (profile?.name || "").trim().split(/\s+/)[0];
+function SporcuSimdi({ fit, live, tr, parent }) {
+  const { profile } = useAuth();
+  const { open: openPlan } = usePlanOpen();
+  const { races, cur } = useMyTakip();
+  const hava = useHavaOzet();
+  let card = null;
+  if (cur) {
+    const s = [cur.name, cur.live && cur.now ? cur.now : cur.live ? "Canlı" : "Bugün"].filter(Boolean).join(" · ");
+    card = parent ? { dot: !!cur.live, t: cur.name, s: cur.live ? `Canlı${cur.now ? ` · ${cur.now}` : ""}` : "Bugün", go: "İzle", href: takipHref(profile, cur.id) } : { cls: "big", dot: !!cur.live, t: "Yarış", s, go: "Gir", href: takipHref(profile, cur.id) };
+  } else if (!parent && (live || tr)) return <Katil live={!!live} />;
+  else if (hava?.bad) card = { cls: "al", t: `Kuvvetli rüzgâr · ${hava.kn} kn`, s: [hava.dir, hava.gust ? `hamle ${hava.gust} kn` : ""].filter(Boolean).join(" · "), go: "Hava", href: "/weather" };
+  else if (parent && tr) card = { t: [tr.time ? tr.time.slice(0, 5) : "", tr.title || "Antrenman"].filter(Boolean).join(" · "), s: tr.place || "Bugün antrenman", go: "Aç", on: () => openPlan(tr) };
+  else if (!parent && fit && !fit.fin) card = { t: `Fitness · ${fit.p.fit?.name || fit.p.title}`, s: [fit.p.time ? fit.p.time.slice(0, 5) : "", fit.n ? `${fit.n} hareket` : ""].filter(Boolean).join(" · "), go: "Başla", on: fit.go };
+  else {
+    const r = upcoming(races)[0];
+    const n = r ? daysTo(r) : 99;
+    if (r && n <= 7) card = { t: `${r.name} · ${n < 0 ? "sürüyor" : n === 0 ? "bugün" : n === 1 ? "yarın" : `${n} gün sonra`}`, s: r.place || "", go: "Gör", href: "/my-races" };
+  }
+  return <Simdi card={card} />;
+}
+
+// Yarışlarım satırı: takibe açık yarışlar (İzle) + en yakın kayıtlı yarış kartı
+function YarisFold() {
+  const { races, list } = useMyTakip();
+  const r = upcoming(races)[0];
+  if (!r && !list.length) return null;
+  const cur = list.find((x) => x.live) || list.find((x) => x.today);
+  const sum = cur ? `${cur.live ? "Canlı" : "Bugün"} · ${cur.name}` : r ? `${r.name} · ${DAY.format(new Date(`${r.startDate}T12:00`))}` : "";
   return (
-    <h1 className="sh-hi sh-c">
-      {now.getHours() < 12 ? "Günaydın" : now.getHours() < 18 ? "Selam" : "İyi akşamlar"}
-      {first ? <em> {first}</em> : null}
-    </h1>
+    <Fold id="sp-yaris" title="Yarışlarım" sum={sum}>
+      {list.length > 0 && <TakipSatir only={new Set(list.map((x) => x.id))} />}
+      <RaceCard />
+    </Fold>
+  );
+}
+
+// Yoklama satırı (sporcu: Yoklamam, veli: Yoklama): bu ayın oranı; açınca sayfaya bağlantı
+function YoklamaFold({ parent }) {
+  const h = useHesap();
+  const { recs } = useMyAttendance(h.kind);
+  const m = recs?.[0] ? monthOf(recs[0]) : null;
+  const t = parent ? "Yoklama" : "Yoklamam";
+  return (
+    <Fold id="sp-yok" title={t} sum={m?.rate != null ? `Bu ay %${m.rate} · ${m.present} geldi` : "Bu ay kayıt yok"}>
+      <Link href="/my-attendance" data-press className="tk-row">
+        <span className="tk-n">
+          {t}
+          <small>{m?.rate != null ? `Bu ay %${m.rate}` : "Bu ay kayıt yok"}</small>
+        </span>
+        <span className="tk-go">Aç</span>
+      </Link>
+    </Fold>
+  );
+}
+
+// Bugün listesinin altında bekleyen görevler (varsa)
+function Gorevler() {
+  const { tasks, myUid } = useData();
+  const open = (tasks || []).filter((t) => !t.done && !t.doneBy?.[myUid]);
+  if (!open.length) return null;
+  return (
+    <Link href="/tasks" data-press className="tk-row">
+      <span className="tk-n">
+        Görevler
+        <small>{open.slice(0, 2).map((t) => t.title).join(" · ")}</small>
+      </span>
+      <span className="tk-go">{open.length}</span>
+    </Link>
   );
 }
 
@@ -183,36 +260,6 @@ function Katil({ live }) {
         {live ? "Katıl" : "Tekne ekranı"}
       </span>
     </Link>
-  );
-}
-
-// Bugün fitness varsa en üstte: "A · Enerji" kartı (Fitness sayfasıyla aynı): turuncu-pembe, ad, kısa satır, ilk hareketlerin fotoğrafları, beyaz büyük Başla
-function FitHero({ fit }) {
-  const items = (fit.p.fit?.items || []).filter((it) => !["warmup", "stretch"].includes(it.ex));
-  const sub = [fit.n && `${fit.n} hareket`, fit.sets && `${fit.sets} set`, durText(fit.p.durationMin)].filter(Boolean).join(" · ");
-  return (
-    <section className="af-hero sp-fit" aria-label="Bugünün fitness antrenmanı">
-      <button type="button" onClick={fit.go} className="block w-full text-left">
-        <small className="af-k">{fitKey(fit)} · FITNESS</small>
-        <b className="af-c af-nm">{fit.p.fit?.name || fit.p.title}</b>
-        {sub && <p className="af-sb">{sub}</p>}
-        {!fit.fin && items.length > 0 && (
-          <span className="sp-fit-ph" aria-hidden="true">
-            {items.slice(0, 4).map((it, i) => (
-              <span key={i}>
-                {i + 1}
-                <Pic it={it} className="absolute inset-0 size-full" />
-              </span>
-            ))}
-            {items.length > 4 && <span className="sp-fit-more">+{items.length - 4}</span>}
-          </span>
-        )}
-      </button>
-      <button type="button" data-press onClick={fit.go} className="af-go">
-        {!fit.fin && <i aria-hidden="true" />}
-        {fit.fin ? "Sonucu aç" : "Başla"}
-      </button>
-    </section>
   );
 }
 
@@ -299,28 +346,5 @@ function RaceCard() {
         <small>{[dates, r.place, r.who?.length ? r.who.join(", ") : ""].filter(Boolean).join(" · ")}</small>
       </span>
     </Link>
-  );
-}
-
-function Tiles() {
-  const h = useHesap();
-  const { tasks, myUid } = useData();
-  const { recs } = useMyAttendance(h.kind);
-  const m = recs?.[0] ? monthOf(recs[0]) : null;
-  const open = (tasks || []).filter((t) => !t.done && !t.doneBy?.[myUid]).length;
-  return (
-    <div className="sh-tiles">
-      <DersCard tile />
-      <Link href="/my-attendance" data-press className="sh-tile">
-        <span className="sh-k">{h.kind === "parent" ? "Yoklama" : "Yoklamam"}</span>
-        <b className="sh-t num">{m?.rate != null ? `%${m.rate}` : "—"}</b>
-        <small className="sh-s">{m?.rate != null ? `Bu ay · ${m.present} geldi` : "Bu ay kayıt yok"}</small>
-      </Link>
-      <Link href="/tasks" data-press className="sh-tile">
-        <span className="sh-k">Görevler</span>
-        <b className="sh-t num">{open}</b>
-        <small className="sh-s">{open ? "bekliyor" : "hepsi tamam"}</small>
-      </Link>
-    </div>
   );
 }
