@@ -5,263 +5,151 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <base href="/tanitim/">
 <title>Velora Kısa Tanıtım</title>
-<meta name="description" content="Velora kısaca: denizde yönetim, video, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, ve yarış.">
+<meta name="description" content="Velora kısaca: denizde antrenman, video, simülatör, ana sayfa, sporcu ve yarış.">
 <meta property="og:title" content="Velora Kısa Tanıtım">
-<meta property="og:description" content="Velora kısaca: denizde yönetim, video, simülatör, ana sayfa ve plan, toplu antrenman, fitness, sporcu ekranı, ve yarış.">
+<meta property="og:description" content="Velora kısaca: denizde antrenman, video, simülatör, ana sayfa, sporcu ve yarış.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#f4f3ef">
 <link rel="icon" href="/favicon.ico">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap">
 <style>
-/* Velora kısa tanıtım (Seyhun 2026-11-27 "5-6 özellik, kısa, modern, profesyonel"). Sahne dili: siyah zemin, limon vurgu, dar kalın başlık. Tek koyu görünüm (bilerek). */
+/* Velora kısa tanıtım, sade (Seyhun 2026-12-09 "daha sade, daha kısa, daha profesyonel, başlangıcı değiştir").
+   Uygulamanın B "kâğıt" görünümü: zemin #f4f3ef, yazı #26262a, soluk #8a877e, çizgi #e3e0d8, tek yeşil #2f6f5e; ince yazı, kart yok.
+   Altı sahne, her sahnede tek cümle; açılış: logo, Velora, "Denizde, kıyıda ve yarışta." */
 :root{
-  --bg:#09090a; --card:#151517; --line:#26262a; --fg:#f4f4f2; --mut:#a2a2a8; --lime:#d4ff3a; --ink:#0f0f11;
-  --f-head:"Barlow Condensed","Arial Narrow",Impact,sans-serif; --f-text:Inter,-apple-system,"Segoe UI",system-ui,sans-serif;
+  --bg:#f4f3ef; --card:#fbfaf7; --line:#e3e0d8; --fg:#26262a; --mut:#8a877e; --acc:#2f6f5e; --lime:#d4ff3a; --ink:#26262a;
+  --f-text:Inter,-apple-system,"Segoe UI",system-ui,sans-serif;
   --gx:max(16px,env(safe-area-inset-left,0px)); --gr:max(16px,env(safe-area-inset-right,0px));
-  color-scheme:dark;
+  color-scheme:light;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--f-text);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
+.app{position:relative;height:100%;overflow:hidden;isolation:isolate;background:var(--bg)}
+.glow,.wipe,.brand,.ghost,.cnt{display:none}
 
-.app{position:relative;height:100%;overflow:hidden;isolation:isolate}
-/* rüzgâr çizgileri: arka planda yavaşça akan ince çizgiler */
-.wind{position:absolute;inset:-20%;z-index:-2;opacity:.55;background:
-  repeating-linear-gradient(115deg,transparent 0 46px,rgba(255,255,255,.028) 46px 47px),
-  repeating-linear-gradient(115deg,transparent 0 140px,rgba(212,255,58,.035) 140px 141px);
-  animation:wind 30s linear infinite}
-@keyframes wind{to{transform:translate3d(-141px,-66px,0)}}
-.glow{position:absolute;z-index:-1;width:70vmax;height:70vmax;right:-18vmax;top:-10vmax;border-radius:50%;background:radial-gradient(closest-side,rgba(212,255,58,.10),transparent 70%);transition:transform 1.4s cubic-bezier(.2,.8,.2,1)}
-
-/* üst çubuk */
-.top{position:absolute;z-index:5;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) var(--gr) 0 var(--gx)}
-.brand{display:flex;align-items:center;gap:10px;font:800 1.35rem/1 var(--f-head);letter-spacing:.04em;text-transform:uppercase}
-.brand svg{width:28px;height:28px;border-radius:8px;box-shadow:0 0 0 1px #2a2a2e}
-.cnt{margin-left:auto;margin-right:4px;font:700 1.05rem/1 var(--f-head);letter-spacing:.08em;color:var(--mut);font-variant-numeric:tabular-nums;transition:opacity .4s}
-.cnt b{color:var(--fg)}
-.pp{border:0;background:#19191b;box-shadow:inset 0 0 0 1px #2c2c31;border-radius:99px;height:34px;min-width:34px;padding:0 12px;font:600 .8rem var(--f-text);cursor:pointer}
-.pp:focus-visible,.seg button:focus-visible,.cta a:focus-visible,.again:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
-
-/* alt bölüm çizgisi */
-.seg{position:absolute;z-index:5;left:0;right:0;bottom:0;display:flex;gap:6px;padding:0 var(--gr) calc(12px + env(safe-area-inset-bottom,0px)) var(--gx);transition:opacity .5s}
-.seg button{flex:1;min-width:0;border:0;background:none;padding:8px 0 0;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:7px}
-.seg span{display:block;position:relative;height:3px;border-radius:99px;background:#2a2a2e;overflow:hidden}
-.seg span i{position:absolute;inset:0 auto 0 0;width:0;background:var(--lime)}
-.seg .done span i{width:100%;background:#7d8f39}
-.seg small{font:600 .72rem/1 var(--f-text);letter-spacing:.06em;text-transform:uppercase;color:#6c6c72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
+/* alt sıra: ilerleme, ses, durdur */
+.top{position:absolute;z-index:5;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:0 var(--gr) calc(12px + env(safe-area-inset-bottom,0px)) var(--gx)}
+.seg{flex:1;min-width:0;display:flex;gap:6px;transition:opacity .5s}
+.seg button{flex:1;min-width:0;border:0;background:none;padding:10px 0;cursor:pointer;display:flex;flex-direction:column;gap:7px;text-align:left}
+.seg span{display:block;position:relative;height:2px;border-radius:2px;background:var(--line);overflow:hidden}
+.seg span i{position:absolute;inset:0 auto 0 0;width:0;background:var(--acc)}
+.seg .done span i{width:100%}
+.seg small{font:400 .72rem/1 var(--f-text);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg .cur small{color:var(--fg)}
 @media (max-width:46rem){.seg small{display:none}}
-.app.edge .seg,.app.edge .cnt{opacity:0;pointer-events:none}
-
-/* sahneler */
-.sc{position:absolute;inset:0;visibility:hidden;pointer-events:none}
-.sc.on{visibility:visible;pointer-events:auto}
-
-/* açılış: kelimeler tek tek, sonra logo */
-.intro{display:grid;place-items:center;text-align:center}
-.flash{position:absolute;inset:0;display:grid;place-items:center}
-.flash b{grid-area:1/1;font:800 clamp(4rem,19vmin,12rem)/.9 var(--f-head);text-transform:uppercase;letter-spacing:.005em;opacity:0}
-.flash b.l{color:var(--lime)}
-/* Açılış yazıları seslendirmeyle eş (Seyhun 2026-11-28 "yazılar çok hızlı, ses geç/erken olmasın"): gecikme ve süreler JS'te (introPlan),
-   cümledeki kelimenin yerine göre; ses açıksa ses gerçekten çalmaya başlayana kadar sahne bekler (.hold). */
-.on .flash b{animation:fl var(--du,1.1s) cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--de,0s)}
-.on .flash b:last-child{animation-name:fl2}
-.intro.hold *{animation-play-state:paused!important}
-@keyframes fl{0%{opacity:0;transform:translateY(.25em) scale(.96);filter:blur(8px)}25%{opacity:1;transform:none;filter:none}80%{opacity:1}100%{opacity:0;transform:scale(1.04)}}
-@keyframes fl2{0%{opacity:0;transform:translateY(.25em);filter:blur(8px)}20%{opacity:1;transform:none;filter:none}78%{opacity:1}100%{opacity:0;transform:scale(1.06);filter:blur(4px)}}
-.logo{display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.4vh,22px);padding:0 24px}
-.logo .mk{width:clamp(72px,13vmin,124px);aspect-ratio:1;opacity:0}
-.logo .mk svg{width:100%;height:100%;border-radius:24%;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1),0 0 80px rgba(212,255,58,.18)}
-.logo h1{margin:0;font:800 clamp(3.4rem,14vmin,8.5rem)/.85 var(--f-head);text-transform:uppercase;letter-spacing:.02em;display:flex}
-.logo h1 i{font-style:normal;display:inline-block;opacity:0}
-.logo p{margin:0;font:500 clamp(1rem,2.6vmin,1.4rem)/1.35 var(--f-text);color:#cfcfd3;opacity:0}
-.on .logo .mk{animation:mk 1s var(--lg,5.6s) cubic-bezier(.2,.9,.3,1.25) both}
-.on .logo h1 i{animation:ltr .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--lg,5.6s) + .3s + var(--j)*50ms)}
-.on .logo p{animation:up .7s calc(var(--lg,5.6s) + .95s) ease both}
-@keyframes mk{0%{opacity:0;transform:scale(.4) rotate(-14deg)}100%{opacity:1;transform:none}}
-@keyframes ltr{0%{opacity:0;transform:translateY(.5em);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
-@keyframes up{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
-
-/* özellik sahnesi */
-.ft{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr);align-items:center;gap:clamp(20px,4vw,64px);padding:calc(64px + env(safe-area-inset-top,0px)) var(--gr) calc(58px + env(safe-area-inset-bottom,0px)) calc(var(--gx) + clamp(0px,2vw,28px))}
-.tx{position:relative;min-width:0}
-.ghost{position:absolute;left:-.06em;top:50%;transform:translateY(-58%);z-index:-1;font:800 clamp(10rem,30vmin,22rem)/.8 var(--f-head);color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.07);letter-spacing:-.02em;pointer-events:none;user-select:none}
-.on .ghost{animation:gh 7s ease-out both}
-@keyframes gh{0%{opacity:0;transform:translate(-30px,-58%)}15%{opacity:1}100%{opacity:1;transform:translate(0,-58%)}}
-.kk{display:inline-flex;align-items:center;gap:10px;font:700 .78rem/1 var(--f-text);letter-spacing:.18em;text-transform:uppercase;color:var(--lime)}
-.kk::before{content:"";width:26px;height:2px;background:var(--lime);transform-origin:left;transform:scaleX(0)}
-.on .kk::before{animation:sx .6s .15s cubic-bezier(.2,.8,.2,1) both}
-@keyframes sx{to{transform:none}}
-.tx h2{margin:14px 0 0;font:800 clamp(2.3rem,4.5vw,5rem)/.92 var(--f-head);text-transform:uppercase;letter-spacing:.005em;text-wrap:balance}
-.tx h2 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.04em}
-.tx h2 .w>span{display:inline-block;transform:translateY(105%)}
-.tx h2 em{font-style:normal;color:var(--lime)}
-.on .tx h2 .w>span{animation:wu .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--j)*70ms)}
-@keyframes wu{to{transform:none}}
-.tx p{margin:16px 0 0;max-width:30rem;font:500 clamp(.98rem,1.5vw,1.15rem)/1.5 var(--f-text);color:#c9c9ce;opacity:0}
-.on .tx p{animation:up .7s .8s ease both}
-.chips{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.chips li{font:600 .85rem var(--f-text);padding:.5em .95em;border-radius:99px;background:#151517;box-shadow:inset 0 0 0 1px #2c2c31;color:#e8e8ea;opacity:0}
-.chips li:first-child{background:rgba(212,255,58,.1);box-shadow:inset 0 0 0 1px rgba(212,255,58,.4)}
-.on .chips li{animation:up .5s both;animation-delay:calc(1.1s + var(--j)*.12s)}
-
-/* cihaz: ölçüyü JS verir */
-.stage{position:relative;min-width:0;height:100%;display:grid;place-items:center;perspective:1600px}
-.dev{position:relative;background:#050506;box-shadow:0 0 0 1.5px #2e2e33,0 50px 90px -30px rgba(0,0,0,.95),0 0 120px -20px rgba(212,255,58,.12);opacity:0;transform:translateX(60px) rotateY(-14deg) scale(.96);transform-origin:left center}
-.on .dev{animation:dv 1.1s .1s cubic-bezier(.2,.8,.2,1) both,drift 8s 1.2s ease-in-out both}
-@keyframes dv{to{opacity:1;transform:rotateY(-5deg)}}
-@keyframes drift{from{transform:rotateY(-5deg)}to{transform:rotateY(-1deg) translateY(-6px)}}
-.dev.pd{border-radius:3.4%/4.9%}
-.dev.ph{border-radius:13%/6%}
-.dev .scr{position:relative;width:100%;height:100%;overflow:hidden;background:#0b0b0c}
-.dev.pd .scr{border-radius:1.6%/2.3%}
-.dev.ph .scr{border-radius:10%/4.7%}
-.dev video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.dev .bar{position:absolute;left:0;right:0;bottom:-18px;height:2px;border-radius:2px;background:#1d1d20;overflow:hidden}
-
-/* telefon dik: yazı üstte, cihaz altta */
-@media (orientation:portrait){
-  .ft{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:start;gap:clamp(14px,2.6vh,28px);padding-top:calc(58px + env(safe-area-inset-top,0px));padding-left:var(--gx)}
-  .tx h2{font-size:clamp(2.3rem,10.5vw,4.6rem)}
-  .tx p{margin-top:10px;font-size:clamp(.92rem,3.6vw,1.1rem)}
-  .chips{margin-top:12px}
-  .ghost{font-size:clamp(8rem,38vw,16rem);right:-.04em;left:auto}
-  .dev{transform-origin:center bottom;transform:translateY(50px) rotateX(10deg) scale(.96)}
-  @keyframes dv{to{opacity:1;transform:rotateX(3deg)}}
-  @keyframes drift{from{transform:rotateX(3deg)}to{transform:rotateX(0) translateY(-4px)}}
-}
-@media (orientation:portrait) and (max-width:700px){.chips{display:none}}
-@media (max-height:30rem){.chips{display:none}.tx p{display:none}}
-
-
-/* adımlar: kayıtla eş zamanlı, o anki adım parlak */
-.steps{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;max-width:30rem}
-.steps li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;font:500 clamp(.95rem,1.45vw,1.12rem)/1.4 var(--f-text);color:#6f6f76;transition:color .35s,opacity .35s;opacity:0}
-.on .steps li{animation:up .5s both;animation-delay:calc(.7s + var(--j,0)*.08s)}
-.steps li b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 1rem/1 var(--f-head);background:#1b1b1e;box-shadow:inset 0 0 0 1px #2e2e33;color:#8b8b92;transition:background .35s,color .35s}
-.steps li span{padding-top:4px}
-.steps .sl{font:600 .72em/1 var(--f-text);letter-spacing:.02em;opacity:.45;margin:0 .15em;vertical-align:.08em}
-.steps li.now{color:var(--fg)}
-.steps li.now b{background:var(--lime);color:var(--ink);box-shadow:0 0 0 5px rgba(212,255,58,.14)}
-.steps li.past{color:#9a9aa0}
-.steps li.past b{background:#26281d;color:var(--lime);box-shadow:none}
-/* telefon dik: yalnız o anki adım, kart gibi */
-@media (orientation:portrait) and (max-width:700px){
-  .steps{margin-top:12px;min-height:3.4em}
-  .steps li{display:none}
-  .steps li.now{display:grid;animation:cap .45s both}
-}
-@keyframes cap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-/* seslendirme açıkken yazılar gider, ses anlatır */
-.app.voice .steps{display:none}
-.eq{display:none;gap:2px;align-items:flex-end;height:12px;margin-left:4px}
-.eq i{width:3px;height:30%;background:var(--lime);border-radius:2px}
+.app.edge .seg{visibility:hidden}
+.pp{border:1px solid var(--line);background:var(--card);border-radius:99px;height:36px;min-width:36px;padding:0 12px;font:500 .8rem var(--f-text);cursor:pointer;color:var(--fg)}
+.pp:focus-visible,.seg button:focus-visible,.cta a:focus-visible,.again:focus-visible,.skip:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.vo{display:inline-flex;align-items:center;gap:6px}
+.vo svg{width:18px;height:18px}
+.vo .w1,.vo .w2{display:none}
+.vo[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.vo[aria-pressed="true"] .w1,.vo[aria-pressed="true"] .w2{display:inline}
+.vo[aria-pressed="true"] .x{display:none}
+@media (max-width:420px){.vo span{display:none}}
+.eq{display:none;gap:2px;align-items:flex-end;height:11px;margin-left:6px}
+.eq i{width:2px;height:30%;background:var(--acc);border-radius:2px}
 .app.voice .eq{display:inline-flex}
 .app.voice.talk .eq i{animation:eq .9s ease-in-out infinite}
 .eq i:nth-child(2){animation-delay:-.3s!important}.eq i:nth-child(3){animation-delay:-.6s!important}.eq i:nth-child(4){animation-delay:-.15s!important}
 @keyframes eq{0%,100%{height:25%}50%{height:100%}}
-.vo{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
-.vo+.pp{margin-left:0}
-.vo svg{width:18px;height:18px}
-.vo .w1,.vo .w2{display:none}
-.vo[aria-pressed="true"]{background:var(--lime);color:var(--ink);box-shadow:none}
-.vo[aria-pressed="true"] .w1,.vo[aria-pressed="true"] .w2{display:inline}
-.vo[aria-pressed="true"] .x{display:none}
-@media (max-width:420px){.vo span{display:none}}
 
-/* geçiş: limon çizgi ekranı süpürür */
-.wipe{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(90deg,transparent 0 40%,var(--lime) 40% 41%,rgba(212,255,58,.12) 41% 60%,transparent 60%);transform:translateX(-100%)}
-.wipe.go{animation:wp .75s cubic-bezier(.6,0,.3,1) both}
-@keyframes wp{to{transform:translateX(100%)}}
+/* sahneler: yumuşak geçiş */
+.sc{position:absolute;inset:0;visibility:hidden;pointer-events:none}
+.sc.on{visibility:visible;pointer-events:auto;animation:fi .6s ease both}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+@keyframes up{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+
+/* açılış: logo, Velora, sonra üç kelime (zamanlar JS'te, sesle eş) */
+.intro{display:grid;place-items:center;text-align:center}
+.logo{display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vh,18px);padding:0 24px}
+.logo .mk{width:clamp(64px,11vmin,104px);aspect-ratio:1;opacity:0}
+.logo .mk svg{width:100%;height:100%}
+.logo h1{margin:0;font:300 clamp(3.2rem,12vmin,7rem)/1 var(--f-text);letter-spacing:-.035em;opacity:0}
+.logo .l1{margin:clamp(4px,1vh,10px) 0 0;font:400 clamp(1.05rem,2.8vmin,1.5rem)/1.3 var(--f-text);color:var(--fg);display:flex;flex-wrap:wrap;justify-content:center;gap:0 .32em}
+.logo .l1 span{opacity:0}
+.on .logo .mk{animation:mk .8s var(--lg,.2s) cubic-bezier(.2,.8,.2,1) both}
+.on .logo h1{animation:up .8s calc(var(--lg,.2s) + .2s) cubic-bezier(.2,.8,.2,1) both}
+.on .logo .l1 span{animation:up .6s var(--de,1s) cubic-bezier(.2,.8,.2,1) both}
+.intro.hold *{animation-play-state:paused!important}
+@keyframes mk{0%{opacity:0;transform:scale(.9)}100%{opacity:1;transform:none}}
+
+/* özellik sahnesi: solda tek cümle, sağda cihaz; telefonda dik: üstte cümle, altta cihaz */
+.ft{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.6fr);align-items:center;gap:clamp(20px,4vw,64px);padding:calc(clamp(18px,4vh,40px) + env(safe-area-inset-top,0px)) var(--gr) calc(60px + env(safe-area-inset-bottom,0px)) calc(var(--gx) + clamp(0px,2vw,28px))}
+.tx{min-width:0}
+.kk{display:inline-flex;align-items:center;font:400 .9rem/1 var(--f-text);color:var(--mut);opacity:0}
+.on .kk{animation:up .5s .1s both}
+.tx h2{margin:12px 0 0;font:300 clamp(1.9rem,3.4vw,3.3rem)/1.12 var(--f-text);letter-spacing:-.025em;text-wrap:balance}
+.tx h2 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em}
+.tx h2 .w>span{display:inline-block;transform:translateY(105%)}
+.tx h2 em{font-style:normal}
+.on .tx h2 .w>span{animation:wu .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.2s + var(--j)*45ms)}
+@keyframes wu{to{transform:none}}
+.steps{display:none}
+.stage{position:relative;min-width:0;height:100%;display:grid;place-items:center}
+.dev{position:relative;background:#1d1d1f;box-shadow:0 0 0 1px rgba(38,38,42,.08),0 40px 70px -40px rgba(38,38,42,.45);opacity:0}
+.on .dev{animation:up .8s .1s cubic-bezier(.2,.8,.2,1) both}
+.dev.pd{border-radius:3.4%/4.9%}
+.dev.ph{border-radius:13%/6%}
+.dev .scr{position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg)}
+.dev.pd .scr{border-radius:1.6%/2.3%}
+.dev.ph .scr{border-radius:10%/4.7%}
+.dev video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+@media (orientation:portrait){
+  .ft{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:start;gap:clamp(12px,2.4vh,24px);padding-top:calc(18px + env(safe-area-inset-top,0px));padding-left:var(--gx)}
+  .kk{display:none}
+  .tx h2{margin-top:0;font-size:clamp(1.45rem,6vw,2.6rem)}
+  .ft .stage{align-self:stretch}
+}
 
 /* kapanış */
 .out{display:grid;place-items:center;text-align:center;padding:24px var(--gr) 24px var(--gx);overflow:auto}
-.out .in{display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.4vh,22px);max-width:46rem}
-.out .mk{width:clamp(64px,11vmin,104px);aspect-ratio:1;opacity:0}
-.out .mk svg{width:100%;height:100%;border-radius:24%;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 0 80px rgba(212,255,58,.2)}
-.out h2{margin:0;font:800 clamp(3rem,11vmin,7.4rem)/.88 var(--f-head);text-transform:uppercase;text-wrap:balance}
-.out h2 em{font-style:normal;color:var(--lime)}
-.out .sub{margin:0;color:#cfcfd3;font:500 clamp(1rem,2.4vmin,1.3rem)/1.4 var(--f-text)}
-.out .list{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font:700 clamp(.9rem,2vmin,1.1rem)/1 var(--f-head);letter-spacing:.1em;text-transform:uppercase;color:#8d8d93}
-.out .list li{display:flex;align-items:center;gap:8px}
-.out .list li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime)}
-.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:8px}
-.cta a{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:58px;padding:0 28px;border-radius:16px;text-decoration:none;font:800 1.35rem/1 var(--f-head);text-transform:uppercase;letter-spacing:.03em;transition:transform .08s,box-shadow .08s}
-.cta .b1{background:var(--lime);color:var(--ink);box-shadow:0 5px 0 #8ea620,0 0 50px rgba(212,255,58,.35);animation:pulse 2.4s 1.5s ease-in-out infinite}
-.cta .b1:active{transform:translateY(4px);box-shadow:0 1px 0 #8ea620}
-.cta .b2{background:#19191b;color:var(--fg);box-shadow:inset 0 0 0 1.5px #34343a,0 5px 0 #000}
-.cta .b2:active{transform:translateY(4px);box-shadow:inset 0 0 0 1.5px #34343a,0 1px 0 #000}
-@keyframes pulse{0%,100%{box-shadow:0 5px 0 #8ea620,0 0 40px rgba(212,255,58,.25)}50%{box-shadow:0 5px 0 #8ea620,0 0 70px rgba(212,255,58,.55)}}
-.again{margin-top:4px;background:none;border:0;color:#b9b9be;font:600 .9rem var(--f-text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
+.out .in{display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.6vh,24px);max-width:40rem}
+.out .mk{width:clamp(56px,9vmin,84px);aspect-ratio:1}
+.out .mk svg{width:100%;height:100%}
+.out h2{margin:0;font:300 clamp(2.4rem,8vmin,4.6rem)/1.05 var(--f-text);letter-spacing:-.03em;text-wrap:balance}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:6px}
+.cta a{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 28px;border-radius:999px;text-decoration:none;font:500 1.05rem/1 var(--f-text);transition:transform .08s}
+.cta a:active{transform:scale(.97)}
+.cta .b1{background:var(--acc);color:#fff}
+.cta .b2{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px #cfccc2}
+.again{background:none;border:0;color:var(--mut);font:400 .92rem var(--f-text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px}
 .out .in>*{opacity:0}
-.out.on .mk{animation:mk 1s .2s cubic-bezier(.2,.9,.3,1.25) both}
-.out.on .in>*:not(.mk){animation:up .7s both;animation-delay:calc(.45s + var(--j)*.15s)}
+.out.on .in>*{animation:up .7s both;animation-delay:calc(.15s + var(--j,0)*.15s)}
+.out.on .mk{animation-delay:0s}
 
 @media (prefers-reduced-motion:reduce){
-  .wind{animation:none}.wipe{display:none}
-  .flash{display:none}
   *,*::before{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}
 }
-/* Uygulama içi görünüm (?app, Velora ilk girişi 2026-11-27): logo yok, sağ üstte Atla; sonda Katıl/Giriş yerine uygulamaya "bitti" haberi */
-.skip{display:none;border:0;background:var(--lime,#d4ff3a);color:#0f0f11;border-radius:99px;height:34px;padding:0 16px;font:700 .85rem var(--f-text);cursor:pointer}
-.inapp .brand{display:none}.inapp .cnt{margin-left:0;margin-right:auto}.inapp .skip{display:block}
-
-/* Yerleşim 2 (Seyhun 2026-11-27): üstte yalnız başlık, cihaz büyük; logo solda altta büyük ve soluk (zemine gömülü);
-   ilerleme çizgisi, ses ve durdur altta tek sırada. */
-.top{top:auto;bottom:0;align-items:flex-end;gap:10px;padding:0 var(--gr) calc(10px + env(safe-area-inset-bottom,0px)) var(--gx)}
-.top .seg{position:static;flex:1;min-width:0;padding:0 6px 13px 0;align-self:center}
-.top .seg button{padding-top:6px}
-.cnt{display:none}
-.vo{margin-left:0}
-.brand{position:absolute;z-index:-1;left:calc(var(--gx) - 1.5vmin);bottom:calc(46px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:1.2vmin;font:800 clamp(3.4rem,11vmin,7.5rem)/.8 var(--f-head);letter-spacing:.02em;text-transform:uppercase;color:#fff;opacity:.07;pointer-events:none;transition:opacity .6s}
-.brand svg{width:clamp(4rem,13vmin,8.5rem);height:auto;aspect-ratio:1;border-radius:24%;box-shadow:none;filter:grayscale(1) contrast(1.4)}
-.app.edge .brand{opacity:0}
-.app.edge .top .seg{visibility:hidden}
-.ft{padding-top:calc(clamp(18px,4vh,40px) + env(safe-area-inset-top,0px));padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
-.ft .tx{align-self:start;padding-top:clamp(0px,6vh,64px)}
-@media (orientation:portrait){
-  .ft{padding-top:calc(14px + env(safe-area-inset-top,0px));gap:clamp(10px,1.8vh,20px)}
-  .ft .tx{padding-top:0}
-  .kk{display:none}
-  .tx h2{margin-top:0}
-  .ft .stage{align-self:stretch}
-}
-@media (orientation:portrait) and (max-width:700px){
-  .tx h2{font-size:clamp(2rem,9vw,3.6rem)}
-  .steps{margin-top:8px;min-height:2.9em}
-  .steps li{grid-template-columns:1fr;font-size:.92rem;line-height:1.35;color:#b4b4ba}
-  .steps li b{display:none}
-  .steps li span{padding-top:0}
-  .ghost{display:none}
-}
-.inapp .brand{display:none}
+/* Uygulama içi görünüm (?app, Velora ilk girişi): sağ altta Atla; sonda Katıl/Giriş yerine uygulamaya "bitti" haberi */
+.skip{display:none;border:0;background:var(--acc);color:#fff;border-radius:99px;height:36px;padding:0 16px;font:500 .85rem var(--f-text);cursor:pointer}
+.inapp .skip{display:block}
 
 /* açılış kapısı: sesi açmaya çağırır */
-.kapi{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:24px var(--gr) 24px var(--gx);background:radial-gradient(60vmax 60vmax at 50% 40%,rgba(212,255,58,.10),transparent 60%),rgba(9,9,10,.94);transition:opacity .45s}
+.kapi{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:24px var(--gr) 24px var(--gx);background:var(--bg);transition:opacity .45s}
 .kapi.git{opacity:0;pointer-events:none}
-.kin{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;max-width:24rem;width:100%}
-.kmk{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:var(--ink);box-shadow:0 0 0 10px rgba(212,255,58,.12),0 0 60px rgba(212,255,58,.35);animation:kp 1.8s ease-in-out infinite}
-.kmk svg{width:40px;height:40px}
-@keyframes kp{0%,100%{box-shadow:0 0 0 8px rgba(212,255,58,.12),0 0 50px rgba(212,255,58,.3)}50%{box-shadow:0 0 0 16px rgba(212,255,58,.06),0 0 80px rgba(212,255,58,.45)}}
-.kin h2{margin:8px 0 0;font:800 clamp(2.2rem,9vw,3.4rem)/.92 var(--f-head);text-transform:uppercase;text-wrap:balance}
-.kin h2 em{font-style:normal;color:var(--lime)}
-.kin p{margin:0 0 8px;color:#cfcfd3;font:500 1.02rem/1.45 var(--f-text)}
-.kb1,.kb2{width:100%;height:56px;border:0;border-radius:16px;cursor:pointer;font:800 1.3rem/1 var(--f-head);text-transform:uppercase;letter-spacing:.03em}
-.kb1{background:var(--lime);color:var(--ink);box-shadow:0 5px 0 #8ea620}
-.kb1:active{transform:translateY(4px);box-shadow:0 1px 0 #8ea620}
-.kb2{position:relative;overflow:hidden;background:#19191b;color:#d6d6da;box-shadow:inset 0 0 0 1.5px #34343a}
-.kb2 i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#4a4a50;transform-origin:left;animation:kt 10s linear both}
+.kin{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;max-width:22rem;width:100%}
+.kmk{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff}
+.kmk svg{width:32px;height:32px}
+.kin h2{margin:8px 0 0;font:300 clamp(1.9rem,7vw,2.6rem)/1.1 var(--f-text);letter-spacing:-.025em;text-wrap:balance}
+.kin h2 em{font-style:normal}
+.kin p{margin:0 0 8px;color:var(--mut);font:400 1rem/1.45 var(--f-text)}
+.kb1,.kb2{width:100%;height:52px;border:0;border-radius:999px;cursor:pointer;font:500 1.05rem/1 var(--f-text)}
+.kb1{background:var(--acc);color:#fff}
+.kb2{position:relative;overflow:hidden;background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px #cfccc2}
+.kb2 i{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--mut);transform-origin:left;animation:kt 10s linear both}
 @keyframes kt{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.kb1:focus-visible,.kb2:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.kb1:active,.kb2:active{transform:scale(.98)}
+.kb1:focus-visible,.kb2:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 </style>
 
 </head>
 <body>
 <div class="app" id="app" lang="tr">
-  <div class="wind" aria-hidden="true"></div>
   <div class="glow" id="glow" aria-hidden="true"></div>
     <div class="brand" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0f0f11"/><circle cx="50" cy="52" r="30" fill="#d4ff3a"/><path d="M26 19 L35.6 19 C 42 35, 46 47.8, 50 55.8 L59.6 19 L74 19 L56.4 67 L43.6 67 Z" fill="#0f0f11"/></svg><span>Velora</span></div>
   <header class="top">
@@ -275,7 +163,7 @@ button{font:inherit;color:inherit}
   <div class="kapi" id="kapi" role="dialog" aria-labelledby="k-b">
     <div class="kin">
       <div class="kmk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
-      <h2 id="k-b">Sesi <em>aç</em>, birlikte gezelim</h2>
+      <h2 id="k-b">Sesi aç, birlikte gezelim</h2>
       <p>Seslendirmeyle uygulamayı daha net anlarsın.</p>
       <button type="button" class="kb1" id="k-ses">Sesli izle</button>
       <button type="button" class="kb2" id="k-sessiz"><span>Sessiz başla</span><i aria-hidden="true"></i></button>
@@ -286,7 +174,7 @@ button{font:inherit;color:inherit}
 
 <script>
 (function(){
-const LOGO='<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0f0f11"/><circle cx="50" cy="52" r="30" fill="#d4ff3a"/><path d="M26 19 L35.6 19 C 42 35, 46 47.8, 50 55.8 L59.6 19 L74 19 L56.4 67 L43.6 67 Z" fill="#0f0f11"/></svg>';
+const LOGO='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#26262a"/><path d="M28 27 L37.6 27 C 43 41, 46.5 52, 50 59 L58.6 27 L72 27 L56 71 L44 71 Z" fill="#d4ff3a"/></svg>';
 /* Katıl ve giriş adresleri: sitede /tanitim/?k=kisa#katil, örnekte canlı site */
 const SITE=/sesliasistan\.netlify\.app$/.test(location.hostname)?'':'https://sesliasistan.netlify.app';
 const JOIN=SITE+'/tanitim/?k=kisa#katil', LOGIN=SITE+'/';
@@ -299,47 +187,16 @@ if(APP){document.getElementById('app').classList.add('inapp');document.getElemen
 /* Altı özellik. v: kayıt; s–e: kaydın gösterilen bölümü (sn); r: hız. st: adımlar (t = kayıttaki an; y = yazı; say = seslendirme, yoksa yazı okunur).
    Başlıkta *kelime* limon olur. Yazı modunda her adım okunacak kadar ekranda kalır; seslendirmede cümle bitmeden sonraki adıma geçilmez (kayıt bekler). */
 const F=[
-  {k:'Denizde',v:'yonet',s:0,e:24.2,r:2,h:'Antrenmanı *denizden* yönet.',st:[
-    {t:0.3,y:'Start süresini tek dokunuşla başlat.'},
-    {t:4.5,y:'Hepsi · Konuş\'a dokun, konuş: sesin bütün sporculara gider.',say:'Hepsi\'ye dokun ve konuş; sesin bütün sporculara gider.'},
-    {t:10.3,y:'Sık kullandığın mesajlar hazır: seç, gönder.',say:'Sık kullandığın mesajlar hazır; seç ve gönder.'},
-    {t:14.4,y:'Ceza\'ya dokun, türü ve sporcuyu seç: ceza dönüşü, sarı bayrak ya da erken start anında ona gider.',say:'Cezaya dokun, türünü ve sporcuyu seç. Ceza dönüşü, sarı bayrak ya da erken start; anında ona gider.'}]},
-  {k:'Video',v:'etiket',s:0,e:11.4,r:1.5,h:'Videoyu *sporcuyla* eşleştir.',st:[
-    {t:0.3,y:'Sporcunun karesine basılı tut, Video\'ya dokun.',say:'Sporcunun karesine basılı tut ve videoya dokun.'},
-    {t:4.8,y:'Videoda kimler var, manevra ne? İşaretle: orsa, start, dönüş.',say:'Videoda kimler var, manevra ne? İşaretle: orsa, start, dönüş.'},
-    {t:9.9,y:'Galeriye kaydet, etiketleriyle birlikte.',say:'Galeriye kaydet; video etiketleriyle birlikte saklanır.'}]},
-  {k:'Simülatör',v:'simulator',s:0.3,e:45,r:2.4,h:'Denize çıkmadan *taktik* çalış.',st:[
-    {t:0.3,y:'Senaryolar ana sayfada: birini seç, İzle\'ye dokun.',say:'Senaryolar ana sayfada. Birini seç ve izle\'ye dokun.'},
-    {t:5.6,y:'Tekneler adım adım ilerler; her adımda ne ve neden yapıldığını oku.',say:'Tekneler adım adım ilerler. Her adımda ne yapıldığını ve nedenini okursun.'},
-    {t:15.4,y:'Kendi taktiğini çiz: tekneleri koy, rotayı çiz.',say:'Kendi taktiğini çiz: tekneleri koy, rotalarını çiz.'},
-    {t:33.6,y:'Oynat: tekneler çizdiğin rotada gider.',say:'Oynat; tekneler çizdiğin rotada ilerler.'}]},
-  {k:'Ana sayfa',v:'ev',s:0,e:9.6,r:1.5,h:'Her şey *ana* *sayfada*.',st:[
-    {t:0.3,y:'Bugünün rüzgârı saat saat, günün planları altında.',say:'Ana sayfada bugünün rüzgârı ve planların bir arada.'},
-    {t:2.7,y:'Bir güne dokun: o günün havası ve planları.',say:'Bir güne dokun; o günün havası ve planları açılır.'},
-    {t:5.9,y:'Antrenmanı yönet ile denize, bir dokunuşla simülatöre.',say:'Antrenmanı yönet ile denize, Velora Sailing ile simülatöre geç.'}]},
-  {k:'Antrenman',v:'toplu',s:0,e:10.6,r:1.4,h:'Antrenmanları *tek* seferde kur.',st:[
-    {t:0,y:'Takvimde + ile Toplu antrenman\'ı aç.',say:'Takvimde artıya dokun ve toplu antrenmanı seç.'},
-    {t:3,y:'Ayları ve günleri seç: hafta sonu, hafta içi ya da istediğin günler.'},
-    {t:4.6,y:'Grubu ve yeri belirle.'},
-    {t:7,y:'10 antrenman birden takvime eklendi.',say:'On antrenman birden takvime eklenir.'}]},
-  {k:'Fitness',v:'fit',s:0,e:25.1,r:1.5,h:'Sporcuya *fitness* programı.',st:[
-    {t:0.3,y:'Sporcunu seç, + Program\'a dokun.',say:'Sporcunu seç ve program ekle.'},
-    {t:4.2,y:'Uzmanla çalış: programı uzman antrenör hazırlar; paylaşımı sporcu açar.',say:'İstersen uzman bir antrenörle çalış; planlarını paylaşıp paylaşmamaya sporcu karar verir.'},
-    {t:9.8,y:'Ya da hazır bir program al: tam gün ya da saatli.',say:'Ya da hazırlardan birini al; tam gün ya da saatli.'},
-    {t:14.2,y:'Günler, saatler ve hareketler hazır gelir.',say:'Günler, saatler ve hareketler hazır gelir.'},
-    {t:18.2,y:'Kaydet: antrenmanlar sporcunun takvimine düşer.',say:'Kaydet; antrenmanlar sporcunun takvimine düşer.'}]},
-  {k:'Sporcu',v:'sporcu',s:0,e:24.2,r:1.4,h:'Sporcu *kendi* *ekranından* takip eder.',st:[
-    {t:0,y:'Sporcu uygulamayı açar: bugünün antrenmanı en üstte.',say:'Sporcu uygulamayı açtığında, bugünün antrenmanı en üstte.'},
-    {t:6.8,y:'Haftasını gün gün görür, her günün hareketleri hazır.',say:'Haftasını gün gün görür; her günün hareketleri hazır.'},
-    {t:16,y:'Antrenmana başlar: hareket hareket, fotoğraflı anlatım.',say:'Antrenmana başlar; hareket hareket, fotoğraflı anlatımla.'},
-    {t:19.8,y:'Bitirdikçe işaretler, antrenör ilerlemesini görür.',say:'Bitirdikçe işaretler; antrenör de ilerlemesini görür.'}]},
-  {k:'Yarış',v:'yaris',s:0.4,e:18,r:1.8,h:'Duyurulan yarışı *hemen* ekle.',st:[
-    {t:0.5,y:'Yarışlar\'da + ile duyurulan yarışları aç.',say:'Yarışlar sayfasında artıya dokun; duyurulan yarışlar listelenir.'},
-    {t:2.6,y:'Yarışını ve sınıfını bul, Ekle\'ye dokun.',say:'Yarışını ve sınıfını bul, ekle\'ye dokun.'},
-    {t:9,y:'Yarış sayfası hazır: kalan gün ve yapılacaklar.',say:'Yarış sayfası hazır. Kaç gün kaldığı ve yapılacaklar burada.'},
-    {t:13,y:'Gereken evraklar tek listede, tamamladıkça işaretle.',say:'Gereken evraklar tek listede; tamamladıkça işaretle.'}]}];
-const N=F.length;let INTRO=8.2;
-const SAY_IN='Antrenör, sporcu ve tekne. Hepsi tek uygulamada: Velora.';
+  {k:'Denizde',v:'yonet',s:0,e:24.2,r:2.6,h:'Antrenmanı denizden yönet: konuş, ceza ver, kalıp gönder.'},
+  {k:'Video',v:'etiket',s:0,e:11.2,r:1.6,h:'Videoyu çek, sporcu ve manevrayla etiketle.'},
+  {k:'Simülatör',v:'simulator',s:0.3,e:15,r:2.2,h:'Denize çıkmadan taktik çalış.'},
+  {k:'Ana sayfa',v:'ana',s:0,e:7.7,r:1.2,h:'Günün işi tek kartta; antrenmanı buradan başlat.'},
+  {k:'Sporcu',v:'katil',s:0,e:7.6,r:1.2,h:'Antrenman başlayınca sporcu tek dokunuşla katılır.'},
+  {k:'Yarış',v:'yaris',s:0.4,e:21.5,r:2.6,h:'Yarışı ekle; evrak ve takvim Velora\'da.'}];
+/* Her sahnede tek cümle: ekrandaki başlık aynı zamanda seslendirilen cümledir (ses id <v>-1, src/lib/tanitimSes.js) */
+F.forEach(f=>{f.st=[{t:f.s,y:f.h}]});
+const N=F.length;
+const SAY_IN='Velora. Denizde, kıyıda ve yarışta.';
 const SAY_OUT='Sezona hazır mısın? Velora\'ya hemen katıl.';
 
 const MODE=()=>(innerWidth<700&&innerHeight>innerWidth?'t':'i');
@@ -352,25 +209,25 @@ const words=(h)=>h.split(' ').map((w,j)=>{const lime=/^\*.*\*[.,]?$/.test(w);con
 /* sahneleri kur */
 const S=[];
 const intro=document.createElement('section');intro.className='sc intro';
-intro.innerHTML=`<div class="flash" aria-hidden="true">${['Antrenör.','Sporcu.','Tekne.','Tek uygulama.'].map((w,j)=>`<b style="--j:${j}" class="${j===3?'l':''}">${w}</b>`).join('')}</div>
-  <div class="logo"><div class="mk">${LOGO}</div><h1 aria-label="Velora">${[...'Velora'].map((c,j)=>`<i style="--j:${j}">${c}</i>`).join('')}</h1><p>Kulübün tek uygulamada.</p></div>`;
-root.append(intro);S.push({el:intro,d:INTRO,say:SAY_IN});
+intro.innerHTML=`<div class="logo"><div class="mk">${LOGO}</div><h1>Velora</h1><p class="l1">${['Denizde,','kıyıda','ve yarışta.'].map(w=>`<span>${w}</span>`).join('')}</p></div>`;
+root.append(intro);S.push({el:intro,d:4.5,say:SAY_IN});
 /* Açılış zamanlaması: D = cümlenin süresi (ses açıkken ses dosyasının gerçek süresi, kapalıyken okuma süresi 6.5 sn).
    Her yazı, cümlede kendi kelimesinin geçtiği anda çıkar (konuşma hızı aşağı yukarı sabit: kelimenin cümledeki yeri / uzunluk).
    "Tek uygulama." "Hepsi tek uygulamada"da, logo "Velora"da. Sahne süresi: D + logo için 2.4 sn. */
-const IN_AT=['Antrenör','sporcu','tekne','Hepsi','Velora'].map(w=>SAY_IN.indexOf(w)/SAY_IN.length);
-function introPlan(D){const t=IN_AT.map(f=>.25+f*D),bs=[...intro.querySelectorAll('.flash b')];
-  bs.forEach((b,j)=>{b.style.setProperty('--de',t[j].toFixed(2)+'s');b.style.setProperty('--du',Math.max(.8,t[j+1]-t[j]).toFixed(2)+'s')});
-  intro.style.setProperty('--lg',t[4].toFixed(2)+'s');S[0].d=t[4]+2.4}
-introPlan(6.5);
+/* Açılış zamanlaması: D = cümlenin süresi (ses açıkken ses dosyasının gerçek süresi, kapalıyken 3,4 sn). Logo ve "Velora" cümlenin başında,
+   "Denizde", "kıyıda", "yarışta" kendi geçtikleri anda çıkar. Sahne süresi: son kelime + 1,8 sn. */
+const IN_AT=['Velora','Denizde','kıyıda','yarışta'].map(w=>SAY_IN.indexOf(w)/SAY_IN.length);
+function introPlan(D){const t=IN_AT.map(f=>.2+f*D),sp=[...intro.querySelectorAll('.l1 span')];
+  intro.style.setProperty('--lg',t[0].toFixed(2)+'s');sp.forEach((x,j)=>x.style.setProperty('--de',t[j+1].toFixed(2)+'s'));S[0].d=t[3]+1.8}
+introPlan(3.4);
 /* Ses açıkken: sahne bekler, ses çalmaya başlayınca o andan, sesin süresiyle başlar (ses geç ya da erken kalmaz) */
 let introBekle=false;
-function introBasla(D){if(!introBekle||cur!==0)return;introBekle=false;introPlan(isFinite(D)&&D>1?D:SAY_IN.length*.075);
+function introBasla(D){if(!introBekle||cur!==0)return;introBekle=false;introPlan(isFinite(D)&&D>1?D:SAY_IN.length*.09);
   intro.classList.remove('on');void intro.offsetWidth;intro.classList.add('on');intro.classList.remove('hold');el=0}
 
 F.forEach((f,i)=>{
   const el=document.createElement('section');el.className='sc ft';el.setAttribute('aria-label',f.k);
-  el.innerHTML=`<div class="tx"><span class="ghost" aria-hidden="true">0${i+1}</span><span class="kk">${f.k}<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span><h2>${words(f.h)}</h2>
+  el.innerHTML=`<div class="tx"><span class="kk">${f.k}<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span><h2>${words(f.h)}</h2>
     <ol class="steps" aria-live="polite">${f.st.map((x,j)=>`<li><b>${j+1}</b><span>${x.y}</span></li>`).join('')}</ol></div>
     <div class="stage"><div class="dev"><div class="scr"><video muted playsinline preload="auto" disablepictureinpicture aria-label="${f.k} ekran kaydı"></video></div></div></div>`;
   root.append(el);
@@ -379,11 +236,9 @@ F.forEach((f,i)=>{
 
 const out=document.createElement('section');out.className='sc out';
 out.innerHTML=`<div class="in"><div class="mk">${LOGO}</div>
-  <h2 style="--j:0">Sezona <em>hazır</em> mısın?</h2>
-  <p class="sub" style="--j:1">Antrenör, sporcu ve tekne tek uygulamada.</p>
-  <ul class="list" style="--j:2">${F.map(f=>`<li>${f.k}</li>`).join('')}</ul>
-  <div class="cta" style="--j:3"><a class="b1" href="${JOIN}">Hemen katıl →</a><a class="b2" href="${LOGIN}">Giriş yap</a></div>
-  <button type="button" class="again" style="--j:4">Yeniden izle</button></div>`;
+  <h2 style="--j:1">Sezona hazır mısın?</h2>
+  <div class="cta" style="--j:2"><a class="b1" href="${JOIN}">Hemen katıl</a><a class="b2" href="${LOGIN}">Giriş yap</a></div>
+  <button type="button" class="again" style="--j:3">Yeniden izle</button></div>`;
 root.append(out);S.push({el:out,d:Infinity,say:SAY_OUT});
 out.querySelector('.again').addEventListener('click',()=>go(0));
 
@@ -436,7 +291,7 @@ function go(n){
   cur=n;const s=S[n];el=0;t0=performance.now();si=-1;
   s.el.classList.remove('on');void s.el.offsetWidth;s.el.classList.add('on');s.el.removeAttribute('aria-hidden');
   app.classList.toggle('edge',n===0||n===S.length-1);
-  if(n===0){introBekle=voice&&!paused;intro.classList.toggle('hold',introBekle);if(!introBekle)introPlan(6.5)}
+  if(n===0){introBekle=voice&&!paused;intro.classList.toggle('hold',introBekle);if(!introBekle)introPlan(3.4)}
   cnt.innerHTML=s.f?`<b>0${s.i+1}</b> / 0${N}`:'';
   segB.forEach((b,i)=>{b.classList.toggle('done',i+1<n);b.classList.toggle('cur',i+1===n);b.querySelector('i').style.width=i+1<n?'100%':'0'});
   glow.style.transform=s.f?`translate(${(s.i%2?-1:1)*-6}vmax,${s.i*3}vmax)`:'none';
@@ -457,7 +312,7 @@ function tick(now){
       if(!at){const hz=voice&&ready?Math.min(4,f.r*2.2):f.r;if(v.playbackRate!==hz)v.playbackRate=hz}
       segB[s.i].querySelector('i').style.width=Math.min(100,Math.max(0,(ct-f.s)/(f.e-f.s)*100))+'%';
     }else if(isFinite(s.d)){
-      if(cur===0&&introBekle&&el>4)introBasla(6.5); /* ses 4 sn içinde başlamazsa yazılar beklemesin */
+      if(cur===0&&introBekle&&el>4)introBasla(3.4); /* ses 4 sn içinde başlamazsa yazılar beklemesin */
       if(el>=s.d&&(!voice||quiet()))go(cur+1);
     }
   }
@@ -487,7 +342,7 @@ const muz=(()=>{let ac=null,duck=null,step=0,next=0,timer=0;const BPM=112,S16=60
     next=ac.currentTime+.1;timer=setInterval(()=>{if(ac.state==='running')tick()},100)}
   function set(v){if(!ac)return;if(v>0&&ac.state==='suspended')ac.resume();duck.gain.setTargetAtTime(Math.max(.0001,v),ac.currentTime,v<duck.gain.value?.12:.45)}
   return{init,set}})();
-let muzHedef=-1;setInterval(()=>{const v=!voice||paused||document.hidden?0:talking?.07:.24;if(v!==muzHedef){muzHedef=v;muz.set(v)}},120);
+let muzHedef=-1;setInterval(()=>{const v=!voice||paused||document.hidden?0:talking?.05:.15;if(v!==muzHedef){muzHedef=v;muz.set(v)}},120);
 vo.addEventListener('click',()=>muz.init());
 function setPause(p){paused=p;pp.textContent=p?'▶':'❚❚';pp.setAttribute('aria-label',p?'Oynat':'Durdur');const v=S[cur]&&S[cur].video;if(v){p?v.pause():v.play().catch(()=>{})}
   if(voice){if(au&&auId){p?au.pause():au.play().catch(()=>{})}else if(SS){p?SS.pause():SS.resume()}}
