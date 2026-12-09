@@ -1,6 +1,6 @@
 "use client";
 
-import { TakipSatir } from "@/features/liveScreen/Takip";
+import { TakipSatir, sameRace } from "@/features/liveScreen/Takip";
 import "@/features/liveScreen/takip.css";
 import "./sporcu.css";
 import "./pano.css";
@@ -167,8 +167,8 @@ function YarisFold() {
   const sum = cur ? `${cur.live ? "Canlı" : "Bugün"} · ${cur.name}` : r ? `${r.name} · ${DAY.format(new Date(`${r.startDate}T12:00`))}` : "";
   return (
     <Fold id="sp-yaris" title="Yarışlarım" sum={sum}>
-      {list.length > 0 && <TakipSatir only={new Set(list.map((x) => x.id))} />}
-      <RaceCard />
+      {list.length > 0 && <TakipSatir only={new Set(list.map((x) => x.id))} detail={() => "/my-races"} />}
+      {!(r && list.some((t) => sameRace(t, r))) && <RaceCard />}
     </Fold>
   );
 }

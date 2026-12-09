@@ -18,7 +18,7 @@ import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { sweepLive } from "@/features/athletes/raceWipe";
 import { RaceAddSheet } from "@/features/athletes/RaceAddSheet";
 import { liveHead } from "@/features/liveScreen/fonts";
-import { TakipBolum } from "@/features/liveScreen/Takip";
+import { TakipBolum, sameRace, useTakip } from "@/features/liveScreen/Takip";
 import "@/features/liveScreen/takip.css";
 import "@/features/fitness/fitSahne.css";
 import "@/features/athletes/raceSahne.css";
@@ -48,6 +48,17 @@ function Races({ orgId, me }) {
     loadSharedAll().then(setShared, () => {});
   }, [ver]);
   const others = races ? othersOf(shared, races, me.uid) : [];
+  // Takipteki yarış listede bir kez (Seyhun 2026-12-09 "yarış iki defa çıkıyor"): üstteki Canlı satırına dokununca yarış sayfası, sağda İzle;
+  // aynı yarış aşağıdaki listede tekrar gösterilmez
+  const takip = useTakip();
+  const ownOf = (t) => (races || []).find((x) => sameRace(t, x)) || others.find((x) => sameRace(t, x));
+  const detail = (t) => {
+    const x = ownOf(t);
+    return x ? (x.other ? `/races/${x.id}` : `/athletes/races/${x.id}`) : null;
+  };
+  const inTakip = (x) => takip.some((t) => sameRace(t, x));
+  const shownRaces = races ? races.filter((x) => !inTakip(x)) : races;
+  const shownOthers = others.filter((x) => !inTakip(x));
   useEffect(() => {
     loadRaces(orgId).then(
       (list) => {
@@ -104,13 +115,13 @@ function Races({ orgId, me }) {
   const headAll = (
     <>
       {head}
-      <TakipBolum />
+      <TakipBolum detail={detail} />
     </>
   );
 
   return (
     <main className={`rz rzc rzla fs rsh rsl ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
-      <RaceList races={races} others={others} title head={headAll} onOpen={(r) => router.push(r.other ? `/races/${r.id}` : `/athletes/races/${r.id}`)}>
+      <RaceList races={shownRaces} others={shownOthers} hidden={(races?.length || 0) + others.length - (shownRaces?.length || 0) - shownOthers.length} title head={headAll} onOpen={(r) => router.push(r.other ? `/races/${r.id}` : `/athletes/races/${r.id}`)}>
         {error && <p className="text-center text-[0.875rem] text-rec">{error}</p>}
         {!races && <Loading label="Yarışlar yükleniyor" />}
       </RaceList>

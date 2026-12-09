@@ -1,7 +1,7 @@
 "use client";
 
-import { useTakip } from "@/features/liveScreen/Takip";
-import { Fold, Simdi, TakipList, havaText, useHavaOzet, useSimdi } from "./Simdi";
+import { TakipSatir, sameRace, useTakip } from "@/features/liveScreen/Takip";
+import { Fold, Simdi, havaText, useHavaOzet, useSimdi } from "./Simdi";
 import "@/features/liveScreen/takip.css";
 import "./sporcu.css";
 import "./pano.css";
@@ -283,14 +283,15 @@ function YarisFold() {
   const d = nx ? Math.round((Date.parse(`${nx.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5) : null;
   const tk = takip.find((r) => r.live) || takip[0];
   const sum = tk ? `${tk.live ? "Canlı" : "Takipte"} · ${tk.name}` : nx ? `${nx.name || "Yarış"} · ${d <= 0 ? "bugün" : d === 1 ? "yarın" : `${d} gün sonra`}` : "";
+  // Bir yarış tek satır (Seyhun 2026-12-09 "yarış iki defa çıkıyor"): takipteki yarış kendi listemizde varsa satıra dokununca yarış sayfası,
+  // sağdaki düğme İzle / Yönet; o yarış için ayrıca Sıradaki yarış kartı ve Yarış Yönet satırı gösterilmez
+  const own = (t) => (race.open || []).find((x) => sameRace(t, x));
+  const detail = sport ? (t) => (own(t) ? `/athletes/races/${own(t).id}` : null) : null;
+  const dup = !!nx && takip.some((t) => sameRace(t, nx));
   return (
     <Fold id="yaris" title="Yarışlar" sum={sum}>
-      {takip.length > 0 && (
-        <div className="tk-home">
-          <TakipList />
-        </div>
-      )}
-      {sport && (
+      {takip.length > 0 && <TakipSatir detail={detail} />}
+      {sport && !dup && (
         <div className="sh-tiles">
           <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={race.open} />}</div> : <NextRace open={race.open} today={today} />}</div>
           {h.owner && isVeloraAdmin(h.profile?.email) && <YarisTile open={race.open} today={today} />}

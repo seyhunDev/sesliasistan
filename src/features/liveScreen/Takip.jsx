@@ -32,40 +32,67 @@ export function useTakip(ms = 60e3) {
 export const takipForget = () => memo.clear();
 const sub = (r) => (r.live ? `Canlı${r.now ? ` · ${r.now} yarışta` : ""}` : r.today ? "Bugün" : [r.place, r.startDate].filter(Boolean).join(" · "));
 
+// Aynı yarış mı (takip satırı ↔ kendi yarış listesi): aynı kimlik ya da aynı ad + başlangıç günü (başka kulübün kendi kaydı)
+const low = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
+export const sameRace = (t, r) => !!(t && r) && (t.id === r.id || (low(t.name) && low(t.name) === low(r.name) && (t.startDate || "") === (r.startDate || "")));
+
 // Ana sayfa: selamın altında satır(lar). only: yalnız bu yarış kimlikleri (sporcu: Yarışlarım'daki yarışlar, /api/my-races)
-export function TakipSatir({ only = null }) {
+// detail(r): yarışın kendi sayfası varsa adresi; o zaman satıra dokununca yarış sayfası, sağdaki İzle canlı ekran (Seyhun 2026-12-09
+// "yarış iki defa çıkıyor… bir tane yarış, içinde izle butonu")
+export function TakipSatir({ only = null, detail = null }) {
   const all = useTakip(60e3);
   const list = only ? all.filter((r) => only.has(r.id)) : all;
   if (!list.length) return null;
   return (
     <div className="tk-home">
-      <TakipSatirlar list={list} />
+      <TakipSatirlar list={list} detail={detail} />
     </div>
   );
 }
-// Yarışlar listesinin üstü: "Canlı" bölümü
-export function TakipBolum() {
+// Yarışlar listesinin üstü: "Canlı" bölümü (listedeki aynı yarış aşağıda tekrar gösterilmez; satıra dokununca yarış sayfası)
+export function TakipBolum({ detail = null }) {
   const list = useTakip();
   if (!list.length) return null;
   return (
     <section className="tk-sec" aria-label="Canlı yarışlar">
       <p className="tk-lab">Canlı</p>
-      <TakipSatirlar list={list} />
+      <TakipSatirlar list={list} detail={detail} />
     </section>
   );
 }
-function TakipSatirlar({ list }) {
+function TakipSatirlar({ list, detail = null }) {
   const { profile } = useAuth();
   const k = profile?.kind;
-  const href = (id) => (isVeloraAdmin(profile?.email) ? `/yaris?r=${id}` : k === "athlete" || k === "student" || k === "parent" ? `/bilgi?yaris=${id}` : `/yaris/izle?r=${id}`);
-  return list.map((r) => (
-    <Link key={r.id} href={href(r.id)} className="tk-row" data-press>
-      <span className="tk-dot" data-live={r.live ? "1" : undefined} aria-hidden="true" />
-      <span className="tk-n">
-        {r.name}
-        <small>{sub(r)}</small>
-      </span>
-      <span className="tk-go">İzle</span>
-    </Link>
-  ));
+  const admin = isVeloraAdmin(profile?.email);
+  const href = (id) => (admin ? `/yaris?r=${id}` : k === "athlete" || k === "student" || k === "parent" ? `/bilgi?yaris=${id}` : `/yaris/izle?r=${id}`);
+  const go = admin ? "Yönet" : "İzle";
+  return list.map((r) => {
+    const d = detail?.(r) || null;
+    const body = (
+      <>
+        <span className="tk-dot" data-live={r.live ? "1" : undefined} aria-hidden="true" />
+        <span className="tk-n">
+          {r.name}
+          <small>{sub(r)}</small>
+        </span>
+      </>
+    );
+    if (!d)
+      return (
+        <Link key={r.id} href={href(r.id)} className="tk-row" data-press>
+          {body}
+          <span className="tk-go">{go}</span>
+        </Link>
+      );
+    return (
+      <div key={r.id} className="tk-row">
+        <Link href={d} className="tk-in" data-press>
+          {body}
+        </Link>
+        <Link href={href(r.id)} className="tk-go" data-press>
+          {go}
+        </Link>
+      </div>
+    );
+  });
 }
