@@ -150,7 +150,7 @@ function NextCard({ r, onOpen }) {
 // Kulüp listesi (Seyhun 2026-12-07, örnek https://claude.ai/artifact/Cu6gXLj8iK3pEXNSKLJyou): title ile büyük "Yarışlar" ve sayılar;
 // others: başka kulüplerin herkese açık yarışları (lib/sharedRace.js othersOf) Yaklaşan ve Geçmiş'e karışır, Sıradaki yalnız kulübün yarışı.
 const PAST_N = 2;
-export function RaceList({ races, others = [], onOpen, head, title = false, extra = null, children }) {
+export function RaceList({ races, others = [], onOpen, head, title = false, extra = null, hidden = 0, children }) {
   const [showPast, setShowPast] = useState(false);
   const list = [...(races || []), ...(races ? others.map((s) => ({ ...s, other: true })) : [])];
   const up = list.filter((r) => !isPast(r)).sort((a, b) => (a.startDate || "9").localeCompare(b.startDate || "9"));
@@ -171,7 +171,7 @@ export function RaceList({ races, others = [], onOpen, head, title = false, extr
         )}
       </section>
       {children}
-      {races && !list.length && <p className="py-8 text-center text-[0.9375rem] text-mut">Henüz yarış yok</p>}
+      {races && !list.length && !hidden && <p className="py-8 text-center text-[0.9375rem] text-mut">Henüz yarış yok</p>}
       <div className="rsl-cols">
         <div>
           {next && (

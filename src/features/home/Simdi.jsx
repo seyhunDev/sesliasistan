@@ -125,19 +125,3 @@ export function Fold({ id, title, sum, open: force = false, wideOpen = false, ch
     </section>
   );
 }
-
-// Yarışlar satırı: takip edilen yarışlar (İzle) ve verilen başka içerik
-export function TakipList() {
-  const { profile } = useAuth();
-  const list = useTakip(60e3);
-  return list.map((r) => (
-    <Link key={r.id} href={takipHref(profile, r.id)} className="tk-row" data-press>
-      <span className="tk-dot" data-live={r.live ? "1" : undefined} aria-hidden="true" />
-      <span className="tk-n">
-        {r.name}
-        <small>{r.live ? "Canlı" : r.today ? "Bugün" : [r.place, r.startDate].filter(Boolean).join(" · ")}</small>
-      </span>
-      <span className="tk-go">İzle</span>
-    </Link>
-  ));
-}
