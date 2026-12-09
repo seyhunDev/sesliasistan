@@ -12,8 +12,8 @@ import { db } from "@/lib/firebase/clientApp";
 import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
 import { HourTable } from "./HourTable";
-import { DayCell, useObsRows } from "./WxPanel";
-import { HavaKutu } from "./HavaKutu";
+import { useObsRows } from "./WxPanel";
+import { DaySquares, HavaKutu } from "./HavaKutu";
 import { nextDay } from "./hourCols";
 import { todayStr } from "@/lib/utils/format";
 import { dayHours, getPlace, placeLabel, setPlace, compareLinks, windTop } from "./weather";
@@ -55,7 +55,7 @@ export function WeatherTop({ w, refresh }) {
   const strip = useRef(null);
   useEffect(() => {
     const el = strip.current?.querySelector("[aria-pressed=true]");
-    if (el) strip.current.scrollLeft = el.offsetLeft - strip.current.firstElementChild.offsetLeft;
+    if (el) strip.current.scrollLeft = el.offsetLeft - strip.current.firstElementChild.offsetLeft - 1;
   }, [days.length]);
   // Haritada dokunulan nokta seçilen yer olur (Ayarlar › Hava konumu gibi profile de yazılır); "Geri al" eski yeri geri koyar
   const save = (p) => {
@@ -84,11 +84,7 @@ export function WeatherTop({ w, refresh }) {
         </button>
       </header>
       <HavaKutu w={ww} date={sel} today={today} rows={rows} nowH={nowH} radar={radar} onOpen={() => refresh(true)} />
-      <div ref={strip} className="iph-wk iph-wk-x" aria-label="Günler">
-        {days.map((d) => (
-          <DayCell key={d} date={d} today={today} w={w} on={d === sel} nowH={d === today ? nowH : null} onSel={() => setSel(d)} />
-        ))}
-      </div>
+      <DaySquares w={w} days={days} date={sel} today={today} onSel={setSel} scroll boxRef={strip} />
       <div className="iph-wxg">
         <section className="iph-pn" aria-label="Saat saat">
           <span className="iph-pt">Saat saat · {dname}</span>

@@ -64,10 +64,26 @@ html .rsh-wx .sh-day-on b { color: #2f6f5e; }
 
 /* Kapalı kompakt hâl (ana sayfa): küçük rakam, 7 günlük renkli şerit */
 .hk[data-c] .hk-big { font-size: 2.8rem; }
-.hk-wk { display: flex; gap: 3px; margin-top: .55rem; }
-.hk-d { flex: 1; min-width: 0; padding: 0; text-align: center; font-size: .66rem; color: #8a877e; }
-.hk-d i { position: relative; display: block; height: 1.35rem; margin-bottom: 2px; border-radius: 2px; font-style: normal; font-size: .72rem; line-height: 1.35rem; color: #1d1d1d; }
-.hk-d i u { position: absolute; right: 2px; bottom: 2px; width: 5px; height: 5px; border-radius: 50%; background: #3b6590; }
-.hk-d.on { color: #2f6f5e; }
-.hk-d.on i { outline: 1.5px solid #2f6f5e; outline-offset: 1px; }
 .hk-pg { display: block; margin: .5rem 0 0 auto; font-size: .82rem; font-weight: 500; color: #2f6f5e; }
+
+/* Saatlik sade gösterge + gün kareleri (Seyhun 2026-12-09, örnek Urer8zki5zYt6vzSV5pbpb) */
+.hk-gg { display: grid; margin-top: .7rem; font-size: .74rem; text-align: center; color: #5c5a53; }
+.hk-gg > span { min-width: 0; padding: .18rem 0; }
+.hk-gh { color: #8a877e; }
+.hk-gl { text-align: left; font-size: .68rem; color: #8a877e; }
+.hk-ga { display: flex; justify-content: center; align-items: center; color: #26262a; }
+.hk-gk { margin: 1px 1.5px; border-radius: 5px; font-weight: 500; color: #26262a; }
+.hk-sq { display: grid; gap: .45rem; margin-top: .9rem; }
+.hk-sq.hk-sq-x { grid-auto-flow: column; grid-auto-columns: 5.6rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding: 2px 2px 4px; }
+.hk-sq.hk-sq-x::-webkit-scrollbar { display: none; }
+.hk-sqd { display: flex; flex-direction: column; min-width: 0; padding: .45rem .4rem .4rem; border: 1px solid #e3e0d8; border-radius: .75rem; background: #fff; box-shadow: 0 2px 0 #e3e0d8; text-align: center; color: #26262a; scroll-snap-align: start; }
+.hk-sqd:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3e0d8; }
+.hk-sqd.on { border-color: #2f6f5e; box-shadow: 0 0 0 1.5px #2f6f5e; }
+.hk-sqd.old { opacity: .62; }
+.hk-sqn { display: flex; justify-content: space-between; align-items: center; font-size: .72rem; color: #8a877e; }
+.hk-sqn b { font-weight: 500; color: #26262a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-sqn u { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #3b6590; }
+.hk-sqc { display: block; width: 100%; height: auto; aspect-ratio: 80 / 30; margin-top: .2rem; }
+.hk-sqw { margin-top: .15rem; font-size: .92rem; white-space: nowrap; }
+.hk-sqw small { font-size: .62rem; color: #8a877e; }
+.hk-sqs { display: flex; justify-content: space-between; font-size: .66rem; color: #8a877e; }
