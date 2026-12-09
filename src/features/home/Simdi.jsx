@@ -95,7 +95,7 @@ export function Simdi({ card }) {
 }
 
 // Kapalı özet satırı: başlık + kısa özet; dokununca açılır, açık/kapalı bu cihazda hatırlanır. iPad'de (wide) varsayılan açık olanlar: wideOpen
-export function Fold({ id, title, sum, open: force = false, wideOpen = false, children }) {
+export function Fold({ id, title, sum, open: force = false, wideOpen = false, defOpen = false, children }) {
   const wide = useWide();
   const key = `sa-kg-fold-${id}`;
   const [own, setOwn] = useState(null);
@@ -106,7 +106,7 @@ export function Fold({ id, title, sum, open: force = false, wideOpen = false, ch
       if (v === "1" || v === "0") setOwn(v === "1");
     } catch {}
   }, [key]);
-  const open = force || (own ?? (wide && wideOpen));
+  const open = force || (own ?? (defOpen || (wide && wideOpen)));
   const flip = () => {
     const v = !open;
     setOwn(v);

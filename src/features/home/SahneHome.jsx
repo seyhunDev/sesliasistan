@@ -225,7 +225,7 @@ export function OwnerSahne() {
             <>
               <YarisFold />
               <Kokpit />
-              <Fold id="uyg" title="Uygulamalar" sum={h.owner || h.coach ? "Velora Sailing · Antrenmanı yönet" : "Velora Sailing"} wideOpen>
+              <Fold id="uyg-a" defOpen title="Uygulamalar" sum={h.owner || h.coach ? "Velora Sailing · Antrenmanı yönet" : "Velora Sailing"} wideOpen>
                 <Vitrin kare yonet={h.owner || h.coach} profile={h.profile} />
               </Fold>
             </>
@@ -444,7 +444,7 @@ export function NormalSahne() {
                   <FitWide fit={fit} />
                 </Fold>
               )}
-              <Fold id="uyg" title="Uygulamalar" sum={h.coach ? "Velora Sailing · Antrenmanı yönet" : "Velora Sailing"} wideOpen>
+              <Fold id="uyg-a" defOpen title="Uygulamalar" sum={h.coach ? "Velora Sailing · Antrenmanı yönet" : "Velora Sailing"} wideOpen>
                 <Vitrin kare yonet={h.coach} profile={h.profile} />
               </Fold>
             </>
