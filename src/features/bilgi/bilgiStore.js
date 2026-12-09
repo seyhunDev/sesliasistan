@@ -7,6 +7,7 @@ import { db } from "@/lib/firebase/clientApp";
 import { authFetch } from "@/lib/authFetch";
 import { serverNow } from "@/lib/serverClock";
 import { KAPAN_SAAT, LIVE_MS, cleanBilgi, MSG_MAX, kapanAt } from "@/lib/bilgi";
+import { fastGet } from "@/lib/firebase/swr";
 
 // Bilgi ekranı verisi: orgs/{org}/bilgi/ekran (sayaç, parkur, mesaj) ve orgs/{org}/bilgi/ses (son bas-konuş kaydı).
 // Ekranlar belgeyi dinler (onSnapshot): okuma yalnız belge değişince olur, kaç sporcu açarsa açsın sürekli sorma yok.
@@ -291,8 +292,8 @@ export const logEv = (org, item, ctx) => (org ? logSent(org, item, ctx) : Promis
 // Bir günün bütün kaydı: günlük (ch == gün) + gün belgesi (başlangıç, bitiş, startlar) + katılan sporcular (iz)
 export async function loadGunKaydi(org, id) {
   const [log, k, iz] = await Promise.all([
-    getDocs(query(collection(db, "orgs", org, "bilgiLog"), where("ch", "==", id))).then((s) => s.docs.map((d) => ({ ...d.data(), logId: d.id }))),
-    getDoc(kanalRef(org, id)).then((s) => (s.exists() ? { id, ...s.data() } : { id })),
+    fastGet(query(collection(db, "orgs", org, "bilgiLog"), where("ch", "==", id))).then((s) => s.docs.map((d) => ({ ...d.data(), logId: d.id }))),
+    fastGet(kanalRef(org, id)).then((s) => (s.exists() ? { id, ...s.data() } : { id })),
     loadIz(org, id).catch(() => []),
   ]);
   const who = new Map();

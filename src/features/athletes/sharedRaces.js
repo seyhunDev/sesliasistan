@@ -12,6 +12,7 @@ import { cleanCourse } from "@/lib/raceCourse";
 import { mergeSheet, rankOurs, raceYear } from "@/lib/resultSheet";
 import { loadSheets, saveSheet } from "./raceLiveStore";
 import { freshRace, linkRace, loadRaces, saveRace } from "./races";
+import { fastGet, fromCopy } from "@/lib/firebase/swr";
 
 const col = () => collection(db, "sharedRaces");
 const one = (id) => doc(db, "sharedRaces", id);
@@ -21,9 +22,9 @@ const seen = new Map(); // id → son okunan/yazılan ortak belge (aynı oturumd
 export async function loadShared(id, fresh = false) {
   if (!id) return null;
   if (!fresh && seen.has(id)) return seen.get(id);
-  const snap = await getDoc(one(id));
+  const snap = await fastGet(one(id));
   const s = snap.exists() ? { id, ...snap.data() } : null;
-  seen.set(id, s);
+  if (!fromCopy(snap)) seen.set(id, s);
   return s;
 }
 
@@ -48,7 +49,7 @@ export async function loadSharedList(today) {
   const d = new Date(`${today}T12:00:00`);
   d.setDate(d.getDate() - 10);
   const from = d.toISOString().slice(0, 10);
-  const snap = await getDocs(query(col(), where("startDate", ">=", from)));
+  const snap = await fastGet(query(col(), where("startDate", ">=", from)));
   return snap.docs.map((x) => ({ id: x.id, ...x.data() })).filter((x) => !x.hidden);
 }
 
@@ -128,7 +129,7 @@ export async function pullSheets({ orgId, race, sharedId, ids, pool }) {
 export const shareWind = (sharedId, list) => sharedId && setDoc(doc(one(sharedId), "live", "wind"), { wind: cleanWind(list), at: now() }).catch(() => {});
 export async function loadSharedWind(sharedId) {
   if (!sharedId) return [];
-  const w = await getDoc(doc(one(sharedId), "live", "wind")).catch(() => null);
+  const w = await fastGet(doc(one(sharedId), "live", "wind")).catch(() => null);
   return cleanWind(w?.exists() ? w.data().wind : []);
 }
 
@@ -144,7 +145,7 @@ export async function canShare(sharedId) {
 export const shareCourse = (sharedId, day, c) => sharedId && day && setDoc(doc(one(sharedId), "course", day), { ...cleanCourse(c), at: now() }).catch(() => {});
 export async function loadSharedCourse(sharedId, day) {
   if (!sharedId || !day) return null;
-  const s = await getDoc(doc(one(sharedId), "course", day)).catch(() => null);
+  const s = await fastGet(doc(one(sharedId), "course", day)).catch(() => null);
   return s?.exists() ? cleanCourse(s.data()) : null;
 }
 
@@ -170,13 +171,13 @@ export async function shareAll({ orgId, uid, email, name, races }) {
 // Yarış takvimi (/races) ve kulübün Yarışlar listesi: herkese açık ortak yarışlar (gizliler yalnız all ile, Velora yönetimi)
 // ve bir yarışın sonuç listeleri (herkes okur)
 export async function loadSharedAll(all = false) {
-  const snap = await getDocs(col());
+  const snap = await fastGet(col());
   const list = snap.docs.map((x) => ({ id: x.id, ...x.data() }));
-  for (const s of list) seen.set(s.id, s);
+  if (!fromCopy(snap)) for (const s of list) seen.set(s.id, s);
   return all ? list : list.filter((s) => !s.hidden);
 }
 export async function loadSharedSheets(id) {
-  const snap = await getDocs(collection(one(id), "sheets"));
+  const snap = await fastGet(collection(one(id), "sheets"));
   return snap.docs.map((x) => ({ id: x.id, ...x.data() }));
 }
 
