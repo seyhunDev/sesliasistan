@@ -96,7 +96,7 @@ function SahneFrame({ big, children }) {
 // selam; en üstte tek "Şimdi" kartı (Simdi.jsx useSimdi: canlı yarış, kuvvetli rüzgâr, çok iş, antrenman, fitness, yakın yarış, sıradaki plan);
 // Bugün (planlar + bekleyen işler); gerisi kapalı özet satırları (Hava, Yarışlar, Kulüp, Fitness, Uygulamalar), dokununca açılır.
 // iPad'de iki sütun: solda Şimdi ve Bugün, sağda satırlar (Hava ve Uygulamalar açık gelir).
-function Layout({ inbox, onInbox, folds, fit = null }) {
+export function Layout({ inbox, onInbox, folds, fit = null, simdi, bugun = null }) {
   const now = useNow(30000);
   const today = todayStr();
   const [sel, setSel] = useState(today);
@@ -116,11 +116,12 @@ function Layout({ inbox, onInbox, folds, fit = null }) {
     <div className="kg-g kg-v2">
       <Hello now={now} />
       <div className="kg-l">
-        <Simdi card={card} />
+        {simdi === undefined ? <Simdi card={card} /> : simdi}
         <section className="kg-blk">
           <h3 className="kg-lab">{date === today ? "Bugün" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long" })}</h3>
           <Plans date={date} nowH={date === today ? nowH : null} />
           <Waiting inbox={inbox} onAll={onInbox} />
+          {bugun}
         </section>
       </div>
       <div className="kg-r">

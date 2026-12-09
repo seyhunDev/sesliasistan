@@ -7,3 +7,8 @@
 ## Sıradaki işler
 - Sporcu/veli ana sayfası aynı düzene (SporcuHome).
 - Telefonda denenmedi.
+
+## Sporcu ve veli (aynı gün, ikinci PR)
+- SporcuHome artık SahneHome Layout'u kullanıyor (simdi + bugun props). Şimdi: kendi yarışı canlı/bugün → büyük "Yarış" (veli: İzle) · kanal açık ya da antrenman → Katıl videolu kart · kuvvetli rüzgâr · bitmemiş fitness · 7 gün içinde yarış (Gör).
+- Bugün: planlar + bekleyen + Görevler satırı. Kapalı satırlar: Hava, Yarışlarım, Fitness, Dersler, İngilizce, Yoklamam, Uygulamalar (Velora Sailing). OtoKatil aynı.
+- VARSAYIM (Seyhun'a soruldu, cevap yok): veli sayfasında Velora Sailing ve İngilizce yok.
