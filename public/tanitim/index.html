@@ -389,7 +389,10 @@ const tabs=document.getElementById('tabs'),say=document.getElementById('say'),pp
 CH.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`${i+1}. bölüm`);b.innerHTML='<span><i></i></span>';b.addEventListener('click',()=>go(i));tabs.appendChild(b);c.btn=b});
 let cur=-1,el0=0,paused=false,last=performance.now();
 function play(c){const v=c.video;if(!v)return;try{v.playbackRate=c.rate||1;const pr=v.play();pr&&pr.catch(()=>{})}catch(e){}}
-function go(i){
+/* Katıl: eski siyah form yerine uygulamanın kâğıt başvuru formu (Seyhun 2026-12-09) */
+const JOINU='/register?k='+(/[?&]k=(kisa|simulator)\b/.exec(location.search)||[0,'tanitim'])[1];
+if(location.hash==='#katil')location.replace(JOINU);
+function go(i){if(i>=CH.length-1&&CH[CH.length-1].type==='join'){location.href=JOINU;return}
   if(cur>=0){const p=CH[cur];p.el.classList.remove('on');p.el.setAttribute('aria-hidden','true');if(p.video){const v=p.video;setTimeout(()=>{try{v.pause()}catch(e){}},700)}}
   cur=(i+CH.length)%CH.length;el0=0;const c=CH[cur];
   c.el.classList.add('on');c.el.setAttribute('aria-hidden','false');
@@ -410,7 +413,7 @@ let tx0=null;vpt.addEventListener('touchstart',e=>{if(e.target.closest('.jn'))re
 vpt.addEventListener('touchend',e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1))},{passive:true});
 document.addEventListener('visibilitychange',()=>{last=performance.now()});
 addEventListener('resize',()=>{const m=MODE();if(m===mode)return;mode=m;CH.forEach(c=>{if(!c.video||c.one)return;c.video.src=srcOf(c);c.video.load()});const c=CH[cur];if(c.video){c.d=8;if(!paused)play(c)}});
-go(location.hash==='#katil'?CH.length-1:0);
+go(0);
 (function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;const c=CH[cur];
   if(!paused){el0+=dt;if(c.draw)c.draw(el0+4);
     // video bitmeden süre dolarsa ya da video takılırsa yine de geçer

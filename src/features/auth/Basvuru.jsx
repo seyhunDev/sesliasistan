@@ -14,6 +14,10 @@ import { KulupSec } from "@/features/auth/KulupSec";
 const CARD = "text-fg";
 const metin = (h) => (h && typeof h === "object" ? h.t : h);
 
+// Tanıtımdan gelen (Seyhun 2026-12-09: tanıtımın eski siyah Katıl formu yerine bu kâğıt form): /register?k=kisa|simulator|tanitim
+const KAYNAK = { kisa: "Kısa tanıtım", simulator: "Simülatör tanıtımı", tanitim: "Tanıtım" };
+const kaynakOf = () => (typeof window === "undefined" ? "Uygulama" : KAYNAK[new URLSearchParams(window.location.search).get("k")] || "Uygulama");
+
 export function Basvuru() {
   // Kulüp sistemi (Seyhun 2026-12-07 "kayıt olda kullanıcı kaydını kaldıralım, kulüp kaydı olsun"): yalnız kulüp başvurur;
   // antrenör, sporcu ve veli hesabını kulüp açar. Tanıtımdaki Katıl formu (public/tanitim) ayrı.
@@ -59,7 +63,7 @@ export function Basvuru() {
       const r = await fetch("/api/basvuru", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ rol, ad: ad.trim(), tel, mail: mail.trim(), kulupId, kaynak: "Uygulama", web }),
+        body: JSON.stringify({ rol, ad: ad.trim(), tel, mail: mail.trim(), kulupId, kaynak: kaynakOf(), web }),
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok) return setBitti(true);
