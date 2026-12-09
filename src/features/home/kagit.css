@@ -264,3 +264,28 @@ main.kg .sh-top[data-s="2"] .sh-d2 { opacity: 1; transform: none; }
 .ok-no { border: 1px solid #e3e0d8; color: #26262a; background: none; }
 .ok-go { background: #2f6f5e; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ok-dim, .ok-sh, .ok-fg, .ok-ring b, .ok-t i { animation: none; } }
+
+/* ── YENİ DÜZEN (Seyhun 2026-12-09, örnek 5vDXbnBDwJxsNiJeMe8y7W): Şimdi kartı, Bugün, kapalı özet satırları ── */
+.kg-v2 { gap: 1.6rem; }
+@media (max-width: 47.99rem) { .kg-v2 .kg-l, .kg-v2 .kg-r { display: flex; flex-direction: column; } .kg-v2 .kg-l { gap: 1.6rem; } .kg-v2 .kg-r { gap: 0; } }
+.kg-v2 .kg-l > *, .kg-v2 .kg-r > * { order: 0; }
+@media (min-width: 48rem) { .kg-v2 { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } .kg-v2 .kg-r { gap: 0; } }
+.kg-now { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: .8rem; padding: 1rem 1rem; border-radius: 1.1rem; background: #fff; border: 1px solid var(--kg-line); box-shadow: 0 2px 0 var(--kg-line); color: var(--kg-fg); cursor: pointer; }
+.kg-now:active { transform: translateY(1px); box-shadow: none; }
+.kg-now-t { flex: 1; min-width: 0; font-size: 1.08rem; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.kg-now-t small { display: block; color: var(--kg-mut); font-size: .8rem; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kg-now-go { flex: none; background: var(--kg-acc); color: #fff; border-radius: .75rem; padding: .65rem .95rem; font-size: .9rem; font-weight: 600; }
+.kg-now-dot { width: .5rem; height: .5rem; border-radius: 999px; background: #c2473f; flex: none; animation: kgNowDot 1.6s infinite; }
+@keyframes kgNowDot { 50% { opacity: .3; } }
+.kg-now.al { background: #fdf3f1; border-color: #ecc6c0; box-shadow: 0 2px 0 #ecc6c0; }
+.kg-now.al .kg-now-go { background: #c2473f; }
+.kg-now.am { background: #fbf6e2; border-color: #eadb9c; box-shadow: 0 2px 0 #eadb9c; }
+.kg-fold { border-bottom: 1px solid var(--kg-line); }
+.kg-fold:first-child { border-top: 1px solid var(--kg-line); }
+.kg-fold-h { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: .7rem; padding: .95rem 0; cursor: pointer; color: var(--kg-fg); font-size: 1rem; }
+.kg-fold-h span { flex: 1; min-width: 0; }
+.kg-fold-h small { color: var(--kg-mut); font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%; }
+.kg-fold-h em { font-style: normal; color: var(--kg-mut); transition: transform .2s; }
+.kg-fold[data-open] .kg-fold-h em { transform: rotate(90deg); }
+.kg-fold-in { padding: 0 0 1rem; }
+.kg-fold-in .tk-home { margin: 0 0 .5rem; }
