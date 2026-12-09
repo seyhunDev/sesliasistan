@@ -1,6 +1,7 @@
 "use client";
 
-import { TakipSatir } from "@/features/liveScreen/Takip";
+import { useTakip } from "@/features/liveScreen/Takip";
+import { Fold, Simdi, TakipList, havaText, useHavaOzet, useSimdi } from "./Simdi";
 import "@/features/liveScreen/takip.css";
 import "./sporcu.css";
 import "./pano.css";
@@ -91,11 +92,11 @@ function SahneFrame({ big, children }) {
   );
 }
 
-// B TASARIMI (Seyhun 2026-12-06 "bu tasarım çok yorucu, katmanlar, kalın yazılar, renkler"; örnek https://claude.ai/artifact/Djg3LHdMK6JgcNAK55gBVJ B seçildi,
-// "önce yalnız ana sayfa"): kâğıt gibi kırık beyaz zemin, kart yok, ince yazı, tek koyu yeşil vurgu, ince çizgiler (kagit.css .kg).
-// Sıra: selam + günün tek cümlesi, hava (büyük ince rakam + 3 saatlik çubuklar), günler, Bugün (planlar + bekleyen), Uygulamalar (Velora Sailing ve
-// Yönet kare animasyonlar), Kulüp satırları. iPad'de iki sütun: solda hava, günler, uygulamalar; sağda bugün ve kulüp.
-function Layout({ side, inbox, onInbox, vitrin }) {
+// B TASARIMI kâğıt görünüm (Seyhun 2026-12-06, kagit.css .kg) + YENİ DÜZEN (Seyhun 2026-12-09 "Yap", örnek https://claude.ai/artifact/5vDXbnBDwJxsNiJeMe8y7W):
+// selam; en üstte tek "Şimdi" kartı (Simdi.jsx useSimdi: canlı yarış, kuvvetli rüzgâr, çok iş, antrenman, fitness, yakın yarış, sıradaki plan);
+// Bugün (planlar + bekleyen işler); gerisi kapalı özet satırları (Hava, Yarışlar, Kulüp, Fitness, Uygulamalar), dokununca açılır.
+// iPad'de iki sütun: solda Şimdi ve Bugün, sağda satırlar (Hava ve Uygulamalar açık gelir).
+function Layout({ inbox, onInbox, folds, fit = null }) {
   const now = useNow(30000);
   const today = todayStr();
   const [sel, setSel] = useState(today);
@@ -109,52 +110,40 @@ function Layout({ side, inbox, onInbox, vitrin }) {
   }, [today]);
   const date = days.includes(sel) ? sel : today;
   const nowH = now.getHours() + now.getMinutes() / 60;
+  const card = useSimdi({ inbox, onInbox, fit });
+  const hava = useHavaOzet();
   return (
-    <div className="kg-g">
-      <Hello now={now} today={today} />
-      <TakipSatir />
+    <div className="kg-g kg-v2">
+      <Hello now={now} />
       <div className="kg-l">
-        <section className="kg-blk" aria-label="Hava">
-          <HavaKutu date={date} today={today} nowH={nowH} compact days={days} onSel={setSel} />
-        </section>
-        {vitrin && (
-          <section className="kg-blk">
-            <h3 className="kg-lab">Uygulamalar</h3>
-            {vitrin}
-          </section>
-        )}
-      </div>
-      <div className="kg-r">
+        <Simdi card={card} />
         <section className="kg-blk">
           <h3 className="kg-lab">{date === today ? "Bugün" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long" })}</h3>
           <Plans date={date} nowH={date === today ? nowH : null} />
           <Waiting inbox={inbox} onAll={onInbox} />
         </section>
-        {side && <section className="kg-blk kg-club">{side}</section>}
+      </div>
+      <div className="kg-r">
+        <Fold id="hava" title="Hava" sum={havaText(hava)} open={!!hava?.bad} wideOpen>
+          <HavaKutu date={date} today={today} nowH={nowH} compact days={days} onSel={setSel} />
+        </Fold>
+        {folds}
       </div>
     </div>
   );
 }
 
-// Selam ve günün tek cümlesi: bugünkü planlar ("Bugün 10:00'da Antrenman ve X var."); plan yoksa "Bugün plan yok."
-function Hello({ now, today }) {
+// Selam (gün cümlesi kalktı: Bugün listesi aynısını gösteriyor; Seyhun 2026-12-09 örneği)
+function Hello({ now }) {
   const { profile } = useHesap();
-  const { plans } = useData();
   const first = (profile?.name || "").trim().split(/\s+/)[0];
   const h = now.getHours();
-  const list = dayPlans(plans, today);
-  // tek cümle kısa kalır: en çok iki plan, uzun ad kısalır, gerisi "ve N plan daha"
-  const short = (t) => (t.length > 28 ? `${t.slice(0, 26).trimEnd()}…` : t);
-  const part = (p) => (p.time ? `${p.time.slice(0, 5)}'da ${short(p.title || "plan")}` : short(p.title || "plan"));
-  const more = list.length - 2;
-  const sum = !list.length ? "Bugün plan yok." : `Bugün ${list.slice(0, 2).map(part).join(more > 0 ? ", " : " ve ")}${more > 0 ? ` ve ${more} plan daha` : ""} var.`;
   return (
     <div className="kg-hello">
       <p className="kg-hi">
         {h < 12 ? "Günaydın" : h < 18 ? "Selam" : "İyi akşamlar"}
         {first ? <em> {first}</em> : null}
       </p>
-      <p className="kg-sum">{sum}</p>
     </div>
   );
 }
@@ -228,7 +217,19 @@ export function OwnerSahne() {
   return (
     <SahneFrame big={isVeloraAdmin(h.profile?.email) ? OWNER_BIG(h.athletes) : SADE_BIG(h.athletes)}>
       {(inbox, onInbox) => (
-        <Layout inbox={inbox} onInbox={onInbox} side={<Kokpit />} vitrin={<Vitrin kare yonet={h.owner || h.coach} profile={h.profile} />} />
+        <Layout
+          inbox={inbox}
+          onInbox={onInbox}
+          folds={
+            <>
+              <YarisFold />
+              <Kokpit />
+              <Fold id="uyg" title="Uygulamalar" sum={h.owner || h.coach ? "Velora Sailing · Antrenmanı yönet" : "Velora Sailing"} wideOpen>
+                <Vitrin kare yonet={h.owner || h.coach} profile={h.profile} />
+              </Fold>
+            </>
+          }
+        />
       )}
     </SahneFrame>
   );
@@ -239,18 +240,16 @@ export function OwnerSahne() {
 function Kokpit() {
   const h = useHesap();
   const { plans, members, fitOthers } = useData();
-  const race = useRaceHome();
   const today = todayStr();
   const fit = useMemo(() => fitDays(plans, fitOthers || [], members, h.profile?.uid), [plans, fitOthers, members, h.profile?.uid]);
   const fw = fitWeek(fit, today);
   const sport = !!h.athletes;
-  const live = sport && liveRace(race.open, today);
+  const admin = isVeloraAdmin(h.profile?.email);
+  if (!sport && !fw.n && !admin) return null;
+  const sum = [sport ? "Yoklama" : "", fw.n ? `Fitness ${fw.done}/${fw.n}` : "", sport ? "Aidat" : "", admin ? "Hesaplar" : ""].filter(Boolean).join(" · ");
   return (
-    <>
-      <h3 className="kg-lab sh-sec">Kulüp</h3>
+    <Fold id="kulup" title="Kulüp" sum={sum}>
       <div className="sh-tiles">
-        {sport && <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={race.open} />}</div> : <NextRace open={race.open} today={today} />}</div>}
-        {h.owner && isVeloraAdmin(h.profile?.email) && <YarisTile open={race.open} today={today} />}
         {sport && <AttTile today={today} />}
         {fw.n > 0 && (
           <Link href={`/fitness?sporcular=1&gun=${today}`} data-press className="sh-tile">
@@ -264,9 +263,39 @@ function Kokpit() {
           </Link>
         )}
         {sport && <DuesTile />}
-        {isVeloraAdmin(h.profile?.email) && <MoneyTile />}
+        {admin && <MoneyTile />}
       </div>
-    </>
+    </Fold>
+  );
+}
+
+// Yarışlar satırı: takip edilen yarışlar (İzle), ana hesapta süren yarış ya da sıradaki yarış ve Yarış Yönet girişi
+function YarisFold() {
+  const h = useHesap();
+  const race = useRaceHome();
+  const takip = useTakip(60e3);
+  const today = todayStr();
+  const sport = !!h.athletes;
+  if (!sport && !takip.length) return null;
+  const live = sport && liveRace(race.open, today);
+  const nx = (race.open || []).filter((x) => x?.startDate && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+  const d = nx ? Math.round((Date.parse(`${nx.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5) : null;
+  const tk = takip.find((r) => r.live) || takip[0];
+  const sum = tk ? `${tk.live ? "Canlı" : "Takipte"} · ${tk.name}` : nx ? `${nx.name || "Yarış"} · ${d <= 0 ? "bugün" : d === 1 ? "yarın" : `${d} gün sonra`}` : "";
+  return (
+    <Fold id="yaris" title="Yarışlar" sum={sum}>
+      {takip.length > 0 && (
+        <div className="tk-home">
+          <TakipList />
+        </div>
+      )}
+      {sport && (
+        <div className="sh-tiles">
+          <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={race.open} />}</div> : <NextRace open={race.open} today={today} />}</div>
+          {h.owner && isVeloraAdmin(h.profile?.email) && <YarisTile open={race.open} today={today} />}
+        </div>
+      )}
+    </Fold>
   );
 }
 
@@ -402,10 +431,22 @@ export function NormalSahne() {
     <SahneFrame big={NORMAL_BIG(h.coach || h.athletes)}>
       {(inbox, onInbox) => (
         <Layout
-          side={fit ? <FitWide fit={fit} /> : null}
-          vitrin={<Vitrin kare yonet={h.coach} profile={h.profile} />}
           inbox={inbox}
           onInbox={onInbox}
+          fit={fit}
+          folds={
+            <>
+              <YarisFold />
+              {fit && (
+                <Fold id="fit" title="Fitness" sum={`${fit.p.fit?.name || fit.p.title} · ${fit.fin ? (fit.st === "done" ? "yapıldı" : "atlandı") : "bugün"}`}>
+                  <FitWide fit={fit} />
+                </Fold>
+              )}
+              <Fold id="uyg" title="Uygulamalar" sum={h.coach ? "Velora Sailing · Antrenmanı yönet" : "Velora Sailing"} wideOpen>
+                <Vitrin kare yonet={h.coach} profile={h.profile} />
+              </Fold>
+            </>
+          }
         />
       )}
     </SahneFrame>
