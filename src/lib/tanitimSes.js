@@ -12,7 +12,7 @@ export const TANITIM_SES = {
   "simulator-1": "Denize çıkmadan taktik çalış.",
   "ana-1": "Günün işi tek kartta; antrenmanı buradan başlat.",
   "katil-1": "Antrenman başlayınca sporcu tek dokunuşla katılır.",
-  "yaris-1": "Yarışı ekle; evrak ve takvim Velora'da.",
+  "yaris2-1": "Yarışı ekle; evrak ve takvim Velora'da.",
 };
 export const TANITIM_SES_STIL = { voice: "Aoede", style: "anlatim" };
 // Cümlenin özeti (ses + stil + metin): dosya adı ve "metin değişti mi" denetimi
