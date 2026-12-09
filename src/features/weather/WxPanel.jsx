@@ -181,13 +181,14 @@ function curve(p) {
 // Seçili günün rüzgâr eğrisi (06–24), kutunun bir kenarından öbürüne, eksensiz: dolgu rüzgâr (tahmin), kesik çizgi sağanak, beyaz çizgi ölçülen (istasyon);
 // yağış saatleri mavi bantta (WindRibbon.rainSpan, #1210, üstünde mm); bugünse kırmızı çizgi şimdi. Gök + sıcaklık grafiğin arkasında soluk (.iph-sky);
 // altında 3 saatlik bloklar: ok + rüzgâr aralığı, derece
-export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 0, colored = false }) {
+export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 0, colored = false, bands = true }) {
   const [ref, W] = useWidth();
-  const H = 208;
+  // bands=false: alttaki 3 saatlik rüzgâr etiketleri yok (Hava kutusunda yerine HourGauge / saat saat tablo; Seyhun 2026-12-09)
+  const H = bands ? 208 : 172;
   const pts = (rows || []).filter((h) => +h.hh >= H0).map((h) => ({ ...h, x: +h.hh }));
   const X = (h) => ((h - H0) / (H1 - H0)) * W;
   const wy0 = 24;
-  const wy1 = H - 70;
+  const wy1 = H - (bands ? 70 : 34);
   const top = Math.max(20, maxKn, ...pts.map((p) => p.gust ?? p.wind ?? 0), ...(obs || []).map((o) => o.gust ?? o.wind ?? 0)) + 3;
   const Y = (k) => wy1 - (k / top) * (wy1 - wy0);
   const blocks = [];
@@ -277,7 +278,7 @@ export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 
           )}
         </svg>
       )}
-      {W > 0 && (
+      {W > 0 && bands && (
         <div className="absolute inset-x-0 bottom-0 flex px-2 pb-2.5">
           {blocks.map((b) => {
             const col = colored ? "#1d1d1d" : b.obs ? "var(--wx-obs)" : windColor((b.wind + b.gust) / 2);
