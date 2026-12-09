@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { liveHead } from "@/features/liveScreen/fonts";
+import "./kagit-auth.css";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { dogrulamaGonder, logout } from "@/lib/auth";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
@@ -40,27 +40,26 @@ export function DogrulaGate() {
   const gonder = () => is("gonder", async () => (await dogrulamaGonder(user), setMsg("Yeni bağlantı gönderildi.")));
 
   return (
-    <div className={`${liveHead.variable} fixed inset-0 z-[80] flex flex-col bg-[#0b0b0c] text-white`} role="dialog" aria-modal="true" aria-label="E-posta doğrulama">
+    <div className="kg-ilk fixed inset-0 z-[80] flex flex-col" role="dialog" aria-modal="true" aria-label="E-posta doğrulama">
+      {/* B kâğıt görünüm (Seyhun 2026-12-09 "eski tasarımları yenilemeliyiz"; features/auth/kagit-auth.css .kg-ilk) */}
       <div className="mx-auto flex w-full max-w-[27.5rem] flex-1 flex-col px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))]">
-        <h1 className="sahne-t text-[2.5rem] leading-none">
-          E-postanı <span className="text-[#d4ff3a]">doğrula</span>
-        </h1>
-        <p className="mt-4 text-[1rem] leading-relaxed text-[#a1a1aa]">
-          <b className="font-semibold text-white">{user.email}</b> adresine bir bağlantı gönderdik. Bağlantıya dokun, sonra buraya dön.
+        <h1 className="kg-h1 text-[2.25rem]">E-postanı doğrula</h1>
+        <p className="kg-sub mt-4">
+          <b className="font-medium text-fg">{user.email}</b> adresine bir bağlantı gönderdik. Bağlantıya dokun, sonra buraya dön.
         </p>
         {msg && (
-          <p role="status" className="mt-4 text-[0.9375rem] text-[#d4ff3a]">
+          <p role="status" className="mt-4 text-[0.9375rem] text-acc">
             {msg}
           </p>
         )}
         <div className="mt-auto space-y-2.5">
-          <button type="button" data-press disabled={!!busy} onClick={kontrol} className="h-[3.25rem] w-full rounded-2xl bg-[#d4ff3a] text-[1rem] font-bold text-[#111] active:scale-[.98] disabled:opacity-60">
+          <button type="button" data-press disabled={!!busy} onClick={kontrol} className="kg-go w-full active:scale-[.98] disabled:opacity-60">
             {busy === "kontrol" ? "…" : "Doğruladım"}
           </button>
-          <button type="button" data-press disabled={!!busy} onClick={gonder} className="h-12 w-full rounded-2xl bg-[#1f1f22] text-[0.9375rem] font-semibold text-white active:scale-[.98] disabled:opacity-60">
+          <button type="button" data-press disabled={!!busy} onClick={gonder} className="h-12 w-full rounded-[.8125rem] border border-line bg-card text-[0.9375rem] text-fg active:scale-[.98] disabled:opacity-60">
             {busy === "gonder" ? "…" : "Tekrar gönder"}
           </button>
-          <button type="button" disabled={!!busy} onClick={() => logout()} className="h-11 w-full text-[0.9375rem] font-semibold text-[#a1a1aa]">
+          <button type="button" disabled={!!busy} onClick={() => logout()} className="h-11 w-full text-[0.9375rem] text-mut">
             Çıkış yap
           </button>
         </div>
