@@ -10,8 +10,12 @@ import { isVeloraAdmin } from "@/lib/hesapGorunum";
 // /bilgi?yaris= (kanal, mesaj, bas-konuş + yarışın süresi); veli → aynı adres, yalnız izleme; antrenör ve kulüp → /yaris/izle (Sporcularım | Gruplar | Sonuçlar). Veri /api/canli?takip=1 (sunucu, kural değişmez; 10 sn önbellek).
 const memo = new Map(); // sorgu → { t, list }
 export function useTakip(ms = 60e3) {
+  return useTakipState(ms).list;
+}
+// ready: ilk liste geldi mi (ana sayfa Şimdi kartı yüklenmeden "Katıl" gösterip sonra yarışa atlamasın; Seyhun 2026-12-10)
+export function useTakipState(ms = 60e3) {
   const key = "";
-  const [list, setList] = useState(() => memo.get(key)?.list || []);
+  const [list, setList] = useState(() => memo.get(key)?.list ?? null);
   useEffect(() => {
     let on = true;
     const load = () =>
@@ -21,13 +25,13 @@ export function useTakip(ms = 60e3) {
           memo.set(key, { t: Date.now(), list: j.list || [] });
           if (on) setList(j.list || []);
         })
-        .catch(() => {});
+        .catch(() => on && setList((x) => x || []));
     const hit = memo.get(key);
     if (!hit || Date.now() - hit.t > 10e3) load();
     const i = setInterval(() => !document.hidden && load(), ms);
     return () => ((on = false), clearInterval(i));
   }, [ms]);
-  return list;
+  return { list: list || [], ready: list !== null };
 }
 export const takipForget = () => memo.clear();
 const sub = (r) => (r.live ? `Canlı${r.now ? ` · ${r.now} yarışta` : ""}` : r.today ? "Bugün" : [r.place, r.startDate].filter(Boolean).join(" · "));
