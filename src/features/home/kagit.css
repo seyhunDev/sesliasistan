@@ -289,3 +289,12 @@ main.kg .sh-top[data-s="2"] .sh-d2 { opacity: 1; transform: none; }
 .kg-fold[data-open] .kg-fold-h em { transform: rotate(90deg); }
 .kg-fold-in { padding: 0 0 1rem; }
 .kg-fold-in .tk-home { margin: 0 0 .5rem; }
+/* Yarış Şimdi kartı: üstte ad + Yönet, altında o günün adımları (Seyhun 2026-12-10, örnek 8eyiZu8Fs1kDRZX8qWGJoy) */
+.kg-now.kg-now-r { display: block; padding: 0; cursor: default; }
+.kg-now-h { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: .8rem; padding: 1rem; cursor: pointer; }
+.kg-now-st { margin: 0 1rem; border-top: 1px solid var(--kg-line); }
+.kg-now-s { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: baseline; gap: .8rem; padding: .7rem 0; border-bottom: 1px solid var(--kg-line); font-size: .92rem; color: var(--kg-fg); cursor: pointer; text-decoration: none; }
+.kg-now-s:last-child { border-bottom: 0; }
+.kg-now-s span { flex: none; width: 4.2rem; color: var(--kg-mut); font-size: .84rem; }
+.kg-now-s b { flex: 1; min-width: 0; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kg-now.kg-now-r:active { transform: none; box-shadow: 0 2px 0 var(--kg-line); }

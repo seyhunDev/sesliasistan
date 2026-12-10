@@ -8,7 +8,7 @@ import { useHesap } from "@/features/auth/useHesap";
 import { useData } from "@/features/data/DataProvider";
 import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { useRaceHome } from "@/features/athletes/raceHome";
-import { useTakip } from "@/features/liveScreen/Takip";
+import { sameRace, useTakip } from "@/features/liveScreen/Takip";
 import { useWeather } from "@/features/weather/useWeather";
 import { nowOf, windName } from "@/features/weather/weather";
 import { useWide } from "@/hooks/useWide";
@@ -55,10 +55,13 @@ export function useSimdi({ inbox, onInbox, fit = null }) {
   const yonet = h.owner || h.coach;
 
   const live = takip.find((r) => r.live) || takip.find((r) => r.today);
-  if (live) return { dot: !!live.live, t: live.name, s: live.live ? `Canlı${live.now ? ` · ${live.now} yarışta` : ""}` : "Bugün", go: admin ? "Yönet" : "İzle", href: takipHref(profile, live.id) };
+  if (live) {
+    const own = (race.open || []).find((x) => sameRace(live, x));
+    return { dot: !!live.live, t: live.name, s: live.live ? `Canlı${live.now ? ` · ${live.now} yarışta` : ""}` : ["Bugün", own?.place].filter(Boolean).join(" · "), go: admin ? "Yönet" : "İzle", href: takipHref(profile, live.id), race: { id: own?.id || live.id, name: live.name, count: own?.count || 0 } };
+  }
   if (admin && h.athletes) {
     const r = (race.open || []).find((x) => x?.startDate && x.startDate <= today && (x.endDate || x.startDate) >= today);
-    if (r) return { dot: true, t: r.name || "Yarış", s: "Bugün yarış", go: "Yönet", href: `/yaris?r=${r.id}` };
+    if (r) return { dot: true, t: r.name || "Yarış", s: ["Bugün", r.place].filter(Boolean).join(" · "), go: "Yönet", href: `/yaris?r=${r.id}`, race: { id: r.id, name: r.name || "", count: r.count || 0 } };
   }
   if (hava?.bad) return { cls: "al", t: `Kuvvetli rüzgâr · ${hava.kn} kn`, s: [hava.dir, hava.gust ? `hamle ${hava.gust} kn` : ""].filter(Boolean).join(" · ") || "Denize çıkmadan bak", go: "Hava", href: "/weather" };
   const n = inbox?.list?.length || 0;
@@ -78,19 +81,58 @@ export function useSimdi({ inbox, onInbox, fit = null }) {
   return null;
 }
 
-export function Simdi({ card }) {
+// Yarışa bağlı plan (Seyhun 2026-12-10 "yarış ile ilgili her yerde aynı şeyler tekrarlanıyor"): raceId ya da başlığı yarışın adıyla başlıyor
+const low = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
+export const raceLinked = (p, r) => !!r && (p.raceId === r.id || (!!low(r.name) && low(p.title).startsWith(low(r.name))));
+const stepTitle = (p, r) => {
+  const t = String(p.title || "").trim();
+  return low(t).startsWith(low(r.name)) ? t.slice(r.name.trim().length).replace(/^[\s:·–-]+/, "") : t;
+};
+
+// Şimdi kartı. Yarış kartında (card.race) o günün adımları kartın içinde (yarışa bağlı planlar: saat + başlık, kayıtlı sporcu sayısı);
+// bu planlar Bugün listesinde ayrıca çıkmaz (Seyhun 2026-12-10 "Yap", örnek https://claude.ai/artifact/8eyiZu8Fs1kDRZX8qWGJoy)
+export function Simdi({ card, steps = [] }) {
   const router = useRouter();
+  const { open: openPlan } = usePlanOpen();
   if (!card) return null;
   const go = () => (card.on ? card.on() : card.href && router.push(card.href));
-  return (
-    <button type="button" className={`kg-now ${card.cls || ""}`} onClick={go} data-press>
+  const rows = card.race ? steps.map((p) => ({ p, t: stepTitle(p, card.race) })).filter((x) => x.t) : [];
+  const head = (
+    <>
       {card.dot && <i className="kg-now-dot" aria-hidden="true" />}
       <span className="kg-now-t">
         {card.t}
         {card.s ? <small>{card.s}</small> : null}
       </span>
       {card.go && <span className="kg-now-go">{card.go}</span>}
-    </button>
+    </>
+  );
+  if (!card.race || (!rows.length && !card.race.count))
+    return (
+      <button type="button" className={`kg-now ${card.cls || ""}`} onClick={go} data-press>
+        {head}
+      </button>
+    );
+  return (
+    <section className={`kg-now kg-now-r ${card.cls || ""}`} aria-label={card.t}>
+      <button type="button" className="kg-now-h" onClick={go} data-press>
+        {head}
+      </button>
+      <div className="kg-now-st">
+        {rows.map(({ p, t }) => (
+          <button key={p.id} type="button" className="kg-now-s" onClick={() => openPlan(p)} data-press>
+            <span className="num">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
+            <b>{t}</b>
+          </button>
+        ))}
+        {card.race.count > 0 && (
+          <Link href={`/athletes/races/${card.race.id}`} className="kg-now-s" data-press>
+            <span>Sporcu</span>
+            <b>{card.race.count} kayıtlı</b>
+          </Link>
+        )}
+      </div>
+    </section>
   );
 }
 

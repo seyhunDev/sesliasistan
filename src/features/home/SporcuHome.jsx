@@ -160,15 +160,17 @@ function SporcuSimdi({ fit, live, tr, parent }) {
 
 // Yarışlarım satırı: takibe açık yarışlar (İzle) + en yakın kayıtlı yarış kartı
 function YarisFold() {
-  const { races, list } = useMyTakip();
-  const r = upcoming(races)[0];
+  const { races, list: all, cur } = useMyTakip();
+  // Şimdi kartındaki yarış (cur) burada tekrar yok (Seyhun 2026-12-10)
+  const list = all.filter((x) => x !== cur);
+  const r = upcoming(races).find((x) => !sameRace(cur, x));
   if (!r && !list.length) return null;
-  const cur = list.find((x) => x.live) || list.find((x) => x.today);
-  const sum = cur ? `${cur.live ? "Canlı" : "Bugün"} · ${cur.name}` : r ? `${r.name} · ${DAY.format(new Date(`${r.startDate}T12:00`))}` : "";
+  const tk = list.find((x) => x.live) || list.find((x) => x.today);
+  const sum = tk ? `${tk.live ? "Canlı" : "Bugün"} · ${tk.name}` : r ? `${r.name} · ${DAY.format(new Date(`${r.startDate}T12:00`))}` : "";
   return (
     <Fold id="sp-yaris" title="Yarışlarım" sum={sum}>
       {list.length > 0 && <TakipSatir only={new Set(list.map((x) => x.id))} detail={() => "/my-races"} />}
-      {!(r && list.some((t) => sameRace(t, r))) && <RaceCard />}
+      {r && !list.some((t) => sameRace(t, r)) && <RaceCard race={r} />}
     </Fold>
   );
 }
@@ -326,9 +328,8 @@ function EnCard() {
 
 // Kayıtlı yarış (en yakını) kendi kartında: kaç gün kaldı büyük, adı, tarihi, yeri; dokununca Yarışlarım
 const DAY = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" });
-function RaceCard() {
-  const races = useMyRaces();
-  const r = upcoming(races)[0];
+function RaceCard({ race }) {
+  const r = race;
   if (!r) return null;
   const n = daysTo(r);
   const a = new Date(`${r.startDate}T12:00`);
