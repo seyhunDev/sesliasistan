@@ -17,6 +17,7 @@ import { cleanResults } from "@/lib/raceResults";
 import { stampResults } from "@/lib/raceDay";
 import { emptyBudget } from "@/features/athletes/budget";
 import { wipeRace } from "@/features/athletes/raceWipe";
+import { loadEntryDoc, saveGroups, splitGroups } from "@/features/rounds/roundsStore";
 
 // Söylenen yarışı bul: kesin eşleşme → puanlama → yapay zeka → en yakın seçenekler (yoksa tarihi en yakın 3 yarış)
 export async function openRace(ctx, s, viaVoice) {
@@ -241,9 +242,28 @@ export async function runPost(ctx, s, viaVoice) {
 export async function raceHereCmd(ctx, s, viaVoice) {
   const { askOk, curRace, done, park, profile, raceOrg, racer, races, reply, router, saveDrafts, saveHereRace } = ctx;
   // Yarış sayfasında: "Ali'yi yarıştan çıkar", "Ali 3. oldu", "24 tekne yarıştı", "Ali ödedi", "yarışı planlara ekle", "yarışı sil"
-  const rh = curRace && racer ? raceHereCommand(s) : null;
-  const r = rh ? races.current.find((x) => x.id === curRace) : null;
+  // Yarış Yönet sayfasında (/yaris?r=) yalnız grup söyleme
+  const yr = !curRace && racer && typeof window !== "undefined" && window.location.pathname === "/yaris" ? new URLSearchParams(window.location.search).get("r") || "" : "";
+  const rh0 = (curRace || yr) && racer ? raceHereCommand(s) : null;
+  const rh = rh0 && (curRace || rh0.op === "groups") ? rh0 : null;
+  const r = rh ? races.current.find((x) => x.id === (curRace || yr)) : null;
   if (rh && r) {
+    if (rh.op === "groups") {
+      try {
+        const { rows } = await loadEntryDoc(raceOrg, r.id);
+        if (!rows.length) {
+          reply("Bu yarışın kayıt listesi yok. Önce Yarış Yönet'te listeyi yükle.", { engine: "local" }, viaVoice);
+          return true;
+        }
+        const sp = await splitGroups(rows, rh.say);
+        await saveGroups(raceOrg, r.id, todayStr(), Object.entries(sp.map));
+        window.dispatchEvent(new CustomEvent("sa-yaris-gruplar", { detail: { id: r.id } }));
+        done(`Grupladım: ${sp.groups.map((x) => `${x.g} ${x.n}`).join(", ")}.${sp.left ? ` ${sp.left} kişi gruba girmedi.` : ""}`, { engine: "local" }, viaVoice);
+      } catch (e) {
+        reply(e?.message || "Gruplayamadım, tekrar dene.", { engine: "local" }, viaVoice);
+      }
+      return true;
+    }
     if (rh.op === "delete") {
       askOk(`“${r.name}” yarışı silinsin mi? Bütçesi, evrak bilgisi ve notları da silinir, geri alınamaz.`, "Sil", async (v) => {
         try {

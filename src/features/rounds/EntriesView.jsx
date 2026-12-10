@@ -11,6 +11,8 @@ import { sheetMatch } from "@/lib/resultSheet";
 import { entryClasses, mergeEntries } from "@/lib/roundSay";
 import { readEntryFile, readEntryText, saveEntries, saveGroups } from "./roundsStore";
 import { cleanGroups, dayGroups, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
+import { classGroups } from "@/lib/fleetSplit";
+import { GrupSor } from "./GrupSor";
 
 // Yarışın kayıt listesi (sesle dönüş girişinin denetimi): organizasyonun listesi PDF, fotoğraf ya da Excel'den yapay zekayla okunur,
 // günün grup listesi (Mavi, Sarı…; satırlarda grup yazan liste) aynı düğmeyle eklenir ve bugüne yazılır,
@@ -26,6 +28,7 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
   const [open, setOpen] = useState("");
   const [sure, setSure] = useState(false);
   const [sheetRows, setSheetRows] = useState([]);
+  const [ask, setAsk] = useState(null);
   const sp = useSpeech({ onFinal: (t) => setText((p) => (p ? `${p}\n${t}` : t)), onFail: (m) => toast(m) });
   const listening = sp.status === "listening";
 
@@ -48,6 +51,9 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
     await saveEntries(orgId, raceId, next);
     setRows(next);
     toast(`${what}: ${add.length} tekne${n > 0 && n !== add.length ? `, ${n} yeni` : ""}`);
+    // Grupsuz liste ama sınıflar ayrı (Optimist, Optimist Junior, Bambino): grupları sor (Seyhun 2026-12-10)
+    const sug = !grouped.length && !groupsOn(groups, today()).length ? classGroups(next) : null;
+    if (sug) setAsk({ rows: next, suggest: sug });
   };
   const run = async (fn) => {
     setBusy(true);
@@ -121,6 +127,11 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
           </div>
         </div>
 
+        {rows.length > 3 && !Object.keys(gCount).length && (
+          <button type="button" onClick={() => setAsk({ rows, suggest: classGroups(rows) })} className="w-full rounded-xl border border-line bg-card px-3 py-2.5 text-left text-[0.9375rem]" data-press>
+            Grupla
+          </button>
+        )}
         {Object.keys(gCount).length > 0 && (
           <p className="rounded-xl border border-line bg-card px-3 py-2.5 text-[0.9375rem]">
             <span className="text-mut">Bugünün grupları: </span>
@@ -173,6 +184,19 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
             </Button>
           ))}
       </div>
+      {ask && (
+        <GrupSor
+          open
+          rows={ask.rows}
+          suggest={ask.suggest}
+          onClose={() => setAsk(null)}
+          onSave={async (map) => {
+            const list = Object.entries(map);
+            await saveGroups(orgId, raceId, today(), list);
+            setGroups?.((g) => ({ ...g, ...cleanGroups({ [today()]: list }) }));
+          }}
+        />
+      )}
     </>
   );
 }
