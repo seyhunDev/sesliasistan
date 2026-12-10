@@ -80,6 +80,7 @@ export function useInbox() {
     const link = inboxLink(x);
     return {
       id: `n:${key}`,
+      tag: x.tag || "",
       lead: <IconDot icon={iconOf(x.tag)} tone={isNew ? "acc" : "mut"} />,
       title: x.title || x.body,
       sub: x.title ? x.body : "",

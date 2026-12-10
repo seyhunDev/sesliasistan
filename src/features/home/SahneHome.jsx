@@ -1,7 +1,7 @@
 "use client";
 
 import { TakipSatir, sameRace, useTakip } from "@/features/liveScreen/Takip";
-import { Fold, Simdi, havaText, useHavaOzet, useSimdi } from "./Simdi";
+import { Fold, Simdi, raceLinked, havaText, useHavaOzet, useSimdi } from "./Simdi";
 import "@/features/liveScreen/takip.css";
 import "./sporcu.css";
 import "./pano.css";
@@ -112,15 +112,23 @@ export function Layout({ inbox, onInbox, folds, fit = null, simdi, bugun = null 
   const nowH = now.getHours() + now.getMinutes() / 60;
   const card = useSimdi({ inbox, onInbox, fit });
   const hava = useHavaOzet();
+  // Bir şey ana sayfada bir kez (Seyhun 2026-12-10): yarışa bağlı bugünkü planlar Şimdi kartının içinde, Bugün'de yok;
+  // Bekleyen'de günün özeti ve bugünkü planların hatırlatması yok (ikisi de Bugün listesinde zaten)
+  const { plans } = useData();
+  const todayList = dayPlans(plans, today);
+  const steps = simdi === undefined && card?.race ? todayList.filter((p) => raceLinked(p, card.race)) : [];
+  const skip = date === today ? new Set(steps.map((p) => p.id)) : null;
+  const todayIds = new Set(todayList.map((p) => p.id));
+  const drop = (tag = "") => tag.startsWith("summary-") || (tag.startsWith("remind-") && todayIds.has(tag.slice(7)));
   return (
     <div className="kg-g kg-v2">
       <Hello now={now} />
       <div className="kg-l">
-        {simdi === undefined ? <Simdi card={card} /> : simdi}
+        {simdi === undefined ? <Simdi card={card} steps={steps} /> : simdi}
         <section className="kg-blk">
           <h3 className="kg-lab">{date === today ? "Bugün" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long" })}</h3>
-          <Plans date={date} nowH={date === today ? nowH : null} />
-          <Waiting inbox={inbox} onAll={onInbox} />
+          <Plans date={date} nowH={date === today ? nowH : null} skip={skip} />
+          <Waiting inbox={inbox} onAll={onInbox} drop={drop} />
           {bugun}
         </section>
       </div>
@@ -153,14 +161,14 @@ function Hello({ now }) {
 // Seçili günün planları: saat, tür rengi, başlık, yer ya da kişi sayısı; şu an süren plan limon zeminli. Dokununca plan açılır.
 // Ana hesapta fitness planı Fitness sayfasında o günün sporcularıyla açılır (Seyhun 2026-11-25 "fitness'a basınca benim fitness'ıma gidiyor, yanlış;
 // benimkine de fitness sayfasına gitmeli"); diğer hesaplarda plan kendisi açılır.
-function Plans({ date, nowH }) {
+function Plans({ date, nowH, skip = null }) {
   const { plans } = useData();
   const { open: openPlan } = usePlanOpen();
   const { openAdd } = useAdd();
   const { owner } = useHesap();
   const router = useRouter();
   const open = (p) => (owner && isFit(p) ? router.push(`/fitness?sporcular=1&gun=${date}`) : openPlan(p));
-  const list = dayPlans(plans, date);
+  const list = dayPlans(plans, date).filter((p) => !skip?.has(p.id));
   const end = (p) => Math.max(hOf(p.endTime) ?? hOf(p.time) + (p.durationMin ? p.durationMin / 60 : isTraining(p) ? 2 : 1), hOf(p.time) + 0.5);
   const live = (p) => nowH != null && hOf(p.time) != null && nowH >= hOf(p.time) && nowH < end(p);
   if (!list.length)
@@ -277,24 +285,28 @@ function YarisFold() {
   const takip = useTakip(60e3);
   const today = todayStr();
   const sport = !!h.athletes;
-  if (!sport && !takip.length) return null;
-  const live = sport && liveRace(race.open, today);
-  const nx = (race.open || []).filter((x) => x?.startDate && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+  const admin = h.owner && isVeloraAdmin(h.profile?.email);
+  // Şimdi kartındaki yarış burada tekrar yok (Seyhun 2026-12-10 "aynı şeyler tekrarlanmasın"; useSimdi ile aynı seçim)
+  const cur = takip.find((r) => r.live) || takip.find((r) => r.today) || null;
+  const todayRace = !cur && admin && sport ? (race.open || []).find((x) => x?.startDate && x.startDate <= today && (x.endDate || x.startDate) >= today) : null;
+  const tks = takip.filter((t) => t !== cur);
+  // Bir yarış tek satır (Seyhun 2026-12-09): takipteki yarış kendi listemizde varsa satıra dokununca yarış sayfası, sağda İzle / Yönet
+  const open = (race.open || []).filter((x) => !sameRace(cur, x) && x.id !== todayRace?.id && !tks.some((t) => sameRace(t, x)));
+  if (!tks.length && !(sport && open.length)) return null;
+  const live = sport && liveRace(open, today);
+  const nx = open.filter((x) => x?.startDate && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
   const d = nx ? Math.round((Date.parse(`${nx.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5) : null;
-  const tk = takip.find((r) => r.live) || takip[0];
+  const tk = tks.find((r) => r.live) || tks[0];
   const sum = tk ? `${tk.live ? "Canlı" : "Takipte"} · ${tk.name}` : nx ? `${nx.name || "Yarış"} · ${d <= 0 ? "bugün" : d === 1 ? "yarın" : `${d} gün sonra`}` : "";
-  // Bir yarış tek satır (Seyhun 2026-12-09 "yarış iki defa çıkıyor"): takipteki yarış kendi listemizde varsa satıra dokununca yarış sayfası,
-  // sağdaki düğme İzle / Yönet; o yarış için ayrıca Sıradaki yarış kartı ve Yarış Yönet satırı gösterilmez
   const own = (t) => (race.open || []).find((x) => sameRace(t, x));
   const detail = sport ? (t) => (own(t) ? `/athletes/races/${own(t).id}` : null) : null;
-  const dup = !!nx && takip.some((t) => sameRace(t, nx));
   return (
     <Fold id="yaris" title="Yarışlar" sum={sum}>
-      {takip.length > 0 && <TakipSatir detail={detail} />}
-      {sport && !dup && (
+      {tks.length > 0 && <TakipSatir only={new Set(tks.map((t) => t.id))} detail={detail} />}
+      {sport && open.length > 0 && (
         <div className="sh-tiles">
-          <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={race.open} />}</div> : <NextRace open={race.open} today={today} />}</div>
-          {h.owner && isVeloraAdmin(h.profile?.email) && <YarisTile open={race.open} today={today} />}
+          <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={open} />}</div> : <NextRace open={open} today={today} />}</div>
+          {admin && <YarisTile open={open} today={today} />}
         </div>
       )}
     </Fold>
@@ -456,8 +468,8 @@ export function NormalSahne() {
 }
 
 // "Bekleyen" (zil penceresindeki "Senin için" listesinin ilk satırları; eski IpadHome.jsx'ten taşındı)
-export function Waiting({ inbox, onAll }) {
-  const list = inbox.list || [];
+export function Waiting({ inbox, onAll, drop = null }) {
+  const list = (inbox.list || []).filter((x) => !drop?.(x.tag));
   if (!list.length) return null;
   return (
     <section className="iph-pn" aria-label="Bekleyen">
