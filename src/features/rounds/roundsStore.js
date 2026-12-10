@@ -11,6 +11,7 @@ import { authFetch } from "@/lib/authFetch";
 import { compressImage } from "@/lib/image";
 import { cleanEntries, cleanOps } from "@/lib/roundSay";
 import { cleanGroups } from "@/lib/roundScore";
+import { groupNamesOf, matchGroups } from "@/lib/fleetSplit";
 import { kindOf } from "@/features/athletes/raceNotice";
 import { pdfPages } from "@/lib/pdfText";
 import { chunkLines, linesOf, tableOf } from "@/lib/pdfLines";
@@ -99,4 +100,24 @@ export async function sayOps({ text, leg, known, route, k }) {
     throw e;
   }
   return cleanOps(p.ops);
+}
+
+// Söylenen gruplara böl (Seyhun 2026-12-10): önce sınıf ve kategori işaretinden (lib/fleetSplit), olmazsa yapay zeka (/api/race-groups).
+// Dönen { groups: [{ g, n }], map: { yelken: grup }, left: gruba girmeyen sayısı }
+export async function splitGroups(rows, say) {
+  const names = groupNamesOf(say);
+  const local = names.length ? matchGroups(rows, names) : null;
+  if (local?.ok) return { groups: local.groups, map: local.map, left: 0 };
+  const res = await authFetch("/api/race-groups", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ say, rows: rows.map((r) => ({ sail: r.sail, cls: r.cls, cat: r.cat, born: r.born, sex: r.sex })) }),
+    timeout: 65000,
+  });
+  const p = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(p.error || "Gruplara bölünemedi, tekrar dene.");
+  const map = Object.fromEntries((p.rows || []).map((r) => [r.sail, r.grp]));
+  const groups = (p.groups || []).map((g) => ({ g, n: Object.values(map).filter((x) => x === g).length })).filter((x) => x.n);
+  if (!groups.length) throw new Error("Gruplara bölünemedi, tekrar dene.");
+  return { groups, map, left: rows.filter((r) => !map[r.sail]).length };
 }

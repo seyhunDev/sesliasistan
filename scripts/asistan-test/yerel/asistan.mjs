@@ -750,6 +750,8 @@ group("Göreve göre ara yazı")([
     ["Zeynep'in bütçe payını çıkar", C("tek sporcunun bütçe payı", M.raceHereCommand, (r) => r?.op === "sheet" && r.only === "budget" && /zeynep/i.test(r.name))],
     ["herkesin bütçesini hazırla", C("herkesin bütçesi", M.raceHereCommand, (r) => r?.op === "sheet" && r.only === "budget" && !r.name)],
     ["yarışı planlara ekle", C("planlara", M.raceHereCommand, (r) => r?.op === "plan")],
+    ["bu yarışta Optimist, Optimist Junior ve Bambino olacak, 3 grup", C("sınıf grupları söyleme", M.raceHereCommand, (r) => r?.op === "groups")],
+    ["grupları sarı ve mavi yap", C("renk grupları söyleme", M.raceHereCommand, (r) => r?.op === "groups")],
     ["vize başvurusu yapıldı", C("iş yapıldı", M.raceHereCommand, (r) => r?.op === "step" && r.done && r.words === "vize başvurusu")],
     ["velilere imzalat işini yaptım", C("iş yaptım", M.raceHereCommand, (r) => r?.op === "step" && r.done && r.words === "velilere imzalat")],
     ["okullara ver yapılmadı", C("iş geri", M.raceHereCommand, (r) => r?.op === "step" && !r.done)],

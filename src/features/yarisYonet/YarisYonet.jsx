@@ -29,8 +29,10 @@ import { EntriesView } from "@/features/rounds/EntriesView";
 import { bagla, dropEntries, dropGroups, loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
 import { cleanStarts, raceName } from "@/lib/raceLive";
 import { PEN_NAME, cezaList } from "@/lib/raceRounds";
-import { GROUP_PICK, cleanGroups, dayGroups, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
+import { FLEETS, GROUP_PICK, cleanGroups, dayGroups, fleetOf, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
 import { mergeEntries, sailOf } from "@/lib/roundSay";
+import { classGroups } from "@/lib/fleetSplit";
+import { GrupSor } from "@/features/rounds/GrupSor";
 import { todayStr } from "@/lib/utils/format";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import "@/features/bilgi/bilgi.css";
@@ -260,8 +262,12 @@ function Race({ orgId, race, today, tab }) {
       (x) => on && setAth(x.athletes),
       () => {},
     );
+    // Asistanla gruplanınca ("bu yarışta Optimist, Junior, Bambino olacak") liste yeniden okunur
+    const again = (e) => e.detail?.id === race.id && loadEntryDoc(orgId, race.id).then((x) => on && setD(x), () => {});
+    window.addEventListener("sa-yaris-gruplar", again);
     return () => {
       on = false;
+      window.removeEventListener("sa-yaris-gruplar", again);
     };
   }, [orgId, race.id]);
 
@@ -327,7 +333,7 @@ function Race({ orgId, race, today, tab }) {
 }
 
 // Grupların sırası: Sarı, Mavi, Kırmızı… sonra diğerleri, en sonda grupsuz
-const gOrder = (g) => (g === NONE ? 99 : GROUP_PICK.indexOf(g) < 0 ? 50 : GROUP_PICK.indexOf(g));
+const gOrder = (g) => (g === NONE ? 99 : GROUP_PICK.indexOf(g) >= 0 ? GROUP_PICK.indexOf(g) : FLEETS.findIndex(([n]) => n === g) >= 0 ? 30 + FLEETS.findIndex(([n]) => n === g) : 50);
 function chipsOf(rows, gm) {
   const m = new Map();
   for (const r of rows) {
@@ -354,7 +360,7 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
   const many = classes.length > 1;
   const chips = useMemo(() => chipsOf(rows, gm), [rows, gm]);
   const cur = chips.find((c) => c.g === sel) || chips[0];
-  const label = (c) => `${many && c.g !== NONE ? `${short(c.top)} ` : ""}${c.g || "Grupsuz"}`;
+  const label = (c) => `${many && c.g !== NONE && !fleetOf(c.g) ? `${short(c.top)} ` : ""}${c.g || "Grupsuz"}`;
   const shown = cur ? rows.filter((r) => (gm[r.sail] || NONE) === cur.g).sort((a, b) => Number(a.sail) - Number(b.sail)) : [];
   const saha = useSaha({ raceName: race.name || "", sails: shown.map((r) => r.sail), grpName: cur?.g || "" });
   // Ara (Seyhun 2026-12-07 "sporcu arayabilmeliyim, kareler ve haritada"): numara ya da ad; bugünkü tüm gruplarda
@@ -484,6 +490,7 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
   const [day, setDay] = useState(() => (days.includes(today) ? today : days[0] || today));
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState("");
+  const [sor, setSor] = useState(null);
   const dayList = groupsOn(d.groups, day);
   const own = !!d.groups[day];
   const gm = groupMap(dayList);
@@ -497,7 +504,18 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
     try {
       const add = await readEntryFile(f);
       const grouped = add.filter((r) => r.grp);
-      if (!grouped.length) throw new Error("Listede grup bulunamadı.");
+      // Grup yazmayan liste (Seyhun 2026-12-10, Yosun Cup): sınıflar ayrıysa öneri, değilse grupları yazması istenir
+      if (!grouped.length) {
+        poolAdd(add, race.id);
+        const merged = mergeEntries(rows, add);
+        if (merged.length !== rows.length || merged.some((r, i) => r.name !== rows[i]?.name)) {
+          await saveEntries(orgId, race.id, merged);
+          setD((x) => ({ ...x, rows: merged }));
+        }
+        setSor({ rows: add, suggest: classGroups(add) });
+        setBusy(false);
+        return;
+      }
       const next = dayGroups(d.groups[day] || null, grouped.map((r) => [r.sail, r.grp]));
       await writeDay(day, next);
       // grup listesindeki yeni yarışmacılar kayıt listesine de eklenir
@@ -585,7 +603,12 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
         </button>
       )}
       {!gs.length && <p className="yy-empty">{dayLbl(day)} için grup listesi yok.</p>}
-      {gs.length > 0 && !own && <p className="yy-note">Önceki günün final listesi geçerli.</p>}
+      {gs.length > 0 && !own && <p className="yy-note">Önceki günün listesi geçerli.</p>}
+      {!gs.length && rows.length > 3 && (
+        <button type="button" className="yy-link" onClick={() => setSor({ rows, suggest: classGroups(rows) })} data-press>
+          Grupla
+        </button>
+      )}
       {!rows.length && (
         <button type="button" className="yy-link" onClick={onList} data-press>
           Kayıt listesi
@@ -597,6 +620,7 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
           {busy ? "Okunuyor…" : "PDF yükle"}
         </button>
       </Foot>
+      {sor && <GrupSor open rows={sor.rows} suggest={sor.suggest} onClose={() => setSor(null)} onSave={(map) => writeDay(day, Object.entries(map))} />}
     </>
   );
 }

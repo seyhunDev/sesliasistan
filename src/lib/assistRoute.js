@@ -92,6 +92,7 @@ export function moreKind(s, c = {}) {
   if (owner && racer && windCommand(s)) return "raceWind";
   if (owner && racer && courseCommand(s)) return "raceCourse";
   if (onRace && racer && raceHereCommand(s)) return "raceHere";
+  if (path === "/yaris" && racer && raceHereCommand(s)?.op === "groups") return "raceHere";
   if (owner && receiptPayCommand(s)) return "receiptPay";
   if (owner && receiptScopeCommand(s)) return "receiptScope";
   if (owner && racer && absentNotifyCommand(s)) return "absent";

@@ -3,6 +3,8 @@
 // "aidatını kim ödemedi" sorusu, Instagram gönderisini arşive kaldırma. Yalnız kalıba uyan cümleler; uymayan yapay zekaya gider.
 // Geri alınamayan işler (sporcu silme, arama, velilere hatırlatma gönderme) AssistantSheet'te onay sorar.
 
+import { groupNamesOf } from "./fleetSplit";
+
 const low = (s) => String(s || "").toLocaleLowerCase("tr-TR").replace(/[.!…]+$/u, "").replace(/\s+/g, " ").trim();
 const cap = (w) => (w ? w.charAt(0).toLocaleUpperCase("tr-TR") + w.slice(1) : w);
 const QUESTION = /\?|(^| )(mı|mi|mu|mü|mısın|misin|mıyım|miyim)( |$)/u;
@@ -379,6 +381,8 @@ const ORD = { birinci: 1, ikinci: 2, üçüncü: 3, dördüncü: 4, beşinci: 5,
 export function raceHereCommand(raw) {
   const t = low(raw);
   if (QUESTION.test(t)) return null;
+  // Grupları söyle (Seyhun 2026-12-10): "bu yarışta Optimist, Optimist Junior ve Bambino olacak, 3 grup", "grupları sarı ve mavi yap"
+  if (/grup/u.test(t) && !/(adında|adlı|diye|kur\p{L}*|mesaj|whatsapp)/u.test(t) && groupNamesOf(raw).length >= 2) return { op: "groups", say: raw };
   // Veli bilgi notu (tek sayfa PDF): "bilgi notunu hazırla", "Ali'nin veli notunu çıkar", "herkesin bilgi notunu hazırla"
   if (/(bilgi not|veli not|veli pdf|sporcu pdf|bilgi pdf|bilgilendirme pdf)/u.test(t) && /(hazırla|çıkar|oluştur|yap|ver|aç|göster)\p{L}*$/u.test(t)) {
     const w = t.match(/^(.+?)['’]?(?:n?[ıiuü]n) (?:bilgi|veli|sporcu|bilgilendirme)/u);
