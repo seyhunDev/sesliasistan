@@ -1,8 +1,8 @@
-Commit: 9e2a82c · Ana sayfa: yarış tek kart, tekrarlar kalktı (#1854)
-Zaman: 2026-12-10-0944 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/48486448563
+Commit: f9dbc76 · Veli takvimi: Herkes yerine Antrenman / A takım antrenmanı (#1855)
+Zaman: 2026-12-10-1143 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/48503344761
 
-TAM TEST · 10.12.2026 09:20:01
+TAM TEST · 10.12.2026 11:18:44
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1282/1315 geçti · 33 kalan · 1482 sn
+SONUÇ: 1282/1315 geçti · 33 kalan · 1508 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -202,10 +202,10 @@ SONUÇ: 1282/1315 geçti · 33 kalan · 1482 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×28050
+          olan:     stil 59.6/sn · yerleşim 59.6/sn · süren: I:atalkW · değişen: g×28050
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×28050
+          olan:     stil 59.2/sn · yerleşim 59.2/sn · süren: I:atalkW · değişen: g×27863
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
