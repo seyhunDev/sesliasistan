@@ -49,6 +49,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const [saat, setSaat] = useState(null);
   const [sira, setSira] = useState(null); // start sırası penceresi { list, cek } // ilk start saati penceresi (yazılan saat)
   const [clock, setClock] = useState(0);
+  const [ready, setReady] = useState(false); // yarış belgesi yüklendi (eski sayaç temizliği ancak startlar bilinince)
   useEffect(() => {
     const f = () => setClock(Date.now());
     const a = setTimeout(f, 0);
@@ -63,6 +64,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
       if (!on) return;
       setRounds(d.rounds);
       setLive(cleanLive(d));
+      setReady(true);
       loadCourse(orgId, raceId, today).then((c) => on && setCourse(cleanCourse(withRaceCards(c, d.cards))), () => {});
     }, () => {});
     return () => {
@@ -113,7 +115,10 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const tRid = t.mode === "start" ? rf.ridOf(t) : "";
   const tS = tRid ? live.starts.find((x) => x.id === tRid) || null : null;
   const counting0 = t.mode === "start" && (t.left != null || (tr.running && !tr.up));
-  const staleT = counting0 && (!tS || !!tS.void || !!tS.fin);
+  // Yarışta duran geri sayım yok (Seyhun 2026-12-10 "durdur hiç yapılmaz"; durdurup uygulamayı kapatınca Başlat kilitleniyordu):
+  // duran (left) yarış sayacı da sayılmaz, aşağıda startıyla birlikte silinir
+  const pausedT = t.mode === "start" && t.left != null && t.end == null;
+  const staleT = counting0 && (!tS || !!tS.void || !!tS.fin || pausedT);
   const counting = counting0 && !staleT;
   const cdId = counting ? tRid : "";
   const gOf = (s) => rounds[s.id]?.grp || s.grp || "";
@@ -154,15 +159,14 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     raceCancel(rf.flow, own);
     push();
   };
-  // Devam / Baştan (eski duran sayaç için; Durdur düğmesi yok)
-  const resumeCd = () => {
+  // Baştan başlat: geri sayım hemen tam süreyle yeniden akar (durmuş sayaç bırakmaz)
+  const resetCd = () => {
     audio();
-    const end = Date.now() + (t.left ?? t.dur) * 1000;
+    const end = Date.now() + (t.dur || 300) * 1000;
     writeTimer({ ...t, end, left: null, own: t.own || own });
     rf.flow.onShift(end, t.rid);
     push();
   };
-  const resetCd = () => (writeTimer({ ...t, end: null, left: t.dur || 300, own: t.own || own }), push());
   // Süre (Seyhun 2026-12-07 "1 dk görünüyor, 5 yapamıyorum"): duran sayaç bu telefonda saklanan seçili süreyle açılır (Countdown write),
   // o yüzden seçim de saklanır; durmuş geri sayımda kalan süre de yeni süre olur
   const setDur = (sec) => {
@@ -188,6 +192,36 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     const t0 = readTimer();
     if (t0.mode === "start" && (t0.end != null || t0.left != null)) writeTimer({ dur: t0.dur, end: null, left: null, zero: t0.zero });
   };
+  // Geri sayımı bitir (start verilmedi): sayaç sıfırlanır, start kaydı silinir, grup sıraya geri döner
+  const dropCd = (id) => {
+    stopCount();
+    if (id && live.starts.some((x) => x.id === id && !x.fin && !x.void)) {
+      const b = back(id);
+      rf.save(dropRace(live.starts, id, rdays));
+      if (b) changePlan({ order: [b, ...order] });
+    }
+    push();
+  };
+  // Açılışta duran yarış sayacı kalmışsa (eski Durdur, ya da başka ekranda durdurulmuş) startıyla birlikte temizlenir
+  const pausedRid = ready && pausedT && tS && !tS.fin && !tS.void ? tS.id : "";
+  // Karşılığı olmayan eski yarış sayacı (duran, ya da biten/iptal edilen starta ait) telefondan da silinir: üstteki süre (iPhone
+  // canlı etkinlik, ada) duran "4:42" gibi kalmasın (Seyhun 2026-12-10)
+  const junkT = ready && staleT && !pausedRid && (pausedT || !!tS);
+  const dropRef = useRef(null);
+  useEffect(() => {
+    dropRef.current = dropCd;
+  });
+  useEffect(() => {
+    if (!pausedRid) return;
+    dropRef.current(pausedRid);
+    toast("Duran geri sayım kapatıldı. Başlat ile yeniden başlat.");
+  }, [pausedRid, toast]);
+  useEffect(() => {
+    if (!junkT) return;
+    const t0 = readTimer();
+    writeTimer({ dur: t0.dur, end: null, left: null, zero: t0.zero ?? null });
+    saveTimer(orgId, raceId, readTimer()).catch(() => {});
+  }, [junkT, orgId, raceId]);
   const apOn = plan.status === "ap";
   const held = heldGrps(order);
   const tomorrow = new Date(Date.parse(`${today}T12:00`) + 864e5).toLocaleDateString("sv-SE");
@@ -587,15 +621,10 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
                   <button type="button" className="btn btn-secondary yk-go" onClick={() => ask({ title: `${gName(grp)} tehir çekilsin mi?`, text: "Geri sayım durur, grup tehire alınır.", yes: "Tehir çek", run: () => postpone(grp || "", "AP") })} data-press>
                     Tehir
                   </button>
-                  <button type="button" className="btn btn-secondary yk-go" onClick={() => ask({ title: "Geri sayım bitirilsin mi?", text: "Sayaç sıfırlanır, yarış başlamaz.", yes: "Bitir", run: cancel })} data-press>
+                  <button type="button" className="btn btn-secondary yk-go" onClick={() => ask({ title: "Geri sayım bitirilsin mi?", text: "Sayaç sıfırlanır, yarış başlamaz.", yes: "Bitir", run: () => dropCd(cdId) })} data-press>
                     Bitir
                   </button>
                 </>
-              )}
-              {cur.k === "cd" && cur.paused && (
-                <button type="button" className="btn btn-primary yk-go" onClick={resumeCd} data-press>
-                  Devam
-                </button>
               )}
               {cur.k === "run" && (
                 <button type="button" className="btn btn-secondary yk-go" onClick={() => setFinOpen(cur.s.id)} data-press>
