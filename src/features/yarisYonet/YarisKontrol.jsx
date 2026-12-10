@@ -27,7 +27,7 @@ const mmss = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, Mat
 const nowMs = () => Date.now();
 const countingNow = (t, now) => t?.mode === "start" && ((t.end != null && t.end > now) || t.left != null);
 
-export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, onStatus, chips = [], onSel, who = null, onWho, saha = null, inApp, onApp, onGrp, children }) {
+export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, onStatus, chips = [], onSel, who = null, onWho, saha = null, inApp, onApp, onGrp, onSp, spText = "", children }) {
   const toast = useToast();
   const ask = useConfirm();
   const raceId = race.id;
@@ -696,8 +696,9 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
         </div>
       ) : (
         <div className="yk yk-one">
-          <button type="button" className="yk-all" onClick={(e) => saha?.talk(e)} data-press>
-            Hepsiyle konuş
+          {/* Sporcular (Seyhun 2026-12-10): konuşma ayrı pencerede; önce online, sonra offline, Hepsiyle konuş orada */}
+          <button type="button" className="yk-all" onClick={onSp} data-press>
+            {spText || "Sporcular"}
           </button>
         </div>
       )}
