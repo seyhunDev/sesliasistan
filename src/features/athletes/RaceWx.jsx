@@ -167,7 +167,8 @@ export function RaceWx({ r, day = "", mini = false, pinned = "", onDay = null, m
 // Yarış detayının havası "Sahne" (Seyhun 2026-11-25 "Yap"; örnek project-files/yaris-detay-sahne/ornek.html): ana sayfadaki hava paneliyle
 // aynı (.sh-wxp, ortak WindChart). Üstte ölçülen (bugün, 2 saatten yeni) ya da tahmin rüzgâr dev rakamla, ok, adı, derece, sağanak; sağda sıcaklık.
 // Birden çok yarış günü varsa altında gün kutuları (sh-day), dokununca o gün. Grafiğe dokununca saat saat tablo yerinde açılır.
-// Altında Harita kutusu (Seyhun 2026-11-09 "harita hava altında"): dokununca bölge haritası açılır. day: açılışta seçili gün (yarış günü akşamı yarın).
+// Sağ üstte sade Yer ve Harita düğmeleri (Seyhun 2026-12-10 "Önerini yap", örnek XtRp2ktNKM3t9prHPkEum5): Yer yer seçme penceresini açar,
+// Harita grafiğin yerinde bölge haritasını gösterir (tekrar basınca grafik). Eski Hava yeri / Harita satırları kalktı. day: açılışta seçili gün (yarış günü akşamı yarın).
 export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
   const toast = useToast();
   const [picked, setPicked] = useState(null);
@@ -207,18 +208,38 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
   };
   const flip = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const chips = race.filter((x) => x <= lastFc);
+  const mapOk = !late && !!d.at;
+  const tools = rid0 || mapOk;
   return (
     <section className="rsh-wx" aria-label="Yarış havası">
       <div className="sh-wxp">
+        {(cur || tools) && (
+          <div className="rsh-wx-top">
+            <span className="sh-wx-live">
+              {cur && !late && (
+                <>
+                  {real ? <i /> : null}
+                  {label}
+                  {d.place ? ` · ${d.place}` : ""}
+                </>
+              )}
+            </span>
+            {rid0 && (
+              <button type="button" onClick={() => setSheet(true)} data-press className={`rsh-wx-b ${guess || d.err ? "rsh-wx-b-ask" : ""}`}>
+                Yer
+              </button>
+            )}
+            {mapOk && (
+              <button type="button" onClick={() => flip("map")} aria-pressed={open.map} data-press className="rsh-wx-b">
+                Harita
+              </button>
+            )}
+          </div>
+        )}
         {late ? (
           <p className="sh-wx-wait">Tahmin {new Date(`${forecastFrom(sel)}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} sonra çıkar</p>
         ) : cur ? (
           <button type="button" onClick={() => flip("wx")} aria-expanded={open.wx} className="sh-wx-now" aria-label="Saat saat hava">
-            <span className="sh-wx-live">
-              {real ? <i /> : null}
-              {label}
-              {d.place ? ` · ${d.place}` : ""}
-            </span>
             <span className="sh-wx-row">
               <WindArrow dir={cur.dir} size={34} color="var(--sh-lime)" className="sh-wx-ar" />
               <b className="sh-c sh-wx-big">
@@ -245,9 +266,15 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
         ) : (
           <p className="sh-wx-wait">{d.err ? "Hava tahmini alınamadı" : "Hava yükleniyor…"}</p>
         )}
-        {rows && <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={() => flip("wx")} obs={near ? obs : []} radar={isToday ? radar : null} />}
+        {open.map && mapOk ? (
+          <div className="rsh-wx-map">
+            <RegionMap place={d.at} day={sel} station={near ? ob.station : null} obs={isToday && near ? ob?.rows : null} inline />
+          </div>
+        ) : (
+          rows && <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={() => flip("wx")} obs={near ? obs : []} radar={isToday ? radar : null} />
+        )}
         {rain && <p className="sh-wx-rain">Yağış · {rain}</p>}
-        {open.wx && rows && (
+        {open.wx && rows && !open.map && (
           <div className="rsh-wx-open">
             <HourTable key={sel} rows={rows} date={sel} place={d.at} far className="mt-1" />
             {isToday && d.at && <NowRain place={d.at} rows={d.rows} radar={radar} />}
@@ -261,30 +288,7 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
           ))}
         </div>
       )}
-      {rid0 && (
-        <div className="rsh-map">
-          <button type="button" onClick={() => setSheet(true)} data-press="row" className="rsh-map-b">
-            <span className="min-w-0 flex-1">
-              <b>Hava yeri</b>
-              <small>{d.place || (d.err ? "Yer bulunamadı" : "Aranıyor…")}</small>
-            </span>
-            <span className="rsh-pill" style={guess || d.err ? { background: "#d4ff3a", color: "#111" } : undefined}>{guess || d.err ? "Yeri seç" : "Değiştir"}</span>
-          </button>
-        </div>
-      )}
       <RacePlaceSheet open={sheet} onClose={() => setSheet(false)} r={r} current={d.at} onPick={pickSpot} />
-      {!late && d.at && (
-        <div className={`rsh-map ${open.map ? "rsh-map-on" : ""}`}>
-          <button type="button" onClick={() => flip("map")} aria-expanded={open.map} data-press="row" className="rsh-map-b">
-            <span className="min-w-0 flex-1">
-              <b>Harita</b>
-              {d.place && <small>{d.place}</small>}
-            </span>
-            <span className="rsh-pill">{open.map ? "Kapat" : "Aç"}</span>
-          </button>
-          {open.map && <RegionMap place={d.at} day={sel} station={near ? ob.station : null} obs={isToday && near ? ob?.rows : null} inline />}
-        </div>
-      )}
     </section>
   );
 }

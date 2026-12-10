@@ -1,6 +1,6 @@
 /* Yarış detayı "Sahne" (Seyhun 2026-11-25 "Yap"; örnek project-files/yaris-detay-sahne/ornek.html). Ana sayfa ve Fitness ile aynı koyu dil:
    renk değişkenleri fitSahne.css (main.fs), hava paneli sporcu.css (.sh-wxp, .sh-day). Burada yalnız yarışa özel parçalar:
-   üst çubuk (.rsh-bar), yarış kartı (.rsh-hero), sekme kutuları (.rsh-tabs), harita kutusu (.rsh-map). Sayfa: main.rz.rzc.rzd.fs.rsh */
+   üst çubuk (.rsh-bar), yarış kartı (.rsh-hero), sekme kutuları (.rsh-tabs), hava düğmeleri (.rsh-wx-top). Sayfa: main.rz.rzc.rzd.fs.rsh */
 main.rsh { --rsh-lime: #d4ff3a; --rsh-mut: #a1a1aa; --rsh-tile: #17171a; --rsh-line: #26262b; }
 .rsh-c { font-family: var(--lv-font-c), var(--font-num), system-ui, sans-serif; font-weight: 800; text-transform: uppercase; line-height: .9; letter-spacing: .01em; }
 main.rsh .rzc-body { margin-top: 0; border-radius: 0; padding-top: .5rem; }
@@ -35,12 +35,18 @@ main.rsh .rz-pill { background: #1f1f22; border-color: #2e2e33; }
 /* Hava ve harita */
 .rsh-wx { display: flex; flex-direction: column; gap: .75rem; margin-top: .75rem; }
 .rsh-wx-open { padding: 0 .6rem .7rem; border-top: 1px solid #1e2a36; }
-.rsh-map { border-radius: 1.2rem; overflow: hidden; border: 1px solid var(--rsh-line); background: var(--rsh-tile); }
-.rsh-map-b { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3.5rem; padding: .6rem .9rem; text-align: left; color: #fff; }
-.rsh-map-b b { display: block; font-size: .9375rem; font-weight: 700; }
-.rsh-map-b small { display: block; font-size: .75rem; color: var(--rsh-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rsh-pill { flex-shrink: 0; border-radius: 999px; padding: .35rem .8rem; font-size: .75rem; font-weight: 700; background: rgba(255, 255, 255, .12); }
-.rsh-map-on .rsh-map-b { border-bottom: 1px solid var(--rsh-line); }
+/* Hava sağ üstü: sade Yer ve Harita düğmeleri; Harita seçiliyken grafiğin yerinde harita (Seyhun 2026-12-10) */
+.rsh-wx-top { display: flex; align-items: center; gap: .4rem; padding: .85rem .95rem 0; }
+.rsh-wx-top .sh-wx-live { flex: 1; min-width: 0; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rsh-wx-top + .sh-wx-now { padding-top: .1rem; }
+.rsh-wx-top .sh-wx-live i { display: inline-block; margin-right: .35rem; vertical-align: .05rem; }
+.rsh-wx-b { flex-shrink: 0; border-radius: 999px; padding: .3rem .75rem; font-size: .75rem; font-weight: 600; background: rgba(255, 255, 255, .12); color: #fff; }
+.rsh-wx-b[aria-pressed="true"] { background: #fff; color: #111; }
+.rsh-wx-map { margin-top: .5rem; }
+html .rsh-wx .rsh-wx-top { padding-left: 0; padding-right: 0; }
+html .rsh-wx .rsh-wx-b { background: #ebe9e3; color: #26262a; }
+html .rsh-wx .rsh-wx-b-ask { background: #e3ebe7; color: #2f6f5e; }
+html .rsh-wx .rsh-wx-b[aria-pressed="true"] { background: #2f6f5e; color: #fff; }
 
 /* Sekme kutuları */
 .rsh-tabs { display: grid; gap: .4rem; }
