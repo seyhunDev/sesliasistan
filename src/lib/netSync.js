@@ -2,10 +2,10 @@
 // online: tarayıcı bağlı mı (kısa kopmalar sayılmaz, netWatch.js) · pending: kullanıcının kaydı uzun süredir sunucuya gitmeyi
 // bekliyor mu · sent: bekleyen kayıtlar az önce gitti. İnternet varken arka plandaki küçük yazmalar ("son görülme") şerit açmaz.
 // hush: internet varken bekleyen kayıt bir kez kısa gösterildi, şerit kapalı (gönderim arkada sürer)
-export function netText({ online, pending, sent, hush }) {
+// 2026-12-10 (Seyhun "kayıtlar gönderiliyor yazısını kaldıralım"): internet varken şerit hiç çıkmaz; yalnız internet yokken
+// "İnternet yok" yazar. Kayıtlar yine telefonda tutulur, bağlantı gelince sessizce gider.
+export function netText({ online, pending }) {
   if (!online) return pending ? "İnternet yok · kayıtların telefonda, bağlantı gelince gönderilecek" : "İnternet yok · kaydettiklerin telefonda saklanır";
-  if (pending) return hush ? "" : "Kayıtların gönderiliyor…";
-  if (sent) return "Kayıtların gönderildi";
   return "";
 }
 
@@ -21,3 +21,5 @@ export const FLASH_MS = 4000;
 export const FLASH_GAP = 10 * 60e3;
 // Uygulama en az bu kadar arkada kaldıysa öne gelince Firestore bağlantısı yenilenir (netWatch.js watchReconnect)
 export const RESUME_KICK_MS = 15e3;
+// Bağlantı bekçisi (netWatch.js watchLink): sunucudan bu sürede cevap gelmezse bağlantı yenilenir; sonra artan aralıklarla
+export const LINK_WAIT = [8e3, 15e3, 30e3, 60e3];

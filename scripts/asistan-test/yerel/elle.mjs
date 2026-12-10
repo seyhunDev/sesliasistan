@@ -1684,8 +1684,8 @@ group("İnternet göstergesi")([
   ["bağlı, bekleyen yok", F("şerit yok", () => NS.netText({ online: true, pending: false, sent: false }) === "")],
   ["internet yok", F("telefonda saklanır", () => /^İnternet yok · kaydettiklerin telefonda saklanır$/.test(NS.netText({ online: false })))],
   ["internet yok, kayıt var", F("bağlantı gelince gönderilecek", () => /telefonda, bağlantı gelince gönderilecek/.test(NS.netText({ online: false, pending: true })))],
-  ["uzun süren gönderim", F("'zayıf' demeden gönderiliyor", () => NS.netText({ online: true, pending: true }) === "Kayıtların gönderiliyor…" && NS.netTone({ online: true, pending: true }) === "wait")],
-  ["hepsi gitti", F("gönderildi", () => /gönderildi$/.test(NS.netText({ online: true, sent: true })) && NS.netTone({ online: true }) === "ok")],
+  ["internet varken bekleyen kayıt", F("şerit yok ('gönderiliyor' kaldırıldı)", () => NS.netText({ online: true, pending: true }) === "" && NS.netText({ online: true, sent: true }) === "")],
+  ["bağlantı bekçisi", F("8 sn'de yeniler, sonra artan aralıklarla", () => NS.LINK_WAIT[0] <= 10e3 && NS.LINK_WAIT.every((x, i, a) => !i || x >= a[i - 1]))],
   ["bekleme süreleri", F("internetsiz hemen, varken 12 sn sonra; kısa kopma 2,5 sn sayılmaz", () => NS.pendingGrace(false) === 0 && NS.pendingGrace(true) >= 10e3 && NS.OFFLINE_GRACE >= 2000)],
 ]);
 
