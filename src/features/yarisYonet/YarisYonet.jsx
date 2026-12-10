@@ -398,7 +398,7 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
           groups={d.groups}
           entries={rows}
           onStatus={setSt}
-          chips={chips.map((c) => ({ g: c.g, label: label(c) }))}
+          chips={chips.map((c) => ({ g: c.g, label: label(c), cls: c.top }))}
           onSel={(g) => (setSel(g), setWho(""))}
           who={who}
           onWho={() => setWho("")}

@@ -205,3 +205,36 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yy-c[data-sb] { color: #9a7a07; }
 .cz-gr .cz-sb small { color: #6b5608; }
 .cz-gr .cz-sbu { grid-column: span 3; background: #fbfaf7; color: #6b5608; font-weight: 500; padding: .6rem; }
+
+/* Süre kartı sade (Seyhun 2026-12-10 "modern minimal", örnek B3RdJ2w43vMkjF6Hsr6dSG): kutusuz; üstte küçük satır, tek büyük saat,
+   altında ince zaman çizgisi (grup rengi nokta, start saati). Önce Turuncu bayrak düğmesi. */
+.yk-card.yk2 { border: 0; background: none; border-radius: 0; overflow: visible; padding: .25rem .1rem .5rem; }
+.yk2-of { display: flex; align-items: center; gap: .9rem; width: 100%; padding: 1rem; border: 1px solid #e3e0d8; border-radius: 1.1rem; background: #fbfaf7; box-shadow: 0 2px 0 #e3e0d8; color: #26262a; font: inherit; text-align: left; }
+.yk2-of:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3e0d8; }
+.yk2-of i { width: 2.4rem; height: 2.4rem; flex: none; border-radius: .7rem; background: #e8892b; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); }
+.yk2-of b { display: block; font-size: 1.0625rem; font-weight: 500; }
+.yk2-of small { display: block; color: #8a877e; font-size: .8125rem; }
+.yk2-eb { display: flex; align-items: center; gap: .5rem; min-height: 1.9rem; color: #8a877e; font-size: .8125rem; }
+.yk2-eb > i { width: .6rem; height: .6rem; flex: none; border-radius: 50%; }
+.yk2-eb > i.yk2-osq { border-radius: .15rem; background: #e8892b; }
+.yk2-eb > span:not(.yk-flag) { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #26262a; }
+.yk2-eb > button { flex: none; height: 1.9rem; padding: 0 .75rem; border: 0; border-radius: .6rem; background: #ebe9e3; color: #26262a; font: inherit; font-size: .8125rem; }
+.yk2-eb .yk-flag svg { width: 1.5rem; height: 1.05rem; }
+.yk2-clock { display: block; margin: .3rem 0 .1rem; font-size: 4rem; font-weight: 200; letter-spacing: -.04em; line-height: 1; color: #26262a; }
+.yk2-clock.yk2-cd { color: #2f6f5e; }
+.yk2-under { margin: 0; color: #8a877e; font-size: .875rem; }
+.yk2-acts { display: flex; align-items: center; gap: .6rem; margin-top: .85rem; }
+.yk2-acts .yk-go { margin-left: auto; height: 2.75rem; padding: 0 1.25rem; font-size: .9375rem; }
+.yk2-tog { display: flex; padding: 3px; border-radius: 999px; background: #ebe9e3; }
+.yk2-tog button { border: 0; border-radius: 999px; padding: .3rem .75rem; background: none; color: #8a877e; font: inherit; font-size: .8125rem; }
+.yk2-tog button[aria-pressed="true"] { background: #fff; color: #26262a; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.yk2-tl { position: relative; margin-top: 1.1rem; padding-left: 1.15rem; }
+.yk2-tl::before { content: ""; position: absolute; left: .3rem; top: .9rem; bottom: .9rem; width: 1.5px; background: #e3e0d8; }
+.yk2-st { position: relative; display: flex; align-items: baseline; gap: .6rem; width: 100%; padding: .45rem 0; border: 0; background: none; color: #26262a; font: inherit; font-size: .9375rem; text-align: left; }
+.yk2-st::before { content: ""; position: absolute; left: -1.15rem; top: .8rem; width: .65rem; height: .65rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px #f4f3ef; }
+.yk2-st span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.yk2-st b { font-weight: 400; color: #8a877e; font-size: .875rem; white-space: nowrap; }
+.yk2-st b.yk-g { color: #2f6f5e; }
+.yk2-st b.yk-r { color: #c2473f; }
+.yk2-st[aria-current="true"] span { font-weight: 600; }
+.yk2-pre .yk2-st span { color: #b3b0a6; }
