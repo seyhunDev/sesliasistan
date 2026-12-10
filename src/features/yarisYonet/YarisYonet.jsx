@@ -367,7 +367,11 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
   const qk = q.trim().toLocaleLowerCase("tr");
   const qd = qk.replace(/\D/g, "");
   const found = qk ? rows.filter((r) => (qd && String(r.sail).includes(qd)) || title(r.name).toLocaleLowerCase("tr").includes(qk) || String(r.club || "").toLocaleLowerCase("tr").includes(qk)).sort((a, b) => Number(a.sail) - Number(b.sail)) : null;
-  const list = found || shown;
+  // Online (kanala bağlı) sporcular (Seyhun 2026-12-10 "online olan sporcuları da görebilmeliyim"): karede yeşil nokta; sayıya dokununca
+  // yalnız onlar (bütün gruplardan)
+  const [onl, setOnl] = useState(false);
+  const onRows = rows.filter((r) => saha.devOf(r.sail)).sort((a, b) => Number(a.sail) - Number(b.sail));
+  const list = found || (onl ? onRows : shown);
   const mapBoats = saha.boatsOf(list.map((r) => r.sail));
   const whoRow = list.find((r) => r.sail === whoS) || null;
   const who = whoRow ? { ...whoRow, title: title(whoRow.name) || "—", cls: short(whoRow.cls), grp: gm[whoRow.sail] || "", pen: st.pen[whoRow.sail] || "" } : null;
@@ -399,7 +403,7 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
           entries={rows}
           onStatus={setSt}
           chips={chips.map((c) => ({ g: c.g, label: label(c), cls: c.top }))}
-          onSel={(g) => (setSel(g), setWho(""))}
+          onSel={(g) => (setSel(g), setWho(""), setOnl(false))}
           who={who}
           onWho={() => setWho("")}
           saha={saha}
@@ -409,7 +413,13 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
         >
           <div className="yy-cnt">
             <p>
-              {label(cur || { g: NONE })} · {shown.length} tekne
+              {onl ? "Online" : `${label(cur || { g: NONE })} · ${shown.length} tekne`}
+              {saha.ch ? (
+                <button type="button" className="yy-onl" aria-pressed={onl} onClick={() => (setOnl((x) => !x), setWho(""))} data-press>
+                  <i aria-hidden="true" />
+                  {onRows.length} online
+                </button>
+              ) : null}
             </p>
             <div className="yy-seg" role="tablist">
               <button type="button" aria-pressed={view === "kare"} onClick={() => setView("kare")} data-press>
@@ -439,7 +449,8 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
                     type="button"
                     className="yy-k"
                     aria-pressed={whoS === r.sail}
-                    data-off={inApp(r.sail) ? undefined : "1"}
+                    data-off={inApp(r.sail) || saha.devOf(r.sail) ? undefined : "1"}
+                    data-on={saha.devOf(r.sail) ? "1" : undefined}
                     data-pen={pen ? "1" : undefined}
                                         data-fin={!pen && fin ? "1" : undefined}
                     onClick={() => setWho(whoS === r.sail ? "" : r.sail)}
