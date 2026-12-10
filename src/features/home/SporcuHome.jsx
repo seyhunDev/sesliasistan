@@ -110,14 +110,120 @@ export function SporcuHome() {
   return (
     <>
       <main data-theme="light" className={`sh pro sp kg ${liveHead.variable}`} data-home-sporcu>
-        <SahneTop inbox={inbox} onInbox={() => setSheet(true)} onMenu={() => setMenu(true)} onAdd={() => setAdd(true)} />
-        <Layout inbox={inbox} onInbox={() => setSheet(true)} folds={folds} simdi={simdi} bugun={<Gorevler />} />
+        <SahneTop inbox={inbox} onInbox={() => setSheet(true)} onMenu={() => setMenu(true)} onAdd={parent ? () => setAdd(true) : null} />
+        {parent ? <Layout inbox={inbox} onInbox={() => setSheet(true)} folds={folds} simdi={simdi} bugun={<Gorevler />} /> : <Sade fit={fit} live={live} tr={tr} />}
       </main>
       <InboxSheet inbox={inbox} open={inbox.open} onClose={() => setSheet(false)} />
       <SporcuMenu open={menu} onClose={() => setMenu(false)} />
       <SporcuAdd open={add} onClose={() => setAdd(false)} />
       {live && <OtoKatil key={live.id} kanal={live} />}
     </>
+  );
+}
+
+// SADE SPORCU EKRANI (Seyhun 2026-12-10 "çok karışık… hepsini buton yapabiliriz… 8, 13, 17 yaşa uygun"; örnek https://claude.ai/artifact/Rz8bWvzygxCQhBjqj7Cwve "Yap"):
+// en üstte günün tek büyük düğmesi (kendi yarışı bugün/canlı → mavi "Yarışa katıl"; kulüp antrenmanı ya da Yönet'te başlamış gün → yeşil "Katıl",
+// içinde saat, yer, rüzgâr; ikisi de yoksa "Bugün antrenman yok" + sıradaki). Fitness bugün varsa "Başla". Sonra dört kare: Velora Sailing, İngilizce, Yoklamam, Derslerim.
+// Bugün listesi, Bekleyen (eski okunmamış bildirimler "1 May" diye çıkıyordu), Hava satırı, Yarışlarım ve + yok; bildirimler zilde. Veli eski düzende.
+const WD = new Intl.DateTimeFormat("tr-TR", { weekday: "long" });
+function Sade({ fit, live, tr }) {
+  return (
+    <div className="sp-sade">
+      <Gun live={live} tr={tr} />
+      {fit && !fit.fin && (
+        <button type="button" data-press onClick={fit.go} className="sp-mid">
+          <b>
+            Fitness<small>{fit.p.fit?.name || fit.p.title}</small>
+          </b>
+          <em>Başla</em>
+        </button>
+      )}
+      <p className="sp-lab">Uygulamalar</p>
+      <div className="kg-apps sp-apps">
+        <SailDay kare />
+        <EnKare />
+        <YoklamaKare />
+        <DersKare />
+      </div>
+    </div>
+  );
+}
+
+function Gun({ live, tr }) {
+  const { profile } = useAuth();
+  const { plans } = useData();
+  const { cur, ready } = useMyTakip();
+  const hava = useHavaOzet();
+  const today = todayStr();
+  if (!ready) return <span className="sp-big sp-big-bos" aria-hidden="true" />;
+  if (cur)
+    return (
+      <Link href={takipHref(profile, cur.id)} data-press className="sp-big race">
+        <small>{[cur.name, cur.live ? "Canlı" : "Bugün"].join(" · ")}</small>
+        <b>
+          {cur.live && <i aria-hidden="true" />}Yarışa katıl
+        </b>
+        {cur.now ? <span>{cur.now}</span> : null}
+      </Link>
+    );
+  if (live || tr) {
+    const wind = hava ? `${hava.kn} kn${hava.dir ? ` ${hava.dir}` : ""}` : "";
+    return (
+      <Link href="/bilgi" data-press className="sp-big">
+        <small>{tr ? ["Kulüp antrenmanı", tr.time ? tr.time.slice(0, 5) : ""].filter(Boolean).join(" · ") : "Antrenman başladı"}</small>
+        <b>
+          {live && <i aria-hidden="true" />}Katıl
+        </b>
+        {tr?.place || wind ? <span>{[tr?.place, wind].filter(Boolean).join(" · ")}</span> : null}
+      </Link>
+    );
+  }
+  const next = (plans || [])
+    .filter((p) => p.date > today && !p.fit && isTraining(p) && p.status !== "cancelled")
+    .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))[0];
+  return (
+    <div className="sp-quiet">
+      <b>Bugün antrenman yok</b>
+      {next ? <span>Sıradaki: {[WD.format(new Date(`${next.date}T12:00`)), next.time ? next.time.slice(0, 5) : ""].filter(Boolean).join(" ")}</span> : null}
+    </div>
+  );
+}
+
+function YoklamaKare() {
+  const h = useHesap();
+  const { recs } = useMyAttendance(h.kind);
+  const m = recs?.[0] ? monthOf(recs[0]) : null;
+  return (
+    <Link href="/my-attendance" data-press className="kg-app">
+      <span className="kg-art kg-art-w">
+        <em className="num">{m?.rate != null ? `%${m.rate}` : "—"}</em>
+      </span>
+      <span className="kg-app-t">
+        <b>Yoklamam</b>
+        <small>{m?.rate != null ? `Bu ay ${m.present} geldi` : "Bu ay kayıt yok"}</small>
+      </span>
+    </Link>
+  );
+}
+
+function DersKare() {
+  const { lessons, myUid } = useData();
+  const now = useNow(60000);
+  const mine = (lessons || []).filter((l) => l.createdByUid === myUid);
+  const t = hm(now);
+  const list = mine.filter((l) => l.day === weekdayOf(todayStr())).sort((a, b) => (a.start || "").localeCompare(b.start || ""));
+  const cur = list.find((l) => l.start && l.end && l.start <= t && t < l.end);
+  const nx = cur || list.find((l) => (l.start || "") > t);
+  return (
+    <Link href="/schedule" data-press className="kg-app">
+      <span className="kg-art kg-art-w">
+        <em className="num">{!mine.length ? "+" : nx?.start || "—"}</em>
+      </span>
+      <span className="kg-app-t">
+        <b>Derslerim</b>
+        <small>{!mine.length ? "Programını ekle" : nx ? `${cur ? "Şimdi " : ""}${nx.title || ""}` : "Bugün ders yok"}</small>
+      </span>
+    </Link>
   );
 }
 

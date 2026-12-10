@@ -55,9 +55,11 @@ export function SahneTop({ inbox, onInbox, onMenu, onAdd }) {
       <span className="sh-date">
         <span className="sh-d1">{d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</span>
       </span>
-      <button type="button" data-press onClick={onAdd} aria-label="Ekle" className="sh-rb">
-        <Icon name="plus" className="size-5" />
-      </button>
+      {onAdd && (
+        <button type="button" data-press onClick={onAdd} aria-label="Ekle" className="sh-rb">
+          <Icon name="plus" className="size-5" />
+        </button>
+      )}
       <button type="button" data-press onClick={onInbox} aria-label={n ? `Bildirimler, ${n} yeni` : "Bildirimler"} className="sh-rb">
         <Icon name="bell" className="size-5" />
         {n > 0 && <em className="sh-badge num">{n > 9 ? "9+" : n}</em>}
