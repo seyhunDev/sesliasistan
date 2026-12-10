@@ -137,7 +137,8 @@ export function Simdi({ card, steps = [] }) {
 }
 
 // Kapalı özet satırı: başlık + kısa özet; dokununca açılır, açık/kapalı bu cihazda hatırlanır. iPad'de (wide) varsayılan açık olanlar: wideOpen
-export function Fold({ id, title, sum, open: force = false, wideOpen = false, defOpen = false, children }) {
+// href: açılmayan satır; dokununca doğrudan o sayfa (Seyhun 2026-12-10 sporcu sayfası "tekrar etmesin")
+export function Fold({ id, title, sum, open: force = false, wideOpen = false, defOpen = false, href = "", children }) {
   const wide = useWide();
   const key = `sa-kg-fold-${id}`;
   const [own, setOwn] = useState(null);
@@ -156,6 +157,16 @@ export function Fold({ id, title, sum, open: force = false, wideOpen = false, de
       localStorage.setItem(key, v ? "1" : "0");
     } catch {}
   };
+  if (href)
+    return (
+      <section className="kg-fold" aria-label={title}>
+        <Link href={href} className="kg-fold-h" data-press>
+          <span>{title}</span>
+          {sum ? <small>{sum}</small> : null}
+          <em aria-hidden="true">›</em>
+        </Link>
+      </section>
+    );
   return (
     <section className="kg-fold" data-open={open ? "1" : undefined} aria-label={title}>
       <button type="button" className="kg-fold-h" onClick={flip} aria-expanded={open} data-press>
