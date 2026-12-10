@@ -133,7 +133,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const PLAN_STATUS = ["", "ap", "none", "done"];
 // Tek gruba tehir (Seyhun 2026-11-04 "tek gruba tehir"): bekleyen startın satırında ap { why, land, down, hours }; gün tehiri (plan.status "ap")
 // değişmez, öbür gruplar sürer. Satır tehirdeyken Başlat yok; down gelince ya da "İndir" ile kalkar.
-const cleanHold = (a) => ({ why: String(a?.why || "").slice(0, 60), land: !!a?.land, down: typeof a?.down === "string" && !Number.isNaN(Date.parse(a.down)) ? a.down.slice(0, 30) : "", hours: Number.isInteger(a?.hours) && a.hours >= 1 && a.hours <= 9 ? a.hours : 0 });
+const cleanHold = (a) => ({ why: String(a?.why || "").slice(0, 60), land: !!a?.land, down: typeof a?.down === "string" && !Number.isNaN(Date.parse(a.down)) ? a.down.slice(0, 30) : "", hours: Number.isInteger(a?.hours) && a.hours >= 1 && a.hours <= 9 ? a.hours : 0, on: typeof a?.on === "string" && !Number.isNaN(Date.parse(a.on)) ? a.on.slice(0, 30) : "" });
 export function cleanPlan(p) {
   const hm = (v, d = "") => (HM.test(v || "") ? v : d);
   const day = DAY.test(p?.day || "") ? p.day : "";
@@ -165,7 +165,7 @@ export function cleanPlan(p) {
   // auto (Seyhun 2026-11-03 "tehir indikten 1 dk sonra sürenin otomatik başlatılıp başlatılmayacağını seçebilmeliyim"): false ise inince geri sayım kendiliğinden başlamaz
   // seq/dur (Seyhun 2026-11-03 start geri sayımı şeridi): tehir start dizisi sürerken çekildiyse dizinin durduğu an kalan saniye ve dizi süresi
   const seq = Number.isFinite(p?.ap?.seq) ? { seq: Math.min(3600, Math.max(0, Math.round(p.ap.seq))), dur: Number.isFinite(p.ap.dur) ? Math.min(900, Math.max(60, Math.round(p.ap.dur))) : 300 } : {};
-  const ap = status === "ap" && p?.ap ? { from: hm(p.ap.from), why: String(p.ap.why || "").slice(0, 60), down: iso(p.ap.down), land: !!p.ap.land, auto: p.ap.auto !== false, hours: Number.isInteger(p.ap.hours) && p.ap.hours >= 1 && p.ap.hours <= 9 ? p.ap.hours : 0, ...seq } : null;
+  const ap = status === "ap" && p?.ap ? { from: hm(p.ap.from), why: String(p.ap.why || "").slice(0, 60), down: iso(p.ap.down), land: !!p.ap.land, auto: p.ap.auto !== false, hours: Number.isInteger(p.ap.hours) && p.ap.hours >= 1 && p.ap.hours <= 9 ? p.ap.hours : 0, on: iso(p.ap.on), ...seq } : null;
   const warn = status === "ap" ? "" : iso(p?.warn);
   const warnBy = warn ? String(p?.warnBy || "").slice(0, 12) : "";
   // Günün grupları (Seyhun 2026-11-02 "startlar-yeni"): bir kez seçilir, "+ Yarış" bunlarla bir yarışın startlarını ekler
@@ -208,7 +208,9 @@ export const trHm = (iso) => (Date.parse(iso || "") ? new Date(Date.parse(iso) +
 // hours: saatli tehir (AP üzeri 1-9). Döndürür plan yaması. Tek yol: Yayın'daki her tehir düğmesi bu pencereden ve bu işlevden geçer.
 export function apRaise(plan, now, min, why, land = false, auto = true, hours = 0) {
   const down = min ? new Date(now + min * 60e3).toISOString() : "";
-  return { status: "ap", at: "", ap: { from: plan?.ap?.from || plan?.at || "", why, down, land: !!land, auto: auto !== false, hours: hours || 0 }, warn: "" };
+  // on: tehirin çekildiği an (Seyhun 2026-12-10 "çekilen saat Yönet'te görünsün"); zaten çekiliyse ilk çekiliş kalır
+  const on = plan?.status === "ap" && plan?.ap?.on ? plan.ap.on : new Date(now).toISOString();
+  return { status: "ap", at: "", ap: { from: plan?.ap?.from || plan?.at || "", why, down, land: !!land, auto: auto !== false, hours: hours || 0, on }, warn: "" };
 }
 // Tehir iner (zamanı gelince kendiliğinden ya da "Tehiri indir"). auto açıkken: denizde 1 dk, karada 60 dk sonra uyarı işareti, geri sayım
 // kendiliğinden başlar; start saati o an belli olur. auto kapalıyken: geri sayım kendiliğinden başlamaz, start saati yazılmaz (komite Başlat'a basar).
@@ -918,7 +920,8 @@ export function grpCommand(raw) {
 
 // Tek gruba tehir: grubun bekleyen startları tehirde, sıranın sonuna gider (sıradaki start tehirde olmayan grup olur)
 export function grpHold(order, grp, a) {
-  const hold = cleanHold(a);
+  const was = order.find((o) => o.grp === grp && o.ap?.on)?.ap.on;
+  const hold = cleanHold({ ...a, on: was || a?.on || new Date().toISOString() });
   const mine = order.filter((o) => o.grp === grp).map((o) => ({ ...o, ap: hold }));
   return [...order.filter((o) => o.grp !== grp), ...mine];
 }
