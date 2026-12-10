@@ -620,11 +620,6 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
           </div>
         ))}
       </div>
-      {own && (
-        <button type="button" className="yy-link yy-red" onClick={delDay} data-press>
-          {dayLbl(day)} listesini sil
-        </button>
-      )}
       {!gs.length && <p className="yy-empty">{dayLbl(day)} için grup listesi yok.</p>}
       {gs.length > 0 && !own && <p className="yy-note">Önceki günün listesi geçerli.</p>}
       {!gs.length && rows.length > 3 && (
@@ -638,10 +633,22 @@ function Gruplar({ orgId, race, today, days, rows, d, setD, writeDay, onList }) 
         </button>
       )}
       <input ref={file} type="file" accept="application/pdf,image/*,.xls,.xlsx,.csv" className="hidden" onChange={pick} />
+      {/* Seçili günün listesi varsa altta Sil ve Güncelle (Seyhun 2026-12-10); yoksa PDF yükle */}
       <Foot>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => file.current?.click()} data-press>
-          {busy ? "Okunuyor…" : "PDF yükle"}
-        </button>
+        {own ? (
+          <div className="yy-foot2">
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={delDay} data-press>
+              Sil
+            </button>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => file.current?.click()} data-press>
+              {busy ? "Okunuyor…" : "Güncelle"}
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => file.current?.click()} data-press>
+            {busy ? "Okunuyor…" : "PDF yükle"}
+          </button>
+        )}
       </Foot>
       {sor && <GrupSor open rows={sor.rows} suggest={sor.suggest} onClose={() => setSor(null)} onSave={(map) => writeDay(day, Object.entries(map))} />}
     </>
