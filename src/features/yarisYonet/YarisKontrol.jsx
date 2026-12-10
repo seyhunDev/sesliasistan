@@ -529,6 +529,15 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
           </>
         ) : (
           <>
+            {oMs ? (
+              <div className="yk2-eb yk2-or">
+                <i className="yk2-osq" aria-hidden="true" />
+                <span>Turuncu bayrak {hhmm(oMs)}</span>
+                <button type="button" onClick={lowerOrange} data-press>
+                  İndir
+                </button>
+              </div>
+            ) : null}
             <div className="yk2-eb">
               <i style={{ background: groupColor(grp || "") || "#b3b0a6" }} aria-hidden="true" />
               <span>
