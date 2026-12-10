@@ -253,3 +253,4 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yk2-kime button i { width: .65rem; height: .65rem; flex: none; border-radius: 50%; }
 .yk2-kime button span { flex: 1; }
 .yk2-time { width: 100%; height: 3.25rem; padding: 0 .9rem; border: 1px solid #e3e0d8; border-radius: .75rem; background: #fff; color: #26262a; font: inherit; font-size: 1.5rem; }
+.yk2-or { margin-bottom: .35rem; padding-bottom: .35rem; border-bottom: 1px solid #e3e0d8; }
