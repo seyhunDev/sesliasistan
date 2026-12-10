@@ -506,15 +506,6 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
             </div>
             <b className={`yk2-clock num${plan.at ? "" : " yk2-faint"}`}>{!plan.at ? "--:--" : atLeft > 0 ? hms(atLeft) : plan.at}</b>
             <p className="yk2-under">{!plan.at ? "Saat yazılınca geri sayar" : atLeft > 0 ? "ilk starta" : "start saati"}</p>
-            <div className="yk2-fl">
-              {preFlags.map((f) => (
-                <button key={f.id} type="button" className="yk2-fb" aria-pressed={f.on ? "true" : "false"} onClick={f.run} data-press>
-                  <span className="yk2-fs" dangerouslySetInnerHTML={{ __html: flagSvg(f.art || f.id) || "" }} />
-                  <b>{f.name}</b>
-                  <small>{f.sub}</small>
-                </button>
-              ))}
-            </div>
           </>
         ) : stage === "wait" ? (
           <>
@@ -590,12 +581,24 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
             </div>
           </>
         )}
+        {/* Turuncu inikken bayraklar her zaman (Seyhun 2026-12-10); süren yarış varsa kartı üstte kalır */}
+        {!oMs && (
+          <div className="yk2-fl">
+            {preFlags.map((f) => (
+              <button key={f.id} type="button" className="yk2-fb" aria-pressed={f.on ? "true" : "false"} onClick={f.run} data-press>
+                <span className="yk2-fs" dangerouslySetInnerHTML={{ __html: flagSvg(f.art || f.id) || "" }} />
+                <b>{f.name}</b>
+                <small>{f.sub}</small>
+              </button>
+            ))}
+          </div>
+        )}
         {(chips.length > 1 || stage !== "card") && (
           <div className="yk2-tl">
             {chips.map((c, i) => {
               const x = infoOf(c.g);
               const tags = stage === "pre" ? [dOn.includes("") || dOn.includes(c.g) ? "D" : "", apOn || held.some((h) => h.grp === c.g) ? "Tehir" : ""].filter(Boolean) : [];
-              const right = stage === "pre" ? tags.join(" · ") : x.k === "cd" ? `start ${hhmm(Date.parse(x.s.at))}` : x.k === "run" || x.k === "ap" ? x.state : oMs && auto && nOf[i] === nMin ? hhmm(plan5[i]) : x.state;
+              const right = stage === "pre" ? tags.join(" · ") : x.k === "cd" ? `start ${hhmm(Date.parse(x.s.at))}` : x.k === "run" ? (x.win ? x.state : `yarışta ${x.time}`) : x.k === "ap" ? x.state : oMs && auto && nOf[i] === nMin ? hhmm(plan5[i]) : x.state;
               return (
                 <button key={c.g || "-"} type="button" className="yk2-st" aria-current={c.g === (grp || "") && stage === "card" ? "true" : undefined} style={{ "--c": groupColor(c.g) || "#b3b0a6" }} onClick={() => onSel(c.g)} data-press>
                   <span>
