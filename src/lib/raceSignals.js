@@ -49,6 +49,7 @@ const ART = {
     for (let i = -20; i < 30; i += 6) s += `<path d="M${i} 20 L${i + 20} 0 L${i + 23} 0 L${i + 3} 20 Z" fill="${RED}"/>`;
     return flat(s);
   },
+  D: () => flat(hbars([YEL, BLUE, YEL])),
   turuncu: () => flat(rect(0, 0, 30, 20, "#f26a1b")),
   mavi: () => flat(rect(0, 0, 30, 20, BLUE)),
   // numara flamaları (1–9)
@@ -111,6 +112,7 @@ export const SIGNALS = [
   { id: "C+arti", g: "rota", flags: ["C", "arti"], name: "C · uzun", short: "Ayak uzadı", up: "– – – – –", info: "Bir sonraki şamandıranın yeri değiştirildi: ayak uzatıldı.", kind: "show" },
   { id: "M", g: "rota", flags: ["M"], name: "M", short: "Yedek şamandıra", up: "– – – – –", info: "Bu işareti taşıyan nesne kaybolan şamandıranın yerine geçer.", kind: "show" },
   { id: "L", g: "diger", flags: ["L"], name: "L", short: "Duyuru", up: "•", info: "Kıyıda: yarışçılara ilan asıldı. Suda: seslenme mesafesine gelin ya da bu tekneyi izleyin.", kind: "show" },
+  { id: "D", g: "diger", flags: ["D"], name: "D", short: "Denize çıkış", up: "•", info: "Tekneler limandan çıkabilir. Uyarı işareti D çekildikten en az 30 dakika sonra verilir.", kind: "show" },
   { id: "Y", g: "diger", flags: ["Y"], name: "Y", short: "Can yeleği", up: "•", info: "Kişisel yüzdürücü giyin (kural 40).", kind: "show" },
   { id: "turuncu", g: "diger", flags: ["turuncu"], name: "Turuncu bayrak", short: "Start hattı ucu", info: "Bu bayrağı taşıyan direk start hattının bir ucu.", kind: "info" },
   { id: "mavi", g: "diger", flags: ["mavi"], name: "Mavi bayrak", short: "Finiş hattı ucu", info: "Bu bayrağı taşıyan direk finiş hattının bir ucu.", kind: "info" },

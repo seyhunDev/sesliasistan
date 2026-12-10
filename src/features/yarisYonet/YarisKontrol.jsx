@@ -13,7 +13,7 @@ import { useLiveSync } from "@/features/raceMedia/useLiveSync";
 import { VoidSheet, useRaceFlow } from "@/features/raceMedia/useRaceFlow";
 import { RoundsScreen } from "@/features/rounds/RoundsScreen";
 import { audio, keepDur, raceCancel, raceFinish, raceStart, readTimer, useTimerRun, writeTimer } from "@/features/training/Countdown";
-import { AP_WHY, apLower, apRaise, cleanLive, cleanPlan, dayTime, dropRace, finishRace, grpHold, grpRelease, heldGrps, nextRaceNo, openWin, orangeUp, raceName, rollPlan, winLeft, zeroRace } from "@/lib/raceLive";
+import { AP_WHY, apLower, apRaise, cleanLive, cleanPlan, dayOf, dayTime, dropRace, finishRace, grpHold, grpRelease, heldGrps, nextRaceNo, openWin, orangeUp, raceName, rollPlan, winLeft, zeroRace } from "@/lib/raceLive";
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
 import { PREP_PICK, prepName, sbCount } from "@/lib/raceRounds";
 import { flagSvg, signalOf } from "@/lib/raceSignals";
@@ -45,6 +45,8 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const [ayar, setAyar] = useState(false);
   const [whoSet, setWhoSet] = useState(false); // sporcu ayarları (Uygulamaya ekle; Seyhun 2026-12-08)
   const [msgText, setMsgText] = useState("");
+  const [kime, setKime] = useState(null); // yarış öncesi: "D" | "AP" bayrağı kime
+  const [saat, setSaat] = useState(null); // ilk start saati penceresi (yazılan saat)
   const [clock, setClock] = useState(0);
   useEffect(() => {
     const f = () => setClock(Date.now());
@@ -188,7 +190,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     const land = kind === "AP/H";
     const end = kind === "AP/A";
     const t0 = readTimer();
-    const trid = countingNow(t0, Date.now()) ? rf.ridOf(t0) : "";
+    const trid = countingNow(t0, nowMs()) ? rf.ridOf(t0) : "";
     const ids = pendingIds(g || null);
     if (trid && !ids.includes(trid) && (!g || gOf(live.starts.find((x) => x.id === trid) || {}) === g)) ids.unshift(trid);
     if (trid && ids.includes(trid)) stopCount();
@@ -203,7 +205,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
       return changePlan({ day: today, order: grpHold([...backs, ...order], g, { why: AP_WHY[0], land, down: "" }) });
     }
     if (end) return changePlan({ order: [...backs, ...order], ...dayDone(), ...sigNow(kind) });
-    return changePlan({ day: today, order: [...backs, ...order], ...apRaise(plan, Date.now(), 0, AP_WHY[0], land, false, 0) });
+    return changePlan({ day: today, order: [...backs, ...order], ...apRaise(plan, nowMs(), 0, AP_WHY[0], land, false, 0) });
   };
   const lowerAll = () => changePlan({ day: today, ...apLower(nowMs(), readTimer().dur || 300, "", plan.ap?.land, false), ...(signalOf(plan.sig?.id)?.kind === "ap" ? { sig: null } : {}) });
   const lowerGrp = (g) => changePlan({ order: grpRelease(order, g) });
@@ -436,6 +438,41 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const raiseOrange = () => changePlan({ day: today, orange: new Date().toISOString() });
   const lowerOrange = () => ask({ title: "Turuncu bayrak insin mi?", yes: "İndir", run: () => changePlan({ orange: "" }) });
   const setSeq = (v) => changePlan({ seq: v });
+  // Yarış öncesi (Seyhun 2026-12-10, örnek V8oUyqsGY8fkaMpNpEeAmG "Yap"): günün ilk start saati ve ona geri sayım; yarış öncesi bayraklar
+  // büyük düğmeler. D ve Tehir bir gruba ya da hepsine; çekili bayrağın düğmesi koyu kenarlı, aynı düğme indirir.
+  const atMs = plan.at ? Date.parse(`${today}T${plan.at}:00`) : 0;
+  const atLeft = atMs ? Math.ceil((atMs - now) / 1000) : 0;
+  const hms = (x) => (x >= 3600 ? `${Math.floor(x / 3600)}:${String(Math.floor((x % 3600) / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}` : mmss(x));
+  const dOn = plan.dflag && dayOf(plan.dflag.at) === today ? plan.dflag.g : [];
+  const apGs = apOn ? [""] : held.map((x) => x.grp);
+  const glabel = (g) => (g ? chips.find((c) => c.g === g)?.label || g : "Hepsi");
+  const gList = (gs) => gs.map(glabel).join(", ");
+  const kimeGs = chips.filter((c) => c.g);
+  const toggleD = (g) => {
+    const next = g === "" ? (dOn.includes("") ? [] : [""]) : dOn.includes(g) ? dOn.filter((x) => x !== g) : [...dOn.filter((x) => x !== ""), g];
+    return changePlan({ dflag: next.length ? { at: new Date().toISOString(), g: next } : null });
+  };
+  const toggleAP = (g) => {
+    if (!g) return apOn ? lowerAll() : postpone("", "AP");
+    if (apOn) return toast("Önce hepsinin tehirini indir.");
+    if (held.some((x) => x.grp === g)) return lowerGrp(g);
+    const c = chips.find((x) => x.g === g);
+    const base = order.some((o) => o.grp === g) ? order : [...order, { cls: c?.cls || cls || plan.cls || "Optimist", grp: g, prep: plan.prep || "U" }];
+    return changePlan({ day: today, order: grpHold(base, g, { why: AP_WHY[0], land: false, down: "" }) });
+  };
+  const pickFlag = (k) => (kimeGs.length > 1 ? setKime(k) : k === "D" ? toggleD("") : toggleAP(""));
+  const landOn = apOn && !!plan.ap?.land;
+  const noneOn = plan.status === "done" && plan.sig?.id === "AP/A";
+  const yOn = plan.sig?.id === "Y" && dayOf(plan.sig.at) === today;
+  const preFlags = [
+    { id: "turuncu", name: "Turuncu", sub: "İlk işarete 5 dk", run: raiseOrange },
+    { id: "D", name: "D", sub: dOn.length ? gList(dOn) : "Denize çıkış", on: dOn.length > 0, run: () => pickFlag("D") },
+    { id: "AP", name: "Tehir", sub: apGs.length && !landOn ? gList(apGs) : "Hepsi ya da grup", on: apGs.length > 0 && !landOn, run: () => pickFlag("AP") },
+    { id: "AP/H", art: "H", name: "Tehir · kıyıda", sub: "AP üzeri H", on: landOn, run: () => (landOn ? ask({ title: "Tehir insin mi?", yes: "İndir", run: lowerAll }) : ask({ title: "Kıyıda tehir çekilsin mi?", yes: "Çek", danger: false, run: () => postpone("", "AP/H") })) },
+    { id: "AP/A", art: "A", name: "Bugün yarış yok", sub: "AP üzeri A", on: noneOn, run: () => (noneOn ? ask({ title: "Bugün yarış yok insin mi?", yes: "İndir", run: () => changePlan({ status: "", sig: null }) }) : ask({ title: "Bugün yarış yok çekilsin mi?", text: "Bugünkü startlar programdan çıkar.", yes: "Çek", run: () => postpone("", "AP/A") })) },
+    { id: "Y", name: "Can yeleği", sub: "Y", on: yOn, run: () => changePlan(yOn ? { sig: null } : sigNow("Y")) },
+  ];
+  const putAt = (v, every) => (setSaat(null), changePlan({ day: today, at: v, ...(every ? { daily: v } : { times: { ...plan.times, [today]: v } }) }));
   const seqTog = (
     <div className="yk2-tog" role="group" aria-label="Start sırası">
       <button type="button" aria-pressed={auto} onClick={() => setSeq("")} data-press>
@@ -453,13 +490,25 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     <>
       <section className={`yk-card yk2 yk2-${stage}`} aria-label="Gruplar ve süre">
         {stage === "pre" ? (
-          <button type="button" className="yk2-of" onClick={raiseOrange} data-press>
-            <i aria-hidden="true" />
-            <span>
-              <b>Turuncu bayrak</b>
-              <small>Çekince ilk işarete 5 dakika</small>
-            </span>
-          </button>
+          <>
+            <div className="yk2-eb">
+              <span>{plan.at ? `İlk start ${plan.at}` : "İlk start"}</span>
+              <button type="button" onClick={() => setSaat(plan.at || "11:00")} data-press>
+                {plan.at ? "Değiştir" : "Saat yaz"}
+              </button>
+            </div>
+            <b className={`yk2-clock num${plan.at ? "" : " yk2-faint"}`}>{!plan.at ? "--:--" : atLeft > 0 ? hms(atLeft) : plan.at}</b>
+            <p className="yk2-under">{!plan.at ? "Saat yazılınca geri sayar" : atLeft > 0 ? "ilk starta" : "start saati"}</p>
+            <div className="yk2-fl">
+              {preFlags.map((f) => (
+                <button key={f.id} type="button" className="yk2-fb" aria-pressed={f.on ? "true" : "false"} onClick={f.run} data-press>
+                  <span className="yk2-fs" dangerouslySetInnerHTML={{ __html: flagSvg(f.art || f.id) || "" }} />
+                  <b>{f.name}</b>
+                  <small>{f.sub}</small>
+                </button>
+              ))}
+            </div>
+          </>
         ) : stage === "wait" ? (
           <>
             <div className="yk2-eb">
@@ -529,14 +578,15 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
           <div className="yk2-tl">
             {chips.map((c, i) => {
               const x = infoOf(c.g);
-              const right = stage === "pre" ? "" : x.k === "cd" ? `start ${hhmm(Date.parse(x.s.at))}` : x.k === "run" || x.k === "ap" ? x.state : oMs && auto && nOf[i] === nMin ? hhmm(plan5[i]) : x.state;
+              const tags = stage === "pre" ? [dOn.includes("") || dOn.includes(c.g) ? "D" : "", apOn || held.some((h) => h.grp === c.g) ? "Tehir" : ""].filter(Boolean) : [];
+              const right = stage === "pre" ? tags.join(" · ") : x.k === "cd" ? `start ${hhmm(Date.parse(x.s.at))}` : x.k === "run" || x.k === "ap" ? x.state : oMs && auto && nOf[i] === nMin ? hhmm(plan5[i]) : x.state;
               return (
                 <button key={c.g || "-"} type="button" className="yk2-st" aria-current={c.g === (grp || "") && stage === "card" ? "true" : undefined} style={{ "--c": groupColor(c.g) || "#b3b0a6" }} onClick={() => onSel(c.g)} data-press>
                   <span>
                     {c.label}
                     {stage === "pre" ? "" : ` · ${x.name}`}
                   </span>
-                  <b className={`num${x.k === "cd" || x.win ? " yk-g" : x.k === "ap" ? " yk-r" : ""}`}>{right}</b>
+                  <b className={`num${stage === "pre" ? (tags.includes("Tehir") ? " yk-r" : tags.length ? " yk-d" : "") : x.k === "cd" || x.win ? " yk-g" : x.k === "ap" ? " yk-r" : ""}`}>{right}</b>
                 </button>
               );
             })}
@@ -683,6 +733,35 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
             </button>
             <button type="button" onClick={() => (setAyar(false), setMsgOpen(true))} data-press>
               Mesaj
+            </button>
+          </div>
+        </div>
+      </Sheet>
+      <Sheet open={!!kime} onClose={() => setKime(null)} title={kime === "D" ? "D bayrağı kime?" : "Tehir kime?"}>
+        <div className="yk-set-sh">
+          <div className="yk-ops yk2-kime">
+            {[{ g: "", label: "Hepsi" }, ...kimeGs].map((c) => {
+              const on = kime === "D" ? dOn.includes(c.g) : apGs.includes(c.g);
+              return (
+                <button key={c.g || "-"} type="button" aria-pressed={on} onClick={() => (setKime(null), kime === "D" ? toggleD(c.g) : toggleAP(c.g))} data-press>
+                  {c.g ? <i style={{ background: groupColor(c.g) || "#b3b0a6" }} aria-hidden="true" /> : null}
+                  <span>{c.g ? c.label : <b>Hepsi</b>}</span>
+                  {on ? <small>İndir</small> : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Sheet>
+      <Sheet open={saat != null} onClose={() => setSaat(null)} title="İlk start saati">
+        <div className="yk-set-sh">
+          <input className="yk2-time" type="time" value={saat || ""} onChange={(e) => setSaat(e.target.value)} aria-label="Saat" />
+          <div className="yk-ops yk-ops2">
+            <button type="button" onClick={() => /^\d\d:\d\d$/.test(saat || "") && putAt(saat, false)} data-press>
+              Bugün
+            </button>
+            <button type="button" onClick={() => /^\d\d:\d\d$/.test(saat || "") && putAt(saat, true)} data-press>
+              Her gün
             </button>
           </div>
         </div>

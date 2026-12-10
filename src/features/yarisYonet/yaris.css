@@ -238,3 +238,18 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yk2-st b.yk-r { color: #c2473f; }
 .yk2-st[aria-current="true"] span { font-weight: 600; }
 .yk2-pre .yk2-st span { color: #b3b0a6; }
+/* Yarış öncesi: ilk start saati ve büyük bayrak düğmeleri (2026-12-10) */
+.yk2-clock.yk2-faint { color: #b3b0a6; }
+.yk2-fl { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1.1rem; }
+.yk2-fb { display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; min-width: 0; padding: .85rem; border: 1px solid #e3e0d8; border-radius: 1.1rem; background: #fbfaf7; box-shadow: 0 2px 0 #e3e0d8; color: #26262a; font: inherit; text-align: left; }
+.yk2-fb:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3e0d8; }
+.yk2-fb[aria-pressed="true"] { border-color: #26262a; box-shadow: 0 0 0 1px #26262a; }
+.yk2-fs { display: block; width: 2.9rem; height: 1.95rem; border-radius: .2rem; overflow: hidden; }
+.yk2-fs svg { display: block; width: 100%; height: 100%; }
+.yk2-fb b { font-size: 1rem; font-weight: 500; line-height: 1.15; }
+.yk2-fb small { max-width: 100%; margin-top: -.25rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #8a877e; font-size: .78rem; }
+.yk2-fb[aria-pressed="true"] small { color: #26262a; }
+.yk2-st b.yk-d { color: #1b4fd6; }
+.yk2-kime button i { width: .65rem; height: .65rem; flex: none; border-radius: 50%; }
+.yk2-kime button span { flex: 1; }
+.yk2-time { width: 100%; height: 3.25rem; padding: 0 .9rem; border: 1px solid #e3e0d8; border-radius: .75rem; background: #fff; color: #26262a; font: inherit; font-size: 1.5rem; }
