@@ -185,7 +185,7 @@ export function cleanPlan(p) {
   const dflag = iso(p?.dflag?.at) ? { at: iso(p.dflag.at), g: [...new Set((Array.isArray(p.dflag.g) ? p.dflag.g : []).map((g) => String(g ?? "").slice(0, 20)))].slice(0, 12) } : null;
   // Ekrandaki ad (Seyhun 2026-11-04 "yarışmanın adını yönetim panelinden editleyebilmeliyim; başlık ve alt satır"): boşsa yarışın adı
   const one = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
-  return { title: one(p?.title, 40), sub: one(p?.sub, 60), day, at: hm(p?.at), order, status, next, showAt: hm(p?.showAt, "06:00"), ap, grps, sets, cls: String(p?.cls || "").slice(0, 20), prep: String(p?.prep || "").slice(0, 8), daily: hm(p?.daily), times, off, orange, seq: p?.seq === "el" ? "el" : "", dflag: dflag?.g.length ? dflag : null, warn, warnBy, agenda: cleanAgenda(p?.agenda), sig: cleanSig(p?.sig) };
+  return { title: one(p?.title, 40), sub: one(p?.sub, 60), day, at: hm(p?.at), order, status, next, showAt: hm(p?.showAt, "06:00"), ap, grps, sets, cls: String(p?.cls || "").slice(0, 20), prep: String(p?.prep || "").slice(0, 8), daily: hm(p?.daily), times, off, orange, seq: p?.seq === "el" ? "el" : "", sira: [...new Set((Array.isArray(p?.sira) ? p.sira : []).map((g) => String(g ?? "").slice(0, 20)))].slice(0, 12), dflag: dflag?.g.length ? dflag : null, warn, warnBy, agenda: cleanAgenda(p?.agenda), sig: cleanSig(p?.sig) };
 }
 // Tehir cümlesi: "Rüzgâr yok · Karada" (sebep ve yer). Start saati yazılmaz (Seyhun 2026-11-02 "orada yanlış bilgi veriliyor"); iniş saati ve
 // uyarı işareti saati de yazılmaz (Seyhun 2026-11-03 "tehirin ineceği saati, uyarı işareti saatini göstermeyelim"): inişe kalan geri sayımda.

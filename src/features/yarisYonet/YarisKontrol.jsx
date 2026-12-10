@@ -46,7 +46,8 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const [whoSet, setWhoSet] = useState(false); // sporcu ayarları (Uygulamaya ekle; Seyhun 2026-12-08)
   const [msgText, setMsgText] = useState("");
   const [kime, setKime] = useState(null); // yarış öncesi: "D" | "AP" bayrağı kime
-  const [saat, setSaat] = useState(null); // ilk start saati penceresi (yazılan saat)
+  const [saat, setSaat] = useState(null);
+  const [sira, setSira] = useState(null); // start sırası penceresi { list, cek } // ilk start saati penceresi (yazılan saat)
   const [clock, setClock] = useState(0);
   useEffect(() => {
     const f = () => setClock(Date.now());
@@ -404,7 +405,13 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   // her grubun start sayısı; en az startı olan gruplar bu turda sırada. Sıra Yönet'teki grup sırası (chips).
   const oMs = orangeUp(plan, today) ? Date.parse(plan.orange) : 0;
   const auto = plan.seq !== "el";
-  const seqG = chips.map((c) => c.g);
+  // Start sırası (Seyhun 2026-12-10 "turuncudan sonra start sıralaması gösterilsin, onaylansın, değiştirilebilsin"): plan.sira; yoksa grup sırası
+  const rank = (g) => {
+    const i = plan.sira.indexOf(g);
+    return i < 0 ? 100 + chips.findIndex((c) => c.g === g) : i;
+  };
+  const ochips = [...chips].sort((a, b) => rank(a.g) - rank(b.g));
+  const seqG = ochips.map((c) => c.g);
   const since = (g) => live.starts.filter((x) => x.day === today && !x.void && gOf(x) === g && (!oMs || Date.parse(x.at) >= oMs)).sort((a, b) => a.at.localeCompare(b.at));
   const nOf = seqG.map((g) => since(g).length);
   const nMin = nOf.length ? Math.min(...nOf) : 0;
@@ -442,7 +449,19 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     if ((readTimer().dur || 300) !== 300) setDur(300);
     startFor(g, true);
   });
-  const raiseOrange = () => changePlan({ day: today, orange: new Date().toISOString() });
+  const raiseOrange = () => (chips.length > 1 ? setSira({ list: seqG, cek: true }) : changePlan({ day: today, orange: new Date().toISOString() }));
+  const saveSira = () => {
+    const { list, cek } = sira;
+    setSira(null);
+    return changePlan({ sira: list, ...(cek ? { day: today, orange: new Date().toISOString() } : {}) });
+  };
+  const moveSira = (i, d) => setSira((x) => {
+    const l = [...x.list];
+    const j = i + d;
+    if (j < 0 || j >= l.length) return x;
+    [l[i], l[j]] = [l[j], l[i]];
+    return { ...x, list: l };
+  });
   const lowerOrange = () => ask({ title: "Turuncu bayrak insin mi?", yes: "İndir", run: () => changePlan({ orange: "" }) });
   const setSeq = (v) => changePlan({ seq: v });
   // Yarış öncesi (Seyhun 2026-12-10, örnek V8oUyqsGY8fkaMpNpEeAmG "Yap"): günün ilk start saati ve ona geri sayım; yarış öncesi bayraklar
@@ -512,6 +531,11 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
             <div className="yk2-eb">
               <i className="yk2-osq" aria-hidden="true" />
               <span>Turuncu bayrak {hhmm(oMs)}</span>
+              {chips.length > 1 && (
+                <button type="button" onClick={() => setSira({ list: seqG, cek: false })} data-press>
+                  Sıra
+                </button>
+              )}
               <button type="button" onClick={lowerOrange} data-press>
                 İndir
               </button>
@@ -531,6 +555,11 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
               <div className="yk2-eb yk2-or">
                 <i className="yk2-osq" aria-hidden="true" />
                 <span>Turuncu bayrak {hhmm(oMs)}</span>
+                {chips.length > 1 && (
+                  <button type="button" onClick={() => setSira({ list: seqG, cek: false })} data-press>
+                    Sıra
+                  </button>
+                )}
                 <button type="button" onClick={lowerOrange} data-press>
                   İndir
                 </button>
@@ -595,7 +624,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
         )}
         {(chips.length > 1 || stage !== "card") && (
           <div className="yk2-tl">
-            {chips.map((c, i) => {
+            {ochips.map((c, i) => {
               const x = infoOf(c.g);
               const tags = stage === "pre" ? [dOn.includes("") || dOn.includes(c.g) ? "D" : "", apOn || held.some((h) => h.grp === c.g) ? "Tehir" : ""].filter(Boolean) : [];
               const right = stage === "pre" ? tags.join(" · ") : x.k === "cd" ? `start ${hhmm(Date.parse(x.s.at))}` : x.k === "run" ? (x.win ? x.state : `yarışta ${x.time}`) : x.k === "ap" ? x.state : oMs && auto && nOf[i] === nMin ? hhmm(plan5[i]) : x.state;
@@ -770,6 +799,28 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
               );
             })}
           </div>
+        </div>
+      </Sheet>
+      <Sheet open={!!sira} onClose={() => setSira(null)} title="Start sırası">
+        <div className="yk-set-sh">
+          <div className="yk2-sira">
+            {(sira?.list || []).map((g, i) => (
+              <div key={g || "-"}>
+                <b className="num">{i + 1}</b>
+                <i style={{ background: groupColor(g) || "#b3b0a6" }} aria-hidden="true" />
+                <span>{chips.find((c) => c.g === g)?.label || gName(g)}</span>
+                <button type="button" onClick={() => moveSira(i, -1)} disabled={i === 0} aria-label="Yukarı" data-press>
+                  ↑
+                </button>
+                <button type="button" onClick={() => moveSira(i, 1)} disabled={i === (sira?.list.length || 0) - 1} aria-label="Aşağı" data-press>
+                  ↓
+                </button>
+              </div>
+            ))}
+          </div>
+          <button type="button" className="btn btn-primary yk2-sira-ok" onClick={saveSira} data-press>
+            {sira?.cek ? "Onayla ve turuncuyu çek" : "Kaydet"}
+          </button>
         </div>
       </Sheet>
       <Sheet open={saat != null} onClose={() => setSaat(null)} title="İlk start saati">
