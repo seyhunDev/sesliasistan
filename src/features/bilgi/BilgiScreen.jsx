@@ -1232,7 +1232,10 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   const course = buildCourse(b?.parkur);
   const wind = <WindDial wind={course.up} head={h} />;
   // Harita köşede küçük (Seyhun 2026-11-18 örnek B "pusula ortada büyük, konum ek bilgi"): dokununca tam ekran, tekrar dokununca küçülür
-  const showMap = !izle && mode !== "last" && (mode !== "race" || show.parkur);
+  // Yarışta (Seyhun 2026-12-10 "navigasyonu ve antrenöre konuşu kaldıralım"): pusula, rüzgâr oku, harita ve Konuş kutusu yok;
+  // bayraklar, kendi grup süresi, diğer gruplar ve saat kalır
+  const nav = !yaris;
+  const showMap = nav && !izle && mode !== "last" && (mode !== "race" || show.parkur);
   const mapNote = pos.me ? "" : big ? pos.denied ? <GeoAsk pos={pos} /> : pos.err || "Konum bekleniyor…" : pos.denied ? "Konum izni" : "Konum…";
   const map = (
     <div className={`bz-rt${big ? " big" : ""}`} role="button" tabIndex={0} aria-label={big ? "Haritayı küçült" : "Haritayı büyüt"} onClick={(e) => !e.target.closest("button") && setBig((x) => !x)}>
@@ -1295,7 +1298,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
     ) : null;
 
   return (
-    <main className={`bz ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active ? " bz-pton" : ""}${showMap ? " bz-mapon" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
+    <main className={`bz ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active && nav ? " bz-pton" : ""}${showMap ? " bz-mapon" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
       {active && (
         <button type="button" className="bz-out" data-ask={bye ? "1" : undefined} onClick={exit} disabled={bye === 2} data-press>
           {bye === 2 ? "Çıkılıyor…" : bye ? "Çıkılsın mı?" : "Çıkış"}
@@ -1308,7 +1311,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
           <Wave />
         </span>
       )}
-      {active && <TalkTile ptt={ptt} now={now} />}
+      {active && nav && <TalkTile ptt={ptt} now={now} />}
       {mode === "last" && (
         <div className="bz-last">
           <div className="bz-lm num">{sv.txt}</div>
@@ -1319,8 +1322,8 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
         <>
           {/* Start sonrası (Seyhun 2026-11-15): üst yarı büyük pusula (+ rüzgâr), alt yarı harita; en altta solda akan süre, sağda saat */}
           <div className="bz-top">
-            {show.pusula && compass}
-            {show.ruzgar && wind}
+            {nav && show.pusula && compass}
+            {nav && show.ruzgar && wind}
             {show.parkur && csLine}
           </div>
           {others}
@@ -1341,8 +1344,8 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
       )}
       {mode === "pre" && (
         <>
-          {compass}
-          {wind}
+          {nav && compass}
+          {nav && wind}
           {csLine}
           {meLine}
           {sv.phase === "none" && myWait && (
