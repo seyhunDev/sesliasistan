@@ -362,7 +362,7 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
   const cur = chips.find((c) => c.g === sel) || chips[0];
   const label = (c) => `${many && c.g !== NONE && !fleetOf(c.g) ? `${short(c.top)} ` : ""}${c.g || "Grupsuz"}`;
   const shown = cur ? rows.filter((r) => (gm[r.sail] || NONE) === cur.g).sort((a, b) => Number(a.sail) - Number(b.sail)) : [];
-  const saha = useSaha({ raceName: race.name || "", sails: shown.map((r) => r.sail), grpName: cur?.g || "" });
+  const saha = useSaha({ raceName: race.name || "", sails: shown.map((r) => r.sail), grpName: cur?.g || "", rows });
   // Ara (Seyhun 2026-12-07 "sporcu arayabilmeliyim, kareler ve haritada"): numara ya da ad; bugünkü tüm gruplarda
   const qk = q.trim().toLocaleLowerCase("tr");
   const qd = qk.replace(/\D/g, "");

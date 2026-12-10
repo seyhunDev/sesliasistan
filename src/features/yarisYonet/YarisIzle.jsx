@@ -107,7 +107,7 @@ export function YarisIzle({ raceId }) {
   }, [kulup, all, names, members]);
   const mine = useMemo(() => (hoca ? all.filter((e) => (names.get(nameKey(e.name)) || []).includes(hoca)) : all), [hoca, all, names]);
   const mineSet = useMemo(() => new Set(mine.map((e) => e.sail)), [mine]);
-  const saha = useSaha({ raceName: data?.race?.name || "", sails: mine.map((e) => e.sail), grpName: hoca ? hocalar.find((h) => h.uid === hoca)?.name || "" : "" });
+  const saha = useSaha({ raceName: data?.race?.name || "", sails: mine.map((e) => e.sail), grpName: hoca ? hocalar.find((h) => h.uid === hoca)?.name || "" : "", rows: mine });
 
   // Yüklenirken sayfanın iskeleti (Seyhun 2026-12-08 "önce loading, sayfayı hazır açalım"): yarış ve sporcular gelince tam açılır
   if (!data || names === null)
