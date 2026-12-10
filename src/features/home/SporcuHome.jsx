@@ -23,10 +23,10 @@ import { athleteNext, statusOf } from "@/lib/fitness/model";
 import { nextChunk, pathStats } from "@/lib/englishChunkStudy";
 import { DECK_KEY, cachedDeck } from "@/lib/englishWords";
 import { dayPlans } from "@/lib/homeTiles";
+import { weekdayOf } from "@/lib/agenda";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
 import { InboxSheet, useInbox } from "./Inbox";
-import { DersCard } from "./DersCard";
 import { SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
 import { Layout } from "./SahneHome";
 import { Fold, Simdi, takipHref, useHavaOzet } from "./Simdi";
@@ -34,7 +34,6 @@ import { useTakip } from "@/features/liveScreen/Takip";
 import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { SailDay } from "./SailDay";
 import { OtoKatil } from "./OtoKatil";
-import { useStill } from "./Vitrin";
 import { lastChunk } from "@/features/words/EnHome";
 
 // SPORCU ANA SAYFASI · "Sahne" (Seyhun 2026-11-25 "tamamen farklı, profesyonel, modern"; A seçti; örnek velora-tarama/sporcu-ana-yeni.html):
@@ -96,18 +95,14 @@ export function SporcuHome() {
           <FitWide fit={fit} />
         </Fold>
       )}
-      <Fold id="sp-ders" title="Dersler" sum="Ders programı">
-        <DersCard tile />
-      </Fold>
-      {!parent && (
-        <Fold id="sp-en" title="İngilizce" sum="Sıradaki kalıp">
-          <EnCard />
-        </Fold>
-      )}
+      <DersFold />
       <YoklamaFold parent={parent} />
       {!parent && (
-        <Fold id="sp-uyg-a" defOpen title="Uygulamalar" sum="Velora Sailing" wideOpen>
-          <SailDay />
+        <Fold id="sp-uyg-a" defOpen title="Uygulamalar" sum="Velora Sailing · İngilizce" wideOpen>
+          <div className="kg-apps">
+            <SailDay kare />
+            <EnKare />
+          </div>
         </Fold>
       )}
     </>
@@ -180,18 +175,20 @@ function YoklamaFold({ parent }) {
   const h = useHesap();
   const { recs } = useMyAttendance(h.kind);
   const m = recs?.[0] ? monthOf(recs[0]) : null;
-  const t = parent ? "Yoklama" : "Yoklamam";
-  return (
-    <Fold id="sp-yok" title={t} sum={m?.rate != null ? `Bu ay %${m.rate} · ${m.present} geldi` : "Bu ay kayıt yok"}>
-      <Link href="/my-attendance" data-press className="tk-row">
-        <span className="tk-n">
-          {t}
-          <small>{m?.rate != null ? `Bu ay %${m.rate}` : "Bu ay kayıt yok"}</small>
-        </span>
-        <span className="tk-go">Aç</span>
-      </Link>
-    </Fold>
-  );
+  return <Fold id="sp-yok" href="/my-attendance" title={parent ? "Yoklama" : "Yoklamam"} sum={m?.rate != null ? `Bu ay %${m.rate} · ${m.present} geldi` : "Bu ay kayıt yok"} />;
+}
+
+// Dersler satırı: şu anki ya da sıradaki ders; program yoksa "Ekle". Dokununca Ders programı sayfası.
+function DersFold() {
+  const { lessons, myUid } = useData();
+  const now = useNow(60000);
+  const mine = (lessons || []).filter((l) => l.createdByUid === myUid);
+  const t = hm(now);
+  const list = mine.filter((l) => l.day === weekdayOf(todayStr())).sort((a, b) => (a.start || "").localeCompare(b.start || ""));
+  const cur = list.find((l) => l.start && l.end && l.start <= t && t < l.end);
+  const nx = cur || list.find((l) => (l.start || "") > t);
+  const sum = !mine.length ? "Ekle" : nx ? `${cur ? "Şimdi" : "Sıradaki"} ${nx.start || ""} ${nx.title || ""}`.replace(/\s+/g, " ").trim() : "Bugün ders yok";
+  return <Fold id="sp-ders" href="/schedule" title="Dersler" sum={sum} />;
 }
 
 // Bugün listesinin altında bekleyen görevler (varsa)
@@ -247,20 +244,13 @@ export function useTodayFit() {
 }
 const fitKey = (f) => (f.fin ? (f.st === "done" ? "YAPILDI" : "ATLANDI") : `BUGÜN${f.p.time ? ` · ${f.p.time.slice(0, 5)}` : ""}`);
 
-// Katıl kartı: yazı yok, arkada sakin tekne videosu, ortada tek düğme; bütün kart Tekne ekranını (/bilgi) açar
+// Katıl (Seyhun 2026-12-10 "Yap", örnek XaaG719e4MU94L5W7pg7Mj): kâğıt zeminde tek büyük yeşil düğme, üstünde yazı yok; Tekne ekranını (/bilgi) açar.
+// Gün Yönet'te başladıysa "Katıl" (yanıp sönen nokta), yalnız antrenman varsa "Tekne ekranı".
 function Katil({ live }) {
-  const still = useStill();
   return (
-    <Link href="/bilgi" data-press className="sp-kat" aria-label={live ? "Katıl" : "Tekne ekranı"}>
-      {still ? (
-        <img className="sp-kat-v" src="/vitrin/katil.jpg" alt="" aria-hidden="true" />
-      ) : (
-        <video className="sp-kat-v" src="/vitrin/katil.mp4" poster="/vitrin/katil.jpg" autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
-      )}
-      <span className="sp-kat-go" data-live={live ? "1" : undefined}>
-        {live && <i />}
-        {live ? "Katıl" : "Tekne ekranı"}
-      </span>
+    <Link href="/bilgi" data-press className="kg-katil" data-live={live ? "1" : undefined}>
+      {live && <i aria-hidden="true" />}
+      {live ? "Katıl" : "Tekne ekranı"}
     </Link>
   );
 }
@@ -283,7 +273,7 @@ export function FitWide({ fit }) {
 // altta on çizgi ve Başla (doğrudan o kalıp: /english?k=kimlik). Sıradaki = kaldığın kalıp (öğrenilmediyse), yoksa Kalıplar'ın sıradakisi.
 // Sporcunun destesi kendi cihazında (wordData: ana hesap dışındakiler localStorage), ana hesabın destesine karışmaz.
 const tailOf = (c) => (c.tail ? (/^[?.!,]/.test(c.tail) ? c.tail : ` ${c.tail}`) : ".");
-function EnCard() {
+function EnKare() {
   const raw = useSyncExternalStore(noSub, readDeck, () => null); // sunucuda yok; cihazda deste metni
   const v = useMemo(() => {
     if (raw === null) return null;
@@ -295,34 +285,27 @@ function EnCard() {
   }, [raw]);
   if (!v) return null;
   const { c, fills, st } = v;
-  const on = st.total ? Math.round((st.done / st.total) * 10) : 0;
   return (
-    <Link href={`/english?k=${c.id}`} data-press className="sp-en">
-      <span className="sp-en-k">
-        <span>İngilizce · sıradaki kalıp</span>
+    <div className="kg-app">
+      <Link href={`/english?k=${c.id}`} data-press className="kg-art kg-art-en" aria-label="İngilizce, sıradaki kalıp">
         <em className="num">
           {st.done} / {st.total}
         </em>
-      </span>
-      <span className="sp-en-s" lang="en">
-        {c.head}{" "}
-        <span className="sp-sl" data-n={fills.length}>
-          {fills.length ? fills.map((f) => <span key={f[0]}>{f[0]}</span>) : <span>…</span>}
+        <span lang="en">
+          {c.head}{" "}
+          <span className="kg-nw">
+            <span className="sp-sl" data-n={fills.length}>
+              {fills.length ? fills.map((f) => <span key={f[0]}>{f[0]}</span>) : <span>…</span>}
+            </span>
+            {tailOf(c)}
+          </span>
         </span>
-        {tailOf(c)}
-      </span>
-      <span className="sp-tr" data-n={fills.length}>
-        {fills.length ? fills.map((f) => <span key={f[0]}>{f[2]}</span>) : <span>{c.tr}</span>}
-      </span>
-      <span className="sp-en-f">
-        <span className="sp-dots" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <i key={i} data-on={i < on ? "1" : undefined} />
-          ))}
-        </span>
-        <span className="vt-go">Başla</span>
-      </span>
-    </Link>
+      </Link>
+      <Link href={`/english?k=${c.id}`} className="kg-app-t">
+        <b>İngilizce</b>
+        <small>{fills[0]?.[2] || c.tr}</small>
+      </Link>
+    </div>
   );
 }
 

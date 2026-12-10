@@ -289,3 +289,14 @@ main.kg .sh-d1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 .kg-now-s span { flex: none; width: 4.2rem; color: var(--kg-mut); font-size: .84rem; }
 .kg-now-s b { flex: 1; min-width: 0; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kg-now.kg-now-r:active { transform: none; box-shadow: 0 2px 0 var(--kg-line); }
+
+/* Sporcu düzeni (Seyhun 2026-12-10 "Yap", örnek XaaG719e4MU94L5W7pg7Mj): Katıl tek yeşil düğme, İngilizce açık kare */
+.kg-katil { display: flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3.6rem; border-radius: 1.1rem; background: var(--kg-acc); color: #fff; font-size: 1.2rem; font-weight: 500; text-decoration: none; box-shadow: 0 3px 0 #1f4d41; }
+.kg-katil:active { transform: translateY(2px); box-shadow: 0 1px 0 #1f4d41; }
+.kg-katil i { width: .55rem; height: .55rem; border-radius: 999px; background: #b8f7cc; animation: kgNowDot 1.6s infinite; }
+.kg-art.kg-art-en { background: #fff; border: 1px solid var(--kg-line); color: var(--kg-fg); text-decoration: none; display: flex; flex-direction: column; justify-content: flex-end; padding: .8rem; box-sizing: border-box; }
+.kg-art-en em { position: absolute; top: .7rem; right: .8rem; font-style: normal; font-size: .72rem; color: var(--kg-mut); }
+.kg-art-en > span { font-size: .98rem; line-height: 1.3; font-weight: 300; }
+.kg-art-en .sp-sl { color: var(--kg-acc); }
+.kg-art-en .kg-nw { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .kg-katil i { animation: none; } }
