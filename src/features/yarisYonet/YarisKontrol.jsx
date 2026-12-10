@@ -154,8 +154,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     raceCancel(rf.flow, own);
     push();
   };
-  // Durdur / Devam / Baştan (Yayın › Süre ile aynı: durunca kalan süre left'te bekler)
-  const pauseCd = () => (writeTimer({ ...t, end: null, left: Math.max(1, Math.ceil(tr.rem)), own: t.own || own }), push());
+  // Devam / Baştan (eski duran sayaç için; Durdur düğmesi yok)
   const resumeCd = () => {
     audio();
     const end = Date.now() + (t.left ?? t.dur) * 1000;
@@ -582,10 +581,16 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
             </p>
             <div className="yk2-acts">
               {oMs ? seqTog : null}
+              {/* Geri sayımda Durdur yok (Seyhun 2026-12-10 "hiçbir zaman durdur yapılmaz"): ya Tehir çekilir ya biter */}
               {cur.k === "cd" && !cur.paused && (
-                <button type="button" className="btn btn-secondary yk-go" onClick={pauseCd} data-press>
-                  Durdur
-                </button>
+                <>
+                  <button type="button" className="btn btn-secondary yk-go" onClick={() => ask({ title: `${gName(grp)} tehir çekilsin mi?`, text: "Geri sayım durur, grup tehire alınır.", yes: "Tehir çek", run: () => postpone(grp || "", "AP") })} data-press>
+                    Tehir
+                  </button>
+                  <button type="button" className="btn btn-secondary yk-go" onClick={() => ask({ title: "Geri sayım bitirilsin mi?", text: "Sayaç sıfırlanır, yarış başlamaz.", yes: "Bitir", run: cancel })} data-press>
+                    Bitir
+                  </button>
+                </>
               )}
               {cur.k === "cd" && cur.paused && (
                 <button type="button" className="btn btn-primary yk-go" onClick={resumeCd} data-press>
