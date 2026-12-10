@@ -30,7 +30,7 @@ import { InboxSheet, useInbox } from "./Inbox";
 import { SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
 import { Layout } from "./SahneHome";
 import { Fold, Simdi, takipHref, useHavaOzet } from "./Simdi";
-import { useTakip } from "@/features/liveScreen/Takip";
+import { useTakipState } from "@/features/liveScreen/Takip";
 import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { SailDay } from "./SailDay";
 import { OtoKatil } from "./OtoKatil";
@@ -126,22 +126,23 @@ export function SporcuHome() {
 // · kuvvetli rüzgâr · bitmemiş fitness · 7 gün içindeki yarış. Veli sayfasında Velora Sailing ve İngilizce yok (çocuğun hesabında).
 function useMyTakip() {
   const races = useMyRaces();
-  const takip = useTakip(60e3);
+  const { list: takip, ready } = useTakipState(60e3);
   const mine = new Set((races || []).map((r) => r.id));
   const list = takip.filter((r) => mine.has(r.id));
-  return { races, list, cur: list.find((r) => r.live) || list.find((r) => r.today) || null };
+  return { races, list, cur: list.find((r) => r.live) || list.find((r) => r.today) || null, ready: ready && races !== null };
 }
 
 function SporcuSimdi({ fit, live, tr, parent }) {
   const { profile } = useAuth();
   const { open: openPlan } = usePlanOpen();
-  const { races, cur } = useMyTakip();
+  const { races, cur, ready } = useMyTakip();
   const hava = useHavaOzet();
   let card = null;
-  if (cur) {
-    const s = [cur.name, cur.live && cur.now ? cur.now : cur.live ? "Canlı" : "Bugün"].filter(Boolean).join(" · ");
-    card = parent ? { dot: !!cur.live, t: cur.name, s: cur.live ? `Canlı${cur.now ? ` · ${cur.now}` : ""}` : "Bugün", go: "İzle", href: takipHref(profile, cur.id) } : { cls: "big", dot: !!cur.live, t: "Yarış", s, go: "Gir", href: takipHref(profile, cur.id) };
-  } else if (!parent && (live || tr)) return <Katil live={!!live} />;
+  // Yarış listesi gelmeden Katıl gösterilmez (önce Katıl çıkıp sonra yarışa dönüyordu; Seyhun 2026-12-10): aynı yükseklikte boş yer
+  if (!ready && !parent && (live || tr)) return <span className="kg-katil kg-katil-bos" aria-hidden="true" />;
+  if (cur && !parent) return <Katil live={!!cur.live} href={takipHref(profile, cur.id)} label="Yarışa katıl" />;
+  if (cur) card = { dot: !!cur.live, t: cur.name, s: cur.live ? `Canlı${cur.now ? ` · ${cur.now}` : ""}` : "Bugün", go: "İzle", href: takipHref(profile, cur.id) };
+  else if (!parent && (live || tr)) return <Katil live={!!live} />;
   else if (hava?.bad) card = { cls: "al", t: `Kuvvetli rüzgâr · ${hava.kn} kn`, s: [hava.dir, hava.gust ? `hamle ${hava.gust} kn` : ""].filter(Boolean).join(" · "), go: "Hava", href: "/weather" };
   else if (parent && tr) card = { t: [tr.time ? tr.time.slice(0, 5) : "", tr.title || "Antrenman"].filter(Boolean).join(" · "), s: tr.place || "Bugün antrenman", go: "Aç", on: () => openPlan(tr) };
   else if (!parent && fit && !fit.fin) card = { t: `Fitness · ${fit.p.fit?.name || fit.p.title}`, s: [fit.p.time ? fit.p.time.slice(0, 5) : "", fit.n ? `${fit.n} hareket` : ""].filter(Boolean).join(" · "), go: "Başla", on: fit.go };
@@ -246,11 +247,12 @@ const fitKey = (f) => (f.fin ? (f.st === "done" ? "YAPILDI" : "ATLANDI") : `BUG�
 
 // Katıl (Seyhun 2026-12-10 "Yap", örnek XaaG719e4MU94L5W7pg7Mj): kâğıt zeminde tek büyük yeşil düğme, üstünde yazı yok; Tekne ekranını (/bilgi) açar.
 // Gün Yönet'te başladıysa "Katıl" (yanıp sönen nokta), yalnız antrenman varsa "Tekne ekranı".
-function Katil({ live }) {
+// Yarış günü (kendi yarışı bugün/canlı) aynı düğme "Yarışa katıl" olur ve yarışın Tekne ekranını açar; ayrı "Yarış · Gir" kartı yok.
+function Katil({ live, href = "/bilgi", label = "" }) {
   return (
-    <Link href="/bilgi" data-press className="kg-katil" data-live={live ? "1" : undefined}>
+    <Link href={href} data-press className="kg-katil" data-live={live ? "1" : undefined}>
       {live && <i aria-hidden="true" />}
-      {live ? "Katıl" : "Tekne ekranı"}
+      {label || (live ? "Katıl" : "Tekne ekranı")}
     </Link>
   );
 }
