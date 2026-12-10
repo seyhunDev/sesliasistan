@@ -108,11 +108,16 @@ export function monthOf(ym, trainings = [], races = []) {
   return { ym, title: monthTitle(ym), lead, cells, count: [...byDay.values()].reduce((a, x) => a + x.length, 0), races: raceNotes.length, notes: [...raceNotes, ...notes.map((x) => ({ ...x, label: `${x.from === x.to ? x.from : `${x.from}–${x.to}`} ${x.name}${x.train ? " · antrenman" : ""}` }))] };
 }
 
-// Kimler grupları (PDF'te her biri ayrı renk): "Herkes" önce, sonra adına göre
-export const audKey = (p) => audLabel(p?.aud);
+// Kimler grupları (PDF'te her biri ayrı renk): kitlesiz antrenman önce, sonra adına göre.
+// Veliye antrenmanın adı yazılır (Seyhun 2026-12-10 "Herkes yazısı doğru değil"): kitlesiz "Antrenman", takımlı "A takım antrenmanı"
+export const trainLabel = (aud) => {
+  const l = audLabel(aud);
+  return l === "Herkes" ? "Antrenman" : `${l} antrenmanı`;
+};
+export const audKey = (p) => trainLabel(p?.aud);
 export function audGroups(trainings = []) {
   const set = [...new Set(trainings.map(audKey))];
-  return [...set.filter((x) => x === "Herkes"), ...set.filter((x) => x !== "Herkes").sort((a, b) => a.localeCompare(b, "tr"))];
+  return [...set.filter((x) => x === "Antrenman"), ...set.filter((x) => x !== "Antrenman").sort((a, b) => a.localeCompare(b, "tr"))];
 }
 
 // Saatler: aynı gün ve saatte tekrar eden antrenmanlar tek satır ("Cumartesi, Pazar 10:30–13:00"); birden çok kitle varsa

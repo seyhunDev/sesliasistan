@@ -11,7 +11,7 @@ const R = W - 36;
 const WK = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"];
 
 // opts: { plans, months, title, note }. Tek program bütün takımlar için (Seyhun 2026-11-26): her "Kimler" ayrı renk,
-// açıklamada adı ("Herkes", "A takım", "B takım · Optimist"); aynı günde iki kitle varsa hücre renklere bölünür.
+// açıklamada adı ("Antrenman", "A takım antrenmanı", "B takım · Optimist antrenmanı"); aynı günde iki kitle varsa hücre renklere bölünür.
 // fit: fitness programı (lib/veliTakvimi.js fitWeek; Seyhun 2026-11-30): günün sağ üst köşesinde turuncu işaret, altta hafta düzeni
 export async function buildParentPdf({ plans, months, title = "", note = "", real = {}, fit = null }, fonts) {
   const [{ PDFDocument, rgb }, { default: fontkit }] = await Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit")]);
@@ -77,7 +77,7 @@ export async function buildParentPdf({ plans, months, title = "", note = "", rea
       text(label, x + 14, ly + 8, f.r, 8, { color: SOFT });
       x += iw;
     };
-    const gl = groups.length ? groups : ["Herkes"];
+    const gl = groups.length ? groups : ["Antrenman"];
     gl.forEach((g) => leg((lx, t) => box(lx, t, 10, 10, { color: colorOf(g) }), gl.length > 1 ? `Antrenman · ${g}` : "Antrenman"));
     leg((lx, t) => box(lx, t, 10, 10, { color: RACE }), "Yarış");
     if (fit) leg((lx, t) => box(lx, t, 10, 10, { color: FITBG, borderColor: FIT, borderWidth: 1 }), "Fitness");
