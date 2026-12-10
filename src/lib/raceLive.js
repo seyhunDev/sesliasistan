@@ -181,9 +181,11 @@ export function cleanPlan(p) {
   // Turuncu bayrak (Seyhun 2026-11-02 "turuncu bayrak basılınca artık start öncesi"): çekildiği an (ISO); "" indi. Ekran yalnız o gün ve gün bitmemişken sayar
   // Start sırası (Seyhun 2026-12-10): "" otomatik (turuncu bayraktan 5 dk sonra ilk işaret, her grubun startı sonrakinin işareti), "el" manuel
   const orange = typeof p?.orange === "string" && !Number.isNaN(Date.parse(p.orange)) ? p.orange.slice(0, 30) : "";
+  // D bayrağı (Seyhun 2026-12-10 yarış öncesi ekranı): çekildiği an ve gruplar ("" hepsi). Turuncu çekilince ekranlarda görünmez
+  const dflag = iso(p?.dflag?.at) ? { at: iso(p.dflag.at), g: [...new Set((Array.isArray(p.dflag.g) ? p.dflag.g : []).map((g) => String(g ?? "").slice(0, 20)))].slice(0, 12) } : null;
   // Ekrandaki ad (Seyhun 2026-11-04 "yarışmanın adını yönetim panelinden editleyebilmeliyim; başlık ve alt satır"): boşsa yarışın adı
   const one = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
-  return { title: one(p?.title, 40), sub: one(p?.sub, 60), day, at: hm(p?.at), order, status, next, showAt: hm(p?.showAt, "06:00"), ap, grps, sets, cls: String(p?.cls || "").slice(0, 20), prep: String(p?.prep || "").slice(0, 8), daily: hm(p?.daily), times, off, orange, seq: p?.seq === "el" ? "el" : "", warn, warnBy, agenda: cleanAgenda(p?.agenda), sig: cleanSig(p?.sig) };
+  return { title: one(p?.title, 40), sub: one(p?.sub, 60), day, at: hm(p?.at), order, status, next, showAt: hm(p?.showAt, "06:00"), ap, grps, sets, cls: String(p?.cls || "").slice(0, 20), prep: String(p?.prep || "").slice(0, 8), daily: hm(p?.daily), times, off, orange, seq: p?.seq === "el" ? "el" : "", dflag: dflag?.g.length ? dflag : null, warn, warnBy, agenda: cleanAgenda(p?.agenda), sig: cleanSig(p?.sig) };
 }
 // Tehir cümlesi: "Rüzgâr yok · Karada" (sebep ve yer). Start saati yazılmaz (Seyhun 2026-11-02 "orada yanlış bilgi veriliyor"); iniş saati ve
 // uyarı işareti saati de yazılmaz (Seyhun 2026-11-03 "tehirin ineceği saati, uyarı işareti saatini göstermeyelim"): inişe kalan geri sayımda.
@@ -978,6 +980,7 @@ export function liveFlags(plan, starts, rounds, today) {
   if (genel) add(apSigId(pl), "", pl.ap.why);
   if (!genel) for (const x of heldGrps(pl.order)) add("AP", x.grp, x.ap?.why || "");
   if (pl.sig && dayOf(pl.sig.at) === today && !out.some((x) => x.id === pl.sig.id)) add(pl.sig.id, pl.sig.grp);
+  if (pl.dflag && dayOf(pl.dflag.at) === today && !orangeUp(pl, today)) for (const g of pl.dflag.g) add("D", g);
   const last = new Map();
   for (const st of (starts || []).filter((x) => x.day === today)) {
     const g = st.grp || rounds?.[st.id]?.grp || "";
