@@ -33,7 +33,10 @@ export function lastZero(t = readTimer(), now = Date.now()) {
 const parse = (raw) => {
   try {
     const t = JSON.parse(raw || "null");
-    return t && Number.isFinite(t.dur) ? t : { ...blank, dur: prefDur() ?? blank.dur };
+    if (!t || !Number.isFinite(t.dur)) return { ...blank, dur: prefDur() ?? blank.dur };
+    // 3 saattir duran sayaç unutulmuştur (Seyhun 2026-12-10: iPhone üstünde günlerce "4:42" duruyordu): kapalı sayılır
+    if (t.end == null && t.left != null && t.at && Date.now() - t.at > 3 * 3600e3) return { dur: t.dur, end: null, left: null, zero: t.zero ?? null };
+    return t;
   } catch {
     return blank;
   }
