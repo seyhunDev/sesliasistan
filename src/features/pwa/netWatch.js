@@ -1,8 +1,9 @@
 "use client";
 
-import { disableNetwork, enableNetwork, waitForPendingWrites } from "firebase/firestore";
-import { db } from "@/lib/firebase/clientApp";
-import { FLASH_MS, FLASH_GAP, RESUME_KICK_MS, pendingGrace } from "@/lib/netSync";
+import { disableNetwork, doc, enableNetwork, onSnapshot, waitForPendingWrites } from "firebase/firestore";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth, db } from "@/lib/firebase/clientApp";
+import { FLASH_MS, FLASH_GAP, LINK_WAIT, RESUME_KICK_MS, pendingGrace } from "@/lib/netSync";
 
 // Gönderilmeyi bekleyen kayıt var mı: waitForPendingWrites yazma yoksa hemen biter, varsa hepsi sunucuya ulaşınca.
 // Okuma yapmaz, yalnız telefondaki sırayı sorar. Yalnız kullanıcı kaydettiğinde onay gecikirse (lib/soon.js "sa-write-wait")
@@ -29,12 +30,14 @@ export const netState = () => state;
 
 // Asılı bağlantıyı yeniler (okuma yapmaz; dinleyiciler kaldığı yerden sürer). Sunucuyu bekleyip cevap alamayan okuma da çağırır (lib/firebase/fastRead.js)
 let kicking = false;
+let kicks = 0; // testte okunur (window.__saKicks)
 export function kickNet() {
   kick();
 }
 function kick() {
   if (kicking) return;
   kicking = true;
+  kicks++;
   disableNetwork(db)
     .catch(() => {})
     .then(() => enableNetwork(db))
@@ -67,6 +70,63 @@ export function watchReconnect() {
     window.removeEventListener("online", kick);
     window.removeEventListener("pageshow", back);
     document.removeEventListener("visibilitychange", vis);
+  };
+}
+
+// Bağlantı bekçisi (Seyhun 2026-12-10 "güncelleme yapınca niye internet kaybı yaşıyorum, tekrar bağlanması sorun oluyor").
+// Önceki düzeltmeler bağlantıyı yalnız belli anlarda (arkadan dönüş, internet gelişi, kayıt takılınca) bir kez yeniliyordu; yeni
+// sürüm göz önünde (sayfa geçişinde) ya da arkada yüklenip bağlantı açılırken asılı kalınca kimse fark etmiyordu: sayfa telefondaki
+// kopyayı gösterip öyle kalıyordu, kapatıp açmak gerekiyordu. Artık kişinin kendi profil belgesi (AuthProvider zaten dinliyor, aynı
+// dinleme: fazladan okuma yok) metadata ile izlenir: sunucudan cevap gelmiş mi (fromCache false). Uygulama açıkken, internet varken
+// LINK_WAIT süresinde gelmezse bağlantı kapatılıp açılır, gelene kadar artan aralıklarla yeniden denenir.
+let linked = false; // son görüntü sunucudan
+let linkTimer = 0;
+let linkTry = 0;
+function linkCheck() {
+  if (linkTimer || linked) return;
+  linkTimer = setTimeout(() => {
+    linkTimer = 0;
+    if (linked) return;
+    if (document.visibilityState !== "visible" || navigator.onLine === false) return; // öne gelince / internet gelince yeniden bakılır
+    linkTry++;
+    kick();
+    linkCheck();
+  }, LINK_WAIT[Math.min(linkTry, LINK_WAIT.length - 1)]);
+}
+export function watchLink() {
+  if (typeof window === "undefined") return () => {};
+  window.__saKicks = () => kicks;
+  let off = () => {};
+  const un = onAuthStateChanged(auth, (u) => {
+    off();
+    off = () => {};
+    linked = false;
+    if (!u) return;
+    off = onSnapshot(
+      doc(db, "users", u.uid),
+      { includeMetadataChanges: true },
+      (s) => {
+        linked = !s.metadata.fromCache;
+        window.__saLinked = linked;
+        if (linked) {
+          linkTry = 0;
+          clearTimeout(linkTimer);
+          linkTimer = 0;
+        } else linkCheck();
+      },
+      () => {},
+    );
+  });
+  const wake = () => !linked && linkCheck();
+  window.addEventListener("online", wake);
+  document.addEventListener("visibilitychange", wake);
+  return () => {
+    un();
+    off();
+    clearTimeout(linkTimer);
+    linkTimer = 0;
+    window.removeEventListener("online", wake);
+    document.removeEventListener("visibilitychange", wake);
   };
 }
 

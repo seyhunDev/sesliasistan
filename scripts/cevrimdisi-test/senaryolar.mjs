@@ -236,19 +236,16 @@ export async function run(server, log = () => {}) {
     });
     slowWrites = 0;
 
-    // 2b) Bağlantı asılı kaldı (internet var): şerit bir kez kısa görünür, kapanır; bağlantı yenilenir, kayıt gider
+    // 2b) Bağlantı asılı kaldı (internet var): şerit hiç çıkmaz (2026-12-10), bağlantı yenilenir, kayıt gider
     G = "Takılan bağlantı";
     await page.evaluate(() => (window.__net = []));
     stall = 1;
     await addItem(page, "Pirinç");
     await check(G, "kayıt gider (bağlantı kendiliğinden yenilenir)", "Pirinç sunucuda", () => until(async () => (await serverItems(ids.owner)).includes("Pirinç"), 40000));
     await sleep(1500);
-    await check(G, "şerit", "en çok bir kez, kısa; takılı kalmaz", async () => {
-      const log = await page.evaluate(() => window.__net);
-      const on = log.filter((x) => x.t);
-      const off = log.find((x, i) => i > 0 && !x.t && log[i - 1].t);
-      const ms = on.length && off ? off.at - on[0].at : -1;
-      return [on.length <= 1 && (!on.length || (ms > 0 && ms < 6000)) && !log.at(-1)?.t, log.map((x) => x.t || "(kapalı)").join(" → ") + (ms >= 0 ? ` · ${ms} ms` : "")];
+    await check(G, "'kayıtların gönderiliyor' şeridi", "hiç çıkmaz", async () => {
+      const t = await texts(page);
+      return [t.length === 0, t.join(" | ") || "yok"];
     });
     stall = 0;
 
@@ -293,7 +290,7 @@ export async function run(server, log = () => {}) {
       return [s.filter((x) => x === "Yumurta").length === 1 && s.filter((x) => x === "Peynir").length === 1, s.join(", ")];
     });
 
-    // 5) Uygulama açıkken kopup gelince: şerit "gönderildi" der ve kapanır
+    // 5) Uygulama açıkken kopup gelince: şerit yalnız "İnternet yok" der, internet gelince kapanır ("gönderildi" yok)
     G = "Açıkken kopup gelince";
     await input(again).waitFor({ timeout: 30000 });
     await again.evaluate(() => (window.__net = []));
@@ -303,10 +300,10 @@ export async function run(server, log = () => {}) {
     await sleep(1000);
     await ctx.setOffline(false);
     await check(G, "kayıt gider", "Zeytin sunucuda", () => until(async () => (await serverItems(ids.owner)).includes("Zeytin"), 30000));
-    await check(G, "şerit", "'gönderildi' der, sonra kapanır", async () => {
+    await check(G, "şerit", "yalnız 'İnternet yok', sonra kapanır", async () => {
       const ok = await until(async () => {
         const log = await again.evaluate(() => window.__net);
-        return log.some((x) => /gönderildi$/.test(x.t)) && !log.at(-1).t;
+        return log.some((x) => x.t) && log.every((x) => !x.t || x.t.startsWith("İnternet yok")) && !log.at(-1).t;
       }, 10000);
       return [ok, (await again.evaluate(() => window.__net.map((x) => x.t || "(kapalı)"))).join(" → ")];
     });
@@ -405,6 +402,58 @@ export async function run(server, log = () => {}) {
     });
     await check(G, "öne gelince bağlantı kendiliğinden yenilenir", "Kahve 8 sn içinde sunucuda", () => until(async () => (await serverItems(ids.owner)).includes("Kahve"), 8000));
     await bg.close();
+
+    // 6c) Yeni sürüm göz önünde yüklendi (sayfa geçişi) ve Firestore bağlantısı açılırken asılı kaldı; kullanıcı hiçbir şey
+    // yazmıyor. Eskiden kimse fark etmiyordu: sayfa telefondaki kopyada kalıyordu, kapatıp açmak gerekiyordu (Seyhun 2026-12-10).
+    // Artık bağlantı bekçisi (netWatch.js watchLink) sunucudan cevap gelmeyince bağlantıyı kendisi yeniler.
+    G = "Göz önünde güncellenince";
+    let hang2 = false;
+    const fg = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "tr-TR", timezoneId: "Europe/Istanbul", serviceWorkers: "block" });
+    await fg.addInitScript(INIT({ sha }));
+    await fg.addInitScript(WATCH);
+    await fg.route("**/*", async (route) => {
+      const u = new URL(route.request().url());
+      if (u.hostname !== "localhost" && u.hostname !== "127.0.0.1") return route.abort();
+      if (hang2 && /google\.firestore\.v1\.Firestore\//.test(u.pathname)) {
+        await sleep(90000);
+        return route.abort().catch(() => {});
+      }
+      if (u.pathname.startsWith("/api/") && u.pathname !== "/api/version") return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+      return route.continue();
+    });
+    const fp = await fg.newPage();
+    await fp.goto(`${server.url}/login`, { waitUntil: "load", timeout: 120000 });
+    const fi = fp.locator("input[name=username]:not([readonly])");
+    await fi.waitFor({ timeout: 30000 });
+    await fi.fill(OWNER);
+    await fi.press("Enter");
+    await fp.locator("input[name=password]").fill(PASS);
+    await fp.locator("input[name=password]").press("Enter");
+    await fp.waitForURL((x) => !x.pathname.startsWith("/login"), { timeout: 60000 });
+    await fp.goto(`${server.url}/shopping`, { waitUntil: "load" });
+    await input(fp).waitFor({ timeout: 30000 });
+    hang2 = true;
+    await fp.reload({ waitUntil: "load" });
+    await input(fp).waitFor({ timeout: 30000 });
+    // Bağlantı 12 sn boyunca kurulamıyor: bekçi en geç 8 sn'de bağlantıyı yenilemeye başlar
+    await sleep(12000);
+    await check(G, "bağlantı kurulamazken", "bekçi bağlantıyı kendisi yeniler", async () => {
+      const k = await fp.evaluate(() => (typeof window.__saKicks === "function" ? window.__saKicks() : -1));
+      return [k >= 1, `yenileme: ${k}`];
+    });
+    hang2 = false; // ağ düzeldi, ama açılışta başlayan istekler asılı
+    await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/orgs/${ids.owner}/shop/sunucu-cay`, {
+      method: "PATCH",
+      headers: { Authorization: "Bearer owner", "content-type": "application/json" },
+      body: JSON.stringify({ fields: { text: { stringValue: "Çay" }, list: { stringValue: "family" }, done: { booleanValue: false }, by: { stringValue: ids.owner }, at: { stringValue: new Date().toISOString() } } }),
+    });
+    await check(G, "kullanıcı hiçbir şey yapmadan bağlantı geri gelir", "sunucudaki yeni madde 25 sn içinde ekranda", () => until(() => shown(fp, "Çay"), 25000));
+    await check(G, "sonunda", "sunucuyla bağlı", () => until(() => fp.evaluate(() => window.__saLinked === true), 10000));
+    await check(G, "üstte şerit", "çıkmaz", async () => {
+      const t = await fp.evaluate(() => window.__net.map((x) => x.t).filter(Boolean));
+      return [t.length === 0, t.join(" | ") || "yok"];
+    });
+    await fg.close();
   } catch (e) {
     push("Akış", "senaryo", "biter", false, String(e.message).split("\n")[0].slice(0, 300));
   } finally {

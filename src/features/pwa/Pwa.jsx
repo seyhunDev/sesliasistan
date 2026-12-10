@@ -7,7 +7,7 @@ import { wireNativePush } from "@/lib/nativePush";
 import { listenWorkerOpen, openOutside } from "@/lib/openOutside";
 import { applyTheme, readTheme, watchTheme } from "@/lib/theme";
 import { OFFLINE_GRACE, netText, netTone } from "@/lib/netSync";
-import { checkWrites, netState, subscribeNet, watchReconnect } from "./netWatch";
+import { checkWrites, netState, subscribeNet, watchLink, watchReconnect } from "./netWatch";
 import { watchChunkErrors } from "@/lib/crash";
 
 // Service worker'ı kaydeder: yayında çevrimdışı açılış + bildirim; geliştirmede yalnızca bildirim (önbellek kapalı)
@@ -64,8 +64,7 @@ const subscribe = (cb) => {
 // İnternet var mı (sunucuda her zaman var sayılır)
 export const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
 
-// Üstte ince şerit: yalnız internet gerçekten yokken (kısa kopma sayılmaz), kayıt uzun süre gitmeyi beklerken ve
-// bekleyenler gidince kısa süre "gönderildi". Ekranın en üstünde sabit (iPhone durum çubuğunun altına kadar); açıkken sayfa ve
+// Üstte ince şerit: yalnız internet gerçekten yokken (kısa kopma sayılmaz). İnternet varken hiç çıkmaz (2026-12-10). Ekranın en üstünde sabit (iPhone durum çubuğunun altına kadar); açıkken sayfa ve
 // yapışkan başlıklar aşağı kayar (body[data-net], globals.css). Kayıtlar telefonda (IndexedDB) sırada kalır, uygulama kapansa da
 // bağlantı gelince gider (lib/firebase/write.js).
 export function OfflineBanner() {
@@ -86,6 +85,8 @@ export function OfflineBanner() {
 
   // Uygulama arkadan dönünce / internet gelince dinleyiciler tazelenir (netWatch.js)
   useEffect(() => watchReconnect(), []);
+  // Sunucuyla bağlantı kurulamadıysa (güncellemeden sonra asılı kalan bağlantı) kendiliğinden yenilenir (netWatch.js)
+  useEffect(() => watchLink(), []);
 
   // Kullanıcının kaydı 2,5 sn içinde onaylanmadı (lib/soon.js): bekleyen kayıt izlenir
   useEffect(() => {
