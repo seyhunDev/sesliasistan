@@ -4,7 +4,7 @@
 // Kişisel planlar, görevler, notlar, kişi adları girmez. Saf modül (testlerde de kullanılır).
 import { holidaysIn } from "./tatiller.js";
 import { audLabel } from "./kimler.js";
-import { isRacePlan, parentRaces, parentTrainings, realDates, shiftDay } from "./veliTakvimi.js";
+import { isRacePlan, parentRaces, parentTrainings, realDates, shiftDay, trainLabel } from "./veliTakvimi.js";
 
 const hm = (t) => (/^\d{1,2}:\d{2}/.test(t || "") ? t.slice(0, 5).padStart(5, "0") : "");
 const S = (v, n = 80) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -56,7 +56,7 @@ export function liveCalendar({ plans = [], today, real = {}, title = "", note = 
     end: hm(p.endTime),
     title: S(p.title) || "Antrenman",
     place: S(p.place),
-    aud: audLabel(p.aud),
+    aud: trainLabel(p.aud),
   }));
   const races = parentRaces(plans, months, null, real).map((r) => ({ from: r.date, to: r.endDate || r.date, title: S(r.title) || "Yarış", place: S(r.place), aud: r.aud ? audLabel(r.aud) : "" }));
   const groups = [...new Set(trainings.map((t) => t.aud))];
@@ -66,7 +66,7 @@ export function liveCalendar({ plans = [], today, real = {}, title = "", note = 
     note: S(note, 300),
     club: club ? { name: S(club.name), web: S(club.web), phone: S(club.phone, 30) } : null,
     months,
-    groups: [...groups.filter((g) => g === "Herkes"), ...groups.filter((g) => g !== "Herkes").sort((a, b) => a.localeCompare(b, "tr"))],
+    groups: [...groups.filter((g) => g === "Antrenman"), ...groups.filter((g) => g !== "Antrenman").sort((a, b) => a.localeCompare(b, "tr"))],
     trainings,
     races,
     holidays: liveHolidays(plans, from, to),

@@ -3637,7 +3637,7 @@ group("Toplu antrenman")([
     ];
     const c = liveCalendar({ plans, today: "2026-12-01", title: "Optimist", fit: { title: "Ev kuvveti", days: [{ dow: 1, name: "A", main: true }] } });
     const j = JSON.stringify(c);
-    return c.months.join() === "2026-12,2027-01,2027-02,2027-03,2027-04" && c.trainings.length === 1 && c.trainings[0].end === "13:00" && c.races[0].to === "2027-04-11" && c.holidays.some((h) => h.date === "2027-02-10" && h.name === "Yarıyıl tatili") && c.holidays.some((h) => h.date === "2027-01-01") && !j.includes("Diş hekimi") && c.fit.days.length === 1 && c.groups.join() === "Herkes";
+    return c.months.join() === "2026-12,2027-01,2027-02,2027-03,2027-04" && c.trainings.length === 1 && c.trainings[0].end === "13:00" && c.races[0].to === "2027-04-11" && c.holidays.some((h) => h.date === "2027-02-10" && h.name === "Yarıyıl tatili") && c.holidays.some((h) => h.date === "2027-01-01") && !j.includes("Diş hekimi") && c.fit.days.length === 1 && c.groups.join() === "Antrenman";
   })],
   ["sesle tatil", F("'3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle' → Tatil 3–15 Şubat", async () => { const { interpretRules } = await import("@/lib/ai/rules"); const [d] = interpretRules("3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle", "2026-11-30"); return d.cat === "Tatil" && d.date === "2027-02-03" && d.endDate === "2027-02-15" && d.title === "Yarıyıl tatili" && TBT.isHolidayPlan(d); })],
   ["hafta sonları + tatil", F("Ara–Şub 26 gün, 1 Ocak dahil, var olan 5 Aralık atlanır", () => { const r = TBA.bulkPlan({ months: ["2026-12", "2027-01", "2027-02"], mode: "weekend", holidays: true, from: "2026-11-26", time: "10:30" }, TBP); return r.add.length === 26 && r.skip[0] === "2026-12-05" && r.add.includes("2027-01-01"); })],
@@ -3679,7 +3679,7 @@ group("Kimler: takım ve sınıf")([
   ["veli PDF tek program", F("bütün takımlar bir arada, saatler kitleyle", () => {
     const pl = ["2027-03-06", "2027-03-13"].flatMap((date) => [{ date, time: "10:30", cat: "Antrenman", aud: { team: "B" } }, { date, time: "14:00", cat: "Antrenman" }]);
     const h = TBV.hoursLines(pl);
-    return TBV.parentTrainings(pl, ["2027-03"]).length === 4 && TBV.audGroups(pl).join() === "Herkes,B takım" && h[0] === "Herkes: Cumartesi 14:00" && h[1] === "B takım: Cumartesi 10:30";
+    return TBV.parentTrainings(pl, ["2027-03"]).length === 4 && TBV.audGroups(pl).join() === "Antrenman,B takım antrenmanı" && h[0] === "Antrenman: Cumartesi 14:00" && h[1] === "B takım antrenmanı: Cumartesi 10:30";
   })],
   ["veli PDF yarışı", F("yarış ay altında kimleriyle", () => {
     const m = TBV.monthOf("2027-03", [], [{ date: "2027-03-12", endDate: "2027-03-14", title: "İzmir Kupası", cat: "Yarış", aud: { team: "A", cls: "opt", clsName: "Optimist" } }]);
