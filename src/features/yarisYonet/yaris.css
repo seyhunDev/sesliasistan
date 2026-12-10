@@ -268,3 +268,27 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yk2-sira button { width: 2.5rem; height: 2.25rem; border: 0; border-radius: .6rem; background: #ebe9e3; color: #26262a; font: inherit; font-size: 1.05rem; }
 .yk2-sira button:disabled { opacity: .35; }
 .yk2-sira-ok { width: 100%; height: 3rem; margin-top: .6rem; }
+/* Sporcular (2026-12-10): telefonda pencere, iPad'de solda; Hepsiyle konuş, Online ve Offline listeleri */
+.yy-spw { display: none; }
+.yy-sp { display: flex; flex-direction: column; gap: .5rem; padding-bottom: .75rem; }
+.yy-sp .yy-cnt { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.yy-sp .yy-q { flex: 1; margin: 0; }
+.yy-all { width: 100%; height: 3rem; border: 0; border-radius: .875rem; background: #26262a; color: #fff; font: inherit; font-size: 1rem; }
+.yy-all:disabled { opacity: .45; }
+.yy-all2 { background: #ebe9e3; color: #26262a; }
+.yy-sph { margin: .5rem 0 0; font-size: .8125rem; color: #8a877e; }
+.yy-spn { margin: 0; font-size: .875rem; color: #b3b0a6; }
+.yy-spl { display: flex; flex-direction: column; border-top: 1px solid #e3e0d8; }
+.yy-sr { display: flex; align-items: baseline; gap: .6rem; min-height: 2.9rem; padding: .7rem .25rem; border: 0; border-bottom: 1px solid #e3e0d8; background: none; color: #26262a; font: inherit; text-align: left; }
+.yy-sr i { width: .5rem; height: .5rem; flex: none; border-radius: 50%; align-self: center; }
+.yy-sr b { width: 3.5rem; flex: none; font-weight: 500; }
+.yy-sr span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.yy-sr small { flex: none; color: #8a877e; font-size: .8125rem; }
+.yy-sr[aria-pressed="true"] { background: #ebe9e3; }
+.yy-off .yy-sr { color: #8a877e; }
+.yy-off .yy-sr b { color: #8a877e; }
+.yy-sp .yy-map { height: 24rem; }
+@media (min-width: 64rem) {
+  .yy-spw { display: block; grid-column: 1; grid-row: 1 / span 2; }
+  .yy-yon .yk-one { display: none; }
+}

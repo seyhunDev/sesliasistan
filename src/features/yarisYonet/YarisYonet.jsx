@@ -362,18 +362,22 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
   const cur = chips.find((c) => c.g === sel) || chips[0];
   const label = (c) => `${many && c.g !== NONE && !fleetOf(c.g) ? `${short(c.top)} ` : ""}${c.g || "Grupsuz"}`;
   const shown = cur ? rows.filter((r) => (gm[r.sail] || NONE) === cur.g).sort((a, b) => Number(a.sail) - Number(b.sail)) : [];
-  const saha = useSaha({ raceName: race.name || "", sails: shown.map((r) => r.sail), grpName: cur?.g || "", rows });
+  // Hepsiyle konuş: bu yarışın kanaldaki bütün sporcuları
+  const saha = useSaha({ raceName: race.name || "", sails: rows.map((r) => r.sail), grpName: "", rows });
   // Ara (Seyhun 2026-12-07 "sporcu arayabilmeliyim, kareler ve haritada"): numara ya da ad; bugünkü tüm gruplarda
   const qk = q.trim().toLocaleLowerCase("tr");
   const qd = qk.replace(/\D/g, "");
   const found = qk ? rows.filter((r) => (qd && String(r.sail).includes(qd)) || title(r.name).toLocaleLowerCase("tr").includes(qk) || String(r.club || "").toLocaleLowerCase("tr").includes(qk)).sort((a, b) => Number(a.sail) - Number(b.sail)) : null;
-  // Online (kanala bağlı) sporcular (Seyhun 2026-12-10 "online olan sporcuları da görebilmeliyim"): karede yeşil nokta; sayıya dokununca
-  // yalnız onlar (bütün gruplardan)
-  const [onl, setOnl] = useState(false);
-  const onRows = rows.filter((r) => saha.devOf(r.sail)).sort((a, b) => Number(a.sail) - Number(b.sail));
-  const list = found || (onl ? onRows : shown);
-  const mapBoats = saha.boatsOf(list.map((r) => r.sail));
-  const whoRow = list.find((r) => r.sail === whoS) || null;
+  // Sporcular (Seyhun 2026-12-10 "konuşma ayrı bir buton ile açılmalı, önce online olanlar, Hepsiyle konuş burada; online ve offline ayrı
+  // liste"): telefonda alttaki Sporcular düğmesiyle pencere, iPad'de solda hep açık. Bütün gruplar; ara numara, ad ya da kulüp.
+  const [spOpen, setSpOpen] = useState(false);
+  const bySail = (a, b) => Number(sailOf(a.sail)) - Number(sailOf(b.sail));
+  const pool = found || rows;
+  const onRows = pool.filter((r) => saha.devOf(r.sail)).sort(bySail);
+  const offRows = pool.filter((r) => !saha.devOf(r.sail)).sort(bySail);
+  const list = pool;
+  const mapBoats = saha.boatsOf(onRows.map((r) => r.sail));
+  const whoRow = rows.find((r) => r.sail === whoS) || null;
   const who = whoRow ? { ...whoRow, title: title(whoRow.name) || "—", cls: short(whoRow.cls), grp: gm[whoRow.sail] || "", pen: st.pen[whoRow.sail] || "" } : null;
   const tapDev = (id) => {
     const m = mapBoats.find((x) => x.id === id);
@@ -389,6 +393,67 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
         </button>
       </div>
     );
+  const spRow = (r, on) => {
+    const pen = st.pen[r.sail];
+    const fin = st.fin[r.sail];
+    const sb = st.sbN?.[r.sail] || (saha.sbOf(r.sail) || st.sb?.[r.sail] ? 1 : 0);
+    const g = gm[r.sail] || "";
+    return (
+      <button
+        key={`${r.cls}|${r.sail}`}
+        type="button"
+        className="yy-sr"
+        aria-pressed={whoS === r.sail}
+        data-on={on ? "1" : undefined}
+        onClick={() => (setWho(whoS === r.sail ? "" : r.sail), setSpOpen(false))}
+        data-press
+      >
+        <i style={{ background: on ? "#2f9e5e" : "transparent" }} aria-hidden="true" />
+        <b className="num">{r.sail}</b>
+        <span>{title(r.name) || "—"}</span>
+        <small>
+          {[pen || (fin ? `${fin}.` : ""), sb ? `${sb} sarı` : "", g].filter(Boolean).join(" · ")}
+        </small>
+      </button>
+    );
+  };
+  const spList = (sheet) => (
+    <div className="yy-sp">
+      {saha.ch ? (
+        <button type="button" className="yy-all" onClick={(e) => (setSpOpen(false), saha.talk(e))} disabled={!onRows.length && !found} data-press>
+          Hepsiyle konuş
+        </button>
+      ) : (
+        <button type="button" className="yy-all yy-all2" onClick={() => saha.openIt()} data-press>
+          Kanalı aç
+        </button>
+      )}
+      <div className="yy-cnt">
+        <input className="yy-q" type="search" value={q} onChange={(e) => (setQ(e.target.value), setWho(""))} placeholder="Ara: numara ya da ad" enterKeyHint="search" aria-label="Sporcu ara" />
+        <div className="yy-seg" role="tablist">
+          <button type="button" aria-pressed={view === "kare"} onClick={() => setView("kare")} data-press>
+            Liste
+          </button>
+          <button type="button" aria-pressed={view === "harita"} onClick={() => setView("harita")} data-press>
+            Harita
+          </button>
+        </div>
+      </div>
+      {view === "harita" ? (
+        <div className="yy-map">
+          <TekneMap boats={mapBoats} talk={saha.devOf(whoS)?.id || ""} full me onTap={(id) => (tapDev(id), sheet && setSpOpen(false))} />
+          {!mapBoats.length && <p className="yy-mapn">{!saha.ch ? "Kanal kapalı." : "Kanalda kimse yok."}</p>}
+        </div>
+      ) : (
+        <>
+          <p className="yy-sph">Online · {onRows.length}</p>
+          {onRows.length ? <div className="yy-spl">{onRows.map((r) => spRow(r, true))}</div> : <p className="yy-spn">{saha.ch ? "Kanalda kimse yok." : "Kanal kapalı."}</p>}
+          <p className="yy-sph">Offline · {offRows.length}</p>
+          <div className="yy-spl yy-off">{offRows.map((r) => spRow(r, false))}</div>
+        </>
+      )}
+    </div>
+  );
   const setGroup = (sail, g) => writeDay(today, [...dayList.filter(([x]) => String(x) !== sail), ...(g ? [[sail, g]] : [])]);
   return (
     <>
@@ -403,7 +468,9 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
           entries={rows}
           onStatus={setSt}
           chips={chips.map((c) => ({ g: c.g, label: label(c), cls: c.top }))}
-          onSel={(g) => (setSel(g), setWho(""), setOnl(false))}
+          onSel={(g) => (setSel(g), setWho(""))}
+          onSp={() => setSpOpen(true)}
+          spText={saha.ch ? `Sporcular · ${rows.filter((r) => saha.devOf(r.sail)).length} online` : "Sporcular"}
           who={who}
           onWho={() => setWho("")}
           saha={saha}
@@ -411,67 +478,12 @@ function Yonet({ orgId, race, today, rows, d, writeDay, inApp, onApp, onList }) 
           onApp={onApp}
           onGrp={() => setRow(whoRow)}
         >
-          <div className="yy-cnt">
-            <p>
-              {onl ? "Online" : `${label(cur || { g: NONE })} · ${shown.length} tekne`}
-              {saha.ch ? (
-                <button type="button" className="yy-onl" aria-pressed={onl} onClick={() => (setOnl((x) => !x), setWho(""))} data-press>
-                  <i aria-hidden="true" />
-                  {onRows.length} online
-                </button>
-              ) : null}
-            </p>
-            <div className="yy-seg" role="tablist">
-              <button type="button" aria-pressed={view === "kare"} onClick={() => setView("kare")} data-press>
-                Kareler
-              </button>
-              <button type="button" aria-pressed={view === "harita"} onClick={() => setView("harita")} data-press>
-                Harita
-              </button>
-            </div>
-          </div>
-          <input className="yy-q" type="search" value={q} onChange={(e) => (setQ(e.target.value), setWho(""))} placeholder="Sporcu ara: numara ya da ad" enterKeyHint="search" aria-label="Sporcu ara" />
-          {found && !found.length && <p className="yy-mapn yy-qn">Bulunamadı.</p>}
-          {view === "harita" ? (
-            <div className="yy-map">
-              <TekneMap boats={mapBoats} talk={saha.devOf(whoS)?.id || ""} full me onTap={tapDev} />
-              {!mapBoats.length && <p className="yy-mapn">{!saha.ch ? "Kanal kapalı." : found ? "Aranan kanalda değil." : "Bu gruptan kanalda kimse yok."}</p>}
-            </div>
-          ) : (
-            <div className="yy-sq">
-              {list.map((r) => {
-                const pen = st.pen[r.sail];
-                const fin = st.fin[r.sail];
-                const sb = st.sbN?.[r.sail] || (saha.sbOf(r.sail) || st.sb?.[r.sail] ? 1 : 0);
-                return (
-                  <button
-                    key={`${r.cls}|${r.sail}`}
-                    type="button"
-                    className="yy-k"
-                    aria-pressed={whoS === r.sail}
-                    data-off={inApp(r.sail) || saha.devOf(r.sail) ? undefined : "1"}
-                    data-on={saha.devOf(r.sail) ? "1" : undefined}
-                    data-pen={pen ? "1" : undefined}
-                                        data-fin={!pen && fin ? "1" : undefined}
-                    onClick={() => setWho(whoS === r.sail ? "" : r.sail)}
-                    data-press
-                  >
-                    {pen ? <em>{pen}</em> : fin ? <em>{fin}.</em> : null}
-                    {sb ? (
-                      <i className="yy-sbf" aria-label={`${sb}. sarı bayrak`}>
-                        <SariBayrak />
-                        {sb}
-                      </i>
-                    ) : null}
-                    <b className="num">{r.sail}</b>
-                    <span>{title(r.name).split(" ")[0] || "—"}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <div className="yy-spw">{spList(false)}</div>
         </YarisKontrol>
       </div>
+      <Sheet open={spOpen} onClose={() => setSpOpen(false)} title="Sporcular">
+        {spList(true)}
+      </Sheet>
       <Sheet open={!!row} onClose={() => setRow(null)} title={row ? `${row.sail} · ${title(row.name)}` : ""}>
         {row && (
           <div className="yy-sh">
