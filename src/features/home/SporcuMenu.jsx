@@ -45,8 +45,6 @@ export function SahneTop({ inbox, onInbox, onMenu, onAdd }) {
   const d = new Date();
   const n = inbox.count || 0;
   const s = useScrollTop();
-  const h = d.getHours();
-  const hi = `${h < 12 ? "Günaydın" : h < 18 ? "Selam" : "İyi akşamlar"}${profile?.name ? ` ${profile.name.split(" ")[0]}` : ""}`;
   return (
     <header className="sh-top" data-s={s || undefined}>
       <button type="button" data-press onClick={onMenu} aria-label="Menü" className="sh-rb sh-burg">
@@ -56,9 +54,6 @@ export function SahneTop({ inbox, onInbox, onMenu, onAdd }) {
       </button>
       <span className="sh-date">
         <span className="sh-d1">{d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</span>
-        <span className="sh-d2" aria-hidden="true">
-          {hi}
-        </span>
       </span>
       <button type="button" data-press onClick={onAdd} aria-label="Ekle" className="sh-rb">
         <Icon name="plus" className="size-5" />

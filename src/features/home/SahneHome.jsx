@@ -122,7 +122,6 @@ export function Layout({ inbox, onInbox, folds, fit = null, simdi, bugun = null 
   const drop = (tag = "") => tag.startsWith("summary-") || (tag.startsWith("remind-") && todayIds.has(tag.slice(7)));
   return (
     <div className="kg-g kg-v2">
-      <Hello now={now} />
       <div className="kg-l">
         {simdi === undefined ? <Simdi card={card} steps={steps} /> : simdi}
         <section className="kg-blk">
@@ -138,21 +137,6 @@ export function Layout({ inbox, onInbox, folds, fit = null, simdi, bugun = null 
         </Fold>
         {folds}
       </div>
-    </div>
-  );
-}
-
-// Selam (gün cümlesi kalktı: Bugün listesi aynısını gösteriyor; Seyhun 2026-12-09 örneği)
-function Hello({ now }) {
-  const { profile } = useHesap();
-  const first = (profile?.name || "").trim().split(/\s+/)[0];
-  const h = now.getHours();
-  return (
-    <div className="kg-hello">
-      <p className="kg-hi">
-        {h < 12 ? "Günaydın" : h < 18 ? "Selam" : "İyi akşamlar"}
-        {first ? <em> {first}</em> : null}
-      </p>
     </div>
   );
 }
