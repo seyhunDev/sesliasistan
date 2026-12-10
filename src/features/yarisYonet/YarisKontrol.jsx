@@ -107,8 +107,14 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const push = () => saveTimer(orgId, raceId, readTimer()).catch(() => {});
   const t = tr.t;
   const now = Math.max(tr.now || 0, clock);
-  const counting = t.mode === "start" && (t.left != null || (tr.running && !tr.up));
-  const cdId = counting ? rf.ridOf(t) : "";
+  // Bu yarışta karşılığı olmayan (silinmiş, iptal ya da bitmiş starta ait) eski sayaç sayılmaz (Seyhun 2026-12-10 ekranı "bekliyor"da kaldı,
+  // Başlat basılmıyordu, yarış öncesi ekranı da çıkmıyordu)
+  const tRid = t.mode === "start" ? rf.ridOf(t) : "";
+  const tS = tRid ? live.starts.find((x) => x.id === tRid) || null : null;
+  const counting0 = t.mode === "start" && (t.left != null || (tr.running && !tr.up));
+  const staleT = counting0 && (!tS || !!tS.void || !!tS.fin);
+  const counting = counting0 && !staleT;
+  const cdId = counting ? tRid : "";
   const gOf = (s) => rounds[s.id]?.grp || s.grp || "";
   const cdS = cdId ? live.starts.find((x) => x.id === cdId) || null : null;
   const cdMine = !!cdS && gOf(cdS) === (grp || "");
@@ -132,6 +138,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     const i = order.findIndex((o) => (o.grp || "") === g);
     const c = chips.find((x) => x.g === g);
     const r = i >= 0 ? order[i] : g === (grp || "") ? row : { cls: c?.cls || cls || plan.cls || "Optimist", grp: g, prep: plan.prep || "U" };
+    if (staleT) writeTimer({ dur: t.dur || 300, end: null, left: null, zero: t.zero ?? null });
     const no = startBlock(readTimer(), r, nowMs());
     if (no) return quiet ? null : toast(no);
     pick.current = i;

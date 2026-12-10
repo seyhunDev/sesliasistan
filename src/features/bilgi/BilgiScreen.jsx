@@ -1071,20 +1071,23 @@ function myPens(list, who, pname) {
   return [pen, sb].filter(Boolean);
 }
 
-function useYarisSure(id) {
+// n, s: sporcunun adı ve yelken numarası; verilirse sunucu sporcunun grubunu (my) ve grupların sürelerini (gs) da döner
+const mmssL = (x) => `${Math.floor(Math.max(0, x) / 60)}:${String(Math.max(0, x) % 60).padStart(2, "0")}`;
+function useYarisSure(id, n = "", s = "") {
   const [v, setV] = useState({ id: "", d: undefined });
   useEffect(() => {
     if (!id) return;
     let on = true;
+    const me = n || s ? `&n=${encodeURIComponent(n)}&s=${encodeURIComponent(s)}` : "";
     const load = () =>
-      fetch(`/api/canli?id=${encodeURIComponent(id)}&sure=1`, { cache: "no-store" })
+      fetch(`/api/canli?id=${encodeURIComponent(id)}&sure=1${me}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : r.status === 404 ? { gone: true } : null))
-        .then((j) => on && j && setV({ id, d: j.gone ? null : { timer: j.timer || null, label: j.label || "", name: j.name || "", flags: Array.isArray(j.flags) ? j.flags : [], pens: Array.isArray(j.pens) ? j.pens : [], show: SHOW_DEF } }))
+        .then((j) => on && j && setV({ id, d: j.gone ? null : { timer: j.timer || null, label: j.label || "", grp: j.grp || "", my: j.my || "", gs: Array.isArray(j.gs) ? j.gs : [], name: j.name || "", flags: Array.isArray(j.flags) ? j.flags : [], pens: Array.isArray(j.pens) ? j.pens : [], show: SHOW_DEF } }))
         .catch(() => {});
     load();
     const i = setInterval(() => !document.hidden && load(), 1000);
     return () => ((on = false), clearInterval(i));
-  }, [id]);
+  }, [id, n, s]);
   return v.id === id ? v.d : undefined;
 }
 
@@ -1099,9 +1102,15 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   const own = useBilgi(org);
   const ownSes = useBilgiDoc(org, "ses");
   const [pb, pses, porg, pwhy] = usePublic(pub);
-  const ry = useYarisSure(yaris);
   const [who, setWho] = useState(null);
-  const b = izle ? ry : yaris ? (own && ry?.timer ? { ...own, timer: ry.timer, label: ry.label || own.label } : own) : pub ? pb : own;
+  const ry = useYarisSure(yaris, sp ? who?.name || profile?.name || "" : "", sp ? who?.sail || "" : "");
+  // Kendi grubunun süresi (Seyhun 2026-12-10, örnek 3DapDUfkjdHx6ncMUr6SBc): büyük süre, sıra ve sesler yalnız sporcunun grubu için.
+  // Ortak sayaç onun grubundaysa o (durdur/devam dahil); değilse grubun bugünkü son startından. Diğer gruplar altta küçük.
+  const myG = sp && ry?.my ? ry.gs.find((x) => x.g === ry.my) || null : null;
+  const myTimer = !myG ? null : ry.grp === ry.my && ry.timer ? ry.timer : myG.k === "cd" || myG.k === "run" ? { mode: "start", dur: 300, end: myG.at, left: null } : null;
+  const myLabel = myG ? [myG.g, myG.k === "cd" || myG.k === "run" ? myG.no : ""].filter(Boolean).join(" · ") : "";
+  const ownRy = myG ? { timer: myTimer, label: myLabel } : ry?.timer ? { timer: ry.timer, label: ry.label } : null;
+  const b = izle ? ry : yaris ? (own && ownRy ? { ...own, timer: ownRy.timer, label: ownRy.label || own.label } : own) : pub ? pb : own;
   const ses = izle ? null : pub ? pses : ownSes;
   const [on, setOn] = useState(false);
   // Sunucu saati farkı (lib/serverClock): açılışta ve öne gelince ölçülür (anlık sesler yalnız gönderildiği an çalar)
@@ -1231,6 +1240,20 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
     </div>
   );
   const csLine = b?.state ? <div className="bz-cs">{b.state}</div> : null;
+  const otherGs = myG ? ry.gs.filter((x) => x.g !== myG.g && x.k) : [];
+  const others = otherGs.length ? (
+    <div className="bz-og">
+      {otherGs.map((x) => (
+        <div key={x.g}>
+          <span>
+            {x.g} · {x.k === "cd" ? "start" : x.k === "run" ? "yarışta" : "tehir"}
+          </span>
+          {x.k !== "ap" && <b className="num">{x.k === "cd" ? mmssL(Math.ceil((x.at - now) / 1000)) : mmssL(Math.floor((now - x.at) / 1000))}</b>}
+        </div>
+      ))}
+    </div>
+  ) : null;
+  const myWait = myG && !myTimer ? (myG.k === "ap" ? "tehir" : "sırada") : "";
   // Kendi sırası, grubu, grubunun startı (Seyhun 2026-11-19 örnek onaylandı): o günün yarışından, yelken numarasıyla; yalnız start öncesi
   // Veri gelene kadar bu telefonda saklı son satır gösterilir; alan sonradan "tık" diye gelmez (Seyhun 2026-11-26)
   const meKey = who?.sail ? `sa-bilgi-me-${who.sail}` : "";
@@ -1300,6 +1323,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
             {show.ruzgar && wind}
             {show.parkur && csLine}
           </div>
+          {others}
           {(show.sure || show.saat) && (
             <div className="bz-foot num">
               <span>
@@ -1321,6 +1345,13 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
           {wind}
           {csLine}
           {meLine}
+          {sv.phase === "none" && myWait && (
+            <div className="bz-tm bz-wt">
+              <div className="bz-cd num">{myG.g}</div>
+              <div className="bz-ln">{myWait}</div>
+            </div>
+          )}
+          {others}
           {sv.phase !== "none" && (
             <div className="bz-tm">
               {seq && (

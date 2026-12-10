@@ -8,18 +8,11 @@ import { usePtt } from "@/features/bilgi/usePtt";
 import { PEN, membersOf } from "@/lib/bilgi";
 import { bilgiOrg } from "@/lib/kinds";
 import { sailOf } from "@/lib/roundSay";
-import { plainTr } from "@/lib/club";
+import { adWords as words, sameAd as sameName } from "@/lib/adEsle";
 
 // Yarış Yönet › denizdeki sporcular (Seyhun 2026-12-07 örnek QVia27LPjHMCPg8NPLa8vk "Yap"): Antrenmanı yönet ile aynı canlı katman
 // (bilgi kanalı, bilgiTekne konumları, ses, mesaj, ceza uyarısı). Sporcu yelken numarasıyla eşlenir. Konuş sayfadan çıkmaz.
 const pad = (n) => String(n).padStart(2, "0");
-// Ad sözcükleri (büyük/küçük harf, Türkçe harf ve sıra fark etmez)
-const words = (n) => [...new Set(plainTr(n || "").split(" ").filter((w) => w.length > 1))];
-// İki ad aynı kişi mi: sözcükler aynı ya da en az iki sözcüklü olan kısa ad uzunun içinde (listede ikinci ad yazılı olabilir)
-const sameName = (a, b) => {
-  const [x, y] = a.length <= b.length ? [a, b] : [b, a];
-  return x.length > 0 && (x.length >= 2 || y.length === 1) && x.every((w) => y.includes(w));
-};
 // rows: yarış listesindeki satırlar ({ sail, name }); sporcu kanalda yelken numarasıyla, o tutmazsa adıyla bulunur
 // (Seyhun 2026-12-10 "Zübeyde giriyor ama yönetim onu göremiyor"; kural: yarışta eşleme ad ile)
 export function useSaha({ raceName = "", sails = [], grpName = "", rows = [] }) {
