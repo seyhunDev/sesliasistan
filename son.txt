@@ -1,8 +1,8 @@
-Commit: 7fbaee8 · Tanıtım Katıl: uygulamanın kâğıt başvuru formuna gider (#1853)
-Zaman: 2026-12-09-2159 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/48375268702
+Commit: 9e2a82c · Ana sayfa: yarış tek kart, tekrarlar kalktı (#1854)
+Zaman: 2026-12-10-0944 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/48486448563
 
-TAM TEST · 09.12.2026 21:34:14
+TAM TEST · 10.12.2026 09:20:01
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,14 +21,14 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1282/1315 geçti · 33 kalan · 1512 sn
+SONUÇ: 1282/1315 geçti · 33 kalan · 1482 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
   ✗ Birim testleri: 0/1
       ✗ “4684 test”
           beklenen: hepsi geçer
-          olan:     4647/4684 geçti
+          olan:     4646/4684 geçti
       ✗ “istem” → - Senin işlerin: Plan / takvime ekleme ("yarın 10'da antrenman ekle"); Tekrarlayan plan ("her salı 16:00 antrenman"); Görev ekleme (birine atama) ("Ali'ye motoru kontrol etmesini hatırlat"); Not alma (yalnız istenince) ("not al: malzeme odası dolu"); Görevi tamamlama ("motor yağı görevini tamamla"); Görevi yeniden açma ("motor yağı görevini yeniden aç"); Notu yapıldı yapma (Arşiv'e gider, silinmez) ya da geri alma ("malzeme odası notu yapıldı"); Planı bitirme (Arşiv'e) ("antrenman planını bitir"); Değiştirme / erteleme ("antrenmanı 11'e al"); Silme ("yarınki toplantıyı sil"); Plan iptali ve haber verme ("yarınki antrenmanı iptal et"); Tek cümlede sıralı işler ("Gökhan'a yarın bakım var diye yaz, takvime ekle ve not al"); Uygulama içi mesaj (kişi ya da grup) ("Ali'ye yaz, yarın 9'da iskelede olsun"); Gruba mesaj (Ekip, Sporcular, kurulan gruplar) ("sporculara söyle antrenman iptal"); WhatsApp mesajı ("Ali'ye WhatsApp'tan yaz, yarın gelsin"); Plan, görev, not, fiş soruları ve özet ("bu hafta neler var"); Hava ve rüzgâr ("yarın rüzgâr kaç knot")
       ✗ “bugünün antrenmanı Yönet'te” → false (beklenen: bugünkü plan Bilgi Yönet (kanal adı, ant), başka gün günlük listesi; Yönet'te Antrenman penceresi, eski sayfa Yönet'e gider (Seyhun 2026-11-17, 2026-11-23))
       ✗ “işlemler: ana hesap” → false (beklenen: 6 grup + en sonda Gizli (Toplantı, Doğum günü, Gemiler, Kameralar, Instagram; Seyhun 2026-11-25), tek Yarışlar, Rüzgâr yerine Hava, Antrenman adı Yönet, tek tip)
@@ -41,6 +41,7 @@ SONUÇ: 1282/1315 geçti · 33 kalan · 1512 sn
       ✗ “önceki 5 gün” → false (beklenen: Seyhun 2026-11-03: hava sayfasında 'Önceki 5 gün' düğmesi (kapalı başlar) geçmiş 5 günü şeritte açar, saatlik tabloda ölçülen sütunlar; yarış havasında yarıştan 5 gün önce)
       ✗ “rüzgâr yönü derece” → false (beklenen: tüm hava gösterimlerinde yön adı yanında derece (ana sayfa, hava sayfası, yarış havası, rüzgâr haritası, bölge haritası, multimedya Hava, asistan metni))
       ✗ “yarış satırı akşam kalkar” → false (beklenen: Seyhun 2026-10-31: günün yarışları bitince (18:00 ya da son yarıştan 90 dk) ana sayfa satırı kalkar, bu yarışın sayacı çalışıyorsa kalır)
+      ✗ “yarış kısayolu” → false (beklenen: hep görünür (2026-11-25 Ayarlar satırı kalktı); süren yarışta Kulüp'te canlı satır, sıradaki yarış tekrar yazılmaz)
       ✗ “yarışın tek ⋯ menüsü” → false (beklenen: Seyhun 2026-10-30: yarış ve multimedya sayfasında aynı liste (lib/raceMenu.js), Denemeleri sıfırla ve Gün ekle yalnız ⋯ içinde, yarıştan önce yarışın alt çubuğu yok)
       ✗ “yarış günü Saha · Start · Sonuç” → false (beklenen: Seyhun 2026-10-30: yarış günlerinde alt çubukta Yarış yok, yarış sayfası multimedyaya geçer (⋯ bölümü hariç), sayfa evreye göre açılır, Sonuç'ta Özeti paylaş ve Yarın / Dönüş, bizimkilerde dünden fark)
       ✗ “Giyim bir yere gitmez” → HATA: shop is not defined (beklenen: Giyim kartı off, bağlantı yok)
@@ -201,10 +202,10 @@ SONUÇ: 1282/1315 geçti · 33 kalan · 1512 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 59.6/sn · yerleşim 59.6/sn · süren: I:atalkW · değişen: g×16200
+          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×28050
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: I:atalkW · değişen: g×16308
+          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×28050
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
