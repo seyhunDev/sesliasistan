@@ -41,6 +41,7 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
 .yy-srch::placeholder { color: #b3b0a6; }
 .yy-foot { position: fixed; left: 0; right: 0; bottom: calc(var(--bar-b, var(--dome-h, var(--stage-h, 5.5rem))) + .75rem); z-index: 30; max-width: 40rem; margin: 0 auto; padding: 0 1rem; }
 .yy-foot .btn { width: 100%; }
+.yy-foot2 { display: grid; grid-template-columns: 1fr 2fr; gap: .6rem; }
 .yy-none { padding: 1.5rem 0; color: #8a877e; display: grid; gap: 1rem; }
 .yy-sk { display: grid; gap: .75rem; }
 .yy-sk i { display: block; height: 2.75rem; border-radius: .5rem; background: #ebe9e3; animation: yy-pulse 1.4s ease-in-out infinite; }
