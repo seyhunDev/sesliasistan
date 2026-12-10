@@ -224,6 +224,12 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   }, [junkT, orgId, raceId]);
   const apOn = plan.status === "ap";
   const held = heldGrps(order);
+  const hhmm = (ms) => new Date(ms).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  // grubun tehirinin çekildiği saat (hepsine çekiliyse genel tehir)
+  const apAt = (g) => {
+    const on = (apOn ? plan.ap?.on : "") || held.find((h) => h.grp === g)?.ap.on || "";
+    return on ? hhmm(Date.parse(on)) : "";
+  };
   const tomorrow = new Date(Date.parse(`${today}T12:00`) + 864e5).toLocaleDateString("sv-SE");
   const dayDone = () => ({ day: today, status: "done", orange: "", ap: null, next: plan.next || { day: tomorrow, at: dayTime(plan, tomorrow) || plan.at } });
   // g: grup adı ya da "" (hepsi); kind: "AP" | "AP/H" | "AP/A"
@@ -423,7 +429,8 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
       return { k: "run", s: run, sec, time: mmss(sec), state: wl != null ? `bitişe ${mmss(wl)}` : "yarışta", name: raceName(run), win: wl != null };
     }
     const n = `${nextRaceNo(live.starts, today, rdays, g)}. yarış`;
-    if (hold) return { k: "ap", time: "", state: "tehir", name: n };
+    // Tehir: çekildiği saat de görünür (Seyhun 2026-12-10)
+    if (hold) return { k: "ap", time: "", state: apAt(g) ? `tehir · ${apAt(g)}` : "tehir", name: n };
     return { k: "idle", time: mmss(t.dur || 300), state: g === grp && busyOther ? "bekliyor" : "sırada", name: n };
   };
   const busyOther = counting && !cdMine;
@@ -457,7 +464,6 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     const base = i === 0 ? (oMs && nMin === 0 ? Math.max(oMs + 10 * 60e3, now + 5 * 60e3) : now + 5 * 60e3) : plan5[i - 1] + 5 * 60e3;
     plan5.push(own0 ? Date.parse(own0.at) : base);
   });
-  const hhmm = (ms) => new Date(ms).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
   const firstWarn = oMs ? oMs + 5 * 60e3 : 0;
   const waitFirst = !!oMs && nMin === 0 && fresh && !counting;
   const stage = !oMs && !counting && !anyRun ? "pre" : waitFirst && auto ? "wait" : "card";
@@ -660,7 +666,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
           <div className="yk2-tl">
             {ochips.map((c, i) => {
               const x = infoOf(c.g);
-              const tags = stage === "pre" ? [dOn.includes("") || dOn.includes(c.g) ? "D" : "", apOn || held.some((h) => h.grp === c.g) ? "Tehir" : ""].filter(Boolean) : [];
+              const tags = stage === "pre" ? [dOn.includes("") || dOn.includes(c.g) ? "D" : "", apOn || held.some((h) => h.grp === c.g) ? (apAt(c.g) ? `Tehir ${apAt(c.g)}` : "Tehir") : ""].filter(Boolean) : [];
               const right = stage === "pre" ? tags.join(" · ") : x.k === "cd" ? `start ${hhmm(Date.parse(x.s.at))}` : x.k === "run" ? (x.win ? x.state : `yarışta ${x.time}`) : x.k === "ap" ? x.state : oMs && auto && nOf[i] === nMin ? hhmm(plan5[i]) : x.state;
               return (
                 <button key={c.g || "-"} type="button" className="yk2-st" aria-current={c.g === (grp || "") && stage === "card" ? "true" : undefined} style={{ "--c": groupColor(c.g) || "#b3b0a6" }} onClick={() => onSel(c.g)} data-press>
@@ -668,7 +674,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
                     {c.label}
                     {stage === "pre" ? "" : ` · ${x.name}`}
                   </span>
-                  <b className={`num${stage === "pre" ? (tags.includes("Tehir") ? " yk-r" : tags.length ? " yk-d" : "") : x.k === "cd" || x.win ? " yk-g" : x.k === "ap" ? " yk-r" : ""}`}>{right}</b>
+                  <b className={`num${stage === "pre" ? (tags.some((x) => x.startsWith("Tehir")) ? " yk-r" : tags.length ? " yk-d" : "") : x.k === "cd" || x.win ? " yk-g" : x.k === "ap" ? " yk-r" : ""}`}>{right}</b>
                 </button>
               );
             })}
