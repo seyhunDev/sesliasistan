@@ -1335,3 +1335,9 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 
 /* Yarış ekranı giriş kartı (IzleCard, Seyhun 2026-12-08) */
 .bz-izl { text-align: center; font-size: 0.9375rem; color: #8a877e; }
+/* Yarışta diğer grupların süresi (2026-12-10): küçük satırlar; kendi grubu sırada beklerken grup adı gri */
+.bz-og { align-self: stretch; margin: .5rem 0 0; padding: .35rem .25rem 0; border-top: 1px solid var(--bz-line2, #e3e0d8); display: grid; gap: .1rem; }
+.bz-og div { display: flex; align-items: baseline; gap: .5rem; font-size: .875rem; color: var(--bz-txt, #8a877e); }
+.bz-og span { flex: 1; text-align: left; }
+.bz-og b { font-weight: 600; font-size: 1.05rem; color: var(--bz-txt, #45433d); }
+.bz-wt .bz-cd { color: var(--bz-dim, #b3b0a6); font-size: min(12vw, 6vh); }

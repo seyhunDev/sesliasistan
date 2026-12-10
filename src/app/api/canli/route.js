@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { getStorage } from "firebase-admin/storage";
 import { requireUser, unauthorized } from "@/lib/server/auth";
 import { adminDb, adminReady, profileOf } from "@/lib/server/admin";
-import { aheadWind, cleanLive, liveFlags, dayOf, dayTime, pickTimer, raceDays, raceName, rollPlan, screenDay, nextRaceDay } from "@/lib/raceLive";
+import { aheadWind, cleanLive, heldGrps, liveFlags, dayOf, dayTime, pickTimer, raceDays, raceName, rollPlan, screenDay, nextRaceDay } from "@/lib/raceLive";
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
 import { cleanCourseShow, cleanRounds, cleanScreen, cleanStream, currentStart, sbCount } from "@/lib/raceRounds";
 import { cleanSheet, joinGroups } from "@/lib/resultSheet";
 import { cleanEntries } from "@/lib/roundSay";
 import { cleanCamBy, cleanOnAir, onAirStart } from "@/lib/raceCams";
-import { cleanGroups } from "@/lib/roundScore";
+import { cleanGroups, groupMap, groupsOn } from "@/lib/roundScore";
+import { rowOf } from "@/lib/adEsle";
 import { nearestStation, obsRows, parseSynop, utcRange } from "@/lib/windObs";
 import { racePlace } from "@/features/athletes/raceWeather";
 import { GONE_MS, cleanBoats } from "@/lib/boatTrack";
@@ -330,8 +331,32 @@ export async function GET(request) {
         const nm = new Map(en.entries.map((x) => [x.sail, x.name]));
         pens = pens.slice(0, 300).map((x) => ({ ...x, name: S(nm.get(x.sail) || "", 80) }));
       }
+      // Grupların süresi (Seyhun 2026-12-10 "sporcu kendi grubunun startını görmeli", örnek 3DapDUfkjdHx6ncMUr6SBc): sporcunun grubu listeden
+      // adla (yoksa numarayla) bulunur; her grubun bugünkü son startı (geri sayım ya da yarışta), tehirde olanlar
+      let my = "";
+      let gs = [];
+      if (q.get("n") || q.get("s")) {
+        const en = await entriesOf(org, id).catch(() => ({ entries: [], groups: {} }));
+        const gm = groupMap(groupsOn(en.groups, trDay()));
+        const row = rowOf(en.entries, S(q.get("n"), 80), S(q.get("s"), 12));
+        my = row ? gm[row.sail] || "" : "";
+        const pl = rollPlan(ld.plan, trDay());
+        const held = new Set(heldGrps(pl.order).map((x) => x.grp));
+        const names = [...new Set([...Object.values(gm), ...[...lastG.keys()].filter(Boolean)])].slice(0, 12);
+        const lastAll = new Map();
+        for (const st of lv.starts.filter((x) => x.day === trDay() && !x.void)) {
+          const g = st.grp || rds[st.id]?.grp || "";
+          if (!lastAll.has(g) || String(st.at) > String(lastAll.get(g).at)) lastAll.set(g, st);
+        }
+        gs = names.map((g) => {
+          const st = lastAll.get(g);
+          const hold = pl.status === "ap" || held.has(g);
+          const at = st && !st.fin ? Date.parse(st.at) : 0;
+          return { g, k: hold && !(at && at <= Date.now()) ? "ap" : at ? (at > Date.now() ? "cd" : "run") : "", at: at || 0, no: st ? raceName(st) : "" };
+        });
+      }
       return NextResponse.json(
-        { name: S(r.data()?.name, 120), timer: timer && { dur: timer.dur, end: timer.end, left: timer.left, mode: timer.mode }, label, flags, pens, now: Date.now() },
+        { name: S(r.data()?.name, 120), timer: timer && { dur: timer.dur, end: timer.end, left: timer.left, mode: timer.mode }, label, grp, my, gs, flags, pens, now: Date.now() },
         { headers: { "Cache-Control": "public, max-age=0, s-maxage=1", "Netlify-Vary": "query" } },
       );
     } catch (e) {
