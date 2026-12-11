@@ -294,3 +294,21 @@ main.yy { max-width: 40rem; margin: 0 auto; min-height: 100dvh; padding: calc(.7
   .yy-spw { display: block; grid-column: 1; grid-row: 1 / span 2; }
   .yy-yon .yk-one { display: none; }
 }
+/* Tehir belirgin (2026-12-11): grup tehiri kırmızı kutu, hepsine tehir üst şerit */
+.yk2-acts .btn.yk-apbtn { color: #c2473f; }
+.yk-apbox { margin-top: .75rem; background: #f7e4e1; border: 1.5px solid #c2473f; border-radius: 1rem; padding: .85rem; }
+.yk-aph { display: flex; align-items: center; gap: .65rem; }
+.yk-aph b { display: block; font-size: 1.0625rem; font-weight: 600; color: #c2473f; }
+.yk-aph small { display: block; font-size: .8125rem; color: var(--fg, #26262a); }
+.yk-apf { display: inline-flex; gap: 2px; flex: none; }
+.yk-apf svg { width: 2.75rem; height: auto; display: block; box-shadow: 0 0 0 1px #0002; }
+.yk-apclk { display: block; font-weight: 300; font-size: 3.25rem; line-height: 1; color: #c2473f; margin-top: .6rem; letter-spacing: -.02em; }
+.yk-apu { margin: .2rem 0 0; font-size: .75rem; color: #8a877e; }
+.btn.yk-apdown { --btn-bg: #c2473f; --btn-fg: #fff; width: 100%; height: 3rem; margin-top: .75rem; }
+.yk-apband { display: flex; align-items: center; gap: .65rem; background: #c2473f; color: #fff; border-radius: 1rem; padding: .7rem .8rem; margin-bottom: .6rem; }
+.yk-apband .yk-apf svg { width: 2.4rem; box-shadow: 0 0 0 1px #fff8; }
+.yk-apt { flex: 1; min-width: 0; }
+.yk-apt b { display: block; font-size: 1rem; font-weight: 600; }
+.yk-apt small { display: block; font-size: .75rem; opacity: .85; }
+.yk-apband button { background: #fff; color: #c2473f; border-radius: .65rem; padding: .5rem .8rem; font-weight: 600; }
+.yk2-dim .yk2-clock, .yk2-dim .yk2-under, .yk2-dim .yk2-eb { opacity: .45; }
