@@ -1,8 +1,8 @@
-Commit: e8ebef2 · Merge pull request #1879 from seyhunDev/claude/sporcu-ekle-sil-arsiv-5chbgq
-Zaman: 2026-12-11-1314 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/48757630967
+Commit: 97492bf · Yarış Yönet: tehir belirgin, tek dokunuşla iner (#1880)
+Zaman: 2026-12-11-1813 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/48806032128
 
-TAM TEST · 11.12.2026 12:49:08
+TAM TEST · 11.12.2026 17:47:07
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1286/1319 geçti · 33 kalan · 1521 sn
+SONUÇ: 1286/1319 geçti · 33 kalan · 1554 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -202,10 +202,10 @@ SONUÇ: 1286/1319 geçti · 33 kalan · 1521 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×16200
+          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×16308
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: I:atalkW · değişen: g×16308
+          olan:     stil 59.6/sn · yerleşim 59.6/sn · süren: I:atalkW · değişen: g×16092
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
