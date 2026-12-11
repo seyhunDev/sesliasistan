@@ -6,7 +6,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { createAthlete } from "@/features/athletes/data";
 import { poolList } from "./havuz";
 
-// "Kulübünün sporcuları" (Seyhun 2026-12-07 ortak havuz): kulübünü seçmiş antrenör, yarış listelerinden gelen kulüp sporcularını görür,
+// "Lisanslı sporcular" (Seyhun 2026-12-07 ortak havuz; ad 2026-12-11: yarış listelerinden gelenler lisanslı, listede olmayanın henüz lisansı yok): kulübünü seçmiş antrenör, yarış listelerinden gelen kulüp sporcularını görür,
 // seçip kendi listesine ekler (paket sınırı sunucuda; eksik bilgileri sonra sporcu sayfasında tamamlar). Satır yalnız listede yeni sporcu varsa görünür.
 export function KulupSporcu({ clubId, onAdded, onFull }) {
   const toast = useToast();
@@ -67,9 +67,9 @@ export function KulupSporcu({ clubId, onAdded, onFull }) {
   return (
     <>
       <button type="button" className="btn btn-secondary mt-2 h-10 w-full text-[0.9375rem]" onClick={() => setOpen(true)} data-press>
-        Kulübünün sporcuları · {fresh.length}
+        Lisanslı sporcular · {fresh.length}
       </button>
-      <Sheet open={open} onClose={() => !busy && setOpen(false)} title="Kulübünün sporcuları">
+      <Sheet open={open} onClose={() => !busy && setOpen(false)} title="Lisanslı sporcular">
         <div className="grid gap-3 pb-2">
           <ul className="divide-y divide-line">
             {fresh.map((r) => (
@@ -110,7 +110,7 @@ export function KulupListe() {
       on = false;
     };
   }, []);
-  if (!d) return <p className="px-1 py-6 text-[0.875rem] text-mut">Kulübün sporcuları yükleniyor…</p>;
+  if (!d) return <p className="px-1 py-6 text-[0.875rem] text-mut">Lisanslı sporcular yükleniyor…</p>;
   if (d.err) return <p className="px-1 py-6 text-[0.875rem] text-rec">{d.err}</p>;
   if (!d.club) return <p className="px-1 py-6 text-[0.875rem] text-mut">{"Kulüp seçilmemiş. Ayarlar'dan kulübünü seç."}</p>;
   const k = q.trim().toLocaleLowerCase("tr");
@@ -120,7 +120,7 @@ export function KulupListe() {
       <label className="mb-2 flex h-11 items-center gap-2 rounded-xl border border-line px-3">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sporcu ara" className="min-w-0 flex-1 bg-transparent text-[1rem] outline-none" />
       </label>
-      <p className="mb-1 px-1 text-[0.75rem] text-mut">Kulübün sporcuları · {d.rows.length}</p>
+      <p className="mb-1 px-1 text-[0.75rem] text-mut">Lisanslı sporcular · {d.rows.length}</p>
       {!rows.length && <p className="px-1 py-4 text-[0.875rem] text-mut">{d.rows.length ? "Bulunamadı." : "Henüz sporcu yok."}</p>}
       <div>
         {rows.map((r) => (
