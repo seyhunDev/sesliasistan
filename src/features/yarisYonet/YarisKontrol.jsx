@@ -249,7 +249,11 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     if (g) {
       // A üstünde: grubun bugünkü startları programdan çıkar
       if (end) return changePlan({ day: today, order: order.filter((o) => o.grp !== g), ...sigNow(kind, g) });
-      return changePlan({ day: today, order: grpHold([...backs, ...order], g, { why: AP_WHY[0], land, down: "" }) });
+      // grubun sırada satırı yoksa eklenir (yoksa tehir hiçbir satıra yazılmaz; Seyhun 2026-12-11 "tehir istediğim gibi çalışmıyor")
+      const base = [...backs, ...order];
+      const c = chips.find((x) => x.g === g);
+      if (!base.some((o) => o.grp === g)) base.push({ cls: c?.cls || cls || plan.cls || "Optimist", grp: g, prep: plan.prep || "U" });
+      return changePlan({ day: today, order: grpHold(base, g, { why: AP_WHY[0], land, down: "" }) });
     }
     if (end) return changePlan({ order: [...backs, ...order], ...dayDone(), ...sigNow(kind) });
     return changePlan({ day: today, order: [...backs, ...order], ...apRaise(plan, nowMs(), 0, AP_WHY[0], land, false, 0) });
@@ -430,7 +434,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
     }
     const n = `${nextRaceNo(live.starts, today, rdays, g)}. yarış`;
     // Tehir: çekildiği saat de görünür (Seyhun 2026-12-10)
-    if (hold) return { k: "ap", time: "", state: apAt(g) ? `tehir · ${apAt(g)}` : "tehir", name: n };
+    if (hold) return { k: "ap", time: "", state: apAt(g) ? `tehir ${apAt(g)}` : "tehir", name: n };
     return { k: "idle", time: mmss(t.dur || 300), state: g === grp && busyOther ? "bekliyor" : "sırada", name: n };
   };
   const busyOther = counting && !cdMine;
@@ -551,9 +555,32 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
   const selI = seqG.indexOf(grp || "");
   const selC = chips[selI] || null;
   const nGroups = kimeOf(raceRows.map(gOf));
+  // Tehir belirgin (Seyhun 2026-12-11 örnek F3Jj4B1TLr2aX2MZkcN9qD "Yap"): bayrak, çekildiği saat, geçen süre, tek dokunuşla iner.
+  // Hepsine tehir: kartın üstünde kırmızı şerit; grup tehiri: kart kırmızı kutu
+  const apInfo = (g) => {
+    const h = apOn ? plan.ap : held.find((x) => x.grp === g)?.ap;
+    if (!h) return null;
+    const on = h.on ? Date.parse(h.on) : 0;
+    return { land: !!h.land, at: on ? hhmm(on) : "", sec: on ? Math.max(0, Math.floor((now - on) / 1000)) : null, art: h.land ? "AP/H" : "AP" };
+  };
+  const apArt = (id) => (signalOf(id)?.flags || [id]).map((f) => <span key={f} dangerouslySetInnerHTML={{ __html: flagSvg(f) || "" }} />);
+  const apAll = apOn ? apInfo("") : null;
+  const apMine = !apOn && cur.k === "ap" ? apInfo(grp || "") : null;
   return (
     <>
-      <section className={`yk-card yk2 yk2-${stage}`} aria-label="Gruplar ve süre">
+      {apAll && (
+        <div className="yk-apband" role="status">
+          <span className="yk-apf">{apArt(apAll.art)}</span>
+          <span className="yk-apt">
+            <b>Tehir · Hepsi{apAll.land ? " · kıyıya" : ""}</b>
+            <small className="num">{[apAll.at && `${apAll.at}'ten beri`, apAll.sec != null && hms(apAll.sec)].filter(Boolean).join(" · ")}</small>
+          </span>
+          <button type="button" onClick={() => ask({ title: "Tehir insin mi?", text: "Bütün gruplar sıraya döner.", yes: "İndir", danger: false, run: lowerAll })} data-press>
+            İndir
+          </button>
+        </div>
+      )}
+      <section className={`yk-card yk2 yk2-${stage}${apAll ? " yk2-dim" : ""}`} aria-label="Gruplar ve süre">
         {stage === "pre" ? (
           <>
             <div className="yk2-eb">
@@ -614,6 +641,23 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
                 Ayarlar
               </button>
             </div>
+            {apMine ? (
+              <div className="yk-apbox" role="status">
+                <div className="yk-aph">
+                  <span className="yk-apf">{apArt(apMine.art)}</span>
+                  <span>
+                    <b>Tehir · {gName(grp)}</b>
+                    <small>{apMine.land ? "Kıyıya dönün" : "Denizde bekleyin"}</small>
+                  </span>
+                </div>
+                {apMine.sec != null && <b className="yk-apclk num">{hms(apMine.sec)}</b>}
+                {apMine.at && <p className="yk-apu">{`${apMine.at}'te çekildi`}</p>}
+                <button type="button" className="btn yk-apdown" onClick={() => lowerGrp(grp || "")} data-press>
+                  Tehiri indir
+                </button>
+              </div>
+            ) : (
+              <>
             <b className={`yk2-clock num${cur.k === "cd" && !cur.paused ? " yk2-cd" : ""}`}>{cur.k === "ap" ? "Tehir" : cur.time}</b>
             <p className="yk2-under">
               {cur.k === "cd" ? `start ${hhmm(Date.parse(cur.s.at))}` : cur.state}
@@ -624,7 +668,7 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
               {/* Geri sayımda Durdur yok (Seyhun 2026-12-10 "hiçbir zaman durdur yapılmaz"): ya Tehir çekilir ya biter */}
               {cur.k === "cd" && !cur.paused && (
                 <>
-                  <button type="button" className="btn btn-secondary yk-go" onClick={() => ask({ title: `${gName(grp)} tehir çekilsin mi?`, text: "Geri sayım durur, grup tehire alınır.", yes: "Tehir çek", run: () => postpone(grp || "", "AP") })} data-press>
+                  <button type="button" className="btn btn-secondary yk-go yk-apbtn" onClick={() => setApOpen(true)} data-press>
                     Tehir
                   </button>
                   <button type="button" className="btn btn-secondary yk-go" onClick={() => ask({ title: "Geri sayım bitirilsin mi?", text: "Sayaç sıfırlanır, yarış başlamaz.", yes: "Bitir", run: () => dropCd(cdId) })} data-press>
@@ -637,17 +681,19 @@ export function YarisKontrol({ orgId, race, today, grp, cls, groups, entries, on
                   Bitir
                 </button>
               )}
-              {cur.k === "ap" && (
-                <button type="button" className="btn btn-secondary yk-go" onClick={() => (apOn ? lowerAll() : lowerGrp(grp || ""))} data-press>
-                  İndir
-                </button>
-              )}
               {cur.k === "idle" && (
-                <button type="button" className="btn btn-primary yk-go" onClick={start} disabled={busyOther} data-press>
-                  Başlat
-                </button>
+                <>
+                  <button type="button" className="btn btn-secondary yk-go yk-apbtn" onClick={() => setApOpen(true)} data-press>
+                    Tehir
+                  </button>
+                  <button type="button" className="btn btn-primary yk-go" onClick={start} disabled={busyOther} data-press>
+                    Başlat
+                  </button>
+                </>
               )}
             </div>
+              </>
+            )}
           </>
         )}
         {/* Turuncu inikken bayraklar her zaman (Seyhun 2026-12-10); süren yarış varsa kartı üstte kalır */}
@@ -1042,7 +1088,7 @@ function FlagSheet({ open, onClose, title, groups, defGrp = "", held = [], onLow
                 </button>
               ))}
             </div>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={go} data-press>
+            <button type="button" className={`btn ${title === "Tehir" ? "yk-apdown" : "btn-primary"}`} disabled={busy} onClick={go} data-press>
               {busy ? "Çekiliyor…" : yes}
             </button>
           </>
