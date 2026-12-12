@@ -69,9 +69,13 @@ import { agendaView } from "@/lib/raceProgram";
 import { addResults, importToast } from "@/features/athletes/resultsImport";
 import { loadRace } from "@/features/athletes/races";
 import { loadAthletes } from "@/features/athletes/data";
-import { YonetWx } from "./YonetWx";
-import { racePlace } from "@/features/athletes/raceWeather";
-import { getPlace } from "@/features/weather/weather";
+import { HavaKutu } from "@/features/weather/HavaKutu";
+import { RegionMap } from "@/features/weather/RegionMap";
+import { usePlace } from "@/features/weather/useWeather";
+import { pointName, setPlace } from "@/features/weather/weather";
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase/clientApp";
+import { todayStr } from "@/lib/utils/format";
 import { hasCamera } from "@/lib/nativeIos";
 import "./bilgi.css";
 
@@ -1659,7 +1663,7 @@ export function BilgiAdmin() {
       {gunK && <PdfViewer title="Gün kaydı" load={loadGun} onClose={() => setGunK(null)} />}
       <YarisSheets yaris={yaris} now={now} sheet={sheet} onClose={() => setSheet("")} onResult={addRes} resMsg={resMsg} />
       <Sheet big open={sheet === "hava"} onClose={() => setSheet("")} title="Hava">
-        {sheet === "hava" && <RaceAtWx org={org} id={yaris.id} />}
+        {sheet === "hava" && <YonetHava />}
       </Sheet>
       <Sheet open={sheet === "parkur"} onClose={() => (setSheet(""), setPkStep(null))} title="Parkur">
         <ParkurEdit
@@ -1740,23 +1744,32 @@ export function BilgiAdmin() {
   );
 }
 
-// Hava penceresi (Seyhun 2026-11-20 "yarışın yapıldığı yerdeki hava durumunu göstermeliyiz"): o günün yarışının yeri (yarış sahası,
-// yoksa Çevre'deki alan, yoksa ilçesi; racePlace yarış sayfasıyla aynı). Yarış yoksa seçili hava konumu. Tasarım ana sayfanın Hava kutusu (PlaceWx).
-function RaceAtWx({ org, id }) {
-  const [at, setAt] = useState(null);
-  useEffect(() => {
-    let on = true;
-    (async () => {
-      const race = id ? await loadRace(org, id) : null;
-      const p = race ? await racePlace(race) : null;
-      if (on) setAt(p?.lat != null ? { name: (p.name !== "Seçilen yer" && p.name) || race?.district || "Yarış yeri", lat: +p.lat, lon: +p.lon } : getPlace());
-    })().catch(() => on && setAt(getPlace()));
-    return () => {
-      on = false;
-    };
-  }, [org, id]);
-  if (!at) return <div className="ck-shim h-[22rem] rounded-[1.5rem]" role="status" aria-label="Hava yükleniyor" />;
-  return <YonetWx at={at} />;
+// Hava penceresi (Seyhun 2026-12-12 "Yönet'teki hava neden yanlış yeri gösteriyor? Hava sayfası, ana sayfa gibi olsun; konum, Harita, konum değiştirilebilsin"):
+// eskiden yayındaki herhangi bir yarışın yerini (canlı listenin ilki) ya da eski kayıtlı yeri gösteriyordu. Artık ana sayfa ve Hava sayfasıyla aynı
+// ortak HavaKutu: kullanıcının konumu ya da seçtiği yer, "Değiştir", gün kareleri; altında Hava sayfasındaki "Harita" (dokunulan nokta yeni yer olur).
+function YonetHava() {
+  const today = todayStr();
+  const [sel, setSel] = useState(today);
+  const place = usePlace();
+  const { profile } = useAuth();
+  const days = Array.from({ length: 5 }, (_, i) => {
+    const d = new Date(`${today}T12:00`);
+    d.setDate(d.getDate() + i);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+  const date = days.includes(sel) ? sel : today;
+  const now = new Date();
+  const movePoint = async (at) => {
+    const got = await pointName(at);
+    const saved = setPlace({ ...got, ...at });
+    if (profile?.uid) updateDoc(doc(db, "users", profile.uid), { weatherPlace: saved }).catch(() => {});
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <HavaKutu date={date} today={today} nowH={date === today ? now.getHours() + now.getMinutes() / 60 : null} compact days={days} onSel={setSel} />
+      {place && <RegionMap place={place} day={date} onPick={movePoint} />}
+    </div>
+  );
 }
 
 // Sonuçlar, Gruplar, Program (canlı ekranla aynı bileşenler, liveScreen/sonuclar.jsx); başlık pencerenin kendi başlığı, yarışın adı altında
