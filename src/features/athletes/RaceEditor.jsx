@@ -1039,7 +1039,8 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const prep = true; // Hazırlık bölümleri hep açık (tek sayfa, 2026-12-07)
   // Üst (Seyhun 2026-12-07 sade detay; örnek MA1rzRVH3aVuvk5vT7w1fz): koyu yarış kartı yerine kâğıt başlık (tarih · yer, ince büyük ad, kalan gün
   // ya da "Yarışta · N. gün"); yarış günü altında Bugün (dayStats satırları) ve RaceDayTop (rüzgâr, sonuçlar, Kızlar, Genel sonuçlar)
-  const now = raceDay && rid ? dayStats({ r, phase, races: dayRaces, dayAll }).filter(([, v]) => v !== "" && v != null) : null;
+  const now = raceDay && rid ? dayStats({ r, phase, races: dayRaces, dayAll }).filter(([k, v]) => k !== "Bugün" && v !== "" && v != null) : null;
+  // "Bugün · N bitti · yarış" satırı yok (Seyhun 2026-12-12 "buna gerek var mı, kaldır"; sayı sayaç yoksa sonuç belgesinin yarış sayısıydı)
   const top = (
     <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
       {/* Üst çubuk A (Seyhun 2026-12-08): ad, tarih · yer ve kalan gün çubukta; ayrı büyük başlık yok */}
