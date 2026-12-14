@@ -8,7 +8,7 @@ import { authFetch } from "@/lib/authFetch";
 import { RecPick } from "@/features/raceMedia/RecPick";
 import { setShooting } from "@/features/raceMedia/shooting";
 import { KALIP_HAZIR, KALIP_ONERI, addYaziKalip, delKalip, openKanal, readOtoYok, readSaat, renameKalip, reopenKanal, saveKalip, saveOtoYok, saveSaat, sendKalip, setOtoKanal, useOtoSporcular } from "./bilgiStore";
-import { KAPAN_SAAT } from "@/lib/bilgi";
+import { KAPAN_SAAT, dayKey } from "@/lib/bilgi";
 import { sayWith } from "@/lib/speech/ttsClient";
 import { voiceType } from "@/lib/chatFile";
 import { VTAGS, myTags, rememberTag } from "./yonetVideo";
@@ -38,10 +38,7 @@ const I = ({ n }) => (
 );
 
 // Gün anahtarı: YYYY-AA-GG (yerel saat)
-export const dayKey = (t) => {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+export { dayKey };
 export const kanalDay = (k) => k?.day || (k?.at ? dayKey(k.at) : "");
 const dayDate = (key) => new Date(`${key}T12:00:00`);
 const shift = (key, n) => {
@@ -60,6 +57,8 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
   const [busy, setBusy] = useState(false);
   const [saat, setSaat] = useState(readSaat);
   const have = (kanallar || []).find((k) => kanalDay(k) === day);
+  // Yalnız bugün başlatılır ya da devam edilir; başka günde yalnız İzle (Seyhun 2026-12-14)
+  const isToday = day === today;
   // Otomatik katılım: uygulamayı kullanan sporcular, başta hepsi; çıkarılanlar bu cihazda kalır
   const sporcular = useOtoSporcular(org);
   const [yok, setYok] = useState(readOtoYok);
@@ -77,6 +76,7 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
   };
   const before = (id) => setOtoKanal(org, id, yokHere);
   const go = async () => {
+    if (!isToday) return;
     setBusy(true);
     await (have ? reopenKanal(org, have, kanal, saat, before) : openKanal(org, pick, kanal, day, saat, before)).catch(() => toast("Başlatılamadı"));
     setBusy(false);
@@ -98,8 +98,8 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
           <I n="next" />
         </button>
       </div>
-      {have ? (
-        <p className="bzy-dhave">{have.name}</p>
+      {have || !isToday ? (
+        <p className="bzy-dhave">{have ? have.name : "Kayıt yok"}</p>
       ) : (
         <div className="bzy-chips">
           {names.map((n) => (
@@ -109,17 +109,19 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
           ))}
         </div>
       )}
-      <div className="bzy-saat">
-        <span>Kendiliğinden kapanma</span>
-        <div className="bzy-chips" role="radiogroup" aria-label="Kendiliğinden kapanma">
-          {KAPAN_SAAT.map((v) => (
-            <button key={v} type="button" role="radio" aria-checked={saat === v} onClick={() => (setSaat(v), saveSaat(v))} data-press>
-              {v ? `${v} sa` : "Kapalı"}
-            </button>
-          ))}
+      {isToday && (
+        <div className="bzy-saat">
+          <span>Kendiliğinden kapanma</span>
+          <div className="bzy-chips" role="radiogroup" aria-label="Kendiliğinden kapanma">
+            {KAPAN_SAAT.map((v) => (
+              <button key={v} type="button" role="radio" aria-checked={saat === v} onClick={() => (setSaat(v), saveSaat(v))} data-press>
+                {v ? `${v} sa` : "Kapalı"}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      {sporcular && sporcular.length > 0 && (
+      )}
+      {isToday && sporcular && sporcular.length > 0 && (
         <button type="button" className="bzy-oto" onClick={() => setOtoOpen(true)} data-press>
           <span>Otomatik katılım</span>
           <em>
@@ -127,9 +129,22 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
           </em>
         </button>
       )}
-      <Button full loading={busy} className="bzy-open" onClick={go}>
-        {have ? "Devam et" : "Başlat"}
-      </Button>
+      {isToday ? (
+        <Button full loading={busy} className="bzy-open" onClick={go}>
+          {have ? "Devam et" : "Başlat"}
+        </Button>
+      ) : (
+        have && (
+          <Button full className="bzy-open" onClick={() => onIz(have)}>
+            İzle
+          </Button>
+        )
+      )}
+      {isToday && have && (
+        <Button full variant="secondary" className="bzy-izb" onClick={() => onIz(have)}>
+          İzle
+        </Button>
+      )}
       <Sheet open={otoOpen} onClose={() => setOtoOpen(false)} title="Otomatik katılım">
         {/* Yelken numarası tek satır (Seyhun 2026-12-07 "6 sayı da yan yana… TUR gibi kodlar da"): sütun en uzun numara kadar */}
         <div className="bzy-otol" style={{ "--sw": `${Math.max(3, ...(sporcular || []).map((r) => String(r.sail || "").length)) + 1}ch` }}>

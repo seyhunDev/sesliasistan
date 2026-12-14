@@ -24,7 +24,15 @@ export const KAPAN_SAAT = [0, 1, 2, 3, 4];
 export const KAPAN_UYARI = 5 * 60e3;
 export const kapanAt = (at, saat) => (saat > 0 ? at + saat * 3600e3 : null);
 export const kanalLeft = (k, now) => (k?.open && k.until ? k.until - now : null);
-export const kanalLive = (k, now) => !!k?.open && !(k.until && now >= k.until);
+// Gün anahtarı YYYY-AA-GG (yerel saat). Gün değişince açık kanal biter (Seyhun 2026-12-14 "bir önceki gün antrenman yapıldıysa otomatik bitmesi lazım"):
+// başka günde başlamış kanal canlı sayılmaz, Yönet açılınca kapatılır; geçmiş günler yalnız İzlenir.
+const p2 = (n) => String(n).padStart(2, "0");
+export const dayKey = (t) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+};
+export const kanalStale = (k, now) => !!k?.open && !!k.at && dayKey(k.at) !== dayKey(now);
+export const kanalLive = (k, now) => !!k?.open && !(k.until && now >= k.until) && !kanalStale(k, now);
 // Sporcu ekranında yazılı mesaj (kalıp dahil) bu kadar görünür, sonra kaybolur; sabitlenen de kalmaz (Seyhun 2026-11-28 "çok fazla durmamalı")
 export const MSG_SHOW_MS = 15e3;
 // Kime (Seyhun 2026-11-25 "hangi sporcuya tıklıyorsam onunla, hepsine tıklıyorsam onlarla"): to = cihaz kimlikleri virgülle; boşsa herkes

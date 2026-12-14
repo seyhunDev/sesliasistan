@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
-import { izAt, izTracks } from "@/lib/bilgi";
+import { dayKey, izAt, izTracks } from "@/lib/bilgi";
 import { loadIz, renameKanal } from "./bilgiStore";
 
 // Kanallar ve iz (Seyhun 2026-11-17 "yap", örnek NfHsyaZBkVVH3Rc91hUWCQ): kanallar listesi (izi izle, tekrar aç, kapat, adını değiştir,
@@ -123,9 +123,10 @@ export function IzPanel({ k, iz, onClose }) {
   );
 }
 
-// Kanallar listesi (Kanal penceresi). onDel: silme (Geri al'lı) yukarıda yapılır, liste o kanalı hemen gizler
+// Kanallar listesi (Kanal penceresi). Tekrar aç yalnız bugünün kaydında (geçmiş günler yalnız İzlenir, Seyhun 2026-12-14). onDel: silme (Geri al'lı) yukarıda yapılır, liste o kanalı hemen gizler
 export function KanalList({ org, list, cur, hidden, busy, onIz, onOpen, onClose, onDel, onArc, onLog }) {
   const toast = useToast();
+  const [today] = useState(() => dayKey(Date.now()));
   const [menu, setMenu] = useState("");
   const [edit, setEdit] = useState(null);
   const [arc, setArc] = useState(false);
@@ -201,9 +202,11 @@ export function KanalList({ org, list, cur, hidden, busy, onIz, onOpen, onClose,
                     Kapat
                   </button>
                 ) : (
-                  <button type="button" disabled={busy} onClick={() => (setMenu(""), onOpen(k))} data-press>
-                    Tekrar aç
-                  </button>
+                  (k.day || (k.at ? dayKey(k.at) : "")) === today && (
+                    <button type="button" disabled={busy} onClick={() => (setMenu(""), onOpen(k))} data-press>
+                      Tekrar aç
+                    </button>
+                  )
                 )}
                 <button type="button" onClick={() => (setMenu(""), setEdit({ id: k.id, v: k.name }))} data-press>
                   Adını değiştir

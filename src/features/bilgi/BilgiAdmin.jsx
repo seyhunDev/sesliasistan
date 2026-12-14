@@ -18,7 +18,7 @@ import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { chooseDur, raceStart, useTimerRun, writeTimer } from "@/features/training/Countdown";
 import { mmss } from "@/lib/raceScore";
 import { Sheet } from "@/components/ui/Sheet";
-import { LIVE_MS, PEN, PK_NAMES, PK_TYPES, SEEN_WAIT, SES_MAX_SEC, SHOW, SHOW_DEF, buildCourse, deliveryOf, isFor, fmtPt, KAPAN_UYARI, kanalLeft, kareSpans, markKeys, membersOf, parsePt } from "@/lib/bilgi";
+import { LIVE_MS, PEN, PK_NAMES, PK_TYPES, SEEN_WAIT, SES_MAX_SEC, SHOW, SHOW_DEF, buildCourse, deliveryOf, isFor, fmtPt, KAPAN_UYARI, kanalLeft, kanalStale, kareSpans, markKeys, membersOf, parsePt } from "@/lib/bilgi";
 import { Switch } from "@/features/settings/ui";
 import { MsgList } from "./BilgiMesaj";
 import {
@@ -1078,11 +1078,14 @@ export function BilgiAdmin() {
   const [kHide, setKHide] = useState({ u: 0, w: false, c: false });
   const kh = kHide.u === kanal?.until ? kHide : { u: kanal?.until, w: false, c: false };
   const kShut = useRef("");
+  // Gün değişince açık kanal kendiliğinden biter (Seyhun 2026-12-14): dünden açık kalan, "Kapalı" seçilmiş olsa da kapanır
+  const kOld = kanalStale(kanal, now);
   useEffect(() => {
-    if (kLeft == null || kLeft > 0 || !kanal?.id || kShut.current === `${kanal.id}:${kanal.until}`) return;
+    if (!kOld && (kLeft == null || kLeft > 0)) return;
+    if (!kanal?.id || kShut.current === `${kanal.id}:${kanal.until}`) return;
     kShut.current = `${kanal.id}:${kanal.until}`;
     closeKanal(org, kanal.id).catch(() => {});
-  }, [kLeft, kanal?.id, kanal?.until, org]);
+  }, [kLeft, kOld, kanal?.id, kanal?.until, org]);
   const kUzat = () => kanalUntil(org, (kanal.until || Date.now()) + 3600e3).catch(() => {});
   const ch = kanal?.open ? kanal.id : "";
   const ctx = { label: b?.label || "", state: b?.state || "", course: b?.course || "", ch, by: profile?.name || "" };
