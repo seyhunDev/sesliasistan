@@ -241,7 +241,7 @@ function Kokpit() {
   if (!sport && !fw.n && !admin) return null;
   const sum = [sport ? "Yoklama" : "", fw.n ? `Fitness ${fw.done}/${fw.n}` : "", sport ? "Aidat" : "", admin ? "Hesaplar" : ""].filter(Boolean).join(" · ");
   return (
-    <Fold id="kulup" title="Kulüp" sum={sum}>
+    <Fold id="kulup" title="Kulüp" sum={sum} wideOpen>
       <div className="sh-tiles">
         {sport && <AttTile today={today} />}
         {fw.n > 0 && (
