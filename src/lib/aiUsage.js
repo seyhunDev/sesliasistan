@@ -18,6 +18,7 @@ export const AI_LABELS = {
   "race-around": "Yarış çevresi",
   "event-plan": "Etkinlik planı",
   "chat-plan": "Mesajdaki dosyadan plan",
+  "sailing-taktik": "Sailing taktik kurma",
   inventory: "Envanter",
   invoice: "Fatura okuma",
   "training-log": "Antrenman günlüğü",
