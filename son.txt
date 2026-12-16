@@ -1,8 +1,8 @@
-Commit: b7484fc · Hava tahmin modeli: ECMWF IFS 9 km (Windy ile uyum) (#1885)
-Zaman: 2026-12-16-0809 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/49720589286
+Commit: 9f4588d · Sailing: açılışta beyaz ekran yerine Sailing yükleme ekranı (#1886)
+Zaman: 2026-12-16-1446 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/49784747069
 
-TAM TEST · 16.12.2026 07:44:25
+TAM TEST · 16.12.2026 14:21:40
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1286/1319 geçti · 33 kalan · 1514 sn
+SONUÇ: 1286/1319 geçti · 33 kalan · 1497 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -202,10 +202,10 @@ SONUÇ: 1286/1319 geçti · 33 kalan · 1514 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 59.6/sn · yerleşim 59.6/sn · süren: I:atalkW · değişen: g×12516
+          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×12684
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60/sn · yerleşim 60/sn · süren: I:atalkW · değişen: g×12600
+          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: I:atalkW · değişen: g×12768
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
