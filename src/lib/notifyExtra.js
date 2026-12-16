@@ -4,6 +4,7 @@
 //   Haftalık özet  (users.weeklyAt, "HH:MM"): pazartesi sabahı haftanın planları ve açık görevler
 // Gönderildiği gün users.birthdaySent / windSent / weeklySent olarak yazılır (günde bir kez; saat kontrolü summary.js `due`).
 import { addDay, dayItems } from "./summary.js";
+import { WX_MODEL } from "./wxModel";
 
 const DAYS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 const weekday = (date) => new Date(`${date}T12:00:00Z`).getUTCDay(); // 0 pazar … 1 pazartesi
@@ -111,6 +112,7 @@ export const windUrl = (p) =>
     longitude: String(p.lon),
     timezone: "Europe/Istanbul",
     wind_speed_unit: "kn",
+    models: WX_MODEL,
     forecast_days: "1",
     hourly: "wind_speed_10m,wind_gusts_10m",
   })}`;

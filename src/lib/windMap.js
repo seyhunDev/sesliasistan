@@ -2,6 +2,7 @@
 // Kaynak Open-Meteo (ücretsiz, anahtarsız, telefondan); tek istekte tüm noktalar. Firestore'a okuma/yazma yok.
 // Saf hesaplar burada (testli); çizim src/features/weather/WindMap.jsx.
 
+import { WX_MODEL } from "./wxModel";
 export const ROWS = 6;
 export const COLS = 6;
 export const STEP_LAT = 0.05; // ≈ 5,5 km
@@ -30,6 +31,7 @@ export function mapUrl(points, tz = "Europe/Istanbul") {
     longitude: points.map((p) => p.lon).join(","),
     hourly: "wind_speed_10m,wind_direction_10m,wind_gusts_10m",
     wind_speed_unit: "kn",
+    models: WX_MODEL,
     timezone: tz,
     forecast_days: String(DAYS),
   });

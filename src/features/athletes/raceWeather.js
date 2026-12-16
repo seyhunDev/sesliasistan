@@ -2,6 +2,7 @@
 // Konum: Çevre'de bulunan yarış alanı, yoksa yarışın ilçesi (Open-Meteo konum arama). Tahmin en çok 16 gün ileriyi kapsar;
 // daha uzaktaki günler "henüz tahmin yok" görünür. Sonuç yarışın `weather` alanına kaydedilir, "Güncelle" ile yenilenir.
 import { dirDeg, sailWindows, softCode, windName } from "@/features/weather/weather";
+import { WX_MODEL } from "@/lib/wxModel";
 
 export const HORIZON = 15; // bugün + 15 gün = Open-Meteo'nun 16 günlük tahmini
 const DAY_FROM = 9; // gündüz rüzgârı: 09–18
@@ -146,7 +147,7 @@ export async function loadRaceWeather(r, today) {
   if (!want.length) throw new Error(days[days.length - 1] < today ? "Yarış geçti, tahmin alınamaz" : `Tahmin henüz yok; ${forecastFrom(days[0])} tarihinden sonra alınabilir`);
   const place = await racePlace(r);
   const q = new URLSearchParams({
-    latitude: place.lat, longitude: place.lon, timezone: "auto", wind_speed_unit: "kn", start_date: want[0], end_date: want[want.length - 1],
+    latitude: place.lat, longitude: place.lon, timezone: "auto", wind_speed_unit: "kn", models: WX_MODEL, start_date: want[0], end_date: want[want.length - 1],
     hourly: "temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
     daily: "weather_code,temperature_2m_max,temperature_2m_min",
   });
@@ -179,7 +180,7 @@ export async function loadRaceDay(r, date, force = false) {
   if (date > lastForecastDay(today)) throw new Error(`Tahmin ${forecastFrom(date)} tarihinden sonra çıkar`);
   const place = await racePlace(r);
   const q = new URLSearchParams({
-    latitude: place.lat, longitude: place.lon, timezone: "auto", wind_speed_unit: "kn", start_date: date, end_date: date,
+    latitude: place.lat, longitude: place.lon, timezone: "auto", wind_speed_unit: "kn", models: WX_MODEL, start_date: date, end_date: date,
     hourly: "temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation",
   });
   const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(12000) });

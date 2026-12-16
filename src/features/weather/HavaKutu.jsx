@@ -21,6 +21,7 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
   const router = useRouter();
   const place = usePlace();
   const [pick, setPick] = useState(false);
+  const [more, setMore] = useState(false);
   const isToday = date === today;
   const rows = rowsIn || dayHours(w, date) || [];
   const n = nowOf(w);
@@ -48,7 +49,7 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
         </button>
       </div>
       {cur ? (
-        <button type="button" onClick={open} className="hk-now" aria-label="Hava ayrıntısı">
+        <button type="button" onClick={compact ? () => setMore((v) => !v) : open} className="hk-now" aria-label={compact ? "Hava grafiği" : "Hava ayrıntısı"} aria-expanded={compact ? more : undefined}>
           <span className="hk-live">
             {real ? `Ölçülen ${real.hh}:00` : "Tahmin"}
             {dname ? ` · ${dname}` : ""}
