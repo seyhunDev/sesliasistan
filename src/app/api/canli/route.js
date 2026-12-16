@@ -13,6 +13,7 @@ import { rowOf } from "@/lib/adEsle";
 import { nearestStation, obsRows, parseSynop, utcRange } from "@/lib/windObs";
 import { racePlace } from "@/features/athletes/raceWeather";
 import { GONE_MS, cleanBoats } from "@/lib/boatTrack";
+import { WX_MODEL } from "@/lib/wxModel";
 
 export const runtime = "nodejs";
 
@@ -118,7 +119,7 @@ async function forecastOf(org, id, r, day) {
   try {
     // ertesi gün de alınır (Seyhun 2026-11-03 19:12 "bugün bitiyorsa beklenen rüzgâr yarına geçsin"): rows yalnız bu gün, next ertesi günün rüzgârı
     const d2 = new Date(Date.parse(`${day}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
-    const q = new URLSearchParams({ latitude: lat, longitude: lon, timezone: "Europe/Istanbul", wind_speed_unit: "kn", start_date: day, end_date: d2, hourly: "wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,temperature_2m,precipitation,precipitation_probability" });
+    const q = new URLSearchParams({ latitude: lat, longitude: lon, timezone: "Europe/Istanbul", wind_speed_unit: "kn", models: WX_MODEL, start_date: day, end_date: d2, hourly: "wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,temperature_2m,precipitation,precipitation_probability" });
     const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(8000) });
     if (res.ok) {
       const h = (await res.json()).hourly || {};
@@ -166,7 +167,7 @@ async function aheadOf(org, id, r, plan) {
     if (!Number.isFinite(Number(sp?.lat)) || !Number.isFinite(Number(sp?.lon))) sp = await racePlace(r).catch(() => null);
     const lat = Number(sp?.lat), lon = Number(sp?.lon);
     if (Number.isFinite(lat) && Number.isFinite(lon)) {
-      const q = new URLSearchParams({ latitude: lat, longitude: lon, timezone: "Europe/Istanbul", wind_speed_unit: "kn", start_date: days[0], end_date: days.at(-1), hourly: "wind_speed_10m,wind_direction_10m,wind_gusts_10m" });
+      const q = new URLSearchParams({ latitude: lat, longitude: lon, timezone: "Europe/Istanbul", wind_speed_unit: "kn", models: WX_MODEL, start_date: days[0], end_date: days.at(-1), hourly: "wind_speed_10m,wind_direction_10m,wind_gusts_10m" });
       const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(8000) });
       if (res.ok) {
         const h = (await res.json()).hourly || {};

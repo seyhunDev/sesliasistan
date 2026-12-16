@@ -2,6 +2,7 @@
 // Sonuç cihazda 30 dk saklanır; bağlantı yoksa son alınan gösterilir.
 
 // Varsayılan konum; kişi Ayarlar › Hava durumu konumu'ndan il/ilçe seçebilir (cihazda ve profilde saklanır)
+import { WX_MODEL } from "@/lib/wxModel";
 export const PLACE = { name: "Dikili", region: "İzmir", lat: 39.0717, lon: 26.8886, tz: "Europe/Istanbul" };
 const TTL = 30 * 60e3;
 const KEY = "sa-weather";
@@ -296,7 +297,7 @@ export function sailWindows(rows) {
 
 function url(p) {
   const q = new URLSearchParams({
-    latitude: p.lat, longitude: p.lon, timezone: p.tz, wind_speed_unit: "kn", forecast_days: "7", past_days: "5",
+    latitude: p.lat, longitude: p.lon, timezone: p.tz, wind_speed_unit: "kn", models: WX_MODEL, forecast_days: "7", past_days: "5",
     current: "temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
     hourly: "temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,apparent_temperature",
     daily: "weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,precipitation_sum",
