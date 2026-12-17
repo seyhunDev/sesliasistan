@@ -131,7 +131,7 @@ export function CalendarView({ initial }) {
   };
 
   return (
-    <main data-theme="light" className={`sh cal-sh kg ${liveHead.variable}`}>
+    <main data-theme="light" className={`sh cal-sh kg dz dzp ${liveHead.variable}`}>
       <header className="sh-top">
         <BackLink href="/" aria-label="Geri" data-press className="sh-rb">
           <Icon name="back" className="size-5" />

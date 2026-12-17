@@ -1,7 +1,6 @@
 /* DENİZ + KUTULAR · ana hesap ana sayfası (DenizHome.jsx; Seyhun 2026-12-17, örnek https://claude.ai/artifact/8CXPsGMkAKhEoQ8T5uvk9R A+C).
    Üst bant canlı deniz (canvas), altında derin deniz zemini üstünde buzlu cam kutular. Yazı beyaz, büyük rakamlar ince (200),
    tek aksiyon rengi turuncu. Kutular açılışta sırayla yumuşakça gelir (--i). Alt çubuk ve iPad sol menüsü bu sayfada koyu cam. */
-html:has(main.kg.dz), body.sh-body.sh-kg:has(main.dz), body:has(main.dz) { background: #0b1424; }
 main.sh.kg.dz {
   --dz-band: calc(27rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))); --dz-or: #ff6b4a; --dz-glass: rgba(255, 255, 255, .075); --dz-line: rgba(255, 255, 255, .06); --dz-mut: rgba(235, 242, 250, .66);
   position: relative; max-width: none; color: #fff; isolation: isolate;
@@ -18,14 +17,7 @@ main.sh.kg.dz .sh-rb { color: #fff; background: rgba(255, 255, 255, .16); -webki
 main.sh.kg.dz .sh-me { background: linear-gradient(135deg, #ffb38a, var(--dz-or)); color: #fff; }
 main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
 
-/* Alt çubuk, asistan ve iPad sol menüsü bu sayfada koyu cam (kâğıt kuralını ezer) */
-html body:has(main.kg.dz) .atabbar { --tk-fg: #f4f6fb; --tk-bg: rgba(255, 255, 255, .08); --card: #0e1f36; --line: rgba(255, 255, 255, .12); background: rgba(12, 26, 46, .82); box-shadow: 0 -1px 0 rgba(255, 255, 255, .06); }
-html body:has(main.kg.dz) .atabbar a { color: rgba(235, 242, 250, .5); }
-html body:has(main.kg.dz) .atabbar a[aria-current="page"] { color: #fff; }
-html body:has(main.kg.dz) .atab[aria-current="page"]::after { background: var(--dz-or, #ff6b4a); }
-html body:has(main.kg.dz) .acenter { background: #0c1a2e; box-shadow: none; }
-html body:has(main.kg.dz) .sidenav { background: #0c1a2e; --sn-fg: rgba(235, 242, 250, .72); --sn-on: #fff; --sn-on-bg: rgba(255, 255, 255, .08); --sn-bar: #ff6b4a; --sn-hover: rgba(255, 255, 255, .05); --sn-line: rgba(255, 255, 255, .08); --sn-logo: #fff; color: #fff; }
-html body:has(main.kg.dz) .atalk-bars i { background: #ff8a6a; }
+/* Alt çubuk, sol menü: src/app/deniz-sayfa.css (bütün deniz sayfaları) */
 
 /* Canlı deniz: main'in üst bandı, kenardan kenara (üst çubuğun ve durum çubuğunun arkasına da) */
 .dz-sea { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: var(--dz-band); display: block; pointer-events: none; }

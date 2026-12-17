@@ -75,7 +75,7 @@ function PersonSettings({ profile, n }) {
   // Normal kullanıcı (çalışan, aile, diğer): sade Ayarlar (SadeSettings). Sporcu tarafı eskisi gibi.
   if (isPlain(kind)) return <SadeSettings profile={profile} n={n} label={isCoach(profile) ? "Antrenör" : KIND_LABEL[kind] || "Kişi"} />;
   return (
-    <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg ayr dz dzp ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label={KIND_LABEL[kind] || "Kişi"} />
       <Body>
         <Sec title="Genel">
@@ -109,7 +109,7 @@ function PersonSettings({ profile, n }) {
 // Seslendirme kotası, … gibi gör, Kişiler, Hesapları temizle bu hesaplarda görünmez (silinmedi; ana hesap Ayarlar'ında duruyor).
 function SadeSettings({ profile, n, label, owner }) {
   return (
-    <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg ayr dz dzp ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label={label} />
       <Body>
         <Sec title="Genel">
@@ -172,7 +172,7 @@ export default function SettingsPage() {
   // https://claude.ai/artifact/5mwxzLcyvW9PAhzjppphzt "Yap"): 30 satırdan 15'e. Bildirimler ve "… gibi gör" tek satır;
   // Paketim kartı kalktı (sende hep Sınırsız); seyrekler silinmedi, Geliştirici › Arşivlenenler'e indi.
   return (
-    <main className={`sahne-pg ayr ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 md:max-w-[52rem] md:px-8 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg ayr dz dzp ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 md:max-w-[52rem] md:px-8 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Top profile={profile} label="Ana hesap" />
       <Body>
         <Durum />

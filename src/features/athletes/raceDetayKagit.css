@@ -29,7 +29,7 @@ main.rsk .race-body :is(ul, div).bg-card { border-radius: 0; background: transpa
 /* Kafile penceresi: Ekle / Çıkar */
 .rsk-add, .rsk-rem { flex-shrink: 0; border-radius: 999px; padding: .4rem .9rem; font-size: .8125rem; font-weight: 600; }
 .rsk-add { border: 1.5px solid var(--acc); color: var(--acc); }
-.rsk-rem { background: var(--fill); color: var(--fg2, #3d3b36); }
+.rsk-rem { background: var(--fill); color: var(--fg2, var(--k-ink2, #3d3b36)); }
 
 /* iPad ve Mac: üst tam genişlik, bölümler iki sütun */
 @media (min-width: 48rem) {

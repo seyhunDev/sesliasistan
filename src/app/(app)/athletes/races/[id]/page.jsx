@@ -292,7 +292,7 @@ function Race({ orgId, uid, email, by, mail, coach }) {
   );
 
   return (
-    <main className={`rz rzc rzd fs rsh rsk ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
+    <main className={`rz rzc rzd fs rsh rsk dz dzp ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
       {!race || missingRace ? (
         <>
           <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]">{bar()}</section>
