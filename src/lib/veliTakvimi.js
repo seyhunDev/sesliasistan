@@ -91,11 +91,16 @@ export function parentEvents(plans = [], months = [], sel = null, real = {}) {
   return [...parentRaces(plans, months, sel, real).map((r) => ({ ...r, kind: "Yarış" })), ...other].sort((a, b) => a.date.localeCompare(b.date));
 }
 // Ayda hangi türler var (renk açıklaması): EVENT_KINDS sırasıyla
+// Gösterilecek türler (Seyhun 2026-12-17 "kampı çıkarırsam kamplar gösterilmesin, canlı linkte de"): PDF hazırla'da seçilir,
+// canlı link için sunucuda saklanır (veliTakvim/{token}.hide). hide = kapatılan türler; Tatil = resmi tatiller + Tatil planları
+export const SHOW_KINDS = ["Antrenman", "Yarış", "Kamp", "Toplantı", "Tatil"];
+export const cleanHide = (h) => (Array.isArray(h) ? SHOW_KINDS.filter((k) => h.includes(k)) : []);
+export const shownEvents = (events = [], hide = []) => events.filter((e) => !hide.includes(e.kind || "Yarış"));
 export const eventKinds = (events = []) => EVENT_KINDS.filter((k) => events.some((e) => (e.kind || "Yarış") === k));
 
 // Bir ay: { ym, title, lead (Pazartesi'den önceki boş hücre), cells [{ date, day, train, hol }], count, notes }
 // notes: tatiller (çok günlü bayram tek satır "9–11 Ramazan Bayramı") ve tatildeki antrenman işareti
-export function monthOf(ym, trainings = [], races = []) {
+export function monthOf(ym, trainings = [], races = [], { noHol = false } = {}) {
   const [y, m] = ym.split("-").map(Number);
   const n = new Date(y, m, 0).getDate();
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
@@ -104,7 +109,7 @@ export function monthOf(ym, trainings = [], races = []) {
   const cells = [];
   for (let d = 1; d <= n; d++) {
     const date = `${ym}-${String(d).padStart(2, "0")}`;
-    cells.push({ date, day: d, train: byDay.get(date) || [], hol: holidayOn(date), race: races.filter((r) => r.date <= date && (r.endDate || r.date) >= date) });
+    cells.push({ date, day: d, train: byDay.get(date) || [], hol: noHol ? null : holidayOn(date), race: races.filter((r) => r.date <= date && (r.endDate || r.date) >= date) });
   }
   const notes = [];
   // Yarış satırları önce: "12–14 İzmir Kupası · A takım · Optimist"
@@ -116,7 +121,7 @@ export function monthOf(ym, trainings = [], races = []) {
       const b = (r.endDate || r.date) > last ? n : +(r.endDate || r.date).slice(8);
       return { label: `${a === b ? a : `${a}–${b}`} ${r.title}${r.aud ? ` · ${audLabel(r.aud)}` : ""}`, race: true, kind: r.kind || "Yarış" };
     });
-  for (const h of holidaysIn(`${ym}-01`, `${ym}-${String(n).padStart(2, "0")}`)) {
+  for (const h of noHol ? [] : holidaysIn(`${ym}-01`, `${ym}-${String(n).padStart(2, "0")}`)) {
     const last = notes.at(-1);
     const train = byDay.has(h.date);
     const name = h.half ? `${h.name} (yarım gün)` : h.name;

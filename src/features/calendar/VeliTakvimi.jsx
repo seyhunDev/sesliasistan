@@ -7,7 +7,7 @@ import { PdfViewer } from "@/components/ui/PdfViewer";
 import { useData } from "@/features/data/DataProvider";
 import { todayStr } from "@/lib/utils/format";
 import { monthLabel, monthsAhead } from "@/lib/topluAntrenman";
-import { fitDefault, fitDows, fitSpan, fitWeek, monthOf, parentRaces, parentTrainings, periodTitle } from "@/lib/veliTakvimi";
+import { cleanHide, fitDefault, fitDows, fitSpan, fitWeek, monthOf, parentEvents, parentRaces, parentTrainings, periodTitle, SHOW_KINDS } from "@/lib/veliTakvimi";
 import { useOrtak } from "@/features/fitness/useOrtak";
 import { Icon } from "@/components/ui/Icon";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -50,7 +50,7 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
     const start = month && all.includes(month) ? month : today.slice(0, 7);
     const i = all.indexOf(start);
     // fit: { id, title, pick: { dow: "ana" | "yrd" | "yok" } } ya da null (fitness programı; bu cihazda hatırlanır)
-    return { months: prefill?.months?.length ? prefill.months.filter((m) => all.includes(m)) : all.slice(i, i + 3), title: s.title || "", note: s.note || "", size: s.size === "a4" ? "a4" : "tel", fit: s.fit?.id ? s.fit : null };
+    return { months: prefill?.months?.length ? prefill.months.filter((m) => all.includes(m)) : all.slice(i, i + 3), title: s.title || "", note: s.note || "", size: s.size === "a4" ? "a4" : "tel", fit: s.fit?.id ? s.fit : null, hide: cleanHide(s.hide) };
   });
   const [view, setView] = useState(false);
   // Fitness programı (Seyhun 2026-11-30): hazır programlar (koddakiler + Velora'nın yayınladıkları); yalnız PDF'e yansır
@@ -73,7 +73,8 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
   const put = (p) => setF((x) => ({ ...x, ...p }));
   const flip = (m) => put({ months: f.months.includes(m) ? f.months.filter((x) => x !== m) : [...f.months, m] });
   const months = useMemo(() => [...f.months].sort(), [f.months]);
-  const n = useMemo(() => parentTrainings(plans, months).length, [plans, months]);
+  const off = (k) => f.hide.includes(k);
+  const n = useMemo(() => (f.hide.includes("Antrenman") ? 0 : parentTrainings(plans, months).length), [plans, months, f.hide]);
   // Asıl yarış günleri yarış kayıtlarından (plan gidiş–dönüşü kapsayabilir)
   const [real, setReal] = useState({});
   const orgId = profile?.orgId || profile?.uid;
@@ -89,10 +90,11 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
     };
   }, [open, orgId]);
   const races = useMemo(() => parentRaces(plans, months, null, real), [plans, months, real]);
-  const nRace = races.length;
+  const evs = useMemo(() => parentEvents(plans, months, null, real), [plans, months, real]);
+  const cnt = (k) => (off(k) ? 0 : evs.filter((e) => e.kind === k).length);
   // Yarışın kimleri yarış planına yazılır (Takvim, PDF); yarışa katılacak hesaplar audUids (sporcu tarafında yalnız görünürlük)
   const setRaceAud = (r, aud) => updateRecord("plan", r.id, aud ? { aud, audUids: kim.uidsOf(aud) } : { aud: null, audUids: null }, { name: profile?.name ?? "Kullanıcı" });
-  const hol = useMemo(() => months.reduce((a, ym) => a + monthOf(ym).notes.filter((x) => !x.half).length, 0), [months, plans]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hol = useMemo(() => (f.hide.includes("Tatil") ? 0 : months.reduce((a, ym) => a + monthOf(ym).notes.filter((x) => !x.half).length, 0)), [months, plans, f.hide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Canlı takvim linki (Seyhun 2026-12-01): kulübün sitesindeki /takvim sayfası (dikiliyelken.com/takvim?k=…) uygulamadan canlı okur
   // (api/veli-takvim). Başlık, not ve fitness haftası linkle birlikte kaydedilir. Şimdilik yalnız Dikili'nin sitesinde sayfa var.
@@ -102,7 +104,7 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
   const copyLink = async () => {
     if (linking) return;
     setLinking(true);
-    const url = authFetch("/api/veli-takvim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "save", title: f.title.trim(), note: f.note.trim(), fit }) })
+    const url = authFetch("/api/veli-takvim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "save", title: f.title.trim(), note: f.note.trim(), fit, hide: f.hide }) })
       .then((r) => r.json())
       .then((j) => {
         if (!j.token) throw new Error(j.error || "Link hazırlanamadı");
@@ -124,15 +126,25 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
     setLinking(false);
   };
 
+  // Tür aç/kapat (Seyhun 2026-12-17): PDF'e ve canlı linke birlikte yansır; link varsa seçim hemen sunucuya yazılır
+  const flipKind = (k) => {
+    const hide = off(k) ? f.hide.filter((x) => x !== k) : [...f.hide, k];
+    put({ hide });
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ ...saved(), hide }));
+    } catch {}
+    if (site) authFetch("/api/veli-takvim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "hide", hide }) }).catch(() => {});
+  };
+
   const make = () => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ title: f.title, note: f.note, size: f.size, fit: f.fit }));
+      localStorage.setItem(KEY, JSON.stringify({ title: f.title, note: f.note, size: f.size, fit: f.fit, hide: f.hide }));
     } catch {}
     setView(true);
   };
   const load = useCallback(async () => {
     // Telefon (varsayılan, Seyhun 2026-11-27: WhatsApp'tan telefonda açılıyor): her ay ayrı uzun sayfa; A4: yazdırmak için
-    const opts = { plans, months, title: f.title.trim(), note: f.note.trim(), real, fit };
+    const opts = { plans, months, title: f.title.trim(), note: f.note.trim(), real, fit, hide: f.hide };
     const [{ loadFonts }] = await Promise.all([import("@/features/athletes/raceDocs")]);
     if (f.size === "a4") return (await import("./veliPdf")).buildParentPdf(opts, await loadFonts());
     return (await import("./veliPdfTelefon")).buildPhonePdf(opts, await loadFonts());
@@ -151,6 +163,16 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
                 {all.map((m) => (
                   <button key={m} type="button" data-press aria-pressed={f.months.includes(m)} className="tb-chip" onClick={() => flip(m)}>
                     {monthLabel(m)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="tb-k">Takvimde</div>
+              <div className="tb-chips">
+                {SHOW_KINDS.map((k) => (
+                  <button key={k} type="button" data-press aria-pressed={!off(k)} className="tb-chip" onClick={() => flipKind(k)}>
+                    {k}
                   </button>
                 ))}
               </div>
@@ -190,7 +212,7 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
                 </button>
               )}
             </div>
-            {races.length > 0 && (
+            {races.length > 0 && !off("Yarış") && (
               <div>
                 <div className="tb-k">Yarışlar · kimler katılır</div>
                 <div className="tb-list">
@@ -238,7 +260,7 @@ export function VeliTakvimi({ open, onClose, month, prefill }) {
             )}
             <div className="tb-sum" aria-live="polite">
               <b>{periodTitle(months) || "Ay seç"}</b>
-              {months.length > 0 && <small>{[`${n} antrenman`, nRace > 0 && `${nRace} yarış`, fit && `fitness ${fitSpan(fit)}`, `${hol} tatil`].filter(Boolean).join(" · ")}</small>}
+              {months.length > 0 && <small>{[!off("Antrenman") && `${n} antrenman`, cnt("Yarış") > 0 && `${cnt("Yarış")} yarış`, cnt("Kamp") > 0 && `${cnt("Kamp")} kamp`, cnt("Toplantı") > 0 && `${cnt("Toplantı")} toplantı`, fit && `fitness ${fitSpan(fit)}`, !off("Tatil") && `${hol} tatil`].filter(Boolean).join(" · ")}</small>}
             </div>
           </div>
         </Sheet>
