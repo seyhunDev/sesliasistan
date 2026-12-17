@@ -2,7 +2,7 @@
 // (telefon ekranı oranı), büyük takvim. Hücrede gün ve antrenman saati; yarış turuncu (antrenman da varsa üst yarı),
 // tatil kırmızı çerçeve + kısa adı. Altta o ayın yarış/tatil satırları ve o ayın saatleri, en altta not.
 import { CLUB } from "@/features/athletes/raceDocs";
-import { audGroups, audKey, eventKinds, fileName, fitDay, fitLines, hoursLines, monthOf, parentEvents, parentTrainings, periodTitle } from "@/lib/veliTakvimi";
+import { audGroups, audKey, cleanHide, eventKinds, fileName, fitDay, fitLines, hoursLines, monthOf, parentEvents, parentTrainings, periodTitle, shownEvents } from "@/lib/veliTakvimi";
 
 const W = 420;
 const H = 800;
@@ -12,7 +12,9 @@ const WK = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 const hm = (t) => (/^\d{1,2}:\d{2}/.test(t || "") ? t.slice(0, 5).padStart(5, "0") : "");
 
 // fit: fitness programı (lib/veliTakvimi.js fitWeek; Seyhun 2026-11-30): o günlerin köşesinde turuncu işaret, altta hafta düzeni
-export async function buildPhonePdf({ plans, months, title = "", note = "", real = {}, fit = null }, fonts) {
+export async function buildPhonePdf({ plans, months, title = "", note = "", real = {}, fit = null, hide: hide0 = [] }, fonts) {
+  const hide = cleanHide(hide0);
+  const noHol = hide.includes("Tatil");
   const [{ PDFDocument, rgb }, { default: fontkit }] = await Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit")]);
   const INK = rgb(0.09, 0.09, 0.11);
   const MUT = rgb(0.45, 0.45, 0.48);
@@ -34,9 +36,9 @@ export async function buildPhonePdf({ plans, months, title = "", note = "", real
   pdf.setCreator("Velora");
   const f = { r: await pdf.embedFont(fonts.sans, { subset: true }), b: await pdf.embedFont(fonts.sansB, { subset: true }) };
   const logo = fonts.logo ? await pdf.embedPng(fonts.logo).catch(() => null) : null;
-  const trainings = parentTrainings(plans, sorted);
+  const trainings = hide.includes("Antrenman") ? [] : parentTrainings(plans, sorted);
   // Yarış, kamp, toplantı (lib/veliTakvimi.js parentEvents): gün kutusunda kendi renginde
-  const races = parentEvents(plans, sorted, null, real);
+  const races = shownEvents(parentEvents(plans, sorted, null, real), hide);
   const KIND = { Yarış: RACE, Kamp: rgb(0.6, 0.42, 0.25), Toplantı: rgb(0.46, 0.33, 0.8) };
   const kc = (k) => KIND[k] || RACE;
   const PAL = [TR, rgb(0.06, 0.6, 0.38), rgb(0.52, 0.27, 0.82), rgb(0.05, 0.6, 0.66), rgb(0.86, 0.24, 0.55), rgb(0.45, 0.35, 0.22)];
@@ -56,7 +58,7 @@ export async function buildPhonePdf({ plans, months, title = "", note = "", real
 
   sorted.forEach((ym, pi) => {
     page = pdf.addPage([W, H]);
-    const mo = monthOf(ym, trainings, races);
+    const mo = monthOf(ym, trainings, races, { noHol });
     // Antet
     if (logo) page.drawImage(logo, { x: L, y: H - 52, width: 30, height: 30 });
     const hx = logo ? L + 38 : L;
@@ -67,7 +69,7 @@ export async function buildPhonePdf({ plans, months, title = "", note = "", real
     // Renk açıklaması
     let lx = L;
     let ly = 112;
-    const legend = [...groups.map((g) => [g, colorOf(g), "fill"]), ...eventKinds(races).map((k) => [k, kc(k), "fill"]), ...(fit ? [["Fitness", FIT, "fit"]] : []), ["Tatil", HOL, "line"]];
+    const legend = [...groups.map((g) => [g, colorOf(g), "fill"]), ...eventKinds(races).map((k) => [k, kc(k), "fill"]), ...(fit ? [["Fitness", FIT, "fit"]] : []), ...(noHol ? [] : [["Tatil", HOL, "line"]])];
     legend.forEach(([label, c, kind]) => {
       const lw = 16 + w(label, f.r, 10) + 14;
       if (lx + lw > R) {

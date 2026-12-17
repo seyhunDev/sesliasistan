@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/server/auth";
 import { liveCalendar } from "@/lib/canliTakvim";
+import { cleanHide } from "@/lib/veliTakvimi";
 import { DIKILI, DIKILI_ID } from "@/lib/club";
 
 export const runtime = "nodejs";
@@ -11,7 +12,8 @@ export const runtime = "nodejs";
 // GET ?k=TOKEN → JSON (lib/canliTakvim.js: yalnız antrenman, yarış, tatil, fitness haftası). Her siteden okunur (CORS *).
 // CDN 5 dakika saklar (Firestore okuması az kalsın); takvimdeki değişiklik en geç birkaç dakikada sayfaya yansır.
 // POST { action: "save", title, note, fit } (yalnız kulüp sahibi) → { token } (yoksa oluşturur, ayarları yazar);
-// "new" yenisini verir (eski link çalışmaz), "off" kapatır.
+// hide: kapatılan türler (Antrenman, Yarış, Kamp, Toplantı, Tatil). { action: "hide", hide } yalnız var olan linkin seçimini yazar
+// (PDF hazırla'da tür açılıp kapanınca; link yoksa oluşturmaz). "new" yenisini verir (eski link çalışmaz), "off" kapatır.
 const DAY = 864e5;
 const isoIn = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(ms));
 const ok = (t) => /^[A-Za-z0-9_-]{20,40}$/.test(t || "");
@@ -26,7 +28,7 @@ export async function GET(request) {
     const db = adminDb();
     const tok = await db.collection("veliTakvim").doc(k).get();
     if (!tok.exists) return bad();
-    const { uid, orgId, title, note, fit } = tok.data();
+    const { uid, orgId, title, note, fit, hide } = tok.data();
     const u = (await db.collection("users").doc(uid).get()).data() || {};
     if (u.veliToken !== k || (u.orgId || uid) !== orgId) return bad();
     const now = Date.now();
@@ -41,7 +43,7 @@ export async function GET(request) {
     const plans = ps.docs.map((d) => ({ ...d.data(), id: d.id }));
     const real = Object.fromEntries(rs.docs.map((d) => [d.id, d.data()]).filter(([, r]) => r.startDate).map(([id, r]) => [id, { startDate: r.startDate, endDate: r.endDate || "" }]));
     const club = u.clubId === DIKILI_ID ? DIKILI : cs?.exists ? cs.data() : null;
-    return NextResponse.json(liveCalendar({ plans, today, real, title, note, fit, club }), {
+    return NextResponse.json(liveCalendar({ plans, today, real, title, note, fit, club, hide }), {
       headers: { ...CORS, "cache-control": "public, max-age=60", "netlify-cdn-cache-control": "public, s-maxage=300, stale-while-revalidate=600" },
     });
   } catch (e) {
@@ -65,6 +67,10 @@ export async function POST(request) {
     const db = adminDb();
     const user = db.collection("users").doc(au.uid);
     let token = (await user.get()).data()?.veliToken || "";
+    if (b.action === "hide") {
+      if (token) await db.collection("veliTakvim").doc(token).set({ hide: cleanHide(b.hide) }, { merge: true });
+      return NextResponse.json({ token });
+    }
     if (b.action === "off" || b.action === "new") {
       if (token) await db.collection("veliTakvim").doc(token).delete();
       token = "";
@@ -73,7 +79,7 @@ export async function POST(request) {
         return NextResponse.json({ token: "" });
       }
     }
-    const data = { uid: au.uid, orgId: p.orgId, title: S(b.title, 40), note: S(b.note, 300), fit: cleanFit(b.fit), at: new Date().toISOString() };
+    const data = { uid: au.uid, orgId: p.orgId, title: S(b.title, 40), note: S(b.note, 300), fit: cleanFit(b.fit), hide: cleanHide(b.hide), at: new Date().toISOString() };
     if (!token) {
       token = randomBytes(18).toString("base64url");
       await user.set({ veliToken: token }, { merge: true });

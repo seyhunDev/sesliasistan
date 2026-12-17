@@ -3641,6 +3641,18 @@ group("Toplu antrenman")([
     const j = JSON.stringify(c);
     return c.months.join() === "2026-12,2027-01,2027-02,2027-03,2027-04" && c.trainings.length === 1 && c.trainings[0].end === "13:00" && c.races.find((r) => r.title === "Bahar Kupası")?.to === "2027-04-11" && c.holidays.some((h) => h.date === "2027-02-10" && h.name === "Yarıyıl tatili") && c.holidays.some((h) => h.date === "2027-01-01") && !j.includes("Diş hekimi") && c.fit.days.length === 1 && c.groups.join() === "Antrenman" && c.races.some((r) => r.kind === "Kamp" && r.from === "2027-01-20" && r.to === "2027-01-24") && c.races.some((r) => r.kind === "Toplantı" && r.time === "18:00") && c.races.find((r) => r.title === "Bahar Kupası")?.kind === "Yarış";
   })],
+  ["canlı takvim tür seçimi", F("Kamp ve Tatil kapalı: kamp, resmi ve kendi tatiller gönderilmez; yarış ve antrenman kalır", async () => {
+    const { liveCalendar } = await import("@/lib/canliTakvim");
+    const plans = [
+      { cat: "Antrenman", title: "Antrenman", date: "2026-12-05", time: "10:30" },
+      { cat: "Yarış", title: "Bahar Kupası", date: "2027-04-10" },
+      { cat: "Kamp", title: "Kış kampı", date: "2027-01-20", endDate: "2027-01-24" },
+      { cat: "Tatil", title: "Yarıyıl tatili", date: "2027-02-03", endDate: "2027-02-15" },
+    ];
+    const c = liveCalendar({ plans, today: "2026-12-01", hide: ["Kamp", "Tatil", "bilinmez"] });
+    const a = liveCalendar({ plans, today: "2026-12-01", hide: ["Antrenman"] });
+    return c.trainings.length === 1 && c.races.length === 1 && c.races[0].kind === "Yarış" && c.holidays.length === 0 && a.trainings.length === 0 && a.races.length === 2 && a.holidays.length > 0;
+  })],
   ["sesle tatil", F("'3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle' → Tatil 3–15 Şubat", async () => { const { interpretRules } = await import("@/lib/ai/rules"); const [d] = interpretRules("3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle", "2026-11-30"); return d.cat === "Tatil" && d.date === "2027-02-03" && d.endDate === "2027-02-15" && d.title === "Yarıyıl tatili" && TBT.isHolidayPlan(d); })],
   ["hafta sonları + tatil", F("Ara–Şub 26 gün, 1 Ocak dahil, var olan 5 Aralık atlanır", () => { const r = TBA.bulkPlan({ months: ["2026-12", "2027-01", "2027-02"], mode: "weekend", holidays: true, from: "2026-11-26", time: "10:30" }, TBP); return r.add.length === 26 && r.skip[0] === "2026-12-05" && r.add.includes("2027-01-01"); })],
   ["hafta içi bayram tek", F("Mayıs 2027 hafta içi + bayramlar: aynı gün bir kez", () => { const r = TBA.bulkPlan({ months: ["2027-05"], mode: "weekday", holidays: true, from: "2026-11-26" }, []); return new Set(r.add).size === r.add.length && r.add.includes("2027-05-17") && r.add.includes("2027-05-16"); })],

@@ -4,7 +4,7 @@
 // Kişisel planlar, görevler, notlar, kişi adları girmez. Saf modül (testlerde de kullanılır).
 import { holidaysIn } from "./tatiller.js";
 import { audLabel } from "./kimler.js";
-import { isRacePlan, parentEvents, parentTrainings, realDates, shiftDay, trainLabel } from "./veliTakvimi.js";
+import { cleanHide, isRacePlan, parentEvents, parentTrainings, realDates, shiftDay, shownEvents, trainLabel } from "./veliTakvimi.js";
 
 const hm = (t) => (/^\d{1,2}:\d{2}/.test(t || "") ? t.slice(0, 5).padStart(5, "0") : "");
 const S = (v, n = 80) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -48,11 +48,13 @@ export function liveHolidays(plans = [], from, to) {
 }
 
 // Sayfanın bütün verisi
-export function liveCalendar({ plans = [], today, real = {}, title = "", note = "", fit = null, club = null }) {
+export function liveCalendar({ plans = [], today, real = {}, title = "", note = "", fit = null, club = null, hide: hide0 = [] }) {
+  // Kapatılan türler (PDF hazırla'da seçilir, linkle saklanır) sayfaya hiç gönderilmez
+  const hide = cleanHide(hide0);
   const months = liveMonths(plans, today, real);
   const from = `${months[0]}-01`;
   const to = shiftDay(`${ymPlus(months.at(-1), 1)}-01`, -1);
-  const trainings = parentTrainings(plans, months).map((p) => ({
+  const trainings = (hide.includes("Antrenman") ? [] : parentTrainings(plans, months)).map((p) => ({
     date: p.date,
     time: hm(p.time),
     end: hm(p.endTime),
@@ -61,7 +63,7 @@ export function liveCalendar({ plans = [], today, real = {}, title = "", note = 
     aud: trainLabel(p.aud),
   }));
   // Yarış, kamp, toplantı (kind; Seyhun 2026-12-17): sitede kendi renginde. Alan adı eski sayfayla uyumlu kalsın diye "races"
-  const races = parentEvents(plans, months, null, real).map((r) => ({ from: r.date, to: r.endDate || r.date, kind: r.kind, time: r.kind === "Toplantı" ? hm(r.time) : "", title: S(r.title) || r.kind, place: S(r.place), aud: r.aud ? audLabel(r.aud) : "" }));
+  const races = shownEvents(parentEvents(plans, months, null, real), hide).map((r) => ({ from: r.date, to: r.endDate || r.date, kind: r.kind, time: r.kind === "Toplantı" ? hm(r.time) : "", title: S(r.title) || r.kind, place: S(r.place), aud: r.aud ? audLabel(r.aud) : "" }));
   const groups = [...new Set(trainings.map((t) => t.aud))];
   return {
     today,
@@ -72,7 +74,7 @@ export function liveCalendar({ plans = [], today, real = {}, title = "", note = 
     groups: [...groups.filter((g) => g === "Antrenman"), ...groups.filter((g) => g !== "Antrenman").sort((a, b) => a.localeCompare(b, "tr"))],
     trainings,
     races,
-    holidays: liveHolidays(plans, from, to),
+    holidays: hide.includes("Tatil") ? [] : liveHolidays(plans, from, to),
     fit: fit?.days?.length ? { title: S(fit.title, 60), days: fit.days.map((d) => ({ dow: d.dow, name: S(d.name, 60), main: !!d.main })) } : null,
   };
 }
