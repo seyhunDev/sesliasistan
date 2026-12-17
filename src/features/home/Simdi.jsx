@@ -63,7 +63,7 @@ export function useSimdi({ inbox, onInbox, fit = null }) {
     const r = (race.open || []).find((x) => x?.startDate && x.startDate <= today && (x.endDate || x.startDate) >= today);
     if (r) return { dot: true, t: r.name || "Yarış", s: ["Bugün", r.place].filter(Boolean).join(" · "), go: "Yönet", href: `/yaris?r=${r.id}`, race: { id: r.id, name: r.name || "", count: r.count || 0 } };
   }
-  if (hava?.bad) return { cls: "al", t: `Kuvvetli rüzgâr · ${hava.kn} kn`, s: [hava.dir, hava.gust ? `hamle ${hava.gust} kn` : ""].filter(Boolean).join(" · ") || "Denize çıkmadan bak", go: "Hava", href: "/weather" };
+  if (hava?.bad) return { cls: "al", t: `Kuvvetli rüzgâr · ${hava.kn} kn`, s: [hava.dir, hava.gust ? `sağanak ${hava.gust} kn` : ""].filter(Boolean).join(" · ") || "Denize çıkmadan bak", go: "Hava", href: "/weather" };
   const n = inbox?.list?.length || 0;
   if (n >= 5) return { cls: "am", t: `${n} iş bekliyor`, s: inbox.list.slice(0, 2).map((x) => x.title).join(" · "), go: "Aç", on: onInbox };
   const list = dayPlans(plans, today);
