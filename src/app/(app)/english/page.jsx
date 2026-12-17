@@ -363,7 +363,7 @@ export default function EnglishPage() {
 
   return (
     // Menü ekranları (Bugün ne çalışalım, bölüm sayfası) B kâğıt (2026-12-06, kagit-sayfa.css main.en-kg); çalışma ekranları koyu kalır
-    <main data-theme={enMenu ? "light" : "dark"} className={`sahne-pg ${enMenu ? "en-kg" : "navy fit-dark"} relative mx-auto flex min-h-dvh ${wide ? "max-w-[64rem] md:px-10" : "max-w-[30rem]"} flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+1rem)]`}>
+    <main data-theme={enMenu ? "light" : "dark"} className={`sahne-pg ${enMenu ? "en-kg dz dzp" : "navy fit-dark"} relative mx-auto flex min-h-dvh ${wide ? "max-w-[64rem] md:px-10" : "max-w-[30rem]"} flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+1rem)]`}>
       {enMenu ? null : isChunk ? <Glow /> : <Photo />}
       {isChunk ? (
         !deck ? (

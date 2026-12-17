@@ -188,7 +188,7 @@ function Attendance({ kind }) {
   }, []);
 
   return (
-    <main data-theme="dark" className={`sh ya-sh ${liveHead.variable}`}>
+    <main data-theme="dark" className={`sh ya-sh dz dzp ${liveHead.variable}`}>
       <header className="sh-top">
         <BackLink href="/" aria-label="Geri" data-press className="sh-rb">
           <Icon name="back" className="size-5" />

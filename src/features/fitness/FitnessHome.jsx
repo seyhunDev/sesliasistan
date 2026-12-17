@@ -355,7 +355,7 @@ export function FitnessHome() {
 
   if (edit) {
     return (
-      <main className={`fs ${liveHead.variable} mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]`}>
+      <main className={`fs dz dzp ${liveHead.variable} mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]`}>
         <PageHeader title={edit.prog.for ? `${edit.prog.forName} için program` : edit.simple ? "Programın hazır" : edit.fresh ? "Yeni program" : "Programı düzenle"} back="/fitness" />
         <ProgramEditor key={edit.k} prog={edit.prog} fresh={edit.fresh} simple={edit.simple} busy={busy} onSave={save} onCancel={() => {
           setEdit(null);
@@ -384,7 +384,7 @@ export function FitnessHome() {
       <Tabs tab={tab} setTab={setTab} withAth={athletes.length > 0} />
     </>
   );
-  const darkMain = `fs ${liveHead.variable} relative mx-auto min-h-dvh max-w-[30rem] px-4 pb-[calc(var(--stage-h,6rem)+2rem)] md:max-w-[40rem]`;
+  const darkMain = `fs dz dzp ${liveHead.variable} relative mx-auto min-h-dvh max-w-[30rem] px-4 pb-[calc(var(--stage-h,6rem)+2rem)] md:max-w-[40rem]`;
 
   if (tab === "food") {
     return (
@@ -469,7 +469,7 @@ export function FitnessHome() {
   // Sporcunun haftalık değerlendirmesi (sporcu sayfasındaki Değerlendirme): tam sayfa, geri ile sporcu sayfasına
   if (ath && revOpen && (selRow || selAth)) {
     return (
-      <main className={`fs ${liveHead.variable} mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)] md:max-w-[40rem]`}>
+      <main className={`fs dz dzp ${liveHead.variable} mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)] md:max-w-[40rem]`}>
         <FitReview orgId={orgId} uid={ath} name={selAth?.name || selRow?.name || ""} meta={athMeta(selAth, selRow?.prog, today)} prog={selRow?.prog} plans={selRow?.plans || []} today={today} onBack={() => setRevOpen(false)} />
       </main>
     );
@@ -478,7 +478,7 @@ export function FitnessHome() {
   // Sporcu sayfası (Sporcular listesinden): tam sayfa, geri ile listeye
   if (ath && (selRow || selAth)) {
     return (
-      <main className={`fs ${liveHead.variable} mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)] md:max-w-[40rem]`}>
+      <main className={`fs dz dzp ${liveHead.variable} mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)] md:max-w-[40rem]`}>
         <AthletePage
           name={selAth?.name || selRow?.name || ""}
           row={selRow}

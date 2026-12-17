@@ -42,7 +42,7 @@ export function KuluplerSayfasi() {
   const email = String(user?.email || profile?.email || "").toLowerCase();
   if (profile?.role !== "owner" || email !== VELORA_ADMIN) return null;
   return (
-    <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg dz dzp ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <SheetTone.Provider value="sahne">
         <Kulupler />
       </SheetTone.Provider>

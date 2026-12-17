@@ -109,7 +109,7 @@ export function SporcuHome() {
   );
   return (
     <>
-      <main data-theme="light" className={`sh pro sp kg ${liveHead.variable}`} data-home-sporcu>
+      <main data-theme="light" className={`sh pro sp kg dz dzp ${liveHead.variable}`} data-home-sporcu>
         <SahneTop inbox={inbox} onInbox={() => setSheet(true)} onMenu={() => setMenu(true)} onAdd={parent ? () => setAdd(true) : null} />
         {parent ? <Layout inbox={inbox} onInbox={() => setSheet(true)} folds={folds} simdi={simdi} bugun={<Gorevler />} /> : <Sade fit={fit} live={live} tr={tr} />}
       </main>

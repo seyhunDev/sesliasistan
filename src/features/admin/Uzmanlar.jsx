@@ -100,7 +100,7 @@ export function UzmanlarSayfasi() {
   const { profile } = useAuth();
   if (profile?.role !== "owner") return null;
   return (
-    <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg dz dzp ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <Uzmanlar org={profile.orgId} />
     </main>
   );

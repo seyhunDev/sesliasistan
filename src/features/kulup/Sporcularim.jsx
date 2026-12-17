@@ -44,7 +44,7 @@ function Sporcularim({ org, uid }) {
   const tarih = (v) => (v?.toDate ? v.toDate().toLocaleDateString("tr-TR") : "");
   const eksik = (a) => [!a.studentBirthDate && !a.dogumYili && "doğum tarihi", !a.tyfNo && "TYF no", !a.parentPhone && "veli telefonu"].filter(Boolean);
   return (
-    <main className="sahne-pg mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]">
       <section className="pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />

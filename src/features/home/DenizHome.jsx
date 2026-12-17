@@ -285,7 +285,7 @@ export function Deniz({ inbox, onInbox }) {
         {waiting.length > 0 && <Bekleyen list={waiting} onOpen={onInbox} />}
         {sport && <Yoklama today={today} />}
         {fw.n > 0 && <Fitness fw={fw} today={today} />}
-        {sport && <Aidat />}
+        {sport && h.owner && <Aidat />}
         {sport && <Yaris card={card} admin={admin} today={today} />}
         {admin && <Hesaplar />}
         <section className="dz-t dz-apps" aria-label="Uygulamalar" style={{ "--i": 8 }}>
