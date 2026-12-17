@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBilgi, useTekneler } from "@/features/bilgi/bilgiStore";
 import { membersOf } from "@/lib/bilgi";
 import { bilgiOrg } from "@/lib/kinds";
 import { useNow } from "@/hooks/useNow";
-import { SailDay } from "./SailDay";
+import { SailDay, loadSail } from "./SailDay";
 import { useT } from "@/features/i18n/LangProvider";
 
 // VİTRİN KARTLARI (Seyhun 2026-11-28 "Velora Sailing'i sadece bir buton olarak değil, güzel bir tasarımla, telefonda yatayda full göstermek istiyorum;
@@ -54,6 +54,29 @@ function YonetArt({ still }) {
   );
 }
 
+// Kare (ana sayfa Uygulamalar): gerçekçi orsa-pupa antrenmanı (live.js SailLive.yonet; Seyhun 2026-12-17 "tekneler gerçekçi gitsin,
+// Optimist, hızlar, çizgiler"; örnek https://claude.ai/artifact/QL8poBRpiMA4XTcwyqomn8). Betikler Velora Sailing karesiyle ortak, bir kez yüklenir.
+function YonetLive() {
+  const box = useRef(null);
+  useEffect(() => {
+    let stop = null;
+    let on = true;
+    loadSail().then(() => {
+      if (!on || !box.current || !window.SailLive) return;
+      try {
+        stop = window.SailLive.yonet(box.current);
+      } catch {
+        /* çizilemezse boş deniz kalır */
+      }
+    });
+    return () => {
+      on = false;
+      stop?.();
+    };
+  }, []);
+  return <span ref={box} className="kg-thumb" aria-hidden="true" />;
+}
+
 const PLAY = (
   <svg viewBox="0 0 12 12" aria-hidden="true">
     <path d="M2.5 1.5v9l8-4.5z" fill="currentColor" />
@@ -93,7 +116,7 @@ function YonetCard({ profile, still, kare }) {
     return (
       <Link href="/bilgi/yonet" className="kg-app">
         <span className="kg-art kg-art-yon">
-          <YonetArt still={still} />
+          <YonetLive />
         </span>
         <span className="kg-app-t">
           <b>{T("Antrenmanı yönet")}</b>

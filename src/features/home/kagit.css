@@ -347,3 +347,9 @@ main.kg .sh-d1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   main.sh.kg .kg-v2 .sh-tile .sh-s { order: 3; font-size: .8rem; color: var(--kg-mut); max-width: 100%; }
   .kg-v2 .kg-apps { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; }
 }
+
+/* Canlı kareler (public/vitrin/sail/live.js): sol üstte rüzgâr; deniz zemini antrenman haritası gibi */
+.kg-art-yon { background: #0b1d33; }
+.kg-art-sail { background: #0f2a47; }
+.sl-wind { position: absolute; left: .5rem; top: .5rem; z-index: 1; display: flex; align-items: center; gap: .25rem; padding: .1875rem .5rem .1875rem .4375rem; border-radius: 999px; background: rgba(11, 20, 36, .55); font-size: .6875rem; font-weight: 600; line-height: 1; color: #dbe7f5; pointer-events: none; }
+.sl-wind i { display: inline-block; font-style: normal; font-size: .75rem; }

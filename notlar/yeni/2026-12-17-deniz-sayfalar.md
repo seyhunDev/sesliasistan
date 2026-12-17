@@ -30,3 +30,7 @@
 
 ## Açılan pencereler (Sheet) deniz görünümünde
 - Panel bg-card (= %7 beyaz) olduğu için arkadaki sayfa içinden okunuyordu. Sheet.jsx panele `sheet-panel` sınıfı; deniz-sayfa.css'te neredeyse opak koyu deniz (rgba(14,29,50,.96)) + blur(28px). İçteki kutular cam kalır.
+
+## Ana sayfa animasyonları gerçekçi (örnek QL8poBRpiMA4XTcwyqomn8, "Yap")
+- public/vitrin/sail/live.js (Velora dosyası): SailLive.sail = hazır senaryo gerçek hızda, hepsi Optimist, iz + "kn"; SailLive.yonet = orsa-pupa antrenmanı (start hattı, şamandıra, laylinelar, tramolada yavaşlama, salınan rüzgâr, "1302 · 3,6 kn"). Ekranda değilken durur.
+- SailDay kare ve Vitrin YonetCard kare bunu kullanır; eski 7 sn'lik hızlandırılmış ön izleme ve üçgenli YonetArt yalnız eski geniş kartta kaldı. Sailing klasörü yeniden kopyalanırsa live.js silinmemeli.

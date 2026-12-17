@@ -11,14 +11,15 @@ import { useT } from "@/features/i18n/LangProvider";
 // Animasyon Sailing'in kendi kodu: public/vitrin/sail/ (engine, boat-draw, rules, scenarios, thumbs; velora-sailing deposundan kopya,
 // yeni senaryolar için o klasör yeniden kopyalanır). Betikler yalnız bu kart açılınca bir kez yüklenir. Hareket azaltılmışsa durağan kare (thumbs.js).
 // İzlenenler: Sailing kendi kaydını kendi sitesinde tutar, Velora göremez; Velora bu karttan açılanları cihazda hatırlar (sa-sail-izlenen).
-const FILES = ["engine", "boat-draw", "rules", "scenarios", "thumbs"];
+// live: ana sayfa karelerinin gerçek hızda Optimist çizimi (Velora dosyası, Sailing kopyası değil; Seyhun 2026-12-17)
+const FILES = ["engine", "boat-draw", "rules", "scenarios", "thumbs", "live"];
 const SEEN_KEY = "sa-sail-izlenen";
 const DAY_KEY = "sa-sail-gun";
 let loading = null;
 
-function loadSail() {
+export function loadSail() {
   if (typeof window === "undefined") return Promise.resolve(null);
-  if (window.SCENARIOS && window.SailThumbs) return Promise.resolve(window.SCENARIOS);
+  if (window.SCENARIOS && window.SailThumbs && window.SailLive) return Promise.resolve(window.SCENARIOS);
   if (!loading) {
     loading = FILES.reduce(
       (p, f) =>
@@ -104,6 +105,16 @@ export function SailDay({ kare = false } = {}) {
     if (!el || !id || !window.SailThumbs) return;
     const s = window.SCENARIOS.find((x) => x.id === id);
     el.textContent = "";
+    // Kare: senaryo gerçek hızında, hepsi Optimist, iz çizgisi ve hız (live.js; Seyhun 2026-12-17 "gerçekçi olsun")
+    if (kare && window.SailLive) {
+      let stop = null;
+      try {
+        stop = window.SailLive.sail(el, s);
+      } catch {
+        /* çizilemezse boş deniz kalır */
+      }
+      return () => stop?.();
+    }
     try {
       el.appendChild(window.SailThumbs.make(s, { meet: true }));
     } catch {
@@ -113,7 +124,7 @@ export function SailDay({ kare = false } = {}) {
       window.SailThumbs.reset();
       el.textContent = "";
     };
-  }, [id]);
+  }, [id, kare]);
   const other = () => {
     const n = step + 1;
     setStep(n);
