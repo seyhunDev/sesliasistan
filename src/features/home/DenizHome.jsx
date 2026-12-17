@@ -12,7 +12,8 @@ import { useRaceHome } from "@/features/athletes/raceHome";
 import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { sameRace, useTakip } from "@/features/liveScreen/Takip";
 import { useWeather, usePlace } from "@/features/weather/useWeather";
-import { nowOf, windName } from "@/features/weather/weather";
+import { dayHours, nowOf, windName } from "@/features/weather/weather";
+import { H0, H1, useObsRows } from "@/features/weather/WxPanel";
 import { useAdd } from "@/features/add/AddProvider";
 import { useNow } from "@/hooks/useNow";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
@@ -38,20 +39,29 @@ const hOf = (t) => (t && /^\d{1,2}:\d{2}/.test(t) ? +t.split(":")[0] + +t.split(
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const tl = (n) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.round(n || 0))} ₺`;
 
-// Şu anki rüzgâr (kn, hamle, geldiği yön derece ve adı), sıcaklık, yer adı
+// Şu anki rüzgâr (kn, hamle, geldiği yön derece ve adı), sıcaklık, yer adı; son 2 saatte istasyon ölçümü varsa rakam ölçülenden.
+// rows: bugünün saat saat tahmini, obs: bugünün ölçülenleri (grafik için)
 function useDenizHava() {
   const { w } = useWeather();
   const place = usePlace();
+  const today = todayStr();
+  const obs = useObsRows(today, today).rows;
+  const rows = dayHours(w, today) || [];
   const n = nowOf(w);
-  if (!n) return { place: place?.name || "" };
-  const deg = n.dir != null ? +n.dir : null;
+  if (!n) return { place: place?.name || "", rows, obs };
+  const last = obs.at(-1);
+  const real = last && new Date().getHours() - +last.hh <= 2 ? last : null;
+  const deg = real?.dir != null ? +real.dir : n.dir != null ? +n.dir : null;
   return {
-    kn: Math.round(n.wind ?? 0),
-    gust: n.gust != null ? Math.round(n.gust) : null,
+    kn: Math.round(real ? real.wind : n.wind ?? 0),
+    gust: real?.gust != null ? Math.round(real.gust) : n.gust != null ? Math.round(n.gust) : null,
     deg,
     name: deg != null ? windName(deg)[0] : "",
     t: n.t != null ? Math.round(n.t) : null,
     place: place?.name || "",
+    real: real ? real.hh : null,
+    rows,
+    obs,
   };
 }
 
@@ -128,8 +138,8 @@ function SeaCanvas({ kn, deg, hour }) {
       ctx.fillRect(0, 0, w, hz + 2);
       // güneş (gece ay): gün boyunca soldan sağa yay çizer
       const f = pal.moon ? 0.75 : Math.min(1, Math.max(0, (hr - 6) / 14));
-      const sx = w * (0.12 + 0.76 * f);
-      const sy = hz * (pal.moon ? 0.22 : 0.62 - 0.5 * Math.sin(Math.PI * f));
+      const sx = w * (0.14 + 0.66 * f);
+      const sy = hz * (pal.moon ? 0.4 : 0.74 - 0.42 * Math.sin(Math.PI * f));
       const rg = ctx.createRadialGradient(sx, sy, 0, sx, sy, w * 0.35);
       rg.addColorStop(0, pal.sun);
       rg.addColorStop(0.1, pal.sun + "aa");
@@ -140,8 +150,10 @@ function SeaCanvas({ kn, deg, hour }) {
       ctx.beginPath();
       ctx.arc(sx, sy, Math.min(26, w * 0.035), 0, 7);
       ctx.fill();
+      // ufuk keskin değil: deniz gökyüzünün alt renginden başlayıp yumuşakça koyulaşır (Seyhun 2026-12-17 "daha soft geçiş")
       g = ctx.createLinearGradient(0, hz, 0, h);
-      g.addColorStop(0, pal.sea[0]);
+      g.addColorStop(0, pal.sky[1]);
+      g.addColorStop(0.16, pal.sea[0]);
       g.addColorStop(1, pal.sea[1]);
       ctx.fillStyle = g;
       ctx.fillRect(0, hz, w, h - hz);
@@ -226,17 +238,25 @@ function SeaCanvas({ kn, deg, hour }) {
         ctx.lineTo(px - ux * len, py - uy * len);
         ctx.stroke();
       }
-      // üstte yazı için hafif gölge, altta derin denize geçiş
+      // ufukta pus: gökyüzü ile deniz arasında ince, yumuşak ışık bandı
+      g = ctx.createLinearGradient(0, hz - 34, 0, hz + 46);
+      g.addColorStop(0, "rgba(255,255,255,0)");
+      g.addColorStop(0.45, pal.sky[1] + "88");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, hz - 34, w, 80);
+      // üstte yazı için hafif gölge, altta derin denize uzun geçiş
       g = ctx.createLinearGradient(0, 0, 0, h * 0.4);
       g.addColorStop(0, "rgba(0,20,40,.3)");
       g.addColorStop(1, "rgba(0,20,40,0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h * 0.4);
-      g = ctx.createLinearGradient(0, h * 0.72, 0, h);
+      g = ctx.createLinearGradient(0, hz + (h - hz) * 0.25, 0, h);
       g.addColorStop(0, "rgba(13,53,82,0)");
+      g.addColorStop(0.6, "rgba(13,53,82,.75)");
       g.addColorStop(1, "#0d3552");
       ctx.fillStyle = g;
-      ctx.fillRect(0, h * 0.72, w, h * 0.28 + 1);
+      ctx.fillRect(0, hz + (h - hz) * 0.25, w, h);
     };
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
@@ -275,6 +295,9 @@ export function Deniz({ inbox, onInbox }) {
   const todayList = dayPlans(plans, today);
   const steps = card?.race ? todayList.filter((p) => raceLinked(p, card.race)) : [];
   const skip = new Set(steps.map((p) => p.id));
+  // Günün işi kartında gösterilen plan Bugün kutusunda tekrar yok (Seyhun 2026-12-17 "gereksiz tekrar"); başka plan kalmazsa kutu da yok
+  const inCard = (p) => !!card?.t && card.t.includes(p.title || "Plan") && (!p.time || card.t.startsWith(p.time.slice(0, 5)));
+  const rest = todayList.filter((p) => !skip.has(p.id) && !inCard(p));
   const todayIds = new Set(todayList.map((p) => p.id));
   const waiting = (inbox.list || []).filter((x) => !(x.tag || "").startsWith("summary-") && !((x.tag || "").startsWith("remind-") && todayIds.has(x.tag.slice(7))));
   const fit = useMemo(() => fitDays(plans, fitOthers || [], members, h.profile?.uid), [plans, fitOthers, members, h.profile?.uid]);
@@ -289,7 +312,7 @@ export function Deniz({ inbox, onInbox }) {
         <Focus card={card} steps={steps} />
       </section>
       <div className="dz-grid">
-        <Bugun list={todayList.filter((p) => !skip.has(p.id))} nowH={hour} />
+        {(!todayList.length || rest.length > 0) && <Bugun list={rest} nowH={hour} />}
         {waiting.length > 0 && <Bekleyen list={waiting} onOpen={onInbox} />}
         {sport && <Yoklama today={today} />}
         {fw.n > 0 && <Fitness fw={fw} today={today} />}
@@ -309,25 +332,105 @@ function Hero({ wx }) {
   const k = useCount(wx.kn ?? null);
   if (wx.kn == null)
     return (
-      <div className="dz-hero dz-sk" aria-hidden="true">
-        <i className="dz-sk-big" />
-        <i className="dz-sk-l" />
+      <div className="dz-wx">
+        <div className="dz-hero dz-sk" aria-hidden="true">
+          <i className="dz-sk-big" />
+          <i className="dz-sk-l" />
+        </div>
       </div>
     );
   return (
-    <Link href="/weather" className="dz-hero" data-press aria-label={`Hava: ${wx.kn} knot ${wx.name}`}>
-      <span className="dz-place">{wx.place ? `Hava · ${wx.place}` : "Hava"}</span>
-      <span className="dz-kn num">
-        {k}
-        <small>kn</small>
-      </span>
-      <span className="dz-wl">
+    <div className="dz-wx">
+      <Link href="/weather" className="dz-hero" data-press aria-label={`Hava: ${wx.kn} knot ${wx.name}`}>
+        <span className="dz-place">{wx.place ? `Hava · ${wx.place}` : "Hava"}</span>
+        <span className="dz-kn num">
+          {k}
+          <small>kn</small>
+        </span>
+      </Link>
+      {wx.rows.length > 0 && <MiniRuzgar rows={wx.rows} obs={wx.obs} real={wx.real} />}
+      <Link href="/weather" className="dz-wl">
         {wx.deg != null && (
-          <svg viewBox="0 0 24 24" width="20" height="20" style={{ transform: `rotate(${wx.deg + 180}deg)` }} aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" style={{ transform: `rotate(${wx.deg + 180}deg)` }} aria-hidden="true">
             <path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}
         {[wx.name, wx.t != null ? `${wx.t}°` : "", wx.gust != null && wx.gust > wx.kn ? `hamle ${wx.gust}` : ""].filter(Boolean).join(" · ")}
+      </Link>
+    </div>
+  );
+}
+
+// Günün rüzgârı (Seyhun 2026-12-17 "grafiği görmek istiyorum… beklenen ve gerçekleşen; çok detaylı olmasın"): 06–24 arası
+// beyaz ince çizgi + yumuşak alan = tahmin, noktalı = sağanak, turuncu çizgi ve noktalar = ölçülen, kesik dikey = şimdi. Dokununca Hava.
+function useBoxW() {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w];
+}
+function MiniRuzgar({ rows, obs, real }) {
+  const [ref, W] = useBoxW();
+  const now = useNow(60000);
+  const H = 116;
+  const top0 = 12;
+  const bot = H - 20;
+  const pts = rows.filter((r) => +r.hh >= H0 && r.wind != null).map((r) => ({ x: +r.hh, w: r.wind, g: r.gust ?? r.wind }));
+  const ob = (obs || []).filter((o) => +o.hh >= H0).map((o) => ({ x: +o.hh, w: o.wind }));
+  const max = Math.max(10, ...pts.map((p) => p.g), ...ob.map((o) => o.w)) * 1.12;
+  const X = (hh) => ((hh - H0) / (H1 - 1 - H0)) * W;
+  const Y = (k) => bot - (k / max) * (bot - top0);
+  const line = (a, key) => a.map((p, i) => `${i ? "L" : "M"}${X(p.x).toFixed(1)} ${Y(p[key]).toFixed(1)}`).join(" ");
+  const nowH = now.getHours() + now.getMinutes() / 60;
+  const peak = pts.reduce((m, p) => (p.w > (m?.w ?? -1) ? p : m), null);
+  return (
+    <Link href="/weather" className="dz-chart" ref={ref} aria-label="Bugünün rüzgârı">
+      {W > 0 && pts.length > 1 && (
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+          <defs>
+            <linearGradient id="dzA" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity=".32" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {[0.5, 1].map((f) => (
+            <line key={f} x1="0" x2={W} y1={Y(max * f * 0.85)} y2={Y(max * f * 0.85)} stroke="#fff" strokeOpacity=".08" />
+          ))}
+          <path d={`${line(pts, "w")} L${X(pts.at(-1).x)} ${bot} L${X(pts[0].x)} ${bot}Z`} fill="url(#dzA)" className="dz-ch-a" />
+          <path d={line(pts, "g")} fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="1.2" strokeDasharray="2 4" strokeLinecap="round" />
+          <path d={line(pts, "w")} fill="none" stroke="#fff" strokeOpacity=".9" strokeWidth="1.8" strokeLinejoin="round" pathLength="1" className="dz-ch-l" />
+          {ob.length > 1 && <path d={line(ob, "w")} fill="none" stroke="#ffb38a" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" pathLength="1" className="dz-ch-l" />}
+          {ob.map((o, i) => (
+            <circle key={o.x} cx={X(o.x)} cy={Y(o.w)} r={i === ob.length - 1 ? 3.6 : 2} fill="#ffb38a" className={i === ob.length - 1 ? "dz-ch-now" : ""} />
+          ))}
+          {nowH >= H0 && nowH <= H1 - 1 && <line x1={X(nowH)} x2={X(nowH)} y1={top0 - 6} y2={bot} stroke="#fff" strokeOpacity=".5" strokeDasharray="2 3" />}
+          {peak && (
+            <text x={Math.min(W - 4, Math.max(14, X(peak.x)))} y={Y(peak.w) - 7} textAnchor="middle" className="dz-ch-pk">
+              {Math.round(peak.w)}
+            </text>
+          )}
+          {[6, 12, 18, 23].map((hh) => (
+            <text key={hh} x={hh === 6 ? 0 : hh === 23 ? W : X(hh)} y={H - 4} textAnchor={hh === 6 ? "start" : hh === 23 ? "end" : "middle"} className="dz-ch-h">
+              {String(hh).padStart(2, "0")}
+            </text>
+          ))}
+        </svg>
+      )}
+      <span className="dz-ch-lg">
+        <i />
+        tahmin
+        {ob.length > 0 && (
+          <>
+            <i data-o="1" />
+            {real ? `ölçülen ${real}:00` : "ölçülen"}
+          </>
+        )}
       </span>
     </Link>
   );
@@ -338,16 +441,7 @@ function Focus({ card, steps }) {
   const router = useRouter();
   const { open: openPlan } = usePlanOpen();
   const { openAdd } = useAdd();
-  if (!card)
-    return (
-      <div className="dz-focus dz-glass">
-        <span className="dz-kick">Bugün</span>
-        <b className="dz-ft">Plan yok</b>
-        <button type="button" className="dz-btn dz-btn-g" data-press onClick={() => openAdd({ type: "plan" })}>
-          + Plan ekle
-        </button>
-      </div>
-    );
+  if (!card) return null; // plan yoksa Bugün kutusu söyler (aynı şey iki kez çıkmasın)
   const go = () => (card.on ? card.on() : card.href && router.push(card.href));
   const kick = card.dot ? "Canlı" : card.cls === "al" ? "Dikkat" : card.cls === "am" ? "Bekleyen" : card.go === "Başlat" ? "Sıradaki antrenman" : "Şimdi";
   const low = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
