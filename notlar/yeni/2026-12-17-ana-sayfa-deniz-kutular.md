@@ -11,3 +11,8 @@
 
 ## Tasarım
 - Ana sayfa dili: üstte canlı deniz, altında derin deniz zemini (#0d3552 → #0b1424), buzlu cam kutular, beyaz yazı, ince büyük rakamlar, tek aksiyon rengi turuncu #ff6b4a. Alt çubuk ve iPad sol menüsü bu sayfada koyu cam.
+
+## Düzeltme (2026-12-17, Seyhun'un telefon ekranı)
+- Rüzgâr rakamının sağında günün rüzgâr grafiği (MiniRuzgar: 06–24, beyaz tahmin + alan, noktalı sağanak, turuncu ölçülen, kesik şimdi çizgisi; dokununca Hava). Büyük rakam son 2 saatte ölçüm varsa ölçülenden.
+- Ufuk ve bant sonu yumuşak (gökyüzü renginden denize geçiş, pus bandı, uzun koyulaşma); kutular bulanıktan netleşerek gelir.
+- Tekrar yok: plan yokken günün işi kartı çıkmaz (Bugün kutusu "Plan yok +" der); kartta gösterilen plan Bugün listesinde yok, başka plan kalmazsa Bugün kutusu da yok.
