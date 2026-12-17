@@ -1,0 +1,11 @@
+{
+ "akislar": [
+  ["Açılış ve sayfalarda dolaşma", "Açılış, ana sayfa, alt çubukla Takvim, Görevler", "hazir"],
+  ["Giriş", "Giriş ekranı, kullanıcı adı, şifre, ana sayfa", "sirada"],
+  ["Yeni kulüp kaydı", "Kayıt ol › Kulübünü ekle formu › Başvuru alındı", "sirada"],
+  ["Admin onayı", "Ana hesap: Admin › Başvurular › Hesabı aç", "sirada"],
+  ["İlk giriş", "Yeni hesapla ilk giriş, kısa tanıtım, Velora'da ayrıca, ana sayfa", "sirada"],
+  ["Paket seçimi", "Ayarlar › Paketim › 10 sporcu › havale bilgisi › Ödemeyi yaptım", "sirada"],
+  ["Paket onayı ve kullanımı", "Admin › Paketler › Onayla; antrenör 4. sporcuyu ekler (3 / 10 → 4 / 10)", "sirada"]
+ ]
+}

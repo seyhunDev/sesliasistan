@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Velora simülatörü</title>
+<meta name="claude:search" content="Velora uygulamasının akışlarını gerçek uygulamadan kaydedilmiş animasyonlarla oynatan simülatör sayfası. Telefon ya da iPad seçilir, bir akış izlenir, adımlara dokunarak atlanır. Altında simülatörün nasıl kurulduğu ve sıradaki akışlar yazar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#151517);--ink:light-dark(#26262a,#ecebe6);--mut:light-dark(#8a877e,#9a978f);--line:light-dark(#e3e0d8,#2c2c30);--acc:light-dark(#2f6f5e,#5fb39b);--dev:light-dark(#1d1d20,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;font-weight:400;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:300;margin:8px 0 4px}
+h2{font-size:26px;font-weight:400;margin:48px 0 12px}
+.alt{color:var(--mut);margin:0 0 20px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sec{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.sec button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line)}
+.sec button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sahne{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
+@media(max-width:860px){.sahne{grid-template-columns:minmax(0,1fr)}}
+.cerceve{justify-self:center;background:var(--dev);padding:12px;border-radius:44px;box-shadow:0 20px 50px rgba(0,0,0,.18);width:min(100%,380px)}
+.cerceve.ipad{border-radius:30px;width:100%;max-width:860px}
+video{display:block;width:100%;border-radius:32px;background:#000}
+.ipad video{border-radius:18px}
+.alti{display:flex;align-items:center;gap:12px;margin:14px auto 0;max-width:860px}
+.alti button{min-height:44px;min-width:44px;border-radius:999px;border:1px solid var(--line)}
+.cubuk{flex:1;height:4px;border-radius:4px;background:var(--line);position:relative;cursor:pointer}
+.cubuk i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:4px}
+#su{font-size:20px;font-weight:500;margin:10px 0 0;text-align:center}
+ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ol li button{display:flex;gap:12px;width:100%;text-align:left;padding:12px 4px;border-bottom:1px solid var(--line);min-height:44px}
+ol li span{color:var(--mut);font-variant-numeric:tabular-nums;width:4.2em;flex:none;white-space:nowrap}
+ol li button[aria-current=true]{color:var(--acc);font-weight:500}
+.hata{color:#c0392b;font-size:13px}
+.kim{color:var(--mut);font-size:14px;margin:0 0 8px}
+.adim{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px 32px}
+.adim b{display:block;font-weight:500;margin-bottom:4px}
+.adim p{margin:0;color:var(--mut)}
+.yol li{display:flex;gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+.yol em{font-style:normal;font-size:13px;flex:none;width:5.5em;color:var(--mut)}
+.yol em.hazir{color:var(--acc);font-weight:500}
+.yol b{font-weight:500}.yol small{display:block;color:var(--mut);font-size:14px}
+.not{font-size:13px;color:var(--mut);margin-top:10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Velora simülatörü</h1>
+<p class="alt">Uygulamanın kendisi, örnek bir kulüple kendi kendine kullanılıyor. Uygulama değişince yeniden kaydedilir.</p>
+<div class="sec" id="akisSec" role="group" aria-label="Akış"></div>
+<div class="sec" id="cihazSec" role="group" aria-label="Cihaz"></div>
+<div class="sahne">
+ <div>
+  <div class="cerceve" id="cerceve"><video id="v" playsinline muted preload="auto"></video></div>
+  <p id="su"></p>
+  <div class="alti"><button id="oynat" aria-label="Oynat">▶</button><div class="cubuk" id="cubuk"><i id="dolu"></i></div><button id="bas" aria-label="Baştan">↺</button></div>
+ </div>
+ <div><p class="kim" id="kim"></p><ol id="adimlar"></ol><p class="not" id="tarih"></p></div>
+</div>
+
+<h2>Nasıl kuruldu</h2>
+<div class="adim">
+ <div><b>Gerçek uygulama</b><p>Animasyon çizilmiyor: Velora'nın bugünkü kodu çalışıyor. Ana sayfa ya da kayıt ekranı değişince simülatör yeniden çalıştırılır, animasyon yeni görünümü kendiliğinden alır.</p></div>
+ <div><b>Sahte Firebase, örnek kulüp</b><p>Gerçek hesaplara ve veriye dokunulmaz. Her seferinde aynı örnek kulüp, antrenör ve sporcularla başlar. Hava da örnek.</p></div>
+ <div><b>Akış dosyaları</b><p>Her akış kısa bir adım listesi: "Takvim'e dokun", "adını yaz", "bekle". Her adımın bir yazısı var; bu sayfadaki liste oradan gelir.</p></div>
+ <div><b>Telefon ve iPad</b><p>Aynı akış iki cihazda ayrı kaydedilir; uygulama o cihazda nasıl görünüyorsa öyle.</p></div>
+ <div><b>Kullanıcıya gösterme</b><p>Videolar tanıtım sayfasında ya da uygulama içinde "nasıl yapılır" olarak kullanılabilir. Adım yazıları altyazı olur.</p></div>
+ <div><b>Video yapımı</b><p>Kayıtlar temiz video (MP4). Higgsfield'a kaynak olarak verilip müzikli, kurgulu tanıtım videosuna çevrilebilir.</p></div>
+</div>
+
+<h2>Akışlar</h2>
+<ol class="yol" id="yol"></ol>
+<p class="not">Kayıt ve paket akışları, ana sayfa ve kayıt ekranlarının yeni tasarımı bitince onlarla kaydedilir.</p>
+</main>
+<script>
+{
+const D=__VERI__;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const ad={telefon:"Telefon",ipad:"iPad"};
+let ak=0,ci="telefon",kayit=null;
+const v=$("v");
+function cizSec(){
+ $("akisSec").innerHTML=D.akislar.length>1?D.akislar.map((a,i)=>`<button aria-pressed="${i===ak}" data-a="${i}">${esc(a.ad)}</button>`).join(""):"";
+ const c=D.akislar[ak].kayitlar.map(k=>k.cihaz);
+ if(!c.includes(ci))ci=c[0];
+ $("cihazSec").innerHTML=c.map(k=>`<button aria-pressed="${k===ci}" data-c="${k}">${ad[k]||k}</button>`).join("");
+}
+function yukle(){
+ cizSec();
+ const a=D.akislar[ak];kayit=a.kayitlar.find(k=>k.cihaz===ci);
+ $("cerceve").className="cerceve"+(ci==="ipad"?" ipad":"");
+ v.src=kayit.video;
+ $("kim").textContent=a.kim||"";
+ $("tarih").textContent="Kaydedildi: "+new Date(a.tarih).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+ $("adimlar").innerHTML=kayit.adimlar.map((s,i)=>`<li><button data-t="${s.t}"><span>${s.t.toFixed(1)} sn</span><div>${esc(s.yazi)}${s.hata?`<div class="hata">Bu adım yapılamadı</div>`:""}</div></button></li>`).join("");
+ guncel();
+}
+function guncel(){
+ if(!kayit)return;
+ const t=v.currentTime;let n=0;kayit.adimlar.forEach((s,i)=>{if(t>=s.t-.05)n=i});
+ document.querySelectorAll("#adimlar button").forEach((b,i)=>b.setAttribute("aria-current",i===n));
+ $("su").textContent=kayit.adimlar[n]?.yazi||"";
+ $("dolu").style.width=(v.duration?100*t/v.duration:0)+"%";
+ $("oynat").textContent=v.paused?"▶":"❚❚";
+}
+$("akisSec").onclick=e=>{const b=e.target.closest("[data-a]");if(b){ak=+b.dataset.a;yukle()}};
+$("cihazSec").onclick=e=>{const b=e.target.closest("[data-c]");if(b){ci=b.dataset.c;yukle()}};
+$("adimlar").onclick=e=>{const b=e.target.closest("[data-t]");if(b){v.currentTime=+b.dataset.t;v.play().catch(()=>{})}};
+$("oynat").onclick=()=>v.paused?v.play().catch(()=>{}):v.pause();
+$("bas").onclick=()=>{v.currentTime=0;v.play().catch(()=>{})};
+$("cubuk").onclick=e=>{const r=e.currentTarget.getBoundingClientRect();if(v.duration)v.currentTime=v.duration*(e.clientX-r.left)/r.width};
+v.addEventListener("timeupdate",guncel);v.addEventListener("play",guncel);v.addEventListener("pause",guncel);
+const dur={hazir:"Hazır",sirada:"Sırada"};
+$("yol").innerHTML=D.plan.akislar.map(([a,b,d])=>`<li><em class="${d}">${dur[d]}</em><div><b>${esc(a)}</b><small>${esc(b)}</small></div></li>`).join("");
+if(innerWidth>860)ci="telefon";
+yukle();
+}
+</script>
+</body>
+</html>
