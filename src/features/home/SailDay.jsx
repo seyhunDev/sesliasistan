@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { todayStr } from "@/lib/utils/format";
+import { useT } from "@/features/i18n/LangProvider";
 
 // VELORA SAILING SENARYO KARTI (Seyhun 2026-11-28, örnek https://claude.ai/artifact/UuzwkxoGUEy1Q6uabvLj61 v4 onaylandı):
 // her gün Velora Sailing'den başka bir senaryo, kendi gerçek animasyonuyla; önce izlenmeyenler. Yalnız senaryonun adı (tek satır, uzunsa …),
@@ -77,6 +78,7 @@ const PLAY = (
 );
 
 export function SailDay({ kare = false } = {}) {
+  const T = useT();
   const [list, setList] = useState(null);
   const [step, setStep] = useState(0);
   const [seen, setSeen] = useState([]);
@@ -131,7 +133,7 @@ export function SailDay({ kare = false } = {}) {
         <Link href="/sailing" className="kg-art kg-art-sail" aria-label="Velora Sailing">
           <span ref={box} className="kg-thumb" aria-hidden="true" />
         </Link>
-        <button type="button" className="kg-other" onClick={other} disabled={!scn} aria-label="Başka senaryo">
+        <button type="button" className="kg-other" onClick={other} disabled={!scn} aria-label={T("Başka senaryo")}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -145,7 +147,7 @@ export function SailDay({ kare = false } = {}) {
   return (
     <div className="vt vt-sail vt-day">
       <div ref={box} className="vt-art vt-thumb" aria-hidden="true" />
-      <button type="button" className="vt-other" onClick={other} disabled={!scn} aria-label="Başka senaryo">
+      <button type="button" className="vt-other" onClick={other} disabled={!scn} aria-label={T("Başka senaryo")}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -155,10 +157,10 @@ export function SailDay({ kare = false } = {}) {
         <span className="vt-acts">
           <Link href={id ? `/sailing?s=${id}` : "/sailing"} data-press className="vt-go" onClick={watch}>
             {PLAY}
-            İzle
+            {T("İzle")}
           </Link>
           <Link href="/sailing" className="vt-more">
-            Daha fazlası
+            {T("Daha fazlası")}
           </Link>
         </span>
       </div>

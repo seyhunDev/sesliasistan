@@ -3229,7 +3229,7 @@ group("Ortak düğmeler")([
     ["metin", F("hafta ve antrenman sayısı", () => NP.fitText(NP.fitGroups(plans)[0]) === "4 haftalık, 82 antrenman")],
     ["iki program", F("program başına ayrı satır", () => NP.fitGroups([...plans.slice(0, 3), { fit: { prog: "p2" }, date: "2026-10-24" }]).length === 2)],
     ["planlar ayrı çıkmaz", F("ForYou yeni planlarda fitness planını atlar", () => /!\(kind === "plan" && r\.fit\?\.prog\)/.test(src("features/home/ForYou.jsx")))],
-    ["önce bildirimler", F("pencerede Bildirimler, Yapılacaklar'dan önce", () => { const s = src("features/home/Inbox.jsx"); return s.indexOf('aria-label="Bildirimler"') < s.indexOf('aria-label="Yapılacaklar"'); })],
+    ["önce bildirimler", F("pencerede Bildirimler, Yapılacaklar'dan önce", () => { const s = src("features/home/Inbox.jsx"); return s.indexOf('aria-label={T("Bildirimler")}') > 0 && s.indexOf('aria-label={T("Bildirimler")}') < s.indexOf('aria-label={T("Yapılacaklar")}'); })],
   ]);
 }
 
@@ -3890,7 +3890,7 @@ group("Uzman sayfası: paylaşılan planlar")([
   for (const f of dosyalar(kok)) {
     const s = readFileSync(f, "utf8");
     if (!/i18n/.test(s) || f.includes("/lib/i18n/")) continue;
-    for (const m of s.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)+)"/g)) if (!I.hasEn(m[1])) eksik.push(m[1]);
+    for (const m of s.matchAll(/\b(?:t|T|tr)\(\s*"((?:[^"\\]|\\.)+)"/g)) if (!I.hasEn(m[1])) eksik.push(m[1]);
   }
   group("İki dil")([
     ["bölge", F("Türkçe telefon, Türkiye bölgesi (en-TR) ya da İstanbul saati Türkçe; yurt dışı İngilizce", () =>
@@ -3900,6 +3900,6 @@ group("Uzman sayfası: paylaşılan planlar")([
       I.translate("en", "Giriş yap") === "Sign in" && I.translate("tr", "Giriş yap") === "Giriş yap" && I.translate("en", "Sözlükte yok") === "Sözlükte yok" &&
       I.translate("en", "{a} mi? Doğrusu {b} olabilir.", { a: "gmial.com", b: "gmail.com" }) === "gmial.com? Did you mean gmail.com?" && I.translate("en", null) === null)],
     ["dil adı", F("yalnız tr ve en geçerli", () => I.okLang("en") === "en" && I.okLang("de") === "" && I.LANGS.join() === "tr,en")],
-    ["eksik çeviri", { desc: "kodda t(\"…\") ile çağrılan her yazının İngilizcesi var", fn: () => eksik, ok: (r) => r.length === 0 }],
+    ["eksik çeviri", { desc: "kodda t(\"…\") / T(\"…\") ile çağrılan her yazının İngilizcesi var", fn: () => eksik, ok: (r) => r.length === 0 }],
   ]);
 }

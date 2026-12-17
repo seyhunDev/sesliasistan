@@ -26,6 +26,7 @@ import { tabsOf } from "@/lib/hesapGorunum";
 import { miniText, pullAction } from "@/lib/miniOrb";
 import { ringOf } from "@/lib/assistRing";
 import { SideNav, useWide } from "./SideNav";
+import { useT } from "@/features/i18n/LangProvider";
 
 const HOLD_MS = 450; // basılı tutma: yazarak sor (bas-konuş olmayan küçük küreler)
 export const CHECK_MS = 1500; // iş bitince küredeki yeşil ✓ bu kadar görünür, sonra asistan düğmesi geri gelir
@@ -258,6 +259,7 @@ export function VoiceLight({ onTap, onHold, onPress, onRelease, state, size = "s
 // Davranış VoiceLight ile aynı (dokun konuş, dinlerken dokun gönder, iş sürerken dokun durdur, basılı tut yaz); durum yazıyla da görünür.
 const TALK_TEXT = { idle: "Konuş", listening: "Gönder", busy: "Durdur", speaking: "Sus" };
 export function TalkPill({ onTap, onHold, onPress, onRelease, state = "idle", className = "" }) {
+  const T = useT();
   const t = useRef(null);
   const held = useRef(false);
   const ptt = usePress(onPress, onRelease, state, onHold);
@@ -283,7 +285,7 @@ export function TalkPill({ onTap, onHold, onPress, onRelease, state = "idle", cl
         onContextMenu: (e) => e.preventDefault(),
         onClick: () => !held.current && onTap?.(),
       })}
-      aria-label={ptt ? PTT_LABEL[state] || PTT_LABEL.idle : LIGHT_LABEL[state] || LIGHT_LABEL.idle}
+      aria-label={T(ptt ? PTT_LABEL[state] || PTT_LABEL.idle : LIGHT_LABEL[state] || LIGHT_LABEL.idle)}
       className={`atalk ${className} select-none [-webkit-touch-callout:none]`}
     >
       <span className="atalk-bars" aria-hidden="true">
@@ -292,17 +294,18 @@ export function TalkPill({ onTap, onHold, onPress, onRelease, state = "idle", cl
         <i />
         <i />
       </span>
-      {TALK_TEXT[state] || TALK_TEXT.idle}
+      {T(TALK_TEXT[state] || TALK_TEXT.idle)}
     </button>
   );
 }
 
 function NavTab({ href, icon, label, active, badge }) {
+  const T = useT();
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      aria-label={label}
+      aria-label={T(label)}
       className={`atab relative flex h-full min-w-0 touch-manipulation flex-col items-center justify-center transition active:scale-95 ${active ? "text-acc" : "text-mut"}`}
     >
       {/* Alt çubuk C (Seyhun 2026-12-06): yalnız simge, seçili sekmenin altında kısa yeşil çizgi (globals .atab) */}

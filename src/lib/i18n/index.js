@@ -55,6 +55,9 @@ export function translate(lang, text, vars) {
 
 export const t = (text, vars) => translate(current, text, vars);
 
+// Tarih ve sayı biçimi için yerel ayar (toLocaleDateString, Intl): Türkçe "tr-TR", İngilizce "en-GB" (gün ay sırası, 24 saat)
+export const locale = (l = current) => (l === "en" ? "en-GB" : "tr-TR");
+
 // Çeviri var mı (test ve geçiş planı için)
 export const hasEn = (text) => Object.prototype.hasOwnProperty.call(EN, text);
 

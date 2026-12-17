@@ -1,3 +1,5 @@
+// Tarihler seçili dilde (lib/i18n locale, t; Türkçede eskisi gibi)
+import { locale, t } from "../i18n/index.js";
 export const TL = (n) => (n || 0).toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
 
 export const initials = (name = "") =>
@@ -16,20 +18,20 @@ export const addDays = (n) => {
 
 export function rel(s) {
   const n = Math.round((D(s) - D(todayStr())) / 864e5);
-  if (n === 0) return "Bugün";
-  if (n === 1) return "Yarın";
-  if (n === -1) return "Dün";
-  return D(s).toLocaleDateString("tr-TR", { weekday: "short", day: "numeric", month: "short" });
+  if (n === 0) return t("Bugün");
+  if (n === 1) return t("Yarın");
+  if (n === -1) return t("Dün");
+  return D(s).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
 }
 
-export const short = (s) => D(s).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+export const short = (s) => D(s).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 
 export const fdate = (s) =>
-  D(s).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  D(s).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 export const monthLabel = (m) => {
   const [y, mo] = m.split("-");
-  return new Date(y, mo - 1, 1).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+  return new Date(y, mo - 1, 1).toLocaleDateString(locale(), { month: "long", year: "numeric" });
 };
 
 // Plan tarih etiketi: aralık varsa "3 Eki – 7 Eki", yoksa "Yarın · 09:00"

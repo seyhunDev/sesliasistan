@@ -16,6 +16,7 @@ import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { dayPlans } from "@/lib/homeTiles";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
+import { useT } from "@/features/i18n/LangProvider";
 
 // YENİ ANA SAYFA (Seyhun 2026-12-08/09 "ana sayfalar çok karışık… ne önemliyse önceliklenmeli ama diğer konular arka planda kalmamalı";
 // etkileşimli örnek https://claude.ai/artifact/5vDXbnBDwJxsNiJeMe8y7W "Yap"): en üstte tek "Şimdi" kartı (o an en önemli şey),
@@ -41,6 +42,7 @@ export const havaText = (o) => (o ? [`${o.kn} kn${o.dir ? ` ${o.dir}` : ""}`, o.
 
 // Şimdi kartı: sırayla canlı yarış, kuvvetli rüzgâr, çok iş, bugünkü antrenman, fitness, yakın yarış, sıradaki plan; hiçbiri yoksa sade "plan yok"
 export function useSimdi({ inbox, onInbox, fit = null }) {
+  const T = useT();
   const h = useHesap();
   const { profile } = useAuth();
   const { plans } = useData();
@@ -57,27 +59,27 @@ export function useSimdi({ inbox, onInbox, fit = null }) {
   const live = takip.find((r) => r.live) || takip.find((r) => r.today);
   if (live) {
     const own = (race.open || []).find((x) => sameRace(live, x));
-    return { dot: !!live.live, t: live.name, s: live.live ? `Canlı${live.now ? ` · ${live.now} yarışta` : ""}` : ["Bugün", own?.place].filter(Boolean).join(" · "), go: admin ? "Yönet" : "İzle", href: takipHref(profile, live.id), race: { id: own?.id || live.id, name: live.name, count: own?.count || 0 } };
+    return { dot: !!live.live, t: live.name, s: live.live ? `${T("Canlı")}${live.now ? ` · ${T("{n} yarışta", { n: live.now })}` : ""}` : [T("Bugün"), own?.place].filter(Boolean).join(" · "), go: admin ? "Yönet" : "İzle", href: takipHref(profile, live.id), race: { id: own?.id || live.id, name: live.name, count: own?.count || 0 } };
   }
   if (admin && h.athletes) {
     const r = (race.open || []).find((x) => x?.startDate && x.startDate <= today && (x.endDate || x.startDate) >= today);
-    if (r) return { dot: true, t: r.name || "Yarış", s: ["Bugün", r.place].filter(Boolean).join(" · "), go: "Yönet", href: `/yaris?r=${r.id}`, race: { id: r.id, name: r.name || "", count: r.count || 0 } };
+    if (r) return { dot: true, t: r.name || T("Yarış"), s: [T("Bugün"), r.place].filter(Boolean).join(" · "), go: "Yönet", href: `/yaris?r=${r.id}`, race: { id: r.id, name: r.name || "", count: r.count || 0 } };
   }
-  if (hava?.bad) return { cls: "al", t: `Kuvvetli rüzgâr · ${hava.kn} kn`, s: [hava.dir, hava.gust ? `sağanak ${hava.gust} kn` : ""].filter(Boolean).join(" · ") || "Denize çıkmadan bak", go: "Hava", href: "/weather" };
+  if (hava?.bad) return { cls: "al", t: `${T("Kuvvetli rüzgâr")} · ${hava.kn} kn`, s: [hava.dir, hava.gust ? `${T("sağanak {n}", { n: hava.gust })} kn` : ""].filter(Boolean).join(" · ") || T("Denize çıkmadan bak"), go: "Hava", href: "/weather" };
   const n = inbox?.list?.length || 0;
-  if (n >= 5) return { cls: "am", t: `${n} iş bekliyor`, s: inbox.list.slice(0, 2).map((x) => x.title).join(" · "), go: "Aç", on: onInbox };
+  if (n >= 5) return { cls: "am", t: T("{n} iş bekliyor", { n }), s: inbox.list.slice(0, 2).map((x) => x.title).join(" · "), go: "Aç", on: onInbox };
   const list = dayPlans(plans, today);
   const tr = list.find((p) => isTraining(p) && (hOf(p.time) == null || hOf(p.time) + 2.5 > nowH));
-  if (tr && yonet) return { t: [tr.time ? tr.time.slice(0, 5) : "", tr.title || "Antrenman"].filter(Boolean).join(" · "), s: tr.place || "Antrenmanı yönet", go: "Başlat", href: "/bilgi/yonet" };
-  if (fit && !fit.fin) return { t: `Fitness · ${fit.p.fit?.name || fit.p.title}`, s: [fit.p.time ? fit.p.time.slice(0, 5) : "", fit.n ? `${fit.n} hareket` : ""].filter(Boolean).join(" · "), go: "Başla", on: fit.go };
+  if (tr && yonet) return { t: [tr.time ? tr.time.slice(0, 5) : "", tr.title || T("Antrenman")].filter(Boolean).join(" · "), s: tr.place || T("Antrenmanı yönet"), go: "Başlat", href: "/bilgi/yonet" };
+  if (fit && !fit.fin) return { t: `Fitness · ${fit.p.fit?.name || fit.p.title}`, s: [fit.p.time ? fit.p.time.slice(0, 5) : "", fit.n ? T("{n} hareket", { n: fit.n }) : ""].filter(Boolean).join(" · "), go: "Başla", on: fit.go };
   if (admin && h.athletes) {
     const r = (race.open || []).filter((x) => x?.startDate && x.startDate > today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
     const d = r ? Math.round((Date.parse(`${r.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5) : 99;
-    if (r && d <= 7) return { t: `${r.name || "Yarış"} · ${d === 1 ? "yarın" : `${d} gün sonra`}`, s: [r.place, r.count ? `${r.count} sporcu` : ""].filter(Boolean).join(" · "), go: "Hazırla", href: `/athletes/races/${r.id}` };
+    if (r && d <= 7) return { t: `${r.name || T("Yarış")} · ${d === 1 ? T("yarın") : T("{n} gün sonra", { n: d })}`, s: [r.place, r.count ? T("{n} sporcu", { n: r.count }) : ""].filter(Boolean).join(" · "), go: "Hazırla", href: `/athletes/races/${r.id}` };
   }
   const nx = list.find((p) => hOf(p.time) != null && hOf(p.time) + 1 > nowH);
-  if (nx) return { t: `${nx.time.slice(0, 5)} · ${nx.title || "Plan"}`, s: nx.place || "Sıradaki", go: "Aç", on: () => openPlan(nx) };
-  if (tr) return { t: [tr.time ? tr.time.slice(0, 5) : "", tr.title || "Antrenman"].filter(Boolean).join(" · "), s: tr.place || "", go: "Aç", on: () => openPlan(tr) };
+  if (nx) return { t: `${nx.time.slice(0, 5)} · ${nx.title || T("Plan")}`, s: nx.place || T("Sıradaki"), go: "Aç", on: () => openPlan(nx) };
+  if (tr) return { t: [tr.time ? tr.time.slice(0, 5) : "", tr.title || T("Antrenman")].filter(Boolean).join(" · "), s: tr.place || "", go: "Aç", on: () => openPlan(tr) };
   return null;
 }
 
@@ -92,6 +94,7 @@ const stepTitle = (p, r) => {
 // Şimdi kartı. Yarış kartında (card.race) o günün adımları kartın içinde (yarışa bağlı planlar: saat + başlık, kayıtlı sporcu sayısı);
 // bu planlar Bugün listesinde ayrıca çıkmaz (Seyhun 2026-12-10 "Yap", örnek https://claude.ai/artifact/8eyiZu8Fs1kDRZX8qWGJoy)
 export function Simdi({ card, steps = [] }) {
+  const T = useT();
   const router = useRouter();
   const { open: openPlan } = usePlanOpen();
   if (!card) return null;
@@ -104,7 +107,7 @@ export function Simdi({ card, steps = [] }) {
         {card.t}
         {card.s ? <small>{card.s}</small> : null}
       </span>
-      {card.go && <span className="kg-now-go">{card.go}</span>}
+      {card.go && <span className="kg-now-go">{T(card.go)}</span>}
     </>
   );
   if (!card.race || (!rows.length && !card.race.count))
@@ -121,14 +124,14 @@ export function Simdi({ card, steps = [] }) {
       <div className="kg-now-st">
         {rows.map(({ p, t }) => (
           <button key={p.id} type="button" className="kg-now-s" onClick={() => openPlan(p)} data-press>
-            <span className="num">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
+            <span className="num">{p.time ? p.time.slice(0, 5) : T("Gün boyu")}</span>
             <b>{t}</b>
           </button>
         ))}
         {card.race.count > 0 && (
           <Link href={`/athletes/races/${card.race.id}`} className="kg-now-s" data-press>
-            <span>Sporcu</span>
-            <b>{card.race.count} kayıtlı</b>
+            <span>{T("Sporcu")}</span>
+            <b>{T("{n} kayıtlı", { n: card.race.count })}</b>
           </Link>
         )}
       </div>
@@ -139,6 +142,8 @@ export function Simdi({ card, steps = [] }) {
 // Kapalı özet satırı: başlık + kısa özet; dokununca açılır, açık/kapalı bu cihazda hatırlanır. iPad'de (wide) varsayılan açık olanlar: wideOpen
 // href: açılmayan satır; dokununca doğrudan o sayfa (Seyhun 2026-12-10 sporcu sayfası "tekrar etmesin")
 export function Fold({ id, title, sum, open: force = false, wideOpen = false, defOpen = false, href = "", children }) {
+  const T = useT();
+  title = T(title);
   const wide = useWide();
   const key = `sa-kg-fold-${id}`;
   const [own, setOwn] = useState(null);

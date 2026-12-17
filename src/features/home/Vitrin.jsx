@@ -7,6 +7,7 @@ import { membersOf } from "@/lib/bilgi";
 import { bilgiOrg } from "@/lib/kinds";
 import { useNow } from "@/hooks/useNow";
 import { SailDay } from "./SailDay";
+import { useT } from "@/features/i18n/LangProvider";
 
 // VİTRİN KARTLARI (Seyhun 2026-11-28 "Velora Sailing'i sadece bir buton olarak değil, güzel bir tasarımla, telefonda yatayda full göstermek istiyorum;
 // Yönet de aynı şekilde; arka fonları, solukluk, yazı güzel alanlar olmalı"; örnek yonetim-paneli/ornek.html v2).
@@ -61,17 +62,18 @@ const PLAY = (
 
 // Kart: solda küçük üst yazı, net başlık, tek satır ve hemen altında Başlat; sağda animasyon (Seyhun 2026-11-28 "gereksiz boşluk kullanmayalım")
 function Card({ href, cls, art, top, title, line, chip }) {
+  const T = useT();
   return (
     <Link href={href} data-press className={`vt ${cls}`}>
       {art}
       {chip}
       <span className="vt-in">
-        <span className="vt-top">{top}</span>
-        <b className="vt-t">{title}</b>
-        <span className="vt-l">{line}</span>
+        <span className="vt-top">{T(top)}</span>
+        <b className="vt-t">{T(title)}</b>
+        <span className="vt-l">{T(line)}</span>
         <span className="vt-go">
           {PLAY}
-          Başlat
+          {T("Başlat")}
         </span>
       </span>
     </Link>
@@ -80,6 +82,7 @@ function Card({ href, cls, art, top, title, line, chip }) {
 
 // Yönet kartı: kanal açıkken düğmenin yanında "Açık · 5 tekne" (son 90 sn'de konum veren tekneler; tekneler yalnız kanal açıkken dinlenir)
 function YonetCard({ profile, still, kare }) {
+  const T = useT();
   const org = bilgiOrg(profile);
   const b = useBilgi(org);
   const k = b?.kanal?.open ? b.kanal : null;
@@ -93,8 +96,8 @@ function YonetCard({ profile, still, kare }) {
           <YonetArt still={still} />
         </span>
         <span className="kg-app-t">
-          <b>Antrenmanı yönet</b>
-          <small>{k ? (n ? `Açık · ${n} tekne` : "Kanal açık") : "Kanal kapalı"}</small>
+          <b>{T("Antrenmanı yönet")}</b>
+          <small>{k ? (n ? `${T("Açık")} · ${T("{n} tekne", { n })}` : T("Kanal açık")) : T("Kanal kapalı")}</small>
         </span>
       </Link>
     );
@@ -106,7 +109,7 @@ function YonetCard({ profile, still, kare }) {
       top="Su üstü"
       title="Antrenmanı yönet"
       line="Tekneler ve parkur tek haritada."
-      chip={k ? <em className="vt-live">{n ? `${n} tekne` : "Açık"}</em> : null}
+      chip={k ? <em className="vt-live">{n ? T("{n} tekne", { n }) : T("Açık")}</em> : null}
     />
   );
 }

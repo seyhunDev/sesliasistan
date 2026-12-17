@@ -26,6 +26,7 @@ import { raceLinked, takipHref, useSimdi } from "./Simdi";
 import { useMoney } from "./TeamMoney";
 import { Vitrin } from "./Vitrin";
 import "./deniz.css";
+import { useT } from "@/features/i18n/LangProvider";
 
 // DENİZ + KUTULAR · ana hesap ana sayfası (Seyhun 2026-12-17 "canlı, yaratıcı, vizyoner bir ana ekran"; örnek
 // https://claude.ai/artifact/8CXPsGMkAKhEoQ8T5uvk9R "A+C karışımı" seçildi, "Tam bir ana sayfa yapılsın").
@@ -250,6 +251,7 @@ function SeaCanvas({ kn, deg, hour, rise, set, cloud }) {
 
 // ─── Sayfa ───
 export function Deniz({ inbox, onInbox }) {
+  const T = useT();
   const h = useHesap();
   const now = useNow(60000);
   const hour = now.getHours() + now.getMinutes() / 60;
@@ -288,8 +290,8 @@ export function Deniz({ inbox, onInbox }) {
         {sport && h.owner && <Aidat />}
         {sport && <Yaris card={card} admin={admin} today={today} />}
         {admin && <Hesaplar />}
-        <section className="dz-t dz-apps" aria-label="Uygulamalar" style={{ "--i": 8 }}>
-          <span className="dz-k">Uygulamalar</span>
+        <section className="dz-t dz-apps" aria-label={T("Uygulamalar")} style={{ "--i": 8 }}>
+          <span className="dz-k">{T("Uygulamalar")}</span>
           <Vitrin kare yonet={h.owner || h.coach} profile={h.profile} />
         </section>
       </div>
@@ -298,6 +300,7 @@ export function Deniz({ inbox, onInbox }) {
 }
 
 function Hero({ wx }) {
+  const T = useT();
   const k = useCount(wx.kn ?? null);
   if (wx.kn == null)
     return (
@@ -310,8 +313,8 @@ function Hero({ wx }) {
     );
   return (
     <div className="dz-wx">
-      <Link href="/weather" className="dz-hero" data-press aria-label={`Hava: ${wx.kn} knot ${wx.name}`}>
-        <span className="dz-place">{wx.place ? `Hava · ${wx.place}` : "Hava"}</span>
+      <Link href="/weather" className="dz-hero" data-press aria-label={`${T("Hava")}: ${wx.kn} knot ${wx.name}`}>
+        <span className="dz-place">{wx.place ? `${T("Hava")} · ${wx.place}` : T("Hava")}</span>
         <span className="dz-kn num">
           {k}
           <small>kn</small>
@@ -323,9 +326,9 @@ function Hero({ wx }) {
               <path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
-          {wx.name}
+          {T(wx.name)}
         </span>
-        <span className="dz-wl2">{[wx.t != null ? `${wx.t}°` : "", wx.gust != null && wx.gust > wx.kn ? `sağanak ${wx.gust}` : ""].filter(Boolean).join(" · ")}</span>
+        <span className="dz-wl2">{[wx.t != null ? `${wx.t}°` : "", wx.gust != null && wx.gust > wx.kn ? T("sağanak {n}", { n: wx.gust }) : ""].filter(Boolean).join(" · ")}</span>
       </Link>
       {wx.rows.length > 0 && <MiniRuzgar rows={wx.rows} obs={wx.obs} real={wx.real} />}
     </div>
@@ -347,6 +350,7 @@ function useBoxW() {
   return [ref, w];
 }
 function MiniRuzgar({ rows, obs, real }) {
+  const T = useT();
   const [ref, W] = useBoxW();
   const now = useNow(60000);
   const H = 116;
@@ -361,7 +365,7 @@ function MiniRuzgar({ rows, obs, real }) {
   const nowH = now.getHours() + now.getMinutes() / 60;
   const peak = pts.reduce((m, p) => (p.w > (m?.w ?? -1) ? p : m), null);
   return (
-    <Link href="/weather" className="dz-chart" ref={ref} aria-label="Bugünün rüzgârı">
+    <Link href="/weather" className="dz-chart" ref={ref} aria-label={T("Bugünün rüzgârı")}>
       {W > 0 && pts.length > 1 && (
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
           <defs>
@@ -395,11 +399,11 @@ function MiniRuzgar({ rows, obs, real }) {
       )}
       <span className="dz-ch-lg">
         <i />
-        tahmin
+        {T("tahmin")}
         {ob.length > 0 && (
           <>
             <i data-o="1" />
-            {real ? `ölçülen ${real}:00` : "ölçülen"}
+            {real ? T("ölçülen {s}", { s: `${real}:00` }) : T("ölçülen")}
           </>
         )}
       </span>
@@ -409,11 +413,12 @@ function MiniRuzgar({ rows, obs, real }) {
 
 // Günün tek işi: canlı yarış, sert rüzgâr, çok iş, antrenman (Başlat), fitness, yakın yarış, sıradaki plan; yoksa "Bugün boş" + Plan
 function Focus({ card, steps }) {
+  const T = useT();
   const router = useRouter();
   const { open: openPlan } = usePlanOpen();
   if (!card) return null;
   const go = () => (card.on ? card.on() : card.href && router.push(card.href));
-  const kick = card.dot ? "Canlı" : card.cls === "al" ? "Dikkat" : card.cls === "am" ? "Bekleyen" : card.go === "Başlat" ? "Sıradaki antrenman" : "Şimdi";
+  const kick = T(card.dot ? "Canlı" : card.cls === "al" ? "Dikkat" : card.cls === "am" ? "Bekleyen" : card.go === "Başlat" ? "Sıradaki antrenman" : "Şimdi");
   const low = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
   const rows = card.race
     ? steps
@@ -435,7 +440,7 @@ function Focus({ card, steps }) {
         <div className="dz-steps">
           {rows.map(({ p, t }) => (
             <button key={p.id} type="button" onClick={() => openPlan(p)} data-press>
-              <span className="num">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
+              <span className="num">{p.time ? p.time.slice(0, 5) : T("Gün boyu")}</span>
               <b>{t}</b>
             </button>
           ))}
@@ -443,7 +448,7 @@ function Focus({ card, steps }) {
       )}
       {card.go && (
         <button type="button" className="dz-btn" data-press onClick={go}>
-          {card.go === "Başlat" ? "Antrenmanı başlat" : card.go}
+          {T(card.go === "Başlat" ? "Antrenmanı başlat" : card.go)}
         </button>
       )}
     </div>
@@ -453,6 +458,7 @@ function Focus({ card, steps }) {
 // Bugün: günün diğer planları, üst bölümün içinde kutusuz satırlar (Seyhun 2026-12-17 "plan kısmının arka planını yapmayalım,
 // üstteki renk geçişiyle bütün olsun"; plan yoksa hiç çıkmaz). Süren plan nabız noktalı; dokununca plan (ana hesapta fitness planı Fitness sayfası).
 function Bugun({ list, nowH, head }) {
+  const T = useT();
   const { open: openPlan } = usePlanOpen();
   const { owner } = useHesap();
   const router = useRouter();
@@ -462,19 +468,19 @@ function Bugun({ list, nowH, head }) {
   const live = (p) => hOf(p.time) != null && nowH >= hOf(p.time) && nowH < end(p);
   const past = (p) => hOf(p.time) != null && nowH >= end(p);
   return (
-    <section className="dz-bugun" aria-label="Bugün">
-      <span className="dz-kick">{head ? "Bugün ayrıca" : "Bugün"}</span>
+    <section className="dz-bugun" aria-label={T("Bugün")}>
+      <span className="dz-kick">{T(head ? "Bugün ayrıca" : "Bugün")}</span>
       <div className="dz-pl">
         {list.slice(0, 5).map((p) => (
           <button key={p.id} type="button" data-press onClick={() => open(p)} className={live(p) ? "on" : past(p) ? "past" : ""}>
-            <span className="num">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
-            <b>{p.title || "Plan"}</b>
+            <span className="num">{p.time ? p.time.slice(0, 5) : T("Gün boyu")}</span>
+            <b>{p.title || T("Plan")}</b>
             {p.place && <small>{p.place}</small>}
           </button>
         ))}
         {list.length > 5 && (
           <Link href="/calendar" className="dz-more">
-            +{list.length - 5} plan
+            {T("+{n} plan", { n: list.length - 5 })}
           </Link>
         )}
       </div>
@@ -483,10 +489,11 @@ function Bugun({ list, nowH, head }) {
 }
 
 function Bekleyen({ list, onOpen }) {
+  const T = useT();
   const n = useCount(list.length);
   return (
     <button type="button" className="dz-t" data-press onClick={onOpen} style={{ "--i": 1 }}>
-      <span className="dz-k">Bekleyen</span>
+      <span className="dz-k">{T("Bekleyen")}</span>
       <span className="dz-bub" aria-hidden="true">
         <i />
         <i />
@@ -499,6 +506,7 @@ function Bekleyen({ list, onOpen }) {
 
 // Yoklama: bugün alındıysa gelen sayısı; bugün antrenman var ama alınmadıysa "—" ve saati; yoksa son yoklamalı gün
 function Yoklama({ today }) {
+  const T = useT();
   const { plans } = useData();
   const train = useLastTrainingDz(plans, today);
   const tr = dayPlans(plans, today).find(isTraining);
@@ -508,18 +516,19 @@ function Yoklama({ today }) {
   const href = got || tr ? attHref(today, today) : `/athletes/attendance?gun=${train.date}`;
   return (
     <Link href={href} className="dz-t" data-press style={{ "--i": 2 }}>
-      <span className="dz-k">{got || tr ? "Yoklama · bugün" : `Yoklama · ${train.when}`}</span>
+      <span className="dz-k">{got || tr ? T("Yoklama · bugün") : `${T("Yoklama")} · ${T(train.when)}`}</span>
       <b className="dz-v num">{got || !tr ? n : "—"}</b>
-      <small className="dz-s">{got || !tr ? "kişi geldi" : tr.time ? `${tr.time.slice(0, 5)}'te alınacak` : "alınacak"}</small>
+      <small className="dz-s">{got || !tr ? T("kişi geldi") : tr.time ? T("{s}'te alınacak", { s: tr.time.slice(0, 5) }) : T("alınacak")}</small>
     </Link>
   );
 }
 
 function Fitness({ fw, today }) {
+  const T = useT();
   const w = useFill(Math.round((fw.done / fw.n) * 100));
   return (
     <Link href={`/fitness?sporcular=1&gun=${today}`} className="dz-t" data-press style={{ "--i": 3 }}>
-      <span className="dz-k">Fitness · bu hafta</span>
+      <span className="dz-k">{T("Fitness · bu hafta")}</span>
       <b className="dz-v num">
         {fw.done}
         <small>/{fw.n}</small>
@@ -533,6 +542,7 @@ function Fitness({ fw, today }) {
 
 // Aidat: bu ay ödemeyen (onay bekleyen varsa o); halka ödeyenlerle dolar. Herkes ödediyse çizilmez.
 function Aidat() {
+  const T = useT();
   const orgId = useHesap().profile?.orgId;
   const ym = todayStr().slice(0, 7);
   const [sum, setSum] = useState(() => readSum().dues || null);
@@ -560,19 +570,20 @@ function Aidat() {
   const C = 2 * Math.PI * 24;
   return (
     <Link href="/dues" className="dz-t" data-press style={{ "--i": 4 }}>
-      <span className="dz-k">Aidat</span>
+      <span className="dz-k">{T("Aidat")}</span>
       <svg className="dz-ring" viewBox="0 0 60 60" aria-hidden="true">
         <circle cx="30" cy="30" r="24" className="bg" />
         <circle cx="30" cy="30" r="24" className="fg" strokeDasharray={C} strokeDashoffset={C * (1 - pct)} transform="rotate(-90 30 30)" />
       </svg>
       <b className="dz-v num">{n}</b>
-      <small className="dz-s">{sum.pending > 0 ? "onay bekliyor" : `ödemedi · ${sum.paidCount}/${sum.count}`}</small>
+      <small className="dz-s">{sum.pending > 0 ? T("onay bekliyor") : `${T("ödemedi")} · ${sum.paidCount}/${sum.count}`}</small>
     </Link>
   );
 }
 
 // Yarış: Şimdi kartındaki yarış dışında sıradaki yarış (kaç gün, ad); yarın/bugün ise Yarış Yönet; takipte başka yarış varsa satırı
 function Yaris({ card, admin, today }) {
+  const T = useT();
   const race = useRaceHome();
   const takip = useTakip(60e3);
   const { profile } = useHesap();
@@ -588,11 +599,11 @@ function Yaris({ card, admin, today }) {
   const href = nx ? (admin && nx.startDate <= tom ? `/yaris?r=${nx.id}` : `/athletes/races/${nx.id}`) : takipHref(profile, tk.id);
   return (
     <Link href={href} className="dz-t dz-yar" data-press style={{ "--i": 5 }}>
-      <span className="dz-k">{nx ? "Sıradaki yarış" : tk.live ? "Canlı yarış" : "Takipte"}</span>
+      <span className="dz-k">{T(nx ? "Sıradaki yarış" : tk.live ? "Canlı yarış" : "Takipte")}</span>
       {nx ? (
         <>
-          <b className="dz-v num">{d === 0 ? "Bugün" : d === 1 ? "Yarın" : n}{d > 1 && <small>gün</small>}</b>
-          <small className="dz-s">{nx.name || "Yarış"}</small>
+          <b className="dz-v num">{d === 0 ? T("Bugün") : d === 1 ? T("Yarın") : n}{d > 1 && <small>{T("gün")}</small>}</b>
+          <small className="dz-s">{nx.name || T("Yarış")}</small>
           <span className="dz-bar">
             <i style={{ width: `${fill * 100}%` }} />
           </span>
@@ -600,13 +611,14 @@ function Yaris({ card, admin, today }) {
       ) : (
         <b className="dz-ft2">{tk.name}</b>
       )}
-      {nx && tk && <small className="dz-s dz-tk">{`${tk.live ? "Canlı" : "Takipte"} · ${tk.name}`}</small>}
+      {nx && tk && <small className="dz-s dz-tk">{`${T(tk.live ? "Canlı" : "Takipte")} · ${tk.name}`}</small>}
     </Link>
   );
 }
 
 // Hesaplar: banka + nakit toplamı (sayarak gelir), altında nakit ve açık fatura; banka yoksa açık faturalar
 function Hesaplar() {
+  const T = useT();
   const m = useMoney();
   const orgId = useHesap().profile?.orgId;
   const list = useOpenInvoices(orgId, true);
@@ -617,20 +629,20 @@ function Hesaplar() {
   if (m.bank)
     return (
       <Link href="/mail" className="dz-t" data-press style={{ "--i": 6 }}>
-        <span className="dz-k">Hesaplar</span>
+        <span className="dz-k">{T("Hesaplar")}</span>
         <b className="dz-v dz-v-m num">{tl(v)}</b>
         <small className="dz-s">
-          Nakit {tl(m.bank.kasa)}
-          {nInv > 0 && <span className={inv?.warn ? "dz-warn" : ""}> · {nInv} açık fatura</span>}
+          {T("Nakit")} {tl(m.bank.kasa)}
+          {nInv > 0 && <span className={inv?.warn ? "dz-warn" : ""}> · {T("{n} açık fatura", { n: nInv })}</span>}
         </small>
       </Link>
     );
   if (!inv) return null;
   return (
     <Link href="/receipts" className="dz-t" data-press style={{ "--i": 6 }}>
-      <span className="dz-k">Fatura</span>
+      <span className="dz-k">{T("Fatura")}</span>
       <b className="dz-v num">{v}</b>
-      <small className={`dz-s ${inv.warn ? "dz-warn" : ""}`}>açık · {inv.big}</small>
+      <small className={`dz-s ${inv.warn ? "dz-warn" : ""}`}>{T("açık")} · {inv.big}</small>
     </Link>
   );
 }
