@@ -27,3 +27,6 @@
 ## Ayarlar iPad + sayfa geçişi
 - Ayarlar durum kutuları (Harcama, Açılış, Telefonda…, Durum.jsx .ayr-t) ve Paketim deniz görünümünde iç boşluklu cam kutu (kâğıttaki padding 0 kuralı kenara yapıştırıyordu).
 - Geçiş takılması/garipliği: deniz sayfalarında .page-in saydamdı, kayan yeni sayfanın görüntüsü de saydam olunca ana sayfa (grafik) altından görünüyordu. .page-in artık html ile aynı deniz zeminini taşıyor (deniz-sayfa.css SAYFA GEÇİŞİ).
+
+## Açılan pencereler (Sheet) deniz görünümünde
+- Panel bg-card (= %7 beyaz) olduğu için arkadaki sayfa içinden okunuyordu. Sheet.jsx panele `sheet-panel` sınıfı; deniz-sayfa.css'te neredeyse opak koyu deniz (rgba(14,29,50,.96)) + blur(28px). İçteki kutular cam kalır.

@@ -35,7 +35,13 @@ html main.dzp.dzp :is(.sh-rb, .btn-round, .iph-me) { color: #fff; background: rg
 /* Cam kutu (ortak) */
 html main.dzp.dzp .dz-cam { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.35rem; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 /* Alttan açılan pencereler (Sheet) bu sayfalarda koyu cam */
-html body:has(main.dzp) .sheet-panel, html body:has(main.dzp) [role="dialog"].sheet { background: #0e1f36; color: #f4f6fb; }
+/* (Seyhun 2026-12-17 "açılan pencerelerde arka taraf çok şeffaf, yazılar karışıyor"): panel bg-card (= %7 beyaz) olduğu için
+   arkadaki sayfa içinden okunuyordu. Panel artık neredeyse opak koyu deniz + güçlü bulanıklık; içteki kutular cam kalır. */
+html body:has(main.dz) .sheet-panel.sheet-panel, html body:has(main.dz) [role="dialog"].sheet {
+  background: rgba(14, 29, 50, .96) !important; color: #f4f6fb;
+  -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .45);
+}
 
 /* Alt çubuk, asistan ve iPad sol menüsü bu sayfada koyu cam (kâğıt kuralını ezer) */
 html body:has(main.dz) .atabbar.atabbar { --tk-fg: #f4f6fb; --tk-bg: rgba(255, 255, 255, .08); --card: #0e1f36; --line: rgba(255, 255, 255, .12); background: rgba(12, 26, 46, .82); box-shadow: 0 -1px 0 rgba(255, 255, 255, .06); }

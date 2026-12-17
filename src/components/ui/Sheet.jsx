@@ -148,7 +148,7 @@ export function Sheet({ open, onClose, title, navy: navyProp, children, footer, 
     </div>
   );
   const foot = footer && <div className="shrink-0 border-t border-line px-5 pt-3">{footer}</div>;
-  const panel = `flex flex-col ${navy ? (sahne ? "navy sahne" : "navy") : "bg-card"}`;
+  const panel = `sheet-panel flex flex-col ${navy ? (sahne ? "navy sahne" : "navy") : "bg-card"}`;
 
   let ui;
   if (wide) {
