@@ -7,7 +7,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { BrainCard } from "@/features/brain/BrainCard";
 import { useData } from "@/features/data/DataProvider";
-import { Fold, NotifyMoreRow, NotifyRow, PermissionsRow, PowerRow, SizeRow, SummaryRow, ThemeRow, VoiceRow, WeatherPlaceRow, PasswordRow, TekneKimRow, useNotifications, LedgerRow } from "@/features/settings/Groups";
+import { Fold, LangRow, NotifyMoreRow, NotifyRow, PermissionsRow, PowerRow, SizeRow, SummaryRow, ThemeRow, VoiceRow, WeatherPlaceRow, PasswordRow, TekneKimRow, useNotifications, LedgerRow } from "@/features/settings/Groups";
 import { Group, Row } from "@/features/settings/ui";
 import { BackupRow } from "@/features/settings/Backup";
 import { MailFilesRow, MoveAllRow } from "@/features/settings/MoveAll";
@@ -31,16 +31,18 @@ import { ClubRow } from "@/features/clubs/ClubRow";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { KullanimRow } from "@/features/kullanim/KullanimKaydi";
 import { TanitimLinkRow } from "@/features/settings/TanitimLink";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Sahne üst (2026-11-26, uygulamanın koyu dili): geri, dar büyük AYARLAR, altında ad · hesap türü, sağda fotoğraf
 function Top({ profile, label }) {
+  const t = useT();
   return (
-    <section className="pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Ayarlar">
+    <section className="pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={t("Ayarlar")}>
       <header className="flex items-center gap-2.5">
         <BackButton href="/" />
         <div className="min-w-0 flex-1 leading-tight">
-          <h1 className="sahne-t truncate text-[2rem]">Ayarlar</h1>
-          <p className="mt-1 truncate text-[0.8125rem] text-mut">{[profile.name, label].filter(Boolean).join(" · ")}</p>
+          <h1 className="sahne-t truncate text-[2rem]">{t("Ayarlar")}</h1>
+          <p className="mt-1 truncate text-[0.8125rem] text-mut">{[profile.name, t(label)].filter(Boolean).join(" · ")}</p>
         </div>
         <ProfilePhoto orgId={profile.orgId} uid={profile.uid} name={profile.name} photo={profile.photo} photoPath={profile.photoPath} size="size-10" text="text-[0.9375rem]" tone="bg-acc text-[#111]" />
       </header>
@@ -63,8 +65,9 @@ function Sec({ title, children }) {
 
 // Sürüm: her hesapta sayfanın sonunda tek satır (tarih · PR); ayrı satır değil
 function VersionLine() {
+  const t = useT();
   const ver = buildLine().split(" · ").slice(0, 2).join(" · ");
-  return ver ? <p className="pb-2 text-center text-[0.75rem] text-mut [column-span:all]">Sürüm {ver}</p> : null;
+  return ver ? <p className="pb-2 text-center text-[0.75rem] text-mut [column-span:all]">{t("Sürüm")} {ver}</p> : null;
 }
 
 // Ana hesap dışındaki kişiler (çalışan, aile, sporcu…): yalnız kişinin kendisine gereken ayarlar (Seyhun, 2026-10-19).
@@ -80,6 +83,7 @@ function PersonSettings({ profile, n }) {
       <Body>
         <Sec title="Genel">
           <SizeRow />
+          <LangRow />
           <ThemeRow />
           <NotifyRow n={n} />
           <NotifyMoreRow n={n} />
@@ -114,6 +118,7 @@ function SadeSettings({ profile, n, label, owner }) {
       <Body>
         <Sec title="Genel">
           <SizeRow />
+          <LangRow />
           <Fold title="Bildirimler" sub={n.on ? "Açık" : "Kapalı"}>
             <NotifyRow n={n} />
             <NotifyMoreRow n={n} />
@@ -179,6 +184,7 @@ export default function SettingsPage() {
 
         <Sec title="Genel">
           <SizeRow />
+          <LangRow />
           <Fold title="Bildirimler" sub={n.on ? "Açık" : "Kapalı"}>
             <NotifyRow n={n} />
             <NotifyMoreRow n={n} />

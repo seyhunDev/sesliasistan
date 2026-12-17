@@ -63,7 +63,7 @@ export const kulupHata = (v, id) => {
 const msg = (r) => (r && typeof r === "object" ? r.t : r);
 
 // Sunucuda: gelen başvuruyu temizler. { ok, hatalar: { alan: uyarı }, veri }
-// veri.tel "+905321234567" biçiminde; rol listede yoksa ilk rol (Antrenör) değil, hata.
+// veri.dil: başvuru ekranındaki dil (lib/i18n; hesap açılınca users/{uid}.lang olur). veri.tel "+905321234567" biçiminde; rol listede yoksa ilk rol (Antrenör) değil, hata.
 export function basvuruTemizle(g = {}) {
   const hatalar = {};
   const ad = String(g.ad || "").trim().replace(/\s+/g, " ");
@@ -80,7 +80,7 @@ export function basvuruTemizle(g = {}) {
   if (kulupHata(kulup, kulupId)) hatalar.kulup = kulupHata(kulup, kulupId);
   if (!ROLLER.includes(rol)) hatalar.rol = "Kim olduğunu seç.";
   if (Object.keys(hatalar).length) return { ok: false, hatalar };
-  return { ok: true, hatalar, veri: { ad, tel: `+90${dig(tel)}`, mail: mail.toLowerCase(), kulup, ...(kulupId !== undefined ? { kulupId } : {}), rol } };
+  return { ok: true, hatalar, veri: { ad, tel: `+90${dig(tel)}`, mail: mail.toLowerCase(), kulup, ...(kulupId !== undefined ? { kulupId } : {}), rol, ...(g.lang === "tr" || g.lang === "en" ? { dil: g.lang } : {}) } };
 }
 
 // +905321234567 -> "+90 532 123 45 67"

@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Ayarlar sayfasının yapı taşları: gruplu liste, tek satırlık satır (solda ad, sağda değer), anahtar, çipler, düğme.
 // Her satır aynı düzende: simge yok, açıklama yok; ayrıntı dokununca satırın altında açılır (Seyhun, 2026-10-20).
 
 // Grup: küçük gri başlık + ince çizgili düz kart + isteğe bağlı alt not
 export function Group({ title, footer, children }) {
+  const t = useT();
+  title = t(title);
   return (
     <section className="mt-5">
       {title && <h2 className="mb-1.5 px-4 text-[0.875rem] font-semibold text-mut">{title}</h2>}
@@ -20,7 +23,12 @@ export function Group({ title, footer, children }) {
 // Satır: ad + sağda değer (sub) + anahtar ya da ok. note: satırın altında kısa durum/uyarı (ör. bildirim açılamıyor).
 // desc: başlığın altında açıklama (yalnız Mail ayarları gibi bilgi sayfalarında; Ayarlar'da kullanılmaz).
 // href ya da onClick varsa dokunulabilir; open verilirse ok aşağı döner (altı açık).
+// Yazılar seçili dilde (lib/i18n): sözlükte karşılığı olan ad, değer ve not çevrilir, olmayan Türkçe kalır.
 export function Row({ title, sub, desc, note, right, href, onClick, danger, chevron, open, children }) {
+  const t = useT();
+  title = t(title);
+  sub = t(sub);
+  note = t(note);
   const head = (
     <div className="px-4">
       <div className="flex min-h-[3rem] items-center gap-3">
@@ -51,12 +59,13 @@ export function Row({ title, sub, desc, note, right, href, onClick, danger, chev
 }
 
 export function Switch({ on, onChange, label, disabled }) {
+  const t = useT();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={!!on}
-      aria-label={label}
+      aria-label={t(label)}
       disabled={disabled}
       onClick={() => onChange(!on)}
       className={`relative h-[1.75rem] w-[2.875rem] shrink-0 rounded-full transition-colors duration-200 disabled:opacity-40 ${on ? "bg-acc" : "bg-line"}`}
@@ -68,6 +77,7 @@ export function Switch({ on, onChange, label, disabled }) {
 
 // Tek seçim çipleri (satırın altında)
 export function Chips({ value, options, onChange }) {
+  const t = useT();
   return (
     <div className="flex flex-wrap gap-1.5 px-4 pb-3.5">
       {options.map(([v, label]) => (
@@ -77,7 +87,7 @@ export function Chips({ value, options, onChange }) {
           onClick={() => onChange(v)}
           className={`rounded-full px-3 py-1.5 text-[0.875rem] font-medium transition active:scale-95 ${value === v ? "bg-acc text-white" : "border border-line bg-card text-fg"}`}
         >
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>

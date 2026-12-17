@@ -9,6 +9,8 @@ import { PressFeedback } from "@/components/ui/PressFeedback";
 import { THEME_BG, THEME_SCRIPT } from "@/lib/theme";
 import { PLACE_SCRIPT } from "@/lib/place";
 import { KeepPlace } from "@/components/ui/KeepPlace";
+import { LangProvider } from "@/features/i18n/LangProvider";
+import { LANG_SCRIPT } from "@/lib/i18n";
 
 // Her cihazda aynı görünen, Türkçe karakterleri tam destekleyen yazı tipi (derlemede indirilir, uygulamayla birlikte sunulur)
 const inter = Inter({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font-inter" });
@@ -49,11 +51,15 @@ export default function RootLayout({ children }) {
                 <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
                 {/* Telefonda önceki açılışın kopyası varsa açılış ekranı hiç çizilmez (lib/warmStart.js) */}
                 <script dangerouslySetInnerHTML={{ __html: WARM_SCRIPT }} />
+                {/* Dil (lib/i18n): cihazdaki seçim ya da bölge; sayfa yazıları LangProvider ile gelir */}
+                <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
             </head>
             <body>
                 {/* Tek açılış ekranı: yükleme aşamaları boyunca sabit kalır, sonra sayfaya yumuşak geçer (lib/boot.js) */}
                 <BootSplash />
-                <AuthProvider>{children}</AuthProvider>
+                <AuthProvider>
+                    <LangProvider>{children}</LangProvider>
+                </AuthProvider>
                 <ServiceWorkerSetup />
                 <PressFeedback />
                 <KeepPlace />

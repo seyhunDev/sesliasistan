@@ -7,6 +7,8 @@ import { Splash } from "@/components/ui/Splash";
 import { VeloraGlyph } from "@/components/ui/AppLogo";
 import { goToSailing, pendingSailingReturn, sailingBusy, takeSailingLogout, useSailingReturn } from "@/lib/sailingReturn";
 import { logout } from "@/lib/auth";
+import { useT } from "@/features/i18n/LangProvider";
+import { LangPick } from "@/features/i18n/LangPick";
 import "@/features/auth/kagit-auth.css";
 
 // Uygulamanın ilk yüzü: ana sayfayla aynı B "kâğıt" görünüm (2026-12-06, features/auth/kagit-auth.css; önce Apple beyazı, daha önce lacivert kokpit). Logo ekranın üstünde sabit durur (ortalanmaz), böylece
@@ -21,6 +23,7 @@ export default function AuthLayout({ children }) {
 
   // Velora Sailing'den gelindiyse (?sailing=…) oturum açılınca o Sailing sayfasına dönülür (lib/sailingReturn.js)
   const sailing = useSailingReturn();
+  const t = useT();
 
   useEffect(() => {
     if (loading) return;
@@ -48,10 +51,11 @@ export default function AuthLayout({ children }) {
         <div className="auth-rise" style={{ "--d": ".6s" }}>
           {sailing && (
             <p className="mb-5 text-center text-[0.9375rem] leading-snug text-[#6d6a62]">
-              <b className="font-medium text-fg">Velora Sailing</b> için Velora hesabınla gir ya da ücretsiz kaydol. Sonra kaldığın sayfaya dönersin.
+              {t("Velora Sailing için Velora hesabınla gir ya da ücretsiz kaydol. Sonra kaldığın sayfaya dönersin.")}
             </p>
           )}
           {children}
+          <LangPick className="mt-8" />
         </div>
       </div>
     </div>

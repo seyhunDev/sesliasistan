@@ -33,7 +33,7 @@ export async function POST(request) {
   const r = await kulupHesapAc(db, adminAuth(), {
     adminOrg,
     club: { id: b.kulupId, name: kulup.name },
-    extra: { basvuru: id, yetkili: String(b.ad || "").slice(0, 80), yetkiliMail: String(b.mail || "").slice(0, 120), yetkiliTel: String(b.tel || "").slice(0, 20) },
+    extra: { basvuru: id, yetkili: String(b.ad || "").slice(0, 80), yetkiliMail: String(b.mail || "").slice(0, 120), yetkiliTel: String(b.tel || "").slice(0, 20), ...(b.dil === "en" || b.dil === "tr" ? { lang: b.dil } : {}) },
   });
   if (r.error) return bad(r.error, r.status);
   const hesap = { uid: r.hesap.uid, kullanici: r.hesap.kullanici, sifre: r.hesap.sifre, at: r.hesap.at };

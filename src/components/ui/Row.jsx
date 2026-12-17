@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import Link from "next/link";
 import { Icon } from "./Icon";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Ortak liste (Seyhun 2026-10-21 kokpit tasarımı, "C"): beyaz kart içinde satırlar, her satır aynı biçimde: solda ad ve altında tek kısa bilgi,
 // sağda değer (sayı, tutar, "4 gün", Segments) ve ›. Dokununca o şeyin sayfası (href) ya da penceresi (onClick) açılır.
@@ -58,6 +59,9 @@ export function Row({ href, onClick, lead, title, sub, right, warn = false, chev
 
 // Bölüm başlığı (listelerin üstünde): küçük büyük harfli gri ad ve sayı, sağda tek eylem ("Tümü ›" gibi)
 export function ListHead({ title, count, href, more = "Tümü", id, action = null }) {
+  const t = useT();
+  title = t(title);
+  more = t(more);
   return (
     <div className="mb-1.5 flex items-center justify-between gap-3 px-1">
       {/* Büyük harf CSS ile (html lang="tr"); açık temada (.acik) normal harf, globals.css .lh */}
