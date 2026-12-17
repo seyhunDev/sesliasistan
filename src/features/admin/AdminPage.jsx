@@ -79,7 +79,7 @@ export function AdminPage() {
   const yeni = veri?.basvuru.filter((b) => b.durum === "yeni").length || 0;
   const izinli = veri?.hesap.filter((h) => h.izin) || [];
   return (
-    <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg dz dzp ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <section className="pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <header className="flex items-center gap-2.5">
           <BackButton href="/settings" />

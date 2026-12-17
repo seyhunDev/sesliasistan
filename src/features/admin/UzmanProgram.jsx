@@ -148,14 +148,14 @@ export function UzmanProgram({ id, istekId }) {
   if (profile?.role !== "owner") return null;
   if (edit) {
     return (
-      <main className={`fs ${liveHead.variable} mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]`}>
+      <main className={`fs dz dzp ${liveHead.variable} mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]`}>
         <PageHeader title={`${edit.prog.forName} için program`} back={geriHref} />
         <ProgramEditor key={edit.k} prog={edit.prog} fresh={edit.fresh} simple={edit.simple} busy={busy} onSave={save} onCancel={() => setEdit(null)} />
       </main>
     );
   }
   return (
-    <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg dz dzp ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <section className="pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <header className="flex items-center gap-2.5">
           <BackButton href={geriHref} />

@@ -74,9 +74,25 @@ html body:has(main.dz) .shm.kg-m { background: linear-gradient(180deg, #1c3463 0
 
 /* Sayfa içindeki düz zemin katmanları (bg-bg) geçişi örtmesin; Aidatlar'ın yukarı kalkan alt paneli hafif cam */
 html main.dzp.dzp .bg-bg.bg-bg { background-color: transparent; }
-html main.dzp.dzp .rounded-t-\[1\.75rem\].bg-bg { background-color: rgba(255, 255, 255, .04); box-shadow: 0 -1px 0 rgba(255, 255, 255, .08); }
+html main.dzp.dzp .rounded-t-\[1\.75rem\].bg-bg { background-color: transparent; box-shadow: none; }
 
 /* AYARLAR (main.ayr.dzp): gruplar cam kutu */
 html main.dzp.dzp.ayr .ayr-g { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.35rem; overflow: hidden; }
 html main.dzp.dzp.ayr .ayr-g .px-4 { padding-left: 1rem; padding-right: 1rem; }
 html main.dzp.dzp.ayr .ayr-g :is(.bg-card, .bg-white) { background: transparent; }
+
+/* Seçili gün kutuları (Ders programı vb.): beyaz kutu, koyu yazı */
+html main.dzp.dzp :is(.raised.act-main, .raised.ck-sel) { background: #fff; color: #0d1f3a; border-color: #fff; }
+
+/* SPORCU ANA SAYFASI (SporcuHome main.sp.dzp): açık kareler cam */
+html main.dzp.dzp :is(.kg-art.kg-art-en, .kg-art.kg-art-w) { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .1); }
+
+/* YOKLAMAM (sporcu, main.ya-sh.dzp; yoklamaSahne.css eski koyu Sahne): kutular cam, geldi yeşil, seçili beyaz */
+html main.dzp.dzp :is(.ya-hero, .ya-seg, .ya-ls) { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .1); }
+html main.dzp.dzp .ya-seg button[aria-pressed="true"] { background: #fff; color: #0d1f3a; }
+html main.dzp.dzp .ya-ring .ya-ring-bg { stroke: rgba(255, 255, 255, .12); }
+html main.dzp.dzp :is(.ya-chart, .ya-ls li + li) { border-color: rgba(255, 255, 255, .08); }
+html main.dzp.ya-sh [data-s="present"] { --ya-c: #5fd3a8; }
+html main.dzp.ya-sh [data-s="absent"] { --ya-c: #ff8a80; }
+html main.dzp.ya-sh [data-s="excused"] { --ya-c: #f5c76b; }
+html main.dzp.dzp :is(.ya-k, .ya-sec, .ya-ax span, .ya-ring-in small) { color: rgba(235, 242, 250, .62); }

@@ -128,7 +128,7 @@ function Antrenorler() {
   );
 
   return (
-    <main className="sahne-pg mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))] md:max-w-[64rem]">
+    <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))] md:max-w-[64rem]">
       <div className="md:grid md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:gap-8">
         <div className={coach ? "hidden md:block" : ""}>{liste}</div>
         <div className={coach ? "" : "hidden md:block"}>

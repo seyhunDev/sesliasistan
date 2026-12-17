@@ -1,31 +1,26 @@
 "use client";
 
-import { TakipSatir, sameRace, useTakip } from "@/features/liveScreen/Takip";
 import { Fold, Simdi, raceLinked, havaText, useHavaOzet, useSimdi } from "./Simdi";
 import "@/features/liveScreen/takip.css";
 import "./sporcu.css";
 import "./pano.css";
 import "./kagit.css";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useHesap } from "@/features/auth/useHesap";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { useData } from "@/features/data/DataProvider";
 import { usePlanOpen } from "@/features/athletes/usePlanOpen";
-import { useRaceHome } from "@/features/athletes/raceHome";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { HavaKutu } from "@/features/weather/HavaKutu";
 import { useNow } from "@/hooks/useNow";
 import { isFit } from "@/lib/fitness/model";
 import { canReceipts } from "@/lib/kinds";
-import { dayPlans, lastTraining, liveRace, planTone, readSum, saveSum } from "@/lib/homeTiles";
+import { dayPlans, lastTraining, planTone, readSum, saveSum } from "@/lib/homeTiles";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
 import { InboxSheet, useInbox } from "./Inbox";
-import { RaceLive } from "./RaceLive";
 import { loadAthletes } from "@/features/athletes/data";
-import { FitWide, useTodayFit } from "./SporcuHome";
 import { ADDS, BIG, SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
 import { Vitrin } from "./Vitrin";
 import { Deniz } from "./DenizHome";
@@ -211,108 +206,13 @@ export function OwnerSahne() {
   );
 }
 
-// Yarışlar satırı: takip edilen yarışlar (İzle), ana hesapta süren yarış ya da sıradaki yarış ve Yarış Yönet girişi
-function YarisFold() {
-  const h = useHesap();
-  const race = useRaceHome();
-  const takip = useTakip(60e3);
-  const today = todayStr();
-  const sport = !!h.athletes;
-  const admin = h.owner && isVeloraAdmin(h.profile?.email);
-  // Şimdi kartındaki yarış burada tekrar yok (Seyhun 2026-12-10 "aynı şeyler tekrarlanmasın"; useSimdi ile aynı seçim)
-  const cur = takip.find((r) => r.live) || takip.find((r) => r.today) || null;
-  const todayRace = !cur && admin && sport ? (race.open || []).find((x) => x?.startDate && x.startDate <= today && (x.endDate || x.startDate) >= today) : null;
-  const tks = takip.filter((t) => t !== cur);
-  // Bir yarış tek satır (Seyhun 2026-12-09): takipteki yarış kendi listemizde varsa satıra dokununca yarış sayfası, sağda İzle / Yönet
-  const open = (race.open || []).filter((x) => !sameRace(cur, x) && x.id !== todayRace?.id && !tks.some((t) => sameRace(t, x)));
-  if (!tks.length && !(sport && open.length)) return null;
-  const live = sport && liveRace(open, today);
-  const nx = open.filter((x) => x?.startDate && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
-  const d = nx ? Math.round((Date.parse(`${nx.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5) : null;
-  const tk = tks.find((r) => r.live) || tks[0];
-  const sum = tk ? `${tk.live ? "Canlı" : "Takipte"} · ${tk.name}` : nx ? `${nx.name || "Yarış"} · ${d <= 0 ? "bugün" : d === 1 ? "yarın" : `${d} gün sonra`}` : "";
-  const own = (t) => (race.open || []).find((x) => sameRace(t, x));
-  const detail = sport ? (t) => (own(t) ? `/athletes/races/${own(t).id}` : null) : null;
-  return (
-    <Fold id="yaris" title="Yarışlar" sum={sum}>
-      {tks.length > 0 && <TakipSatir only={new Set(tks.map((t) => t.id))} detail={detail} />}
-      {sport && open.length > 0 && (
-        <div className="sh-tiles">
-          <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={open} />}</div> : <NextRace open={open} today={today} />}</div>
-          {admin && <YarisTile open={open} today={today} />}
-        </div>
-      )}
-    </Fold>
-  );
-}
-
-// Yarış Yönet girişi (Seyhun 2026-12-07 üç model): yarış bugün sürüyorsa ya da yarın başlıyorsa; antrenman Yönet'inden ayrı satır
-function YarisTile({ open, today }) {
-  const tom = new Date(Date.parse(`${today}T12:00`) + 864e5).toLocaleDateString("sv-SE");
-  const r = (open || []).filter((x) => x?.startDate && x.startDate <= tom && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
-  if (!r) return null;
-  return (
-    <Link href={`/yaris?r=${r.id}`} data-press className="sh-tile">
-      <span className="sh-k">Yarış Yönet</span>
-      <small className="sh-s">
-        {r.name || "Yarış"} · {r.startDate > today ? "yarın" : "bugün"}
-      </small>
-      <b className="sh-c sh-kn">›</b>
-    </Link>
-  );
-}
-
-// Sıradaki yarış: kaç gün kaldı büyük, adı, tarih · yer · sporcu sayısı; dokununca yarışın sayfası
-const DAY = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" });
-function NextRace({ open, today }) {
-  const r = (open || []).filter((x) => x?.startDate && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
-  if (!r) return null;
-  const n = Math.round((Date.parse(`${r.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5);
-  const a = new Date(`${r.startDate}T12:00`);
-  const b = new Date(`${r.endDate || r.startDate}T12:00`);
-  const dates = r.endDate && r.endDate !== r.startDate ? (a.getMonth() === b.getMonth() ? `${a.getDate()}–${DAY.format(b)}` : `${DAY.format(a)} – ${DAY.format(b)}`) : DAY.format(a);
-  return (
-    <Link href={`/athletes/races/${r.id}`} data-press className="sh-race">
-      <span className="sh-c sh-race-n">
-        {n <= 0 ? "BUGÜN" : n}
-        {n > 0 && <small>gün kaldı</small>}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="sh-k sh-lime">Sıradaki yarış</span>
-        <span className="sh-c sh-race-t">{r.name || "Yarış"}</span>
-        <small>{[dates, r.place, r.count ? `${r.count} sporcu` : ""].filter(Boolean).join(" · ")}</small>
-      </span>
-    </Link>
-  );
-}
-
 // ─── NORMAL KULLANICI ───
-// Vitrin (2026-11-28): herkeste Velora Sailing, çalışanda Yönet (kendi alanı) görselli kart. Fitness varsa yatay kart, Bekleyen.
+// Deniz + kutular (Seyhun 2026-12-17 "normal kullanıcı… ana sayfalarını da"): ana hesapla aynı DenizHome; kutular hesaba göre (Aidat yalnız ana hesapta)
 export function NormalSahne() {
   const h = useHesap();
-  const fit = useTodayFit();
   return (
-    <SahneFrame big={NORMAL_BIG(h.coach || h.athletes)}>
-      {(inbox, onInbox) => (
-        <Layout
-          inbox={inbox}
-          onInbox={onInbox}
-          fit={fit}
-          folds={
-            <>
-              <YarisFold />
-              {fit && (
-                <Fold id="fit" title="Fitness" sum={`${fit.p.fit?.name || fit.p.title} · ${fit.fin ? (fit.st === "done" ? "yapıldı" : "atlandı") : "bugün"}`}>
-                  <FitWide fit={fit} />
-                </Fold>
-              )}
-              <Fold id="uyg-a" defOpen title="Uygulamalar" sum={h.coach ? "Velora Sailing · Antrenmanı yönet" : "Velora Sailing"} wideOpen>
-                <Vitrin kare yonet={h.coach} profile={h.profile} />
-              </Fold>
-            </>
-          }
-        />
-      )}
+    <SahneFrame dz big={NORMAL_BIG(h.coach || h.athletes)}>
+      {(inbox, onInbox) => <Deniz inbox={inbox} onInbox={onInbox} />}
     </SahneFrame>
   );
 }

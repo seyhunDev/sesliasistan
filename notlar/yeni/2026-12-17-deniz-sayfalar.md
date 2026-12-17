@@ -8,3 +8,9 @@
 ## Sıradaki işler
 - Diğer sayfalar da aynı yolla: main'e `dz dzp` ekle, gerekirse deniz-sayfa.css'e sayfa kuralı.
 - Normal, kulüp, sporcu ana sayfaları deniz diline.
+
+## 2. tur (Seyhun "hangi sayfalar kaldı, devam edelim")
+- Kalan bütün `sahne-pg` / `fs` sayfalarına `dz dzp` eklendi (Notlar, Mesajlar, Sporcular, sporcu sayfası, Fitness menüsü, Planlar, Görevler, Ders programı, İngilizce menüsü, Etkinlikler, Doğum günleri, Ödemeler, Alışveriş, Kişiler, Envanter, admin, kulüp, paket vb.).
+- Normal kullanıcı ana sayfası da DenizHome (NormalSahne → Deniz; Aidat kutusu yalnız ana hesap). Kulüp hesabı zaten ana hesap ana sayfasıydı.
+- Sporcu/veli ana sayfası (SporcuHome) ve Yoklamam deniz zemininde; açık kareler cam.
+- Bilerek koyu/ayrı kalan: antrenman oynatıcı, İngilizce çalışma, rüzgâr haritası, sporcu Fitness "A · Enerji", Antrenmanı yönet (tekne ekranı), Yarış Yönet / Yarış İzle, testler.
