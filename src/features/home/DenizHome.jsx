@@ -39,7 +39,7 @@ const hOf = (t) => (t && /^\d{1,2}:\d{2}/.test(t) ? +t.split(":")[0] + +t.split(
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const tl = (n) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.round(n || 0))} ₺`;
 
-// Şu anki rüzgâr (kn, hamle, geldiği yön derece ve adı), sıcaklık, yer adı; son 2 saatte istasyon ölçümü varsa rakam ölçülenden.
+// Şu anki rüzgâr (kn, sağanak, geldiği yön derece ve adı), sıcaklık, yer adı; son 2 saatte istasyon ölçümü varsa rakam ölçülenden.
 // rows: bugünün saat saat tahmini, obs: bugünün ölçülenleri (grafik için)
 function useDenizHava() {
   const { w } = useWeather();
@@ -320,16 +320,18 @@ function Hero({ wx }) {
           {k}
           <small>kn</small>
         </span>
+        {/* yön ve sağanak rakamın altında, küçük, iki satır (Seyhun 2026-12-17 "hamle değil sağanak; grafiğin altına uzuyor") */}
+        <span className="dz-wl">
+          {wx.deg != null && (
+            <svg viewBox="0 0 24 24" width="14" height="14" style={{ transform: `rotate(${wx.deg + 180}deg)` }} aria-hidden="true">
+              <path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+          {wx.name}
+        </span>
+        <span className="dz-wl2">{[wx.t != null ? `${wx.t}°` : "", wx.gust != null && wx.gust > wx.kn ? `sağanak ${wx.gust}` : ""].filter(Boolean).join(" · ")}</span>
       </Link>
       {wx.rows.length > 0 && <MiniRuzgar rows={wx.rows} obs={wx.obs} real={wx.real} />}
-      <Link href="/weather" className="dz-wl">
-        {wx.deg != null && (
-          <svg viewBox="0 0 24 24" width="18" height="18" style={{ transform: `rotate(${wx.deg + 180}deg)` }} aria-hidden="true">
-            <path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        )}
-        {[wx.name, wx.t != null ? `${wx.t}°` : "", wx.gust != null && wx.gust > wx.kn ? `hamle ${wx.gust}` : ""].filter(Boolean).join(" · ")}
-      </Link>
     </div>
   );
 }

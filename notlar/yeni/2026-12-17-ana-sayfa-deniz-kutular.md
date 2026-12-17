@@ -19,3 +19,6 @@
 
 ## Tekne kaldırıldı (2026-12-17)
 - Seyhun "yelkene özel animasyona gerek yok": deniz bandında tekne yok; dalga, rüzgâr çizgileri, gökyüzü geçişi kaldı.
+
+## Hava satırı (2026-12-17)
+- "hamle" yerine "sağanak" (ana sayfa ve Şimdi uyarısı). Yön ve sağanak rakamın altında küçük iki satır; grafiğin arka planı yok.
