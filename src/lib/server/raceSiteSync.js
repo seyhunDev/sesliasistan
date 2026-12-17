@@ -71,14 +71,15 @@ export async function saveList(db, season, list) {
 export async function cachedList(db, get, season = "") {
   const snap = await listRef(db, season).get().catch(() => null);
   const c = snap?.exists ? snap.data() : null;
-  if (c?.json && Date.now() - (Date.parse(c.at) || 0) < LIST_TTL) return JSON.parse(c.json);
+  // at: listenin siteden en son alındığı an (Seyhun 2026-12-17 "en son ne zaman aldık?")
+  if (c?.json && Date.now() - (Date.parse(c.at) || 0) < LIST_TTL) return { ...JSON.parse(c.json), at: c.at };
   try {
     const list = await siteList(get, season);
     await saveList(db, season, list).catch(() => {});
-    return list;
+    return { ...list, at: new Date().toISOString() };
   } catch (e) {
     // Site açılmazsa eski kayıt
-    if (c?.json) return JSON.parse(c.json);
+    if (c?.json) return { ...JSON.parse(c.json), at: c.at };
     throw e;
   }
 }
