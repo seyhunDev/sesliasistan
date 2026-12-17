@@ -22,7 +22,7 @@ html body:has(main.dzp) .btn-text { --btn-fg: #ff8a6a; color: #ff8a6a; }
 /* Zemin: üstte gökyüzü laciverdinden koyu denize tek geçiş (ana sayfanın gece tonu), sonra derin deniz. Sayfanın tamamında
    (html), böylece iPad'de dar sütunlu sayfalarda da kenardan kenara */
 html:has(main.dzp.dzp.dzp) { background: #0b1424 linear-gradient(180deg, #1c3463 0, #0d3552 22rem, #0e1f36 44rem, #0b1424 64rem) no-repeat !important; }
-html body:has(main.dzp.dzp.dzp), html body:has(main.dzp) .page-in { background: transparent !important; }
+html body:has(main.dzp.dzp.dzp) { background: transparent !important; }
 html main.dzp.dzp { background: transparent !important; color: #f4f6fb; }
 html main.dzp.dzp :is(.bg-card, .bg-white) { background-color: rgba(255, 255, 255, .07); box-shadow: none; }
 html main.dzp.dzp :is(.border-line) { border-color: rgba(255, 255, 255, .1); }
@@ -119,3 +119,15 @@ html main.dzp.dzp.bzy-app :is(.bzy-fab, .bzy-zm, .bzy-rail) { border-color: rgba
 html main.dzp.dzp .bz-hd.bz-hd0 { font-weight: 300; color: var(--bz-mut, rgba(235, 242, 250, .5)); letter-spacing: 0; }
 html main.dzp.dzp .bzm { background: #0f2240; border-color: rgba(255, 255, 255, .12); --m-grid: #1a2f52; --m-mark: #f5c76b; --m-n: #cfd9ef; --m-line: #8fc1ff; --m-me: #fff; --m-trail: #5fd3a8; --m-sc: #9fb1cf; --m-boat: #8fc1ff; }
 html main.dzp.dzp .bzm-base.on { opacity: .7; filter: invert(1) hue-rotate(180deg) saturate(.7) brightness(.85); }
+
+/* AYARLAR durum kutuları (Harcama, Açılış, Telefonda…; Durum.jsx .ayr-t) ve Paketim: kâğıttaki çizgi düzeni yerine iç boşluklu cam kutu */
+html main.dzp.dzp.ayr .ayr-dg { gap: 0.625rem; border-top: 0; }
+html main.dzp.dzp.ayr .ayr-t { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.25rem; padding: 0.875rem 1rem; }
+html main.dzp.dzp.ayr a[aria-label="Paketim"] > div { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.25rem; padding: 0.875rem 1rem; }
+
+/* SAYFA GEÇİŞİ (Seyhun 2026-12-17 "Ayarlar'a geçerken gariplik"): deniz sayfalarının zemini html'de, main saydam. Geçişte kayan sayfanın
+   görüntüsü de saydam kalınca yeni sayfa eski sayfanın (ana sayfa grafiği) üstünden içi görünür kayıyordu. Sayfa sarmalayıcısı
+   (app/(app)/template.jsx .page-in) html ile aynı deniz zeminini taşır: görünüm aynı, geçişte her sayfa kendi zeminiyle kayar. */
+html .page-in:has(main.dz.dz) {
+  background: #0b1424 linear-gradient(180deg, #1c3463 0, #0d3552 22rem, #0e1f36 44rem, #0b1424 64rem) no-repeat;
+}
