@@ -32,7 +32,7 @@ main.sahne-pg:not(.navy) :is(.text-\[\#d4ff3a\]) { color: var(--k-acc, #2f6f5e);
 main.sahne-pg:not(.navy) :is(.bg-\[\#d4ff3a\]) { background-color: var(--k-acc, #2f6f5e); color: #fff; }
 main.sahne-pg:not(.navy) :is(.text-\[\#a1a1aa\], .text-\[\#a2a2a8\]) { color: var(--k-mut, #8a877e); }
 /* Alt çubuk ve iPad sol menü bu sayfalarda da kâğıt (ana sayfadaki gibi) */
-body:has(main.sahne-pg:not(.navy)) .atabbar { --tk-fg: var(--k-ink, #26262a); --tk-bg: var(--k-card, #fbfaf7); --card: var(--k-bg, #f4f3ef); --line: var(--k-line, #e3e0d8); background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 var(--k-line, #e3e0d8); }
+body:has(main.sahne-pg:not(.navy)) .atabbar { --tk-fg: var(--k-ink, #26262a); --tk-bg: var(--k-card, #fbfaf7); --card: var(--k-bg, #f4f3ef); --line: var(--k-line, #e3e0d8); background: rgba(var(--k-bg-rgb, 244, 243, 239), .94); box-shadow: 0 -1px 0 var(--k-line, #e3e0d8); }
 body:has(main.sahne-pg:not(.navy)) .atabbar a { color: var(--k-faint, #a5a296); }
 body:has(main.sahne-pg:not(.navy)) .atabbar a[aria-current="page"] { color: var(--k-ink, #26262a); }
 body:has(main.sahne-pg:not(.navy)) .sidenav { background: var(--k-fill, #ecebe6); --sn-fg: var(--k-ink2, #4a4843); --sn-on: var(--k-ink, #26262a); --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: var(--k-acc, #2f6f5e); --sn-hover: rgba(0, 0, 0, .04); --sn-line: var(--k-line, #e0ddd4); --sn-logo: var(--k-acc, #2f6f5e); color: var(--k-ink, #26262a); }
@@ -129,7 +129,7 @@ html main.fs .text-\[\#d4ff3a\] { color: var(--k-acc, #2f6f5e); }
 html main.fs .bg-\[\#d4ff3a\] { background-color: var(--k-acc, #2f6f5e); color: #fff; }
 html main.fs :is(input, textarea)::placeholder { color: var(--k-faint, #b3b0a6); }
 html main.fs :is(input, select, textarea) { color: var(--k-ink, #26262a); }
-html body:has(main.fs) .atabbar { --tk-fg: var(--k-ink, #26262a); --tk-bg: var(--k-card, #fbfaf7); --card: var(--k-bg, #f4f3ef); --line: var(--k-line, #e3e0d8); background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 var(--k-line, #e3e0d8); }
+html body:has(main.fs) .atabbar { --tk-fg: var(--k-ink, #26262a); --tk-bg: var(--k-card, #fbfaf7); --card: var(--k-bg, #f4f3ef); --line: var(--k-line, #e3e0d8); background: rgba(var(--k-bg-rgb, 244, 243, 239), .94); box-shadow: 0 -1px 0 var(--k-line, #e3e0d8); }
 html body:has(main.fs) .atabbar a { color: var(--k-faint, #a5a296); }
 html body:has(main.fs) .atabbar a[aria-current="page"] { color: var(--k-ink, #26262a); }
 html body:has(main.fs) .sidenav { background: var(--k-fill, #ecebe6); --sn-fg: var(--k-ink2, #4a4843); --sn-on: var(--k-ink, #26262a); --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: var(--k-acc, #2f6f5e); --sn-hover: rgba(0, 0, 0, .04); --sn-line: var(--k-line, #e0ddd4); --sn-logo: var(--k-acc, #2f6f5e); color: var(--k-ink, #26262a); }

@@ -1298,7 +1298,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
     ) : null;
 
   return (
-    <main className={`bz ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active && nav ? " bz-pton" : ""}${showMap ? " bz-mapon" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
+    <main className={`bz dz dzp ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active && nav ? " bz-pton" : ""}${showMap ? " bz-mapon" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
       {active && (
         <button type="button" className="bz-out" data-ask={bye ? "1" : undefined} onClick={exit} disabled={bye === 2} data-press>
           {bye === 2 ? "Çıkılıyor…" : bye ? "Çıkılsın mı?" : "Çıkış"}

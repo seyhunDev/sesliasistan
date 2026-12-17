@@ -112,7 +112,7 @@ export function YarisIzle({ raceId }) {
   // Yüklenirken sayfanın iskeleti (Seyhun 2026-12-08 "önce loading, sayfayı hazır açalım"): yarış ve sporcular gelince tam açılır
   if (!data || names === null)
     return (
-      <main className="sahne-pg yi" aria-busy="true">
+      <main className="sahne-pg yi dz dzp" aria-busy="true">
         <header className="yi-top">
           <BackLink href={up} className="yi-rb" aria-label="Geri" data-press>
             ‹
@@ -213,7 +213,7 @@ export function YarisIzle({ raceId }) {
   };
 
   return (
-    <main className="sahne-pg yi">
+    <main className="sahne-pg yi dz dzp">
       <header className="yi-top">
         <BackLink href={up} className="yi-rb" aria-label="Geri" data-press>
           ‹
