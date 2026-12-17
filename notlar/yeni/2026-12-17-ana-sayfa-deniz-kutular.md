@@ -16,3 +16,6 @@
 - Rüzgâr rakamının sağında günün rüzgâr grafiği (MiniRuzgar: 06–24, beyaz tahmin + alan, noktalı sağanak, turuncu ölçülen, kesik şimdi çizgisi; dokununca Hava). Büyük rakam son 2 saatte ölçüm varsa ölçülenden.
 - Ufuk ve bant sonu yumuşak (gökyüzü renginden denize geçiş, pus bandı, uzun koyulaşma); kutular bulanıktan netleşerek gelir.
 - Tekrar yok: plan yokken günün işi kartı çıkmaz (Bugün kutusu "Plan yok +" der); kartta gösterilen plan Bugün listesinde yok, başka plan kalmazsa Bugün kutusu da yok.
+
+## Tekne kaldırıldı (2026-12-17)
+- Seyhun "yelkene özel animasyona gerek yok": deniz bandında tekne yok; dalga, rüzgâr çizgileri, gökyüzü geçişi kaldı.
