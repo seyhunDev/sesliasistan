@@ -1,8 +1,8 @@
-Commit: 4a56153 · Ana sayfa: tekne animasyonu kaldırıldı (#1894)
-Zaman: 2026-12-17-1900 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/50089892937
+Commit: f1bb58c · Ana sayfa: sağanak, küçük yön satırı, grafik arka plansız (#1895)
+Zaman: 2026-12-17-1939 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/50097825838
 
-TAM TEST · 17.12.2026 18:34:35
+TAM TEST · 17.12.2026 19:13:10
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1286/1319 geçti · 33 kalan · 1549 sn
+SONUÇ: 1286/1319 geçti · 33 kalan · 1559 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -202,10 +202,10 @@ SONUÇ: 1286/1319 geçti · 33 kalan · 1549 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 79.6/sn · yerleşim 79.6/sn · süren: I:dzB, I:atalkW · değişen: g×12384
+          olan:     stil 82.8/sn · yerleşim 82.8/sn · süren: I:dzB, I:atalkW · değişen: g×13152
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 72.8/sn · yerleşim 72.8/sn · süren: I:dzB, I:atalkW · değişen: g×11040
+          olan:     stil 82.4/sn · yerleşim 82.4/sn · süren: I:dzB, I:atalkW · değişen: g×13152
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
