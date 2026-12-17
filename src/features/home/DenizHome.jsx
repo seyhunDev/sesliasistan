@@ -14,7 +14,6 @@ import { sameRace, useTakip } from "@/features/liveScreen/Takip";
 import { useWeather, usePlace } from "@/features/weather/useWeather";
 import { dayHours, nowOf, windName } from "@/features/weather/weather";
 import { H0, H1, useObsRows } from "@/features/weather/WxPanel";
-import { useAdd } from "@/features/add/AddProvider";
 import { useNow } from "@/hooks/useNow";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { invoiceTile } from "@/lib/invoices";
@@ -48,7 +47,11 @@ function useDenizHava() {
   const obs = useObsRows(today, today).rows;
   const rows = dayHours(w, today) || [];
   const n = nowOf(w);
-  if (!n) return { place: place?.name || "", rows, obs };
+  // gün doğumu / batımı: bugünün saatlerinde gündüz (day) olan ilk ve son saat
+  const dh = rows.filter((r) => r.day).map((r) => +r.hh);
+  const rise = dh.length ? Math.min(...dh) : null;
+  const set = dh.length ? Math.max(...dh) + 1 : null;
+  if (!n) return { place: place?.name || "", rows, obs, rise, set };
   const last = obs.at(-1);
   const real = last && new Date().getHours() - +last.hh <= 2 ? last : null;
   const deg = real?.dir != null ? +real.dir : n.dir != null ? +n.dir : null;
@@ -62,6 +65,9 @@ function useDenizHava() {
     real: real ? real.hh : null,
     rows,
     obs,
+    rise,
+    set,
+    cloud: n.code != null && n.code >= 3,
   };
 }
 
@@ -94,20 +100,42 @@ function useFill(x) {
 }
 
 // ─── Canlı deniz ───
-const SKY = {
-  gece: { sky: ["#0b1530", "#2a3a68"], sea: ["#1a2b4d", "#0d3552"], sun: "#e8eefc", moon: true },
-  sabah: { sky: ["#7fb4dc", "#f4d6bd"], sea: ["#3a86ad", "#0d3552"], sun: "#fff3c9" },
-  ogle: { sky: ["#3f97d6", "#bfe1f4"], sea: ["#1b7db0", "#0d3552"], sun: "#fffbe6" },
-  aksam: { sky: ["#25295a", "#e9895a"], sea: ["#2a3c63", "#0d3552"], sun: "#ffb070" },
+// Gökyüzü gerçek gün doğumu / batımına ve buluta göre (Seyhun 2026-12-17 "akşam ama arkada turuncu güneş var, düzgün çalışmıyor"):
+// gece lacivert + sönük yıldızlar, gündüz açıkta mavi, bulutluda gri-mavi; doğum ve batımda (±45 dk) yumuşak mor-mavi geçiş, turuncu ve güneş yok.
+const C = { nTop: "#0a1428", nBot: "#1a2c50", nSea: "#13284a", dTop: "#2e78b4", dBot: "#8fc0e0", dSea: "#1b6fa0", cTop: "#566b83", cBot: "#9aabbd", cSea: "#3d6280", tTop: "#1f2c55", tBot: "#6a6f93" };
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => {
+  const x = hex(a);
+  const y = hex(b);
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",")})`;
 };
-const skyOf = (h) => (h < 6.5 || h >= 20 ? "gece" : h < 10 ? "sabah" : h < 16.5 ? "ogle" : "aksam");
+const mixRgb = (a, b, t) => {
+  const p = (c) => (c.startsWith("#") ? hex(c) : c.match(/\d+/g).map(Number));
+  const x = p(a);
+  const y = p(b);
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",")})`;
+};
+function skyAt(hr, rise, set, cloud) {
+  const ramp = (x) => Math.min(1, Math.max(0, x));
+  const d = hr < (rise + set) / 2 ? ramp((hr - (rise - 0.75)) / 1.5) : ramp((set + 0.75 - hr) / 1.5);
+  const tw = 1 - Math.abs(d * 2 - 1);
+  const top = cloud ? C.cTop : C.dTop;
+  const bot = cloud ? C.cBot : C.dBot;
+  const sea = cloud ? C.cSea : C.dSea;
+  return {
+    d,
+    top: mixRgb(mix(C.nTop, top, d), C.tTop, tw * 0.6),
+    bot: mixRgb(mix(C.nBot, bot, d), C.tBot, tw * 0.6),
+    sea: mix(C.nSea, sea, d),
+  };
+}
 
-function SeaCanvas({ kn, deg, hour }) {
+function SeaCanvas({ kn, deg, hour, rise, set, cloud }) {
   const ref = useRef(null);
-  const st = useRef({ kn: 6, deg: 135, hour: 12 });
+  const st = useRef({ kn: 6, deg: 135, hour: 12, rise: 7.5, set: 17, cloud: false });
   useEffect(() => {
-    st.current = { kn: kn ?? 6, deg: deg ?? 135, hour };
-  }, [kn, deg, hour]);
+    st.current = { kn: kn ?? 6, deg: deg ?? 135, hour, rise: rise ?? 7.5, set: set ?? 17, cloud: !!cloud };
+  }, [kn, deg, hour, rise, set, cloud]);
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
@@ -115,6 +143,8 @@ function SeaCanvas({ kn, deg, hour }) {
     let raf = 0;
     let vis = true;
     let last = 0;
+    const stars = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random() * 0.5, p: Math.random() * 6, r: 0.5 + Math.random() * 0.9 }));
+    const clouds = Array.from({ length: 5 }, (_, i) => ({ x: Math.random(), y: 0.12 + i * 0.07, s: 0.6 + Math.random() * 0.6 }));
     const parts = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), l: 0.5 + Math.random(), p: Math.random() * 6 }));
     const size = () => {
       const r = cv.getBoundingClientRect();
@@ -128,33 +158,41 @@ function SeaCanvas({ kn, deg, hour }) {
       if (!w) return;
       const s = cv.width / w;
       ctx.setTransform(s, 0, 0, s, 0, 0);
-      const { kn: k, deg: dg, hour: hr } = st.current;
-      const pal = SKY[skyOf(hr)];
+      const { kn: k, deg: dg, hour: hr, rise, set, cloud } = st.current;
+      const sk = skyAt(hr, rise, set, cloud);
       const hz = h * 0.56;
       let g = ctx.createLinearGradient(0, 0, 0, hz);
-      g.addColorStop(0, pal.sky[0]);
-      g.addColorStop(1, pal.sky[1]);
+      g.addColorStop(0, sk.top);
+      g.addColorStop(1, sk.bot);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, hz + 2);
-      // güneş (gece ay): gün boyunca soldan sağa yay çizer
-      const f = pal.moon ? 0.75 : Math.min(1, Math.max(0, (hr - 6) / 14));
-      const sx = w * (0.14 + 0.66 * f);
-      const sy = hz * (pal.moon ? 0.4 : 0.74 - 0.42 * Math.sin(Math.PI * f));
-      const rg = ctx.createRadialGradient(sx, sy, 0, sx, sy, w * 0.35);
-      rg.addColorStop(0, pal.sun);
-      rg.addColorStop(0.1, pal.sun + "aa");
-      rg.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = rg;
-      ctx.fillRect(0, 0, w, hz);
-      ctx.fillStyle = pal.sun;
-      ctx.beginPath();
-      ctx.arc(sx, sy, Math.min(26, w * 0.035), 0, 7);
-      ctx.fill();
-      // ufuk keskin değil: deniz gökyüzünün alt renginden başlayıp yumuşakça koyulaşır (Seyhun 2026-12-17 "daha soft geçiş")
+      // gece sönük, yavaş parlayan yıldızlar (bulutluda yok)
+      if (sk.d < 0.9 && !cloud) {
+        for (const z of stars) {
+          ctx.fillStyle = `rgba(255,255,255,${(1 - sk.d) * (0.25 + 0.3 * Math.abs(Math.sin(t * 0.6 + z.p)))})`;
+          ctx.beginPath();
+          ctx.arc(z.x * w, z.y * hz, z.r, 0, 7);
+          ctx.fill();
+        }
+      }
+      // bulutluysa rüzgârla kayan yumuşak bulutlar
+      if (cloud) {
+        for (const c of clouds) {
+          const cx = (((c.x + t * (0.004 + k * 0.0006)) % 1.4) - 0.2) * w;
+          const cy = c.y * hz;
+          const r = w * 0.22 * c.s;
+          const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+          rg.addColorStop(0, `rgba(255,255,255,${0.1 + 0.1 * sk.d})`);
+          rg.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = rg;
+          ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        }
+      }
+      // ufuk keskin değil: deniz gökyüzünün alt renginden başlayıp yumuşakça koyulaşır
       g = ctx.createLinearGradient(0, hz, 0, h);
-      g.addColorStop(0, pal.sky[1]);
-      g.addColorStop(0.16, pal.sea[0]);
-      g.addColorStop(1, pal.sea[1]);
+      g.addColorStop(0, sk.bot);
+      g.addColorStop(0.18, sk.sea);
+      g.addColorStop(1, "#0d3552");
       ctx.fillStyle = g;
       ctx.fillRect(0, hz, w, h - hz);
       // dalgalar: rüzgâr arttıkça yükselir ve hızlanır; 12 kn üstünde köpük çizgisi
@@ -171,7 +209,7 @@ function SeaCanvas({ kn, deg, hour }) {
         }
         ctx.lineTo(w, h);
         ctx.closePath();
-        ctx.fillStyle = `rgba(${pal.moon ? "10,20,45" : "10,55,95"},${0.12 + i * 0.07})`;
+        ctx.fillStyle = `rgba(${sk.d < 0.5 ? "10,20,45" : "10,55,95"},${0.12 + i * 0.07})`;
         ctx.fill();
         if (k >= 12) {
           ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.25, (k - 10) * 0.012)})`;
@@ -214,7 +252,7 @@ function SeaCanvas({ kn, deg, hour }) {
       // ufukta pus: gökyüzü ile deniz arasında ince, yumuşak ışık bandı
       g = ctx.createLinearGradient(0, hz - 34, 0, hz + 46);
       g.addColorStop(0, "rgba(255,255,255,0)");
-      g.addColorStop(0.45, pal.sky[1] + "88");
+      g.addColorStop(0.45, sk.bot.replace("rgb", "rgba").replace(")", ",.5)"));
       g.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, hz - 34, w, 80);
@@ -279,13 +317,17 @@ export function Deniz({ inbox, onInbox }) {
   const admin = isVeloraAdmin(h.profile?.email);
   return (
     <div className="dz">
-      <SeaCanvas kn={wx.kn} deg={wx.deg} hour={hour} />
+      <SeaCanvas kn={wx.kn} deg={wx.deg} hour={hour} rise={wx.rise} set={wx.set} cloud={wx.cloud} />
       <section className="dz-top">
         <Hero wx={wx} />
-        <Focus card={card} steps={steps} />
+        {(card || rest.length > 0) && (
+          <div className="dz-day">
+            <Focus card={card} steps={steps} />
+            {rest.length > 0 && <Bugun list={rest} nowH={hour} head={!!card} />}
+          </div>
+        )}
       </section>
       <div className="dz-grid">
-        {(!todayList.length || rest.length > 0) && <Bugun list={rest} nowH={hour} />}
         {waiting.length > 0 && <Bekleyen list={waiting} onOpen={onInbox} />}
         {sport && <Yoklama today={today} />}
         {fw.n > 0 && <Fitness fw={fw} today={today} />}
@@ -415,8 +457,7 @@ function MiniRuzgar({ rows, obs, real }) {
 function Focus({ card, steps }) {
   const router = useRouter();
   const { open: openPlan } = usePlanOpen();
-  const { openAdd } = useAdd();
-  if (!card) return null; // plan yoksa Bugün kutusu söyler (aynı şey iki kez çıkmasın)
+  if (!card) return null;
   const go = () => (card.on ? card.on() : card.href && router.push(card.href));
   const kick = card.dot ? "Canlı" : card.cls === "al" ? "Dikkat" : card.cls === "am" ? "Bekleyen" : card.go === "Başlat" ? "Sıradaki antrenman" : "Şimdi";
   const low = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
@@ -429,7 +470,7 @@ function Focus({ card, steps }) {
         .filter((x) => x.t)
     : [];
   return (
-    <div className={`dz-focus dz-glass ${card.cls === "al" ? "dz-al" : ""}`}>
+    <div className={`dz-focus ${card.cls === "al" ? "dz-al" : ""}`}>
       <span className="dz-kick">
         {card.dot && <i className="dz-dot" aria-hidden="true" />}
         {kick}
@@ -455,10 +496,10 @@ function Focus({ card, steps }) {
   );
 }
 
-// Bugün: günün planları (saat, başlık, yer); süren plan nabız noktasıyla. Dokununca plan (ana hesapta fitness planı Fitness sayfası).
-function Bugun({ list, nowH }) {
+// Bugün: günün diğer planları, üst bölümün içinde kutusuz satırlar (Seyhun 2026-12-17 "plan kısmının arka planını yapmayalım,
+// üstteki renk geçişiyle bütün olsun"; plan yoksa hiç çıkmaz). Süren plan nabız noktalı; dokununca plan (ana hesapta fitness planı Fitness sayfası).
+function Bugun({ list, nowH, head }) {
   const { open: openPlan } = usePlanOpen();
-  const { openAdd } = useAdd();
   const { owner } = useHesap();
   const router = useRouter();
   const today = todayStr();
@@ -467,31 +508,22 @@ function Bugun({ list, nowH }) {
   const live = (p) => hOf(p.time) != null && nowH >= hOf(p.time) && nowH < end(p);
   const past = (p) => hOf(p.time) != null && nowH >= end(p);
   return (
-    <section className="dz-t dz-bugun" aria-label="Bugün" style={{ "--i": 0 }}>
-      <span className="dz-k">
-        Bugün
-        <button type="button" className="dz-add" data-press onClick={() => openAdd({ type: "plan" })} aria-label="Plan ekle">
-          +
-        </button>
-      </span>
-      {list.length ? (
-        <div className="dz-pl">
-          {list.slice(0, 5).map((p) => (
-            <button key={p.id} type="button" data-press onClick={() => open(p)} className={live(p) ? "on" : past(p) ? "past" : ""}>
-              <span className="num">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
-              <b>{p.title || "Plan"}</b>
-              {p.place && <small>{p.place}</small>}
-            </button>
-          ))}
-          {list.length > 5 && (
-            <Link href="/calendar" className="dz-more">
-              +{list.length - 5} plan
-            </Link>
-          )}
-        </div>
-      ) : (
-        <p className="dz-empty">Plan yok</p>
-      )}
+    <section className="dz-bugun" aria-label="Bugün">
+      <span className="dz-kick">{head ? "Bugün ayrıca" : "Bugün"}</span>
+      <div className="dz-pl">
+        {list.slice(0, 5).map((p) => (
+          <button key={p.id} type="button" data-press onClick={() => open(p)} className={live(p) ? "on" : past(p) ? "past" : ""}>
+            <span className="num">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
+            <b>{p.title || "Plan"}</b>
+            {p.place && <small>{p.place}</small>}
+          </button>
+        ))}
+        {list.length > 5 && (
+          <Link href="/calendar" className="dz-more">
+            +{list.length - 5} plan
+          </Link>
+        )}
+      </div>
     </section>
   );
 }
