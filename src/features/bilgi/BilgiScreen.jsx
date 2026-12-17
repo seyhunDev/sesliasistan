@@ -1022,12 +1022,14 @@ function useMyPos(on) {
     const ok = (p) => {
       got = true;
       const me = { lat: p.coords.latitude, lon: p.coords.longitude };
+      // GPS rota (yalnız hareket hâlinde, >1 kn): pusula sensörü yoksa yön buradan gösterilir
+      const cog = Number.isFinite(p.coords.heading) && p.coords.speed > 0.5 ? Math.round(p.coords.heading) : null;
       MYPOS = me;
       const t = Date.now();
       setPos((o) => {
         const add = t - last > 5000;
         if (add) last = t;
-        return { me, err: "", trail: add ? [...o.trail.filter((x) => t - x.t < 600e3), { ...me, t }] : o.trail };
+        return { me, cog, err: "", trail: add ? [...o.trail.filter((x) => t - x.t < 600e3), { ...me, t }] : o.trail };
       });
     };
     const bad = (e) => !got && setPos((o) => ({ ...o, err: GEO_ERR[e?.code] || "Konum alınamadı", denied: e?.code === 1 }));
@@ -1222,15 +1224,21 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   const mode = screenMode(sv);
   const show = b?.show || SHOW_DEF;
   useBeeps(on, sv.phase === "down" || sv.phase === "up" ? sv.left : null, sv.phase === "down" ? dur : 0);
+  // Pusula sensörü yoksa (masaüstü, izin yok) hareket hâlinde GPS rotası; o da yoksa sade boş durum, "---" değil (Seyhun 2026-12-17)
+  const hh = h ?? pos.cog ?? null;
   const compass = (
     <div className="bz-cmp">
-      <div className="bz-hd num">{h == null ? "---" : h}°</div>
-      <div className="bz-dn num">{h == null ? "" : dirName(h)}</div>
-      <Tape h={h} />
+      {hh == null ? (
+        <div className="bz-hd bz-hd0 num" aria-label="Pusula bekleniyor">–</div>
+      ) : (
+        <div className="bz-hd num">{hh}°</div>
+      )}
+      <div className="bz-dn num">{hh == null ? "Pusula" : dirName(hh)}</div>
+      <Tape h={hh} />
     </div>
   );
   const course = buildCourse(b?.parkur);
-  const wind = <WindDial wind={course.up} head={h} />;
+  const wind = <WindDial wind={course.up} head={hh} />;
   // Harita köşede küçük (Seyhun 2026-11-18 örnek B "pusula ortada büyük, konum ek bilgi"): dokununca tam ekran, tekrar dokununca küçülür
   // Yarışta (Seyhun 2026-12-10 "navigasyonu ve antrenöre konuşu kaldıralım"): pusula, rüzgâr oku, harita ve Konuş kutusu yok;
   // bayraklar, kendi grup süresi, diğer gruplar ve saat kalır
@@ -1239,7 +1247,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   const mapNote = pos.me ? "" : big ? pos.denied ? <GeoAsk pos={pos} /> : pos.err || "Konum bekleniyor…" : pos.denied ? "Konum izni" : "Konum…";
   const map = (
     <div className={`bz-rt${big ? " big" : ""}`} role="button" tabIndex={0} aria-label={big ? "Haritayı küçült" : "Haritayı büyüt"} onClick={(e) => !e.target.closest("button") && setBig((x) => !x)}>
-      <CourseMap course={course} me={pos.me} head={h} trail={pos.trail} className="bz-map" note={mapNote} />
+      <CourseMap course={course} me={pos.me} head={hh} trail={pos.trail} className="bz-map" note={mapNote} />
     </div>
   );
   const csLine = b?.state ? <div className="bz-cs">{b.state}</div> : null;
