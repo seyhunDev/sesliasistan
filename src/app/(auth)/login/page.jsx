@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { authErrorMessage, login, resetPassword } from "@/lib/auth";
 import { cleanLogin, validLogin } from "@/lib/kinds";
+import { useT } from "@/features/i18n/LangProvider";
 
 
 // Yazarken küçük harfe çevir ("I" → "i", Türkçe "ı" değil); boşluk alınmaz
@@ -22,6 +23,7 @@ function Check() {
 
 // İki adım (Seyhun 2026-10-22): önce e-posta ya da kullanıcı adı (doğru yazılınca yeşil, Devam), sonra şifre
 export default function LoginPage() {
+  const t = useT();
   const [step, setStep] = useState("id"); // id | pw | sent
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
@@ -58,7 +60,7 @@ export default function LoginPage() {
 
   async function forgot() {
     if (!isEmail) {
-      setError("Kullanıcı adıyla açılan hesabın şifresini ana hesap yeniler (Kişiler › kişi › Şifreyi değiştir).");
+      setError(t("Kullanıcı adıyla açılan hesabın şifresini ana hesap yeniler (Kişiler › kişi › Şifreyi değiştir)."));
       return;
     }
     setError("");
@@ -87,11 +89,11 @@ export default function LoginPage() {
   if (step === "sent") {
     return (
       <div key={step} {...stepProps}>
-        <h1 className="kg-h1">E-postanı kontrol et</h1>
+        <h1 className="kg-h1">{t("E-postanı kontrol et")}</h1>
         <p className="kg-sub">
-          <b className="font-medium text-fg">{cleanLogin(id)}</b> adresine kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderdik. Gelmediyse gereksiz (spam) klasörüne de bak.
+          {t("{mail} adresine kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderdik. Gelmediyse gereksiz (spam) klasörüne de bak.", { mail: cleanLogin(id) })}
         </p>
-        <Button className="mt-6" onClick={() => go("pw", true)}>Girişe dön</Button>
+        <Button className="mt-6" onClick={() => go("pw", true)}>{t("Girişe dön")}</Button>
       </div>
     );
   }
@@ -99,12 +101,12 @@ export default function LoginPage() {
   if (step === "pw") {
     return (
       <form onSubmit={onSubmit} key={step} {...stepProps}>
-        <h1 className="kg-h1 mb-4">Şifre</h1>
+        <h1 className="kg-h1 mb-4">{t("Şifre")}</h1>
         {/* Şifre yöneticisi hangi hesap olduğunu bilsin */}
         <input type="text" name="username" autoComplete="username" value={cleanLogin(id)} readOnly tabIndex={-1} aria-hidden="true" className="sr-only" />
         <div className="kg-box mb-2.5 flex items-center gap-2 pl-3.5 pr-1">
           <span className="min-w-0 flex-1 truncate text-[0.9375rem]">{cleanLogin(id)}</span>
-          <Button type="button" variant="text" size="sm" onClick={() => { setPassword(""); go("id", true); }}>Değiştir</Button>
+          <Button type="button" variant="text" size="sm" onClick={() => { setPassword(""); go("id", true); }}>{t("Değiştir")}</Button>
         </div>
         <div className="relative">
           <input
@@ -113,22 +115,22 @@ export default function LoginPage() {
             name="password"
             autoComplete="current-password"
             enterKeyHint="go"
-            aria-label="Şifre"
+            aria-label={t("Şifre")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
             autoFocus
           />
-          <Button type="button" variant="text" size="sm" className="absolute inset-y-0 right-1.5 my-auto" onClick={() => setShow((s) => !s)} aria-label={show ? "Şifreyi gizle" : "Şifreyi göster"}>
-            {show ? "Gizle" : "Göster"}
+          <Button type="button" variant="text" size="sm" className="absolute inset-y-0 right-1.5 my-auto" onClick={() => setShow((s) => !s)} aria-label={show ? t("Şifreyi gizle") : t("Şifreyi göster")}>
+            {show ? t("Gizle") : t("Göster")}
           </Button>
         </div>
         {errorBox}
         <Button type="submit" loading={busy} aria-busy={busy} disabled={!password} className="mt-4 h-[3.25rem]">
-          Giriş yap
+          {t("Giriş yap")}
         </Button>
         <div className="mt-2 text-right">
-          <Button type="button" variant="text" size="sm" onClick={forgot} disabled={busy}>Şifremi unuttum</Button>
+          <Button type="button" variant="text" size="sm" onClick={forgot} disabled={busy}>{t("Şifremi unuttum")}</Button>
         </div>
       </form>
     );
@@ -136,7 +138,7 @@ export default function LoginPage() {
 
   return (
     <form onSubmit={onSubmit} key={step} {...stepProps}>
-      <h1 className="kg-h1 mb-4">Giriş yap</h1>
+      <h1 className="kg-h1 mb-4">{t("Giriş yap")}</h1>
       <div className="relative">
         <input
           className={`auth-in ${ok ? "pr-14" : ""}`}
@@ -149,8 +151,8 @@ export default function LoginPage() {
           spellCheck={false}
           inputMode="email"
           enterKeyHint="next"
-          aria-label="E-posta ya da kullanıcı adı"
-          placeholder="E-posta ya da kullanıcı adı"
+          aria-label={t("E-posta ya da kullanıcı adı")}
+          placeholder={t("E-posta ya da kullanıcı adı")}
           value={id}
           onChange={(e) => setId(typed(e.target.value))}
           autoFocus
@@ -159,11 +161,11 @@ export default function LoginPage() {
       </div>
       {errorBox}
       <Button type="submit" disabled={!ok} className="mt-4 h-[3.25rem]">
-        Devam
+        {t("Devam")}
       </Button>
       {/* Her zaman: kayıt kapalıyken /register başvuru formunu açar (tanıtımdaki Katıl ile aynı) */}
       <p className="kg-alt mt-6">
-        Hesabın yok mu? <Link href="/register">Kayıt ol</Link>
+        {t("Hesabın yok mu?")} <Link href="/register">{t("Kayıt ol")}</Link>
       </p>
     </form>
   );

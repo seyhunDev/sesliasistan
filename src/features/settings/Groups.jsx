@@ -19,6 +19,8 @@ import { disableReminders, enableReminders, loadReminders, needsInstall, pushCon
 import { LEADS } from "@/lib/reminders";
 import { WIND_KN, WIND_KNS } from "@/lib/notifyExtra";
 import { SIZES, applySize } from "@/lib/textSize";
+import { LANGS, LANG_NAMES } from "@/lib/i18n";
+import { useLang } from "@/features/i18n/LangProvider";
 import { THEMES, applyTheme, readTheme } from "@/lib/theme";
 import { getPlace, placeLabel, searchPlaces, setPlace } from "@/features/weather/weather";
 import { Badge, Btn, Chips, Mini, Row, Switch } from "./ui";
@@ -62,6 +64,16 @@ export function SizeRow() {
   return (
     <Fold title="Yazı boyutu" sub={SIZES.find(([v]) => v === size)?.[1]} right={<Mini pct={((Math.max(0, SIZES.findIndex(([v]) => v === size)) + 1) / SIZES.length) * 100} />}>
       <Chips value={size} options={SIZES} onChange={pick} />
+    </Fold>
+  );
+}
+
+// ---- Dil (lib/i18n): seçince hemen uygulanır, kullanıcı kaydına yazılır (her cihazda aynı) ----
+export function LangRow() {
+  const { lang, setLang } = useLang();
+  return (
+    <Fold title="Dil" sub={LANG_NAMES[lang]}>
+      <Chips value={lang} options={LANGS.map((l) => [l, LANG_NAMES[l]])} onChange={setLang} />
     </Fold>
   );
 }

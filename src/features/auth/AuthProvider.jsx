@@ -135,6 +135,7 @@ export function AuthProvider({ children }) {
             coach: doc_?.coach && typeof doc_.coach === "object" ? doc_.coach : null, // yarış evrakı: antrenör ve destek botu bilgisi
             races: doc_?.races === "on" || doc_?.races === "off" ? doc_.races : "", // ayarlar: ana sayfada Yarışlar düğmesi (raceHome.js)
             raceLive: doc_?.raceLive === "off" ? "off" : "", // ayarlar: süren yarışın ana sayfa Multimedya kısayolu (RaceLive; "off" gizli)
+            lang: doc_?.lang === "tr" || doc_?.lang === "en" ? doc_.lang : "", // uygulama dili (lib/i18n; "" = seçilmedi, bölgeye göre)
             textSize: doc_?.textSize === "l" || doc_?.textSize === "xl" ? doc_.textSize : "", // ayarlar: yazı ve simge boyutu
             introV: Number(doc_?.introV) || (doc_?.onboarded ? 1 : 0), // görülen en son tanıtım sürümü (yeni slaytlar bundan büyük)
             sport: typeof doc_?.sport === "string" ? doc_.sport : "", // spor (src/sports; "" = henüz seçmedi, SportGate bir kez sorar)

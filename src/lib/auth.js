@@ -13,6 +13,7 @@ import { doc, setDoc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase/clientApp";
 import { clearWarm } from "@/lib/warmStart";
 import { clearPlace } from "@/lib/place";
+import { getLang, t } from "@/lib/i18n";
 
 const EVENT = "sa-auth";
 
@@ -79,13 +80,13 @@ async function kayitYap(name, email, password, sport, extra) {
 // E-posta doğrulama bağlantısı (Türkçe); kayıtta ve "Tekrar gönder"de
 export async function dogrulamaGonder(user = auth.currentUser) {
   if (!user) return;
-  auth.languageCode = "tr";
+  auth.languageCode = getLang();
   await sendEmailVerification(user);
 }
 
 // Şifre sıfırlama bağlantısı e-postayla gider (Türkçe)
 export async function resetPassword(email) {
-  auth.languageCode = "tr";
+  auth.languageCode = getLang();
   await sendPasswordResetEmail(auth, email.trim().toLowerCase());
 }
 
@@ -98,14 +99,14 @@ export async function logout() {
 export const authErrorMessage = (e) => {
   const code = e?.code || "";
   if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential")
-    return "E-posta veya şifre hatalı.";
-  if (code === "auth/email-already-in-use") return "Bu e-posta ile zaten bir hesap var.";
-  if (code === "auth/weak-password") return "Şifre en az 6 karakter olmalı.";
-  if (code === "auth/invalid-email" || code === "auth/missing-email") return "Geçerli bir e-posta adresi yaz.";
-  if (code === "auth/too-many-requests") return "Çok fazla deneme. Lütfen biraz bekle.";
-  if (code === "auth/network-request-failed") return "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.";
-  if (code === "auth/admin-restricted-operation" || code === "auth/operation-not-allowed") return "Yeni kayıt şu an kapalı.";
-  if (code === "auth/user-disabled") return "Bu hesap devre dışı bırakılmış.";
-  if (code.startsWith("auth/api-key") || code === "auth/invalid-api-key") return "Uygulamanın bağlantı ayarı hatalı, işlem yapılamadı.";
-  return "Bir hata oluştu, işlem yapılamadı. Tekrar dene.";
+    return t("E-posta veya şifre hatalı.");
+  if (code === "auth/email-already-in-use") return t("Bu e-posta ile zaten bir hesap var.");
+  if (code === "auth/weak-password") return t("Şifre en az 6 karakter olmalı.");
+  if (code === "auth/invalid-email" || code === "auth/missing-email") return t("Geçerli bir e-posta adresi yaz.");
+  if (code === "auth/too-many-requests") return t("Çok fazla deneme. Lütfen biraz bekle.");
+  if (code === "auth/network-request-failed") return t("İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.");
+  if (code === "auth/admin-restricted-operation" || code === "auth/operation-not-allowed") return t("Yeni kayıt şu an kapalı.");
+  if (code === "auth/user-disabled") return t("Bu hesap devre dışı bırakılmış.");
+  if (code.startsWith("auth/api-key") || code === "auth/invalid-api-key") return t("Uygulamanın bağlantı ayarı hatalı, işlem yapılamadı.");
+  return t("Bir hata oluştu, işlem yapılamadı. Tekrar dene.");
 };

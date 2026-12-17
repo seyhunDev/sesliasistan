@@ -3878,3 +3878,28 @@ group("Uzman sayfası: paylaşılan planlar")([
   ["yalnız izinli türler", F("antrenman + yarış: Bacak günü, Kış kupası", () => UZ.paylasilanPlanlar(UPL, "s1", { acik: true, turler: ["antrenman", "yaris"] }, "2026-11-27").map((p) => p.id).join() === "a,c")],
   ["yelken ve tatil", F("Optimist antrenmanı yelken, Aile tatili tatil", () => UZ.paylasilanPlanlar(UPL, "s1", { acik: true, turler: ["yelken", "tatil"] }, "2026-11-27").map((p) => p.id).join() === "b,d")],
 ]);
+
+// İki dil (lib/i18n; Seyhun 2026-12-17): bölgeye göre dil, sözlük, eksik çeviri taraması
+{
+  const I = await import("@/lib/i18n");
+  const { readFileSync, readdirSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const kok = new URL("../../../src/", import.meta.url).pathname;
+  const dosyalar = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? dosyalar(join(d, f)) : /\.(jsx?|mjs)$/.test(f) ? [join(d, f)] : []));
+  const eksik = [];
+  for (const f of dosyalar(kok)) {
+    const s = readFileSync(f, "utf8");
+    if (!/i18n/.test(s) || f.includes("/lib/i18n/")) continue;
+    for (const m of s.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)+)"/g)) if (!I.hasEn(m[1])) eksik.push(m[1]);
+  }
+  group("İki dil")([
+    ["bölge", F("Türkçe telefon, Türkiye bölgesi (en-TR) ya da İstanbul saati Türkçe; yurt dışı İngilizce", () =>
+      I.detectLang(["tr-TR"], "Europe/Berlin") === "tr" && I.detectLang(["en-TR"], "UTC") === "tr" && I.detectLang(["en-US"], "Europe/Istanbul") === "tr" &&
+      I.detectLang(["en-GB", "de-DE"], "Europe/London") === "en" && I.detectLang([], "") === "en")],
+    ["çeviri", F("İngilizcede sözlükteki karşılık, Türkçede aynı yazı; sözlükte yoksa Türkçe kalır; {değişken} dolar", () =>
+      I.translate("en", "Giriş yap") === "Sign in" && I.translate("tr", "Giriş yap") === "Giriş yap" && I.translate("en", "Sözlükte yok") === "Sözlükte yok" &&
+      I.translate("en", "{a} mi? Doğrusu {b} olabilir.", { a: "gmial.com", b: "gmail.com" }) === "gmial.com? Did you mean gmail.com?" && I.translate("en", null) === null)],
+    ["dil adı", F("yalnız tr ve en geçerli", () => I.okLang("en") === "en" && I.okLang("de") === "" && I.LANGS.join() === "tr,en")],
+    ["eksik çeviri", { desc: "kodda t(\"…\") ile çağrılan her yazının İngilizcesi var", fn: () => eksik, ok: (r) => r.length === 0 }],
+  ]);
+}
