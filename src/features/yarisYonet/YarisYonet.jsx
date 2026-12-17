@@ -127,7 +127,7 @@ export function YarisYonet() {
   const live = race && race.startDate <= today && (race.endDate || race.startDate) >= today;
 
   return (
-    <main className={`sahne-pg yy ${liveHead.variable}`}>
+    <main className={`sahne-pg yy dz dzp ${liveHead.variable}`}>
       <header className="yy-hd">
         <BackLink href={race ? `/athletes/races/${race.id}` : "/"} className="yy-exit" data-press>
           Çıkış

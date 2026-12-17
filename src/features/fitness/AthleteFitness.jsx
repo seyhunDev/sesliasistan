@@ -85,7 +85,7 @@ export function AthleteFitness() {
   const uz = uzmanSurer(profile.fitUzman, today);
 
   return (
-    <main data-theme="dark" className={`navy fit-dark af ${liveHead.variable} relative mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]`}>
+    <main data-theme="dark" className={`navy fit-dark af dz dzp ${liveHead.variable} relative mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]`}>
       <div className="flex items-center gap-2.5 pb-4 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <BackButton href="/" className="-my-0.5 touch-manipulation" />
         <h1 className="af-c min-w-0 flex-1 truncate text-[2rem]">Fitness</h1>

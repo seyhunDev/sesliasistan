@@ -131,7 +131,7 @@ main.sh.kg .sh-wide small { color: var(--kg-mut); }
 main.sh.kg .sh-wide-b { background: none !important; color: var(--kg-acc); padding: 0; font-weight: 500; font-size: .95rem; }
 
 /* Ana sayfadayken alt çubuk ve iPad sol menüsü açık renk */
-body:has(main.kg) .atabbar { --tk-fg: var(--k-ink, #26262a); --tk-bg: var(--k-card, #fbfaf7); --card: var(--k-bg, #f4f3ef); --line: var(--k-line, #e3e0d8); background: rgba(244, 243, 239, .94); box-shadow: 0 -1px 0 var(--k-line, #e3e0d8); }
+body:has(main.kg) .atabbar { --tk-fg: var(--k-ink, #26262a); --tk-bg: var(--k-card, #fbfaf7); --card: var(--k-bg, #f4f3ef); --line: var(--k-line, #e3e0d8); background: rgba(var(--k-bg-rgb, 244, 243, 239), .94); box-shadow: 0 -1px 0 var(--k-line, #e3e0d8); }
 body:has(main.kg) .atabbar a { color: var(--k-faint, #a5a296); }
 body:has(main.kg) .atabbar a[aria-current="page"] { color: var(--k-ink, #26262a); }
 body:has(main.kg) .sidenav { background: var(--k-fill, #ecebe6); --sn-fg: var(--k-ink2, #4a4843); --sn-on: var(--k-ink, #26262a); --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: var(--k-acc, #2f6f5e); --sn-hover: rgba(0, 0, 0, .04); --sn-line: var(--k-line, #e0ddd4); --sn-logo: var(--k-acc, #2f6f5e); color: var(--k-ink, #26262a); }
@@ -188,8 +188,8 @@ main.sh.kg.sp .sh-ders-add > span { color: var(--kg-acc); background: none; font
 main.sh.kg.sp .sh-ders-add b { color: var(--kg-acc) !important; }
 
 /* Kaydırınca üst sabit + animasyon (Seyhun 2026-12-06): SahneTop data-s 1 = kaydırıldı (buzlu zemin, alt çizgi), selam yok, tarih hep görünür */
-main.kg .sh-top { position: sticky; top: 0; z-index: 30; margin: calc(-0.75rem - max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) -1rem 0; padding: calc(0.75rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) 1rem 0.5rem; background: rgba(244, 243, 239, 0); box-shadow: 0 1px 0 rgba(227, 224, 216, 0); transition: background-color .3s ease, box-shadow .3s ease, padding .3s ease; }
-main.kg .sh-top[data-s] { background: rgba(244, 243, 239, .9); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 1px 0 var(--k-line, #e3e0d8); padding-bottom: 0.375rem; }
+main.kg .sh-top { position: sticky; top: 0; z-index: 30; margin: calc(-0.75rem - max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) -1rem 0; padding: calc(0.75rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) 1rem 0.5rem; background: rgba(var(--k-bg-rgb, 244, 243, 239), 0); box-shadow: 0 1px 0 rgba(227, 224, 216, 0); transition: background-color .3s ease, box-shadow .3s ease, padding .3s ease; }
+main.kg .sh-top[data-s] { background: rgba(var(--k-bg-rgb, 244, 243, 239), .9); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 1px 0 var(--k-line, #e3e0d8); padding-bottom: 0.375rem; }
 main.kg .sh-date { position: relative; display: grid; }
 main.kg .sh-d1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { main.kg .sh-top { transition: none; } }

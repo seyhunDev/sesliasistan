@@ -14,3 +14,8 @@
 - Normal kullanıcı ana sayfası da DenizHome (NormalSahne → Deniz; Aidat kutusu yalnız ana hesap). Kulüp hesabı zaten ana hesap ana sayfasıydı.
 - Sporcu/veli ana sayfası (SporcuHome) ve Yoklamam deniz zemininde; açık kareler cam.
 - Bilerek koyu/ayrı kalan: antrenman oynatıcı, İngilizce çalışma, rüzgâr haritası, sporcu Fitness "A · Enerji", Antrenmanı yönet (tekne ekranı), Yarış Yönet / Yarış İzle, testler.
+
+## 3. tur (Seyhun "gerekli olan sayfaları da değiştir, uygulamayla uyumlu olmalı")
+- Antrenmanı yönet (BilgiAdmin .bzy-app) ve tekne ekranı (BilgiScreen .bz), Yarış Yönet / Yarış İzle: `dz dzp`; bilgi.css ve yarisYonet css renkleri var(--k-*). Kâğıt rgba(244,243,239,x) → rgba(var(--k-bg-rgb), x).
+- Sporcu Fitness (af) ve İngilizce çalışma (navy fit-dark): dzp, limon vurgu turuncu. Antrenman oynatıcı .fs-root deniz zemini.
+- Rüzgâr haritası harita olarak kalıyor.
