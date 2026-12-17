@@ -3626,7 +3626,7 @@ group("Toplu antrenman")([
       TBT.setOwnHolidays([]);
     }
   })],
-  ["canlı takvim verisi", F("bu aydan son yarışa kadar aylar; yalnız antrenman, yarış, tatil; kişisel plan girmez", async () => {
+  ["canlı takvim verisi", F("bu aydan son yarışa kadar aylar; antrenman, yarış, kamp, toplantı, tatil; kişisel plan girmez", async () => {
     const { liveCalendar } = await import("@/lib/canliTakvim");
     const plans = [
       { cat: "Antrenman", title: "Antrenman", date: "2026-12-05", time: "10:30", endTime: "13:00", place: "İskele" },
@@ -3634,10 +3634,12 @@ group("Toplu antrenman")([
       { cat: "Tatil", title: "Yarıyıl tatili", date: "2027-02-03", endDate: "2027-02-15" },
       { cat: "Genel", title: "Diş hekimi", date: "2026-12-06", time: "09:00" },
       { cat: "Antrenman", title: "İptal", date: "2026-12-12", status: "cancelled" },
+      { cat: "Kamp", title: "Kış kampı", date: "2027-01-20", endDate: "2027-01-24" },
+      { cat: "Toplantı", title: "Veli toplantısı", date: "2026-12-18", time: "18:00" },
     ];
     const c = liveCalendar({ plans, today: "2026-12-01", title: "Optimist", fit: { title: "Ev kuvveti", days: [{ dow: 1, name: "A", main: true }] } });
     const j = JSON.stringify(c);
-    return c.months.join() === "2026-12,2027-01,2027-02,2027-03,2027-04" && c.trainings.length === 1 && c.trainings[0].end === "13:00" && c.races[0].to === "2027-04-11" && c.holidays.some((h) => h.date === "2027-02-10" && h.name === "Yarıyıl tatili") && c.holidays.some((h) => h.date === "2027-01-01") && !j.includes("Diş hekimi") && c.fit.days.length === 1 && c.groups.join() === "Antrenman";
+    return c.months.join() === "2026-12,2027-01,2027-02,2027-03,2027-04" && c.trainings.length === 1 && c.trainings[0].end === "13:00" && c.races.find((r) => r.title === "Bahar Kupası")?.to === "2027-04-11" && c.holidays.some((h) => h.date === "2027-02-10" && h.name === "Yarıyıl tatili") && c.holidays.some((h) => h.date === "2027-01-01") && !j.includes("Diş hekimi") && c.fit.days.length === 1 && c.groups.join() === "Antrenman" && c.races.some((r) => r.kind === "Kamp" && r.from === "2027-01-20" && r.to === "2027-01-24") && c.races.some((r) => r.kind === "Toplantı" && r.time === "18:00") && c.races.find((r) => r.title === "Bahar Kupası")?.kind === "Yarış";
   })],
   ["sesle tatil", F("'3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle' → Tatil 3–15 Şubat", async () => { const { interpretRules } = await import("@/lib/ai/rules"); const [d] = interpretRules("3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle", "2026-11-30"); return d.cat === "Tatil" && d.date === "2027-02-03" && d.endDate === "2027-02-15" && d.title === "Yarıyıl tatili" && TBT.isHolidayPlan(d); })],
   ["hafta sonları + tatil", F("Ara–Şub 26 gün, 1 Ocak dahil, var olan 5 Aralık atlanır", () => { const r = TBA.bulkPlan({ months: ["2026-12", "2027-01", "2027-02"], mode: "weekend", holidays: true, from: "2026-11-26", time: "10:30" }, TBP); return r.add.length === 26 && r.skip[0] === "2026-12-05" && r.add.includes("2027-01-01"); })],

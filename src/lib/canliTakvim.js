@@ -4,7 +4,7 @@
 // Kişisel planlar, görevler, notlar, kişi adları girmez. Saf modül (testlerde de kullanılır).
 import { holidaysIn } from "./tatiller.js";
 import { audLabel } from "./kimler.js";
-import { isRacePlan, parentRaces, parentTrainings, realDates, shiftDay, trainLabel } from "./veliTakvimi.js";
+import { isRacePlan, parentEvents, parentTrainings, realDates, shiftDay, trainLabel } from "./veliTakvimi.js";
 
 const hm = (t) => (/^\d{1,2}:\d{2}/.test(t || "") ? t.slice(0, 5).padStart(5, "0") : "");
 const S = (v, n = 80) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -24,7 +24,9 @@ export function liveMonths(plans = [], today, real = {}) {
     if (p.status === "cancelled" || !p.date) continue;
     const r = isRacePlan(p, plans) ? realDates(p, real) : null;
     const end = (r ? r.endDate || r.date : p.date).slice(0, 7);
-    if ((r || parentTrainings([p], [p.date.slice(0, 7)]).length || isHolPlan(p)) && end > last && end <= max) last = end;
+    const ev = ["Kamp", "Toplantı"].includes(p.cat || p.category);
+    const e2 = ev && p.endDate > p.date ? p.endDate.slice(0, 7) : end;
+    if ((r || ev || parentTrainings([p], [p.date.slice(0, 7)]).length || isHolPlan(p)) && e2 > last && e2 <= max) last = e2;
   }
   const out = [];
   for (let m = first; m <= last; m = ymPlus(m, 1)) out.push(m);
@@ -58,7 +60,8 @@ export function liveCalendar({ plans = [], today, real = {}, title = "", note = 
     place: S(p.place),
     aud: trainLabel(p.aud),
   }));
-  const races = parentRaces(plans, months, null, real).map((r) => ({ from: r.date, to: r.endDate || r.date, title: S(r.title) || "Yarış", place: S(r.place), aud: r.aud ? audLabel(r.aud) : "" }));
+  // Yarış, kamp, toplantı (kind; Seyhun 2026-12-17): sitede kendi renginde. Alan adı eski sayfayla uyumlu kalsın diye "races"
+  const races = parentEvents(plans, months, null, real).map((r) => ({ from: r.date, to: r.endDate || r.date, kind: r.kind, time: r.kind === "Toplantı" ? hm(r.time) : "", title: S(r.title) || r.kind, place: S(r.place), aud: r.aud ? audLabel(r.aud) : "" }));
   const groups = [...new Set(trainings.map((t) => t.aud))];
   return {
     today,
