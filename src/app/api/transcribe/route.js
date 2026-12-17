@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { callGemini, clearCool, isCooling, markCool, withAiCool } from "@/lib/ai/gemini";
 import { dropHallucination, spokenText } from "@/lib/speech/hallucination";
 import { audioSecs, sttBody, sttText, sttVocab } from "@/lib/speech/geminiStt";
+import { sailingOriginOk } from "@/lib/sailingTaktik";
 
 export const runtime = "nodejs";
 
@@ -247,4 +248,22 @@ async function handle(request) {
   );
 }
 
-export const POST = withAiCool(handle);
+// Velora Sailing (başka site) Taktik oluştur → yapay zeka sohbetinde sesli kayıt da buraya gelir (Seyhun 2026-12-17):
+// CORS yalnız Sailing adreslerine (lib/sailingTaktik.js), kimlik yine Velora oturumu.
+const cors = (request) => {
+  const o = request.headers.get("origin") || "";
+  return sailingOriginOk(o)
+    ? { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Max-Age": "600" }
+    : null;
+};
+export function OPTIONS(request) {
+  return new NextResponse(null, { status: 204, headers: { ...(cors(request) || {}), Vary: "Origin" } });
+}
+const inner = withAiCool(handle);
+export async function POST(request, ctx) {
+  const res = await inner(request, ctx);
+  const h = cors(request);
+  if (h) for (const [k, v] of Object.entries(h)) res.headers.set(k, v);
+  res.headers.append("Vary", "Origin");
+  return res;
+}

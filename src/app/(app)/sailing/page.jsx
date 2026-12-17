@@ -97,7 +97,7 @@ export default function Sailing() {
               ref={frame}
               src={src}
               title="Velora Sailing"
-              allow="fullscreen; screen-wake-lock"
+              allow="fullscreen; screen-wake-lock; microphone"
               onLoad={() => setReady(true)}
               className={`absolute inset-0 size-full border-0 ${ready ? "opacity-100" : "opacity-0"}`}
             />
