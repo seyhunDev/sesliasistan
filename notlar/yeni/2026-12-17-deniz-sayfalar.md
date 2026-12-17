@@ -23,3 +23,7 @@
 ## Görünüm hataları (Yönet + tekne ekranı)
 - Antrenmanı yönet: üst çubuk, bağlı hapı, geri/⋯ düğmeleri koyu cam (bilgi.css rgba(var(--k-card-rgb)) + deniz-sayfa.css --frost); Hepsi karesi ve seçili süre --k-inv; kayıt şeridi ve ceza kutuları --k-redbg/--k-fill.
 - Tekne ekranı pusulası: sensör yoksa GPS rotası (hareket hâlinde), o da yoksa ince "–" + "Pusula" (eski "---°" kalın bloklar kalktı). Küçük harita deniz görünümünde koyu.
+
+## Ayarlar iPad + sayfa geçişi
+- Ayarlar durum kutuları (Harcama, Açılış, Telefonda…, Durum.jsx .ayr-t) ve Paketim deniz görünümünde iç boşluklu cam kutu (kâğıttaki padding 0 kuralı kenara yapıştırıyordu).
+- Geçiş takılması/garipliği: deniz sayfalarında .page-in saydamdı, kayan yeni sayfanın görüntüsü de saydam olunca ana sayfa (grafik) altından görünüyordu. .page-in artık html ile aynı deniz zeminini taşıyor (deniz-sayfa.css SAYFA GEÇİŞİ).
