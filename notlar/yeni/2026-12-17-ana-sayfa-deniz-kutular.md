@@ -26,3 +26,6 @@
 ## Gökyüzü ve planlar (2026-12-17 akşam)
 - Gökyüzü gerçek gün doğumu/batımına (hava saatlerindeki day) ve buluta (kod >= 3) bağlı: gece lacivert + sönük yıldız, gündüz mavi, bulutluda gri-mavi + kayan bulut; doğum/batımda yumuşak mor-mavi; güneş ve turuncu yok.
 - Günün işi ve diğer planlar kutusuz, üst bölümün içinde (iPad sağ sütun). Plan yoksa hiçbir şey çıkmaz (Bugün kutusu kalktı).
+
+## Üst bölüm tek renk geçiş (Seyhun 2026-12-17)
+- Üst bant artık tek renk geçiş: gökyüzü rengi (saate/buluta göre) → koyu deniz #0d3552. Ufuk, deniz dolgusu, dalgalar, pus bandı, üst gölge ve alt solma kaldırıldı (beyazımsı şerit buradan geliyordu). Yıldız, bulut ve rüzgâr çizgileri duruyor; yazılar beyaz.
