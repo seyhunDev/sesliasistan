@@ -120,7 +120,7 @@ function Races({ orgId, me }) {
   );
 
   return (
-    <main className={`rz rzc rzla fs rsh rsl ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
+    <main className={`rz rzc rzla fs rsh rsl dz dzp ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
       <RaceList races={shownRaces} others={shownOthers} hidden={(races?.length || 0) + others.length - (shownRaces?.length || 0) - shownOthers.length} title head={headAll} onOpen={(r) => router.push(r.other ? `/races/${r.id}` : `/athletes/races/${r.id}`)}>
         {error && <p className="text-center text-[0.875rem] text-rec">{error}</p>}
         {!races && <Loading label="Yarışlar yükleniyor" />}

@@ -12,7 +12,7 @@ export default function WeatherPage() {
   const place = getPlace();
   if (w?.today) return <WeatherTop key={w.place || place.name} w={w} refresh={refresh} />;
   return (
-    <main className="iph iph-page acik sahne-pg hv-kg">
+    <main className="iph iph-page acik sahne-pg hv-kg dz dzp">
       <header className="iph-hd">
         <BackButton href="/" />
         <h1 className="iph-date sahne-t">
