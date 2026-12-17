@@ -62,10 +62,6 @@ main.rsk .rak { margin-top: 1rem; }
 main.rsk .rak-prog { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
 main.rsk .rak-prog i { display: block; height: 100%; background: #5fd3a8; transition: width .4s ease; }
 main.rsk .rak-pl { display: flex; justify-content: space-between; margin-top: .3rem; font-size: .75rem; color: var(--mut); }
-main.rsk .rak-focus { margin-top: .875rem; padding: .875rem; border-radius: 1.25rem; border: 1px solid var(--line); background: rgba(255, 255, 255, .09); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-main.rsk .rak-k { font-size: .75rem; color: var(--mut); }
-main.rsk .rak-focus b { display: block; margin: .125rem 0; font-size: 1.0625rem; font-weight: 500; color: var(--fg); }
-main.rsk .rak-focus p { margin: 0; font-size: .8125rem; color: var(--mut); }
 main.rsk .rak-go { display: block; width: 100%; margin-top: .75rem; padding: .625rem; border-radius: .8125rem; background: #ff6b4a; color: #fff; font-size: .9375rem; font-weight: 600; text-align: center; }
 main.rsk .rak-steps { margin: .75rem 0 0; padding: 0; list-style: none; }
 main.rsk .rak-steps li { position: relative; }
@@ -80,3 +76,9 @@ main.rsk .rak-tx b { display: block; font-size: .9375rem; font-weight: 500; colo
 main.rsk .rak-steps .ok .rak-tx b { font-weight: 400; color: var(--mut); }
 main.rsk .rak-tx small { display: block; font-size: .78125rem; color: var(--mut); overflow-wrap: anywhere; }
 main.rsk .rak-r { padding-top: .15rem; font-size: .75rem; color: #ff6b4a; white-space: nowrap; }
+/* Tek mantık (örnek NiV7rj8nFSAgGKxnJyFksc): açık adımın içinde bölümün kendisi (başlığı adımın adı olduğu için gizli); altta Yarış dosyası */
+main.rsk .rak-ex { margin: .25rem 0 .5rem 2.05rem; padding-top: .25rem; border-top: 1px solid var(--line); }
+main.rsk .rak-ex > div > :first-child { display: none; }
+main.rsk .rak-ex > .rak-go { margin-top: .5rem; }
+main.rsk .rak-steps li.on::before { display: none; }
+main.rsk .rak-dosya { margin: 1.75rem .25rem .25rem; font-size: 1.0625rem; font-weight: 500; color: var(--fg); }
