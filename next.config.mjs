@@ -37,7 +37,7 @@ const nextConfig = {
   },
   async headers() {
     return [
-      { source: "/:path*", headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(self)" }] },
+      { source: "/:path*", headers: [{ key: "Permissions-Policy", value: 'camera=(self), microphone=(self "https://velora-sailing.netlify.app")' }] },
       // Başka site Velora'yı kendi sayfasının içinde gösterip tıklatamasın (sistem taraması 2026-11-26, madde 5).
       // Herkese açık sayfalar (canlı yayın, bilgi ekranı linki, tekne takibi, tanıtım) kulüp sitesine gömülebilir kalır.
       { source: "/((?!canli|ekran|takip|tanitim).*)", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
