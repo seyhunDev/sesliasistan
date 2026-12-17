@@ -534,6 +534,17 @@ const EN = {
   "İzin ver": "Allow",
   "Kamera": "Camera",
   "Mikrofon": "Microphone",
+  // ---- Yarış ekle › Listeden seç ----
+  "Türkiye": "Türkiye",
+  "Yaklaşan": "Upcoming",
+  "Geçen": "Past",
+  "Son alınma · {z}": "Last fetched · {z}",
+  "{n} belge · son {d}": "{n} documents · last {d}",
+  "Belge yok": "No documents",
+  "{n} sınıf": "{n} classes",
+  "Bu sezonda yarış yok": "No races this season",
+  "Eklendi ✓": "Added ✓",
+  "Yeni": "New",
 };
 
 export default EN;

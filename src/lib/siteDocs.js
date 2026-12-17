@@ -192,6 +192,13 @@ export function freshActs(news, now = Date.now(), days = 14) {
   const from = now - days * 864e5;
   return Object.fromEntries((Array.isArray(news) ? news : []).filter((x) => x?.act && (Date.parse(x.at) || 0) >= from).map((x) => [x.act, x.at]));
 }
+// Sınıf ailesi (Seyhun 2026-12-17 "Optimist, ILCA, Feva… seçerek listeleme"): sitenin sekme adı ("OPT.JUNIOR", "ILCA-2",
+// "RSFEVA-U17", "TECH293-U15-U17", "420-470-29ER") filtre için tek ada. Bilinmeyen ad olduğu gibi döner.
+const FAMILIES = [["Optimist", /^opt/], ["ILCA", /^ilca|laser/], ["RS Feva", /feva/], ["Techno 293", /tech|293/], ["iQFoil", /iqfoil/], ["Wingfoil", /wing/], ["Funslalom", /slalom/], ["420 / 470 / 29er", /^(420|470|29er)/]];
+export function classFamily(cls) {
+  const p = String(cls || "").toLowerCase().replace(/\s+/g, "");
+  return FAMILIES.find(([, re]) => re.test(p))?.[0] || String(cls || "").trim();
+}
 const legText = (s) => String(s || "").replace(/AYAK/i, "Ayak");
 // Bildirim: tek yarış "Sitede yeni yarış: 2. Ayak · OPTIMIST", çok yarış "Sitede 11 yeni yarış" + ayaklar ve sınıflar
 export function newRacesNote(list, season) {

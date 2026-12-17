@@ -1095,7 +1095,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             {/* Üç yol (Seyhun 2026-11-09 "TFF'den seç, manuel, talimatla"; "+ Yarış" penceresiyle aynı gövde, RaceAddSheet.RaceAdd) */}
             <div className="ra-page mt-2">
               <RaceAdd
-                site={isOwner && admin}
+                site={isOwner}
                 orgId={orgId}
                 uid={uid}
                 races={racesNow(orgId) || []}
