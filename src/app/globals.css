@@ -1409,6 +1409,24 @@ main.acik .rzt :is(.text-white\/60, .text-white\/65, .text-white\/70) { color: v
 .ra .rz-seg-b { height: 2.375rem; border-radius: .6875rem; font-size: .9375rem; color: var(--mut); }
 .ra .rz-seg-b[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .ra-new { display: inline-block; margin-left: .375rem; padding: .0625rem .4375rem; border-radius: 999px; background: var(--accbg); color: var(--acc); font-size: .6875rem; font-weight: 700; vertical-align: .125rem; }
+/* Listeden seç (2026-12-17, örnek ERCqH4vfvYUjY2fikvaKBF): ülke, sınıf çipleri, ayak kutuları (cam), Yaklaşan / Geçen */
+.ra-top { display: flex; align-items: center; gap: .5rem; }
+.ra-top .tk-days { flex: 1; margin: 0; }
+.ra-ulke { position: relative; flex-shrink: 0; }
+.ra-ulke > button { height: 2rem; padding: 0 .25rem; font-size: .875rem; color: var(--fg); }
+.ra-menu { position: absolute; right: 0; top: 2.25rem; z-index: 20; min-width: 10rem; padding: .25rem; border-radius: .875rem; background: #13284a; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.ra-menu button { display: flex; width: 100%; justify-content: space-between; padding: .5rem .625rem; border-radius: .5rem; font-size: .9375rem; color: var(--fg); }
+.ra-chips { display: flex; gap: .375rem; margin: .75rem 0 0; overflow-x: auto; scrollbar-width: none; }
+.ra-chips button { flex-shrink: 0; height: 2rem; padding: 0 .75rem; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 6%, transparent); font-size: .8125rem; color: var(--mut); white-space: nowrap; }
+.ra-chips button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; }
+.ra-leg { margin-bottom: .5rem; border-radius: 1rem; border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 6%, transparent); overflow: hidden; }
+.ra-leg .ra-lh, .ra-leg .ra-r { padding: .6875rem .75rem; }
+.ra-leg .ra-r { border-bottom: 0; border-top: 1px solid var(--line); }
+.ra-lh { display: flex; align-items: center; gap: .75rem; }
+.ra-lh b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .9375rem; font-weight: 500; }
+.ra-lh small { display: block; font-size: .78125rem; color: var(--mut); }
+.ra-past { opacity: .72; }
+.ra-at { padding: .75rem 0 1rem; text-align: center; font-size: .75rem; color: var(--mut); }
 .ra-rows { margin-top: .5rem; }
 .ra-go { width: 100%; justify-content: space-between; min-height: 3.25rem; text-align: left; }
 .ra-go > span { color: var(--mut); font-size: 1.125rem; }

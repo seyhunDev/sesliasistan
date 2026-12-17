@@ -14,7 +14,6 @@ import { racePlanSync, racePlansOf } from "@/features/athletes/raceLinks";
 import { doneFor, loadRaces, racesNow } from "@/features/athletes/races";
 import { loadSharedAll, shareAll } from "@/features/athletes/sharedRaces";
 import { othersOf } from "@/lib/sharedRace";
-import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { sweepLive } from "@/features/athletes/raceWipe";
 import { RaceAddSheet } from "@/features/athletes/RaceAddSheet";
 import { liveHead } from "@/features/liveScreen/fonts";
@@ -125,7 +124,7 @@ function Races({ orgId, me }) {
         {error && <p className="text-center text-[0.875rem] text-rec">{error}</p>}
         {!races && <Loading label="Yarışlar yükleniyor" />}
       </RaceList>
-      {owner && <RaceAddSheet site={isVeloraAdmin(me.email)} open={adding} onClose={() => setAdding(false)} orgId={orgId} uid={me.uid} races={races} onAdded={() => setVer((n) => n + 1)} />}
+      {owner && <RaceAddSheet site open={adding} onClose={() => setAdding(false)} orgId={orgId} uid={me.uid} races={races} onAdded={() => setVer((n) => n + 1)} />}
     </main>
   );
 }
