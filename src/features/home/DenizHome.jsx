@@ -1,0 +1,601 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase/clientApp";
+import { useHesap } from "@/features/auth/useHesap";
+import { useData } from "@/features/data/DataProvider";
+import { usePlanOpen } from "@/features/athletes/usePlanOpen";
+import { useRaceHome } from "@/features/athletes/raceHome";
+import { useOpenInvoices } from "@/features/invoices/openInvoices";
+import { sameRace, useTakip } from "@/features/liveScreen/Takip";
+import { useWeather, usePlace } from "@/features/weather/useWeather";
+import { nowOf, windName } from "@/features/weather/weather";
+import { useAdd } from "@/features/add/AddProvider";
+import { useNow } from "@/hooks/useNow";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
+import { invoiceTile } from "@/lib/invoices";
+import { isFit } from "@/lib/fitness/model";
+import { attHref, clubDues, dayPlans, duesLive, fitDays, fitWeek, lastTraining, readSum, saveSum } from "@/lib/homeTiles";
+import { loadAthletes } from "@/features/athletes/data";
+import { isTraining } from "@/lib/trainingLog";
+import { todayStr } from "@/lib/utils/format";
+import { raceLinked, takipHref, useSimdi } from "./Simdi";
+import { useMoney } from "./TeamMoney";
+import { Vitrin } from "./Vitrin";
+import "./deniz.css";
+
+// DENİZ + KUTULAR · ana hesap ana sayfası (Seyhun 2026-12-17 "canlı, yaratıcı, vizyoner bir ana ekran"; örnek
+// https://claude.ai/artifact/8CXPsGMkAKhEoQ8T5uvk9R "A+C karışımı" seçildi, "Tam bir ana sayfa yapılsın").
+// Üst bant canlı deniz (SeaCanvas): dalgalar ve rüzgâr çizgileri gerçek rüzgârla (hız, yön), gökyüzü günün saatine göre.
+// Üstte büyük rüzgâr rakamı (dokununca Hava), yanında/altında günün tek işi (useSimdi, Başlat turuncu).
+// Altta derin deniz zemininde hareketli kutular: Bugün, Bekleyen, Yoklama, Fitness, Aidat (dolan halka), Yarış, Hesaplar, Uygulamalar.
+// Bilgisi olmayan kutu çizilmez. Hareket azaltılmışsa (iOS ayarı) deniz durur, sayılar ve halkalar doğrudan gelir.
+
+const hOf = (t) => (t && /^\d{1,2}:\d{2}/.test(t) ? +t.split(":")[0] + +t.split(":")[1].slice(0, 2) / 60 : null);
+const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const tl = (n) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.round(n || 0))} ₺`;
+
+// Şu anki rüzgâr (kn, hamle, geldiği yön derece ve adı), sıcaklık, yer adı
+function useDenizHava() {
+  const { w } = useWeather();
+  const place = usePlace();
+  const n = nowOf(w);
+  if (!n) return { place: place?.name || "" };
+  const deg = n.dir != null ? +n.dir : null;
+  return {
+    kn: Math.round(n.wind ?? 0),
+    gust: n.gust != null ? Math.round(n.gust) : null,
+    deg,
+    name: deg != null ? windName(deg)[0] : "",
+    t: n.t != null ? Math.round(n.t) : null,
+    place: place?.name || "",
+  };
+}
+
+// Sayı açılışta sıfırdan yumuşakça sayar (hareket azaltılmışsa doğrudan)
+function useCount(n) {
+  const [v, setV] = useState(() => (reduced() ? n : 0));
+  useEffect(() => {
+    if (n == null) return;
+    let raf;
+    const t0 = reduced() ? -1e9 : performance.now();
+    const st = (t) => {
+      const p = Math.min(1, (t - t0) / 900);
+      setV(Math.round(n * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(st);
+    };
+    raf = requestAnimationFrame(st);
+    return () => cancelAnimationFrame(raf);
+  }, [n]);
+  return v;
+}
+
+// Açılışta 0'dan hedefe dolan değer (halka, çubuk)
+function useFill(x) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setV(x)));
+    return () => cancelAnimationFrame(id);
+  }, [x]);
+  return v;
+}
+
+// ─── Canlı deniz ───
+const SKY = {
+  gece: { sky: ["#0b1530", "#2a3a68"], sea: ["#1a2b4d", "#0d3552"], sun: "#e8eefc", moon: true },
+  sabah: { sky: ["#7fb4dc", "#f4d6bd"], sea: ["#3a86ad", "#0d3552"], sun: "#fff3c9" },
+  ogle: { sky: ["#3f97d6", "#bfe1f4"], sea: ["#1b7db0", "#0d3552"], sun: "#fffbe6" },
+  aksam: { sky: ["#25295a", "#e9895a"], sea: ["#2a3c63", "#0d3552"], sun: "#ffb070" },
+};
+const skyOf = (h) => (h < 6.5 || h >= 20 ? "gece" : h < 10 ? "sabah" : h < 16.5 ? "ogle" : "aksam");
+
+function SeaCanvas({ kn, deg, hour }) {
+  const ref = useRef(null);
+  const st = useRef({ kn: 6, deg: 135, hour: 12 });
+  useEffect(() => {
+    st.current = { kn: kn ?? 6, deg: deg ?? 135, hour };
+  }, [kn, deg, hour]);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    let raf = 0;
+    let vis = true;
+    let last = 0;
+    const parts = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), l: 0.5 + Math.random(), p: Math.random() * 6 }));
+    const size = () => {
+      const r = cv.getBoundingClientRect();
+      const d = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.max(1, Math.round(r.width * d));
+      cv.height = Math.max(1, Math.round(r.height * d));
+    };
+    const draw = (t) => {
+      const w = cv.clientWidth;
+      const h = cv.clientHeight;
+      if (!w) return;
+      const s = cv.width / w;
+      ctx.setTransform(s, 0, 0, s, 0, 0);
+      const { kn: k, deg: dg, hour: hr } = st.current;
+      const pal = SKY[skyOf(hr)];
+      const hz = h * 0.56;
+      let g = ctx.createLinearGradient(0, 0, 0, hz);
+      g.addColorStop(0, pal.sky[0]);
+      g.addColorStop(1, pal.sky[1]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, hz + 2);
+      // güneş (gece ay): gün boyunca soldan sağa yay çizer
+      const f = pal.moon ? 0.75 : Math.min(1, Math.max(0, (hr - 6) / 14));
+      const sx = w * (0.12 + 0.76 * f);
+      const sy = hz * (pal.moon ? 0.22 : 0.62 - 0.5 * Math.sin(Math.PI * f));
+      const rg = ctx.createRadialGradient(sx, sy, 0, sx, sy, w * 0.35);
+      rg.addColorStop(0, pal.sun);
+      rg.addColorStop(0.1, pal.sun + "aa");
+      rg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, hz);
+      ctx.fillStyle = pal.sun;
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.min(26, w * 0.035), 0, 7);
+      ctx.fill();
+      g = ctx.createLinearGradient(0, hz, 0, h);
+      g.addColorStop(0, pal.sea[0]);
+      g.addColorStop(1, pal.sea[1]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, hz, w, h - hz);
+      // dalgalar: rüzgâr arttıkça yükselir ve hızlanır; 12 kn üstünde köpük çizgisi
+      const sp = 0.4 + k * 0.06;
+      let by = hz;
+      let sl = 0;
+      const bx = w * 0.74;
+      for (let i = 0; i < 5; i++) {
+        const y0 = hz + ((i * (h - hz)) / 5) * 0.8 + 4;
+        const A = (1.5 + Math.min(k, 30) * 0.32) * (1 + i * 0.5);
+        const fr = 0.01 / (1 + i * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w + 8; x += 8) {
+          const y = y0 + A * Math.sin(x * fr + t * sp * (1 + i * 0.25) + i) + A * 0.4 * Math.sin(x * fr * 2.7 - t * sp * 1.4 + i * 2);
+          ctx.lineTo(x, y);
+          if (i === 1 && Math.abs(x - bx) < 5) {
+            by = y;
+            sl = A * fr * Math.cos(x * fr + t * sp * 1.25 + 1);
+          }
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${pal.moon ? "10,20,45" : "10,55,95"},${0.12 + i * 0.07})`;
+        ctx.fill();
+        if (k >= 12) {
+          ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.25, (k - 10) * 0.012)})`;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      }
+      // tekne: dalgada sallanır, rüzgârla yatar
+      const u = Math.min(w, h) / 42;
+      ctx.save();
+      ctx.translate(bx, by - 2);
+      ctx.rotate(Math.atan(sl) * 3 - Math.min(k, 30) * 0.006);
+      ctx.fillStyle = "#f4f6fb";
+      ctx.beginPath();
+      ctx.moveTo(-u * 1.6, 0);
+      ctx.lineTo(u * 1.6, 0);
+      ctx.lineTo(u * 1.1, u * 0.6);
+      ctx.lineTo(-u * 1.2, u * 0.6);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-u * 0.1, -u * 0.2);
+      ctx.lineTo(-u * 0.1, -u * 4.2);
+      ctx.quadraticCurveTo(-u * 1.9, -u * 2, -u * 1.5, -u * 0.3);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255,255,255,.95)";
+      ctx.fill();
+      ctx.restore();
+      // rüzgâr çizgileri: gittiği yöne, hızı rüzgârla; sayısı rüzgârla artar
+      const a = (((dg + 180) % 360) * Math.PI) / 180;
+      const vx = Math.sin(a);
+      const vy = -Math.cos(a) * 0.35;
+      const nn = Math.hypot(vx, vy) || 1;
+      const ux = vx / nn;
+      const uy = vy / nn;
+      const v = (18 + k * 7) * (w / 400);
+      const cnt = Math.min(parts.length, Math.round(10 + k * 2.4));
+      ctx.lineCap = "round";
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < cnt; i++) {
+        const p = parts[i];
+        p.x += (ux * v) / 30 / w;
+        p.y += (uy * v) / 30 / h;
+        if (p.x < -0.1 || p.x > 1.1 || p.y < -0.1 || p.y > 1.1) {
+          p.x = ux < 0 ? 1.05 : -0.05;
+          p.y = Math.random();
+          if (Math.abs(uy) > Math.abs(ux)) {
+            p.x = Math.random();
+            p.y = uy < 0 ? 1.05 : -0.05;
+          }
+        }
+        const len = (14 + k * 2) * p.l * (w / 400);
+        const px = p.x * w;
+        const py = p.y * h + Math.sin(t + p.p) * 3;
+        ctx.strokeStyle = `rgba(255,255,255,${0.1 + 0.16 * Math.abs(Math.sin(t * 0.8 + p.p))})`;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px - ux * len, py - uy * len);
+        ctx.stroke();
+      }
+      // üstte yazı için hafif gölge, altta derin denize geçiş
+      g = ctx.createLinearGradient(0, 0, 0, h * 0.4);
+      g.addColorStop(0, "rgba(0,20,40,.3)");
+      g.addColorStop(1, "rgba(0,20,40,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h * 0.4);
+      g = ctx.createLinearGradient(0, h * 0.72, 0, h);
+      g.addColorStop(0, "rgba(13,53,82,0)");
+      g.addColorStop(1, "#0d3552");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, h * 0.72, w, h * 0.28 + 1);
+    };
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop);
+      if (!vis || document.hidden || now - last < 33) return; // ~30 kare/sn yeter, pil için
+      last = now;
+      draw(now / 1000);
+    };
+    size();
+    const ro = new ResizeObserver(() => {
+      size();
+      draw(performance.now() / 1000);
+    });
+    ro.observe(cv);
+    const io = new IntersectionObserver(([e]) => (vis = e.isIntersecting));
+    io.observe(cv);
+    if (reduced()) draw(0);
+    else raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      io.disconnect();
+    };
+  }, []);
+  return <canvas ref={ref} className="dz-sea" aria-hidden="true" />;
+}
+
+// ─── Sayfa ───
+export function Deniz({ inbox, onInbox }) {
+  const h = useHesap();
+  const now = useNow(60000);
+  const hour = now.getHours() + now.getMinutes() / 60;
+  const wx = useDenizHava();
+  const card = useSimdi({ inbox, onInbox });
+  const { plans, members, fitOthers } = useData();
+  const today = todayStr();
+  const todayList = dayPlans(plans, today);
+  const steps = card?.race ? todayList.filter((p) => raceLinked(p, card.race)) : [];
+  const skip = new Set(steps.map((p) => p.id));
+  const todayIds = new Set(todayList.map((p) => p.id));
+  const waiting = (inbox.list || []).filter((x) => !(x.tag || "").startsWith("summary-") && !((x.tag || "").startsWith("remind-") && todayIds.has(x.tag.slice(7))));
+  const fit = useMemo(() => fitDays(plans, fitOthers || [], members, h.profile?.uid), [plans, fitOthers, members, h.profile?.uid]);
+  const fw = fitWeek(fit, today);
+  const sport = !!h.athletes;
+  const admin = isVeloraAdmin(h.profile?.email);
+  return (
+    <div className="dz">
+      <SeaCanvas kn={wx.kn} deg={wx.deg} hour={hour} />
+      <section className="dz-top">
+        <Hero wx={wx} />
+        <Focus card={card} steps={steps} />
+      </section>
+      <div className="dz-grid">
+        <Bugun list={todayList.filter((p) => !skip.has(p.id))} nowH={hour} />
+        {waiting.length > 0 && <Bekleyen list={waiting} onOpen={onInbox} />}
+        {sport && <Yoklama today={today} />}
+        {fw.n > 0 && <Fitness fw={fw} today={today} />}
+        {sport && <Aidat />}
+        {sport && <Yaris card={card} admin={admin} today={today} />}
+        {admin && <Hesaplar />}
+        <section className="dz-t dz-apps" aria-label="Uygulamalar" style={{ "--i": 8 }}>
+          <span className="dz-k">Uygulamalar</span>
+          <Vitrin kare yonet={h.owner || h.coach} profile={h.profile} />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Hero({ wx }) {
+  const k = useCount(wx.kn ?? null);
+  if (wx.kn == null)
+    return (
+      <div className="dz-hero dz-sk" aria-hidden="true">
+        <i className="dz-sk-big" />
+        <i className="dz-sk-l" />
+      </div>
+    );
+  return (
+    <Link href="/weather" className="dz-hero" data-press aria-label={`Hava: ${wx.kn} knot ${wx.name}`}>
+      <span className="dz-place">{wx.place ? `Hava · ${wx.place}` : "Hava"}</span>
+      <span className="dz-kn num">
+        {k}
+        <small>kn</small>
+      </span>
+      <span className="dz-wl">
+        {wx.deg != null && (
+          <svg viewBox="0 0 24 24" width="20" height="20" style={{ transform: `rotate(${wx.deg + 180}deg)` }} aria-hidden="true">
+            <path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+        {[wx.name, wx.t != null ? `${wx.t}°` : "", wx.gust != null && wx.gust > wx.kn ? `hamle ${wx.gust}` : ""].filter(Boolean).join(" · ")}
+      </span>
+    </Link>
+  );
+}
+
+// Günün tek işi: canlı yarış, sert rüzgâr, çok iş, antrenman (Başlat), fitness, yakın yarış, sıradaki plan; yoksa "Bugün boş" + Plan
+function Focus({ card, steps }) {
+  const router = useRouter();
+  const { open: openPlan } = usePlanOpen();
+  const { openAdd } = useAdd();
+  if (!card)
+    return (
+      <div className="dz-focus dz-glass">
+        <span className="dz-kick">Bugün</span>
+        <b className="dz-ft">Plan yok</b>
+        <button type="button" className="dz-btn dz-btn-g" data-press onClick={() => openAdd({ type: "plan" })}>
+          + Plan ekle
+        </button>
+      </div>
+    );
+  const go = () => (card.on ? card.on() : card.href && router.push(card.href));
+  const kick = card.dot ? "Canlı" : card.cls === "al" ? "Dikkat" : card.cls === "am" ? "Bekleyen" : card.go === "Başlat" ? "Sıradaki antrenman" : "Şimdi";
+  const low = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
+  const rows = card.race
+    ? steps
+        .map((p) => {
+          const t = String(p.title || "").trim();
+          return { p, t: low(t).startsWith(low(card.race.name)) ? t.slice(card.race.name.trim().length).replace(/^[\s:·–-]+/, "") : t };
+        })
+        .filter((x) => x.t)
+    : [];
+  return (
+    <div className={`dz-focus dz-glass ${card.cls === "al" ? "dz-al" : ""}`}>
+      <span className="dz-kick">
+        {card.dot && <i className="dz-dot" aria-hidden="true" />}
+        {kick}
+      </span>
+      <b className="dz-ft">{card.t}</b>
+      {card.s && <span className="dz-fs">{card.s}</span>}
+      {rows.length > 0 && (
+        <div className="dz-steps">
+          {rows.map(({ p, t }) => (
+            <button key={p.id} type="button" onClick={() => openPlan(p)} data-press>
+              <span className="num">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
+              <b>{t}</b>
+            </button>
+          ))}
+        </div>
+      )}
+      {card.go && (
+        <button type="button" className="dz-btn" data-press onClick={go}>
+          {card.go === "Başlat" ? "Antrenmanı başlat" : card.go}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Bugün: günün planları (saat, başlık, yer); süren plan nabız noktasıyla. Dokununca plan (ana hesapta fitness planı Fitness sayfası).
+function Bugun({ list, nowH }) {
+  const { open: openPlan } = usePlanOpen();
+  const { openAdd } = useAdd();
+  const { owner } = useHesap();
+  const router = useRouter();
+  const today = todayStr();
+  const open = (p) => (owner && isFit(p) ? router.push(`/fitness?sporcular=1&gun=${today}`) : openPlan(p));
+  const end = (p) => Math.max(hOf(p.endTime) ?? hOf(p.time) + (p.durationMin ? p.durationMin / 60 : isTraining(p) ? 2 : 1), hOf(p.time) + 0.5);
+  const live = (p) => hOf(p.time) != null && nowH >= hOf(p.time) && nowH < end(p);
+  const past = (p) => hOf(p.time) != null && nowH >= end(p);
+  return (
+    <section className="dz-t dz-bugun" aria-label="Bugün" style={{ "--i": 0 }}>
+      <span className="dz-k">
+        Bugün
+        <button type="button" className="dz-add" data-press onClick={() => openAdd({ type: "plan" })} aria-label="Plan ekle">
+          +
+        </button>
+      </span>
+      {list.length ? (
+        <div className="dz-pl">
+          {list.slice(0, 5).map((p) => (
+            <button key={p.id} type="button" data-press onClick={() => open(p)} className={live(p) ? "on" : past(p) ? "past" : ""}>
+              <span className="num">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
+              <b>{p.title || "Plan"}</b>
+              {p.place && <small>{p.place}</small>}
+            </button>
+          ))}
+          {list.length > 5 && (
+            <Link href="/calendar" className="dz-more">
+              +{list.length - 5} plan
+            </Link>
+          )}
+        </div>
+      ) : (
+        <p className="dz-empty">Plan yok</p>
+      )}
+    </section>
+  );
+}
+
+function Bekleyen({ list, onOpen }) {
+  const n = useCount(list.length);
+  return (
+    <button type="button" className="dz-t" data-press onClick={onOpen} style={{ "--i": 1 }}>
+      <span className="dz-k">Bekleyen</span>
+      <span className="dz-bub" aria-hidden="true">
+        <i />
+        <i />
+      </span>
+      <b className="dz-v num">{n}</b>
+      <small className="dz-s">{list[0]?.title}</small>
+    </button>
+  );
+}
+
+// Yoklama: bugün alındıysa gelen sayısı; bugün antrenman var ama alınmadıysa "—" ve saati; yoksa son yoklamalı gün
+function Yoklama({ today }) {
+  const { plans } = useData();
+  const train = useLastTrainingDz(plans, today);
+  const tr = dayPlans(plans, today).find(isTraining);
+  const got = train?.date === today;
+  const n = useCount(got || !tr ? train?.n ?? 0 : 0);
+  if (!got && !tr && !train) return null;
+  const href = got || tr ? attHref(today, today) : `/athletes/attendance?gun=${train.date}`;
+  return (
+    <Link href={href} className="dz-t" data-press style={{ "--i": 2 }}>
+      <span className="dz-k">{got || tr ? "Yoklama · bugün" : `Yoklama · ${train.when}`}</span>
+      <b className="dz-v num">{got || !tr ? n : "—"}</b>
+      <small className="dz-s">{got || !tr ? "kişi geldi" : tr.time ? `${tr.time.slice(0, 5)}'te alınacak` : "alınacak"}</small>
+    </Link>
+  );
+}
+
+function Fitness({ fw, today }) {
+  const w = useFill(Math.round((fw.done / fw.n) * 100));
+  return (
+    <Link href={`/fitness?sporcular=1&gun=${today}`} className="dz-t" data-press style={{ "--i": 3 }}>
+      <span className="dz-k">Fitness · bu hafta</span>
+      <b className="dz-v num">
+        {fw.done}
+        <small>/{fw.n}</small>
+      </b>
+      <span className="dz-bar">
+        <i style={{ width: `${Math.max(w, 2)}%` }} />
+      </span>
+    </Link>
+  );
+}
+
+// Aidat: bu ay ödemeyen (onay bekleyen varsa o); halka ödeyenlerle dolar. Herkes ödediyse çizilmez.
+function Aidat() {
+  const orgId = useHesap().profile?.orgId;
+  const ym = todayStr().slice(0, 7);
+  const [sum, setSum] = useState(() => readSum().dues || null);
+  useEffect(() => {
+    if (!orgId) return;
+    let live = true;
+    Promise.all([getDoc(doc(db, "orgs", orgId, "dues", "settings")), getDoc(doc(db, "orgs", orgId, "dues", ym))])
+      .then(([c, m]) => {
+        const next = duesLive(c.data(), m.data(), ym, readSum().dues);
+        if (!live || !next) return;
+        saveSum("dues", next);
+        setSum(next);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [orgId, ym]);
+  const ok = !!clubDues(sum, ym);
+  const left = ok ? Math.max(0, sum.count - sum.paidCount) : 0;
+  const big = ok ? (sum.pending > 0 ? sum.pending : left) : 0;
+  const n = useCount(big);
+  const pct = useFill(ok && sum.count ? sum.paidCount / sum.count : 0);
+  if (!ok) return null;
+  const C = 2 * Math.PI * 24;
+  return (
+    <Link href="/dues" className="dz-t" data-press style={{ "--i": 4 }}>
+      <span className="dz-k">Aidat</span>
+      <svg className="dz-ring" viewBox="0 0 60 60" aria-hidden="true">
+        <circle cx="30" cy="30" r="24" className="bg" />
+        <circle cx="30" cy="30" r="24" className="fg" strokeDasharray={C} strokeDashoffset={C * (1 - pct)} transform="rotate(-90 30 30)" />
+      </svg>
+      <b className="dz-v num">{n}</b>
+      <small className="dz-s">{sum.pending > 0 ? "onay bekliyor" : `ödemedi · ${sum.paidCount}/${sum.count}`}</small>
+    </Link>
+  );
+}
+
+// Yarış: Şimdi kartındaki yarış dışında sıradaki yarış (kaç gün, ad); yarın/bugün ise Yarış Yönet; takipte başka yarış varsa satırı
+function Yaris({ card, admin, today }) {
+  const race = useRaceHome();
+  const takip = useTakip(60e3);
+  const { profile } = useHesap();
+  const cur = card?.race || null;
+  const open = (race.open || []).filter((x) => x?.startDate && (x.endDate || x.startDate) >= today && x.id !== cur?.id && !sameRace(cur, x));
+  const nx = open.sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+  const d = nx ? Math.max(0, Math.round((Date.parse(`${nx.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5)) : null;
+  const n = useCount(d ?? 0);
+  const fill = useFill(d != null ? Math.max(0.04, 1 - Math.min(d, 90) / 90) : 0);
+  const tk = takip.find((t) => !sameRace(cur, t) && cur?.id !== t.id && !(nx && sameRace(t, nx)));
+  if (!nx && !tk) return null;
+  const tom = new Date(Date.parse(`${today}T12:00`) + 864e5).toLocaleDateString("sv-SE");
+  const href = nx ? (admin && nx.startDate <= tom ? `/yaris?r=${nx.id}` : `/athletes/races/${nx.id}`) : takipHref(profile, tk.id);
+  return (
+    <Link href={href} className="dz-t dz-yar" data-press style={{ "--i": 5 }}>
+      <span className="dz-k">{nx ? "Sıradaki yarış" : tk.live ? "Canlı yarış" : "Takipte"}</span>
+      {nx ? (
+        <>
+          <b className="dz-v num">{d === 0 ? "Bugün" : d === 1 ? "Yarın" : n}{d > 1 && <small>gün</small>}</b>
+          <small className="dz-s">{nx.name || "Yarış"}</small>
+          <span className="dz-bar">
+            <i style={{ width: `${fill * 100}%` }} />
+          </span>
+        </>
+      ) : (
+        <b className="dz-ft2">{tk.name}</b>
+      )}
+      {nx && tk && <small className="dz-s dz-tk">{`${tk.live ? "Canlı" : "Takipte"} · ${tk.name}`}</small>}
+    </Link>
+  );
+}
+
+// Hesaplar: banka + nakit toplamı (sayarak gelir), altında nakit ve açık fatura; banka yoksa açık faturalar
+function Hesaplar() {
+  const m = useMoney();
+  const orgId = useHesap().profile?.orgId;
+  const list = useOpenInvoices(orgId, true);
+  const inv = list ? invoiceTile(list, todayStr()) : null;
+  const nInv = inv ? parseInt(inv.sub, 10) || 1 : 0;
+  const total = m.bank ? (m.bank.bankTL || 0) + (m.bank.kasa || 0) : null;
+  const v = useCount(total != null ? Math.round(total) : nInv);
+  if (m.bank)
+    return (
+      <Link href="/mail" className="dz-t" data-press style={{ "--i": 6 }}>
+        <span className="dz-k">Hesaplar</span>
+        <b className="dz-v dz-v-m num">{tl(v)}</b>
+        <small className="dz-s">
+          Nakit {tl(m.bank.kasa)}
+          {nInv > 0 && <span className={inv?.warn ? "dz-warn" : ""}> · {nInv} açık fatura</span>}
+        </small>
+      </Link>
+    );
+  if (!inv) return null;
+  return (
+    <Link href="/receipts" className="dz-t" data-press style={{ "--i": 6 }}>
+      <span className="dz-k">Fatura</span>
+      <b className="dz-v num">{v}</b>
+      <small className={`dz-s ${inv.warn ? "dz-warn" : ""}`}>açık · {inv.big}</small>
+    </Link>
+  );
+}
+
+// Son yoklamalı antrenman (SahneHome useLastTraining ile aynı; SahneHome bu dosyayı içe aktardığı için döngü olmasın diye burada)
+function useLastTrainingDz(plans, today) {
+  const [t, setT] = useState(() => readSum().train || null);
+  useEffect(() => {
+    let live = true;
+    loadAthletes()
+      .then(({ athletes }) => {
+        if (!live) return;
+        const next = lastTraining(athletes, plans, today);
+        saveSum("train", next);
+        setT(next);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [plans, today]);
+  return t;
+}

@@ -1,0 +1,13 @@
+## Nerede kaldım
+- Ana hesap ana sayfası yeni "Deniz + kutular" görünümünde (Seyhun 2026-12-17, örnek https://claude.ai/artifact/8CXPsGMkAKhEoQ8T5uvk9R, A+C seçildi, "Tam bir ana sayfa yapılsın").
+- `src/features/home/DenizHome.jsx` (Deniz) + `deniz.css`; OwnerSahne artık bunu çizer (SahneFrame `dz`). Normal kullanıcı, kulüp ve sporcu eski kâğıt düzeninde.
+- Üst bant canlı deniz (SeaCanvas): dalga ve rüzgâr çizgileri gerçek rüzgârla (kn, yön), gökyüzü saate göre (gece/sabah/öğle/akşam); ~30 kare/sn, görünmezken durur, hareket azaltılmışsa tek kare.
+- Büyük rüzgâr rakamı → Hava. Günün tek işi useSimdi (Başlat turuncu). Kutular: Bugün, Bekleyen, Yoklama, Fitness, Aidat (dolan halka), Sıradaki yarış/Takipte, Hesaplar, Uygulamalar. Ana hesaba özel eski Kokpit/AttTile/DuesTile/MoneyTile SahneHome'dan çıktı (DenizHome'da).
+- Telefonda test edilmedi.
+
+## Sıradaki işler
+- Seyhun telefonda/iPad'de baktıktan sonra düzeltmeler; sonra sırayla normal kullanıcı, kulüp, sporcu ana sayfaları aynı dile.
+- Tanıtım: ana sayfa sahnesinin güncellenmesi için Seyhun'a sorulacak.
+
+## Tasarım
+- Ana sayfa dili: üstte canlı deniz, altında derin deniz zemini (#0d3552 → #0b1424), buzlu cam kutular, beyaz yazı, ince büyük rakamlar, tek aksiyon rengi turuncu #ff6b4a. Alt çubuk ve iPad sol menüsü bu sayfada koyu cam.

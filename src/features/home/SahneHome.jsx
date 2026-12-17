@@ -9,30 +9,26 @@ import "./kagit.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase/clientApp";
 import { useHesap } from "@/features/auth/useHesap";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { useData } from "@/features/data/DataProvider";
 import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { useRaceHome } from "@/features/athletes/raceHome";
-import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { HavaKutu } from "@/features/weather/HavaKutu";
 import { useNow } from "@/hooks/useNow";
-import { invoiceTile } from "@/lib/invoices";
 import { isFit } from "@/lib/fitness/model";
 import { canReceipts } from "@/lib/kinds";
-import { attHref, clubDues, dayPlans, duesLive, fitDays, fitWeek, lastTraining, liveRace, planTone, readSum, saveSum } from "@/lib/homeTiles";
+import { dayPlans, lastTraining, liveRace, planTone, readSum, saveSum } from "@/lib/homeTiles";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
 import { InboxSheet, useInbox } from "./Inbox";
 import { RaceLive } from "./RaceLive";
 import { loadAthletes } from "@/features/athletes/data";
-import { useMoney } from "./TeamMoney";
 import { FitWide, useTodayFit } from "./SporcuHome";
 import { ADDS, BIG, SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
 import { Vitrin } from "./Vitrin";
+import { Deniz } from "./DenizHome";
 import { useAdd } from "@/features/add/AddProvider";
 
 // ANA HESAP ve NORMAL KULLANICI ana sayfası · "Sahne" (Seyhun 2026-11-25 "benim ana sayfamı da normal kullanıcınınkini de bu sporcu gibi yapalım,
@@ -62,7 +58,7 @@ const NORMAL_BIG = (yonet) => [yonet ? { ...YONET_BIG, sub: "Sporcularım" } : B
 const addsFor = (kind) => [...ADDS.slice(0, 3), canReceipts(kind) ? { href: "/receipts", label: "Fiş", sub: "Fiş · fatura", icon: "receipt", cls: "shm-a-blue" } : ADDS[3]];
 
 // Ortak çerçeve: koyu sahne, üst çubuk, menü, + Ekle, zil penceresi; children(inbox, onInbox)
-function SahneFrame({ big, children }) {
+function SahneFrame({ big, children, dz = false }) {
   const h = useHesap();
   const inbox = useInbox();
   const setSheet = inbox.setOpen;
@@ -81,7 +77,7 @@ function SahneFrame({ big, children }) {
   const onInbox = () => setSheet(true);
   return (
     <>
-      <main data-theme="light" className={`sh pro kg ${liveHead.variable}`} data-home-sahne>
+      <main data-theme="light" className={`sh pro kg ${dz ? "dz" : ""} ${liveHead.variable}`} data-home-sahne>
         <SahneTop inbox={inbox} onInbox={onInbox} onMenu={() => setMenu(true)} onAdd={() => setAdd(true)} />
         {children(inbox, onInbox)}
       </main>
@@ -205,60 +201,13 @@ export function SporcuHava() {
 }
 
 // ─── ANA HESAP ───
+// Deniz + kutular (Seyhun 2026-12-17, DenizHome.jsx): üstte canlı deniz ve günün tek işi, altında hareketli kutular
 export function OwnerSahne() {
   const h = useHesap();
   return (
-    <SahneFrame big={isVeloraAdmin(h.profile?.email) ? OWNER_BIG(h.athletes) : SADE_BIG(h.athletes)}>
-      {(inbox, onInbox) => (
-        <Layout
-          inbox={inbox}
-          onInbox={onInbox}
-          folds={
-            <>
-              <YarisFold />
-              <Kokpit />
-              <Fold id="uyg-a" defOpen title="Uygulamalar" sum={h.owner || h.coach ? "Velora Sailing · Antrenmanı yönet" : "Velora Sailing"} wideOpen>
-                <Vitrin kare yonet={h.owner || h.coach} profile={h.profile} />
-              </Fold>
-            </>
-          }
-        />
-      )}
+    <SahneFrame dz big={isVeloraAdmin(h.profile?.email) ? OWNER_BIG(h.athletes) : SADE_BIG(h.athletes)}>
+      {(inbox, onInbox) => <Deniz inbox={inbox} onInbox={onInbox} />}
     </SahneFrame>
-  );
-}
-
-// Kulüp kokpiti: süren yarış (canlı satır) ya da sıradaki yarışın geri sayımı; kutular: yoklama, fitness bu hafta, aidat, hesaplar.
-// Bilgisi olmayan kutu çizilmez; hiç kutu yoksa KULÜP başlığı da görünmez (pano.css). Yönet ve Velora Sailing üstte vitrin kartı (Vitrin.jsx, 2026-11-28).
-function Kokpit() {
-  const h = useHesap();
-  const { plans, members, fitOthers } = useData();
-  const today = todayStr();
-  const fit = useMemo(() => fitDays(plans, fitOthers || [], members, h.profile?.uid), [plans, fitOthers, members, h.profile?.uid]);
-  const fw = fitWeek(fit, today);
-  const sport = !!h.athletes;
-  const admin = isVeloraAdmin(h.profile?.email);
-  if (!sport && !fw.n && !admin) return null;
-  const sum = [sport ? "Yoklama" : "", fw.n ? `Fitness ${fw.done}/${fw.n}` : "", sport ? "Aidat" : "", admin ? "Hesaplar" : ""].filter(Boolean).join(" · ");
-  return (
-    <Fold id="kulup" title="Kulüp" sum={sum} wideOpen>
-      <div className="sh-tiles">
-        {sport && <AttTile today={today} />}
-        {fw.n > 0 && (
-          <Link href={`/fitness?sporcular=1&gun=${today}`} data-press className="sh-tile">
-            <span className="sh-k">Fitness · bu hafta</span>
-            <b className="sh-c sh-kn">
-              {fw.done}/{fw.n}
-            </b>
-            <span className="sh-bar">
-              <i style={{ width: `${Math.round((fw.done / fw.n) * 100)}%` }} />
-            </span>
-          </Link>
-        )}
-        {sport && <DuesTile />}
-        {admin && <MoneyTile />}
-      </div>
-    </Fold>
   );
 }
 
@@ -333,89 +282,6 @@ function NextRace({ open, today }) {
         <span className="sh-c sh-race-t">{r.name || "Yarış"}</span>
         <small>{[dates, r.place, r.count ? `${r.count} sporcu` : ""].filter(Boolean).join(" · ")}</small>
       </span>
-    </Link>
-  );
-}
-
-// Yoklama: bugün alındıysa gelen sayısı; bugün antrenman var ama alınmadıysa "—" ve saati; yoksa son yoklamalı gün
-function AttTile({ today }) {
-  const { plans } = useData();
-  const train = useLastTraining(plans, today);
-  const tr = dayPlans(plans, today).find(isTraining);
-  const got = train?.date === today;
-  if (!got && !tr && !train) return null;
-  const href = got || tr ? attHref(today, today) : `/athletes/attendance?gun=${train.date}`;
-  return (
-    <Link href={href} data-press className="sh-tile">
-      <span className="sh-k">{got || tr ? "Yoklama · bugün" : `Yoklama · ${train.when}`}</span>
-      <b className="sh-c sh-kn">{got || !tr ? train.n : "—"}</b>
-      <small className="sh-s">{got || !tr ? "kişi geldi" : tr.time ? `${tr.time.slice(0, 5)}'te alınacak` : "alınacak"}</small>
-    </Link>
-  );
-}
-
-// Aidat: bu ay ödemeyen sayısı (onay bekleyen varsa o); herkes ödediyse çizilmez. Açılışta bu ayın aidat kaydı okunur (2 okuma, HomeSummary gibi)
-function DuesTile() {
-  const orgId = useHesap().profile?.orgId;
-  const today = todayStr();
-  const ym = today.slice(0, 7);
-  const [sum, setSum] = useState(() => readSum().dues || null);
-  useEffect(() => {
-    if (!orgId) return;
-    let live = true;
-    Promise.all([getDoc(doc(db, "orgs", orgId, "dues", "settings")), getDoc(doc(db, "orgs", orgId, "dues", ym))])
-      .then(([c, m]) => {
-        const next = duesLive(c.data(), m.data(), ym, readSum().dues);
-        if (!live || !next) return;
-        saveSum("dues", next);
-        setSum(next);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [orgId, ym]);
-  const t = clubDues(sum, ym);
-  if (!t) return null;
-  const left = Math.max(0, sum.count - sum.paidCount);
-  const mon = new Date(`${ym}-15T12:00`).toLocaleDateString("tr-TR", { month: "long" });
-  return (
-    <Link href="/dues" data-press className="sh-tile">
-      <span className="sh-k">Aidat · {mon}</span>
-      <b className="sh-c sh-kn">{sum.pending > 0 ? sum.pending : left}</b>
-      <small className="sh-s">{sum.pending > 0 ? "onay bekliyor" : "ödemedi"}</small>
-    </Link>
-  );
-}
-
-// Hesaplar: kasa (yoksa banka) ve açık fatura sayısı; banka/kasa bilgisi yoksa yalnız açık faturalar
-function MoneyTile() {
-  const m = useMoney();
-  const orgId = useHesap().profile?.orgId;
-  const list = useOpenInvoices(orgId, true);
-  const inv = list ? invoiceTile(list, todayStr()) : null;
-  const nInv = inv ? parseInt(inv.sub, 10) || 1 : 0;
-  // Büyük rakam banka + nakit toplamı, altında nakit ayrıca (Seyhun 2026-11-25 "sadece nakit değil, banka artı nakit toplam; altta nakit ayrıca")
-  if (m.bank) {
-    const tl = (n) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.round(n || 0))} ₺`;
-    const total = (m.bank.bankTL || 0) + (m.bank.kasa || 0);
-    return (
-      <Link href="/mail" data-press className="sh-tile">
-        <span className="sh-k">Hesaplar · toplam</span>
-        <b className="sh-c sh-kn num">{tl(total)}</b>
-        <small className="sh-s">
-          Nakit {tl(m.bank.kasa)}
-          {nInv > 0 && <span className={inv?.warn ? "sh-warn" : ""}> · {nInv} açık fatura</span>}
-        </small>
-      </Link>
-    );
-  }
-  if (!inv) return null;
-  return (
-    <Link href="/receipts" data-press className="sh-tile">
-      <span className="sh-k">Fatura</span>
-      <b className="sh-c sh-kn">{nInv}</b>
-      <small className={`sh-s ${inv.warn ? "sh-warn" : ""}`}>açık · {inv.big}</small>
     </Link>
   );
 }
