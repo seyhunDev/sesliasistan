@@ -29,7 +29,7 @@ import "./deniz.css";
 
 // DENİZ + KUTULAR · ana hesap ana sayfası (Seyhun 2026-12-17 "canlı, yaratıcı, vizyoner bir ana ekran"; örnek
 // https://claude.ai/artifact/8CXPsGMkAKhEoQ8T5uvk9R "A+C karışımı" seçildi, "Tam bir ana sayfa yapılsın").
-// Üst bant canlı deniz (SeaCanvas; tekne yok, Seyhun 2026-12-17 "yelkene özel animasyona gerek yok"): dalgalar ve rüzgâr çizgileri gerçek rüzgârla (hız, yön), gökyüzü günün saatine göre.
+// Üst bant (SeaCanvas; tek renk geçiş, ufuk/dalga yok; tekne yok, Seyhun 2026-12-17 "yelkene özel animasyona gerek yok"): dalgalar ve rüzgâr çizgileri gerçek rüzgârla (hız, yön), gökyüzü günün saatine göre.
 // Üstte büyük rüzgâr rakamı (dokununca Hava), yanında/altında günün tek işi (useSimdi, Başlat turuncu).
 // Altta derin deniz zemininde hareketli kutular: Bugün, Bekleyen, Yoklama, Fitness, Aidat (dolan halka), Yarış, Hesaplar, Uygulamalar.
 // Bilgisi olmayan kutu çizilmez. Hareket azaltılmışsa (iOS ayarı) deniz durur, sayılar ve halkalar doğrudan gelir.
@@ -160,12 +160,14 @@ function SeaCanvas({ kn, deg, hour, rise, set, cloud }) {
       ctx.setTransform(s, 0, 0, s, 0, 0);
       const { kn: k, deg: dg, hour: hr, rise, set, cloud } = st.current;
       const sk = skyAt(hr, rise, set, cloud);
+      // tek renk geçiş (Seyhun 2026-12-17 "üst tarafın arka planı tek renk olsun, açıktan koyuya"): ufuk, dalga, pus yok;
+      // gökyüzü renginden aşağıda kutuların derin lacivertine yumuşakça iner
       const hz = h * 0.56;
-      let g = ctx.createLinearGradient(0, 0, 0, hz);
+      const g = ctx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, sk.top);
-      g.addColorStop(1, sk.bot);
+      g.addColorStop(1, "#0d3552");
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, hz + 2);
+      ctx.fillRect(0, 0, w, h);
       // gece sönük, yavaş parlayan yıldızlar (bulutluda yok)
       if (sk.d < 0.9 && !cloud) {
         for (const z of stars) {
@@ -186,35 +188,6 @@ function SeaCanvas({ kn, deg, hour, rise, set, cloud }) {
           rg.addColorStop(1, "rgba(255,255,255,0)");
           ctx.fillStyle = rg;
           ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-        }
-      }
-      // ufuk keskin değil: deniz gökyüzünün alt renginden başlayıp yumuşakça koyulaşır
-      g = ctx.createLinearGradient(0, hz, 0, h);
-      g.addColorStop(0, sk.bot);
-      g.addColorStop(0.18, sk.sea);
-      g.addColorStop(1, "#0d3552");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, hz, w, h - hz);
-      // dalgalar: rüzgâr arttıkça yükselir ve hızlanır; 12 kn üstünde köpük çizgisi
-      const sp = 0.4 + k * 0.06;
-      for (let i = 0; i < 5; i++) {
-        const y0 = hz + ((i * (h - hz)) / 5) * 0.8 + 4;
-        const A = (1.5 + Math.min(k, 30) * 0.32) * (1 + i * 0.5);
-        const fr = 0.01 / (1 + i * 0.35);
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        for (let x = 0; x <= w + 8; x += 8) {
-          const y = y0 + A * Math.sin(x * fr + t * sp * (1 + i * 0.25) + i) + A * 0.4 * Math.sin(x * fr * 2.7 - t * sp * 1.4 + i * 2);
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(w, h);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(${sk.d < 0.5 ? "10,20,45" : "10,55,95"},${0.12 + i * 0.07})`;
-        ctx.fill();
-        if (k >= 12) {
-          ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.25, (k - 10) * 0.012)})`;
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
         }
       }
       // rüzgâr çizgileri: gittiği yöne, hızı rüzgârla; sayısı rüzgârla artar
@@ -249,25 +222,6 @@ function SeaCanvas({ kn, deg, hour, rise, set, cloud }) {
         ctx.lineTo(px - ux * len, py - uy * len);
         ctx.stroke();
       }
-      // ufukta pus: gökyüzü ile deniz arasında ince, yumuşak ışık bandı
-      g = ctx.createLinearGradient(0, hz - 34, 0, hz + 46);
-      g.addColorStop(0, "rgba(255,255,255,0)");
-      g.addColorStop(0.45, sk.bot.replace("rgb", "rgba").replace(")", ",.5)"));
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, hz - 34, w, 80);
-      // üstte yazı için hafif gölge, altta derin denize uzun geçiş
-      g = ctx.createLinearGradient(0, 0, 0, h * 0.4);
-      g.addColorStop(0, "rgba(0,20,40,.3)");
-      g.addColorStop(1, "rgba(0,20,40,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h * 0.4);
-      g = ctx.createLinearGradient(0, hz + (h - hz) * 0.25, 0, h);
-      g.addColorStop(0, "rgba(13,53,82,0)");
-      g.addColorStop(0.6, "rgba(13,53,82,.75)");
-      g.addColorStop(1, "#0d3552");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, hz + (h - hz) * 0.25, w, h);
     };
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
