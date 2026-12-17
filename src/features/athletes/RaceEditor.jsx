@@ -370,11 +370,12 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   // Tek sayfa (2026-12-07): eski sekme bağlantıları (?sec=, Evraka git, asistan) o bölüme kayar; Bütçe açılır, Takip/Belgeler Yarış'ta açılır
   const peopleRef = useRef(null);
   const raceRef = useRef(null);
+  const todoRef = useRef(null);
   useEffect(() => {
     if (tab === "sum") return;
     if (tab === "budget") setFold("budget");
     if (tab === "site" || tab === "belge") setTrk(tab);
-    const ref = { budget: budgetRef, trip: tripRef, docs: docsRef, people: peopleRef, site: raceRef, belge: raceRef }[tab];
+    const ref = { budget: budgetRef, trip: tripRef, docs: docsRef, people: peopleRef, site: raceRef, belge: raceRef, todo: todoRef, plan: raceRef }[tab];
     const t = setTimeout(() => (ref?.current?.scrollIntoView({ behavior: "smooth", block: "start" }), setTab("sum")), 80);
     return () => clearTimeout(t);
   }, [tab]);
@@ -1041,12 +1042,73 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   // ya da "Yarışta · N. gün"); yarış günü altında Bugün (dayStats satırları) ve RaceDayTop (rüzgâr, sonuçlar, Kızlar, Genel sonuçlar)
   const now = raceDay && rid ? dayStats({ r, phase, races: dayRaces, dayAll }).filter(([k, v]) => k !== "Bugün" && v !== "" && v != null) : null;
   // "Bugün · N bitti · yarış" satırı yok (Seyhun 2026-12-12 "buna gerek var mı, kaldır"; sayı sayaç yoksa sonuç belgesinin yarış sayısıydı)
+  // Hazırlık akışı (Seyhun 2026-12-17 "yarış detayına bir mantık getirelim"; örnek 4zsz7973PW6hPhreZYiWv2 "Yap"): yarıştan önce
+  // üstte "Hazırlık n/7" çizgisi, sıradaki adım tek kartta tek turuncu düğmeyle, altında 7 adım. Plan = yarış ve talimattaki son tarihler
+  // takvime (Seyhun 2026-12-17 "önerini yap"). Adıma dokununca o bölüme kayar ya da işi açar. Yarış günü ve sonrasında görünmez.
+  const planDone = !!inPlan && (!dueOpen || !!r.notice?.planned || links.deadlines.length > 0);
+  const planAll = async () => {
+    if (!inPlan) await toPlan();
+    if (dueOpen && !r.notice?.planned && !links.deadlines.length) await noticePlan();
+  };
+  const flow = [
+    { k: "notice", t: "Talimat", sub: r.notice ? (r.noticeFile ? "Yüklendi" : "Okundu") : "Program, son tarihler, ücret", ok: !!r.notice, act: "Talimat yükle", run: () => setNoticeMenu(true), open: () => setNoticeInfo(true) },
+    { k: "people", t: "Sporcular", sub: chosen.length ? `${chosen.length} sporcu` : "Kafileye sporcu ekle", ok: chosen.length > 0, act: "Sporcu ekle", run: () => (athletes.length ? setPick(true) : go("people")), open: () => go("people") },
+    { k: "docs", t: "Bilgiler ve evrak", sub: !chosen.length ? "Eksik bilgi, izin belgeleri" : fixList.length ? `${fixList.length} sporcuda eksik` : docsReady ? "Evrak hazır" : "Evrak hazırlanmadı", ok: chosen.length > 0 && !fixList.length && docsReady, act: fixList.length ? "Eksikleri tamamla" : "Evrakı hazırla", run: () => go("docs") },
+    { k: "plan", t: "Plan", sub: planDone ? "Takvimde" : dueOpen ? `Yarış ve ${dueOpen} son tarih takvime` : "Yarış takvime", ok: planDone, act: "Takvime ekle", run: planAll, open: () => (links.main ? onOpenPlan?.(links.main.id) : go("plan")) },
+    { k: "trip", t: "Yolculuk ve otel", sub: trip.length ? [trip[0][1], hotelCount && `${hotelCount} otel`].filter(Boolean).join(" · ") : "Gidiş, dönüş, otel", ok: !!r.departDate, act: "Yolculuğu yaz", run: () => go("trip") },
+    { k: "budget", t: "Bütçe", sub: money.lines.length ? `Sporcu başı ${tl(money.perAthlete)}` : "Kişi başı pay", ok: money.lines.length > 0, act: "Bütçeyi çıkar", run: () => go("budget") },
+    { k: "todo", t: "Yapılacaklar", sub: todoList.length ? `${todoList.length} iş kaldı` : "Hepsi yapıldı", ok: !todoList.length, act: "Yapılacaklara git", run: () => go("todo") },
+  ];
+  const flowDone = flow.filter((x) => x.ok).length;
+  const nextI = flow.findIndex((x) => !x.ok);
+  const akis = rid && !over && !raceDay && (
+    <div className="rak">
+      <div className="rak-prog" aria-hidden="true">
+        <i style={{ width: `${(flowDone / flow.length) * 100}%` }} />
+      </div>
+      <div className="rak-pl">
+        <span>Hazırlık</span>
+        <span>
+          {flowDone}/{flow.length}
+        </span>
+      </div>
+      {nextI >= 0 ? (
+        <div className="rak-focus">
+          <span className="rak-k">Sıradaki adım · {nextI + 1}/{flow.length}</span>
+          <b>{flow[nextI].t}</b>
+          <p>{flow[nextI].sub}</p>
+          <button type="button" onClick={flow[nextI].run} data-press className="rak-go">
+            {flow[nextI].act}
+          </button>
+        </div>
+      ) : (
+        <div className="rak-focus">
+          <b>Hazırlık tamam</b>
+        </div>
+      )}
+      <ol className="rak-steps">
+        {flow.map((x, i) => (
+          <li key={x.k} className={x.ok ? "ok" : i === nextI ? "now" : ""}>
+            <button type="button" onClick={x.ok ? x.open || x.run : x.run} data-press="row">
+              <span className="rak-dot">{x.ok ? "✓" : i + 1}</span>
+              <span className="rak-tx">
+                <b>{x.t}</b>
+                <small>{x.sub}</small>
+              </span>
+              {i === nextI && <span className="rak-r">Şimdi</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
   const top = (
     <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
       {/* Üst çubuk A (Seyhun 2026-12-08): ad, tarih · yer ve kalan gün çubukta; ayrı büyük başlık yok */}
       {head?.(<RaceBarMid r={r} />)}
       {/* Yarış havası başlığın altında hep açık (Seyhun 2026-12-08 "yarış detayında hava durumumuz vardı, ne oldu?"; sade detayda Hava satırına
           gizlenmişti): yarıştan önce yarış günlerinin tahmini ve harita, yarış günü Bugün'de (RaceDayTop) */}
+      {akis}
       {rid && !over && !raceDay && (
         <div className="mt-4">
           <RaceSahneWx orgId={orgId} r={{ ...r, id: rid }} />
@@ -1374,6 +1436,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         </div>
           {!over && (
             <>
+              <div ref={todoRef} className="scroll-mt-4" />
               <Label right={todoList.length ? `${todoList.length} iş` : ""}>Yapılacaklar</Label>
               <ul className={`${card} divide-y divide-line overflow-hidden`}>
                 {todoList.map(taskRow)}
