@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { Sheet } from "./Sheet";
 import { Button } from "./Button";
+import { t as tr } from "@/lib/i18n";
 
 // Silme onayı (Seyhun 2026-11-04 "yarış silerken loading göstermek lazım; sil diyorum, biraz bekleniyor, sonra sayfa gidiyor"):
 // tarayıcının confirm() kutusu yerine alttan pencere. "Sil"e basınca iş (run) bitene kadar düğmede dönen halka çıkar,
@@ -52,7 +53,7 @@ export function ConfirmProvider({ children }) {
     <Ctx.Provider value={ask}>
       {children}
       <Sheet top open={open} onClose={() => close(false)} title={q?.title || ""}>
-        {q?.text ? <p className="mb-4 text-[0.9375rem] text-fg2">{q.text}</p> : null}
+        {q?.text ? <p className="mb-4 text-[0.9375rem] text-fg2">{tr(q.text)}</p> : null}
         <div className="grid grid-cols-2 gap-2 pb-2">
           <Button variant="secondary" disabled={working} onClick={() => close(false)}>
             Vazgeç

@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/ui/buttonClass";
 import { Sheet } from "@/components/ui/Sheet";
 import { authFetch } from "@/lib/authFetch";
 import { spendOf } from "@/lib/aiPrice";
-import { SERVICE_LINKS, monthName, servicesOf, ttsUsage, usageRows } from "@/lib/aiUsage";
+import { SERVICE_LINKS, servicesOf, ttsUsage, usageRows } from "@/lib/aiUsage";
 import { SERVER, levelOf, snapshot, subscribe } from "@/lib/energyMeter";
 import { readOpens } from "@/lib/openTime";
 import { DeviceDataRow, measureDevice } from "./DeviceData";
@@ -15,13 +15,16 @@ import { EnergyRow } from "./Energy";
 import { SpendList } from "./Spend";
 import { readBudget } from "./Usage";
 import { Group, Mini, Row } from "./ui";
+import { useT } from "@/features/i18n/LangProvider";
+import { locale } from "@/lib/i18n";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Durum (ana hesap; Sahne + grafikler, örnek project-files/ayarlar-sade/sahne-grafik/ornek.html, Seyhun 2026-11-26 "yap"):
 // büyük Harcama kartı (bütçe halkası, gün gün çubuk, servis şeridi, Ayrıntı · Fatura), Açılış (son açılışlar çizgisi), Telefonda
 // (video/evrak/uygulama şeridi), İstekler (en çok 3 iş), Enerji (son ölçüm; ayrı "Ölçüm" bölümü kalktı).
 // Telefonda 2 sütun, dik iPad ve üstünde 4 sütun (Harcama 2×2). Sayfa açılınca bir kez okunur.
-const sec = (ms) => (ms / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
-const n0 = (n) => Math.round(Number(n) || 0).toLocaleString("tr-TR");
+const sec = (ms) => (ms / 1000).toLocaleString(locale(), { maximumFractionDigits: 1 });
+const n0 = (n) => Math.round(Number(n) || 0).toLocaleString(locale());
 const CARD = "ayr-t flex min-w-0 flex-col gap-1.5 rounded-[1.25rem] border border-line bg-card p-3.5 text-left";
 
 // /api/usage?ai=1 bir kez okunur; Durum ve Seslendirme kotası satırı aynı cevabı kullanır (bir dakika saklanır)
@@ -196,6 +199,7 @@ const SVC_C = { gemini: "var(--acc)", tts: "#60a5fa" };
 const DEV_C = ["#60a5fa", "#a78bfa", "var(--acc)", "#52525b"];
 
 export function Durum() {
+  const T = useT();
   const j = useUsage();
   const [dev, setDev] = useState(null);
   const [opens] = useState(() => (typeof window === "undefined" ? [] : readOpens()));
@@ -215,28 +219,28 @@ export function Durum() {
   const sp = j ? spendOf(j.ai?.month, j.today || "", j.rate) : null;
   const svc = j ? servicesOf(j) : null;
   const pct = svc && budget > 0 ? Math.round((svc.total / budget) * 100) : null;
-  const month = j?.today ? monthName(j.today.slice(0, 7)).split(" ")[0] : "";
+  const month = j?.today ? new Date(`${j.today.slice(0, 7)}-15T12:00`).toLocaleDateString(locale(), { month: "long" }) : "";
   // Servis şeridi: tutarı olanlar renkli; Gemini görselleri ayrı parça değil, Gemini'nin içinde
   const svcParts = svc ? svc.rows.filter((r) => r.tl > 0).map((r, i) => ({ k: short(r.name), v: r.tl, c: SVC_C[r.id] || ["#a78bfa", "#f472b6"][i % 2], t: `${n0(r.tl)} ₺` })) : [];
-  const svcRest = svc ? svc.rows.filter((r) => !(r.tl > 0)).map((r) => ({ k: short(r.name), t: r.tl == null ? "–" : r.free ? "Ücretsiz" : "0 ₺" })) : [];
+  const svcRest = svc ? svc.rows.filter((r) => !(r.tl > 0)).map((r) => ({ k: short(r.name), t: r.tl == null ? "–" : r.free ? T("Ücretsiz") : "0 ₺" })) : [];
   const req = usageRows(j?.ai?.month);
   const tts = ttsUsage(j?.ai?.month);
   const avg = opens.length ? opens.reduce((a, x) => a + x.ms, 0) / opens.length : 0;
   const devParts = dev
     ? [
-        { k: "Video", v: dev.mediaBytes + dev.pendBytes },
-        { k: "Evrak", v: dev.docBytes + dev.extraBytes },
-        { k: "Uygulama", v: dev.appBytes },
-        { k: "Diğer", v: Math.max(0, dev.total - dev.mediaBytes - dev.pendBytes - dev.docBytes - dev.extraBytes - dev.appBytes) },
+        { k: T("Video"), v: dev.mediaBytes + dev.pendBytes },
+        { k: T("Evrak"), v: dev.docBytes + dev.extraBytes },
+        { k: T("Uygulama"), v: dev.appBytes },
+        { k: T("Diğer"), v: Math.max(0, dev.total - dev.mediaBytes - dev.pendBytes - dev.docBytes - dev.extraBytes - dev.appBytes) },
       ].map((p, i) => ({ ...p, c: DEV_C[i] }))
     : [];
   const e = energy.last;
 
   return (
-    <section aria-label="Durum" className="[column-span:all]">
+    <section aria-label={T("Durum")} className="[column-span:all]">
       <div className="ayr-dg grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3">
         <div className={`${CARD} col-span-2 md:row-span-2`}>
-          <Head label={`Harcama${month ? ` · ${month}` : ""}`} right={budget > 0 ? `bütçe ${n0(budget)} ₺` : ""} />
+          <Head label={`${T("Harcama")}${month ? ` · ${month}` : ""}`} right={budget > 0 ? `${T("bütçe")} ${n0(budget)} ₺` : ""} />
           <span className="flex items-center gap-3">
             <Big value={svc ? n0(svc.total) : null} unit="TL" size="text-[3rem]" />
             {j === null ? (
@@ -264,21 +268,21 @@ export function Durum() {
           )}
           <span className="mt-auto flex gap-2 pt-1">
             <Button variant="secondary" size="sm" onClick={() => setSheet("ai")}>
-              Ayrıntı
+              {T("Ayrıntı")}
             </Button>
             <a href={SERVICE_LINKS.gemini} target="_blank" rel="noreferrer" data-press className={buttonClass({ variant: "secondary", size: "sm" })}>
-              Fatura
+              {T("Fatura")}
             </a>
           </span>
         </div>
 
         <Tile>
-          <Head label="Açılış" right={opens.length > 1 ? `ort. ${sec(avg)}` : ""} />
-          <Big value={opens.length ? sec(opens[0].ms) : null} unit="sn" />
+          <Head label={T("Açılış")} right={opens.length > 1 ? `${T("ort.")} ${sec(avg)}` : ""} />
+          <Big value={opens.length ? sec(opens[0].ms) : null} unit={T("sn")} />
           <Spark vals={opens.map((x) => x.ms).reverse()} />
         </Tile>
         <Tile onClick={() => setSheet("veri")}>
-          <Head label="Telefonda" />
+          <Head label={T("Telefonda")} />
           <Big value={dev ? n0(dev.total / 1048576) : null} unit="MB" />
           {dev === null ? (
             <>
@@ -288,26 +292,26 @@ export function Durum() {
           ) : (
             <>
               {dev?.total >= 1048576 && <Stack parts={devParts} />}
-              {dev && <Legend parts={devParts.filter((p) => p.v > 0 && p.k !== "Diğer")} />}
+              {dev && <Legend parts={devParts.filter((p) => p.v > 0 && p.k !== T("Diğer"))} />}
             </>
           )}
         </Tile>
         <Tile onClick={() => setSheet("ai")}>
-          <Head label={`İstekler${month ? ` · ${month}` : ""}`} />
+          <Head label={`${T("İstekler")}${month ? ` · ${month}` : ""}`} />
           <Big value={j ? n0(req.total) : null} />
           {j === null && <Wait className="h-[3.25rem]" />}
           {req.rows.length > 0 && <HBars rows={req.rows.slice(0, 3)} />}
-          {!req.rows.length && tts.chars > 0 && <span className="text-[0.75rem] text-mut">Seslendirme %{tts.pct}</span>}
+          {!req.rows.length && tts.chars > 0 && <span className="text-[0.75rem] text-mut">{T("Seslendirme")} %{tts.pct}</span>}
         </Tile>
         <Tile onClick={() => setSheet("enerji")}>
-          <Head label="Enerji" right={e?.at ? new Date(e.at).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : ""} />
-          <Big value={energy.running ? `${energy.left}` : e ? `%${e.cpu.toLocaleString("tr-TR")}` : null} unit={energy.running ? "sn" : e ? "işlemci" : ""} />
+          <Head label={T("Enerji")} right={e?.at ? new Date(e.at).toLocaleDateString(locale(), { day: "numeric", month: "short" }) : ""} />
+          <Big value={energy.running ? `${energy.left}` : e ? `%${e.cpu.toLocaleString(locale())}` : null} unit={T(energy.running ? "sn" : e ? "işlemci" : "")} />
           {e && !energy.running && (
             <span className="h-1.5 overflow-hidden rounded-full bg-fill">
               <i className={`block h-full rounded-full ${e.cpu < 3 ? "bg-acc" : e.cpu < 10 ? "bg-[#60a5fa]" : "bg-warn"}`} style={{ width: `${Math.max(3, Math.min(100, e.cpu))}%` }} />
             </span>
           )}
-          <span className="truncate text-[0.75rem] text-mut">{energy.running ? "Ölçülüyor" : e ? levelOf(e.cpu) : "Ölç"}</span>
+          <span className="truncate text-[0.75rem] text-mut">{T(energy.running ? "Ölçülüyor" : e ? levelOf(e.cpu) : "Ölç")}</span>
         </Tile>
       </div>
 

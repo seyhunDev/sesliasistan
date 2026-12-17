@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { SERVER, levelOf, resultRows, resultText, snapshot, start, stop, subscribe } from "@/lib/energyMeter";
 import { Btn, Row } from "./ui";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Enerji kullanımı: "2 dakika ölç" ile uygulamayı normal kullanırken işlemci, sürekli hareket ve internet
 // ölçülür (lib/energyMeter.js). Ölçüm başka sayfaya geçince de sürer; sonuç bu cihazda kalır.
@@ -42,15 +43,15 @@ export function EnergyRow() {
               </ul>
             </>
           ) : (
-            <p className="py-1 text-[0.875rem] text-mut">Henüz ölçüm yok.</p>
+            <p className="py-1 text-[0.875rem] text-mut">{tr("Henüz ölçüm yok.")}</p>
           )}
           <div className="mt-2.5 flex gap-2">
             {s.running ? (
-              <Btn kind="line" onClick={stop}>Durdur</Btn>
+              <Btn kind="line" onClick={stop}>{tr("Durdur")}</Btn>
             ) : (
-              <Btn onClick={() => start(120)}>2 dakika ölç</Btn>
+              <Btn onClick={() => start(120)}>{tr("2 dakika ölç")}</Btn>
             )}
-            {x && !s.running && <Btn kind="line" onClick={copy}>Kopyala</Btn>}
+            {x && !s.running && <Btn kind="line" onClick={copy}>{tr("Kopyala")}</Btn>}
           </div>
         </div>
       )}

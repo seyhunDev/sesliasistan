@@ -28,6 +28,7 @@ import { useRaceHome } from "@/features/athletes/raceHome";
 import { canSeeAthletes } from "@/features/athletes/access";
 import { saveTekneKim, useTekneKim } from "@/features/bilgi/bilgiStore";
 import { WA_GROUP_MAX, WA_GROUP_NAMES, cleanWaGroups, cleanWaLink } from "@/lib/waGroups";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar sayfasının satırları. Sayfa bunları Genel, Bildirimler, Asistan, Hesap olarak dizer; seyrek kullanılanlar
 // (bağlantılar, veri, testler) alttan açılan pencerelerde durur. Ayrıntı dokununca satırın altında açılır.
@@ -105,13 +106,13 @@ export function VoiceRow() {
         <div className="fade-in space-y-2.5 px-4 pb-3.5">
           {tts.voices.length > 0 && (
             <label className="flex items-center gap-2 text-[0.8125rem] text-mut">
-              Ses
+              {tr("Ses")}
               <select
                 value={tts.voiceUri}
                 onChange={(e) => tts.setVoice(e.target.value)}
                 className="min-w-0 flex-1 rounded-full bg-bg px-3 py-1.5 text-[0.8125rem] font-medium text-fg"
               >
-                <option value="">{tts.cloud ? "Otomatik (Google sesi)" : `Otomatik${best ? ` (${voiceLabel(best)})` : ""}`}</option>
+                <option value="">{tts.cloud ? tr("Otomatik (Google sesi)") : `${tr("Otomatik")}${best ? ` (${voiceLabel(best)})` : ""}`}</option>
                 {tts.voices.map((v) => (
                   <option key={v.voiceURI} value={v.voiceURI}>{voiceLabel(v)}</option>
                 ))}
@@ -120,7 +121,7 @@ export function VoiceRow() {
           )}
           {/* Google sesi: dokununca seçilir ve örnek cümle o sesle okunur (Seyhun, 2026-10-19) */}
           {tts.cloud && !tts.voiceUri && (
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Google sesi">
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={tr("Google sesi")}>
               {GOOGLE_VOICES.map(([id, label], i) => {
                 const on = (tts.gvoice || GOOGLE_VOICES[0][0]) === id;
                 return (
@@ -153,13 +154,13 @@ export function VoiceRow() {
               </button>
             ))}
             <Btn kind="line" small className="ml-auto" onClick={() => tts.speak(SAMPLE, undefined, { cache: true })}>
-              Dinle
+              {tr("Dinle")}
             </Btn>
           </div>
           {!(tts.cloud && !tts.voiceUri) && (!using || voiceQuality(using) < 3 || using.localService === false) && (
             <p className="text-[0.75rem] leading-snug text-mut">
-              {!tts.voices.length ? "Bu cihazda Türkçe ses bulunamadı. " : ""}
-              Daha doğal ses için {typeof navigator !== "undefined" && voiceHelp(navigator.userAgent, navigator.maxTouchPoints)}
+              {!tts.voices.length ? `${tr("Bu cihazda Türkçe ses bulunamadı.")} ` : ""}
+              {tr("Daha doğal ses için")} {typeof navigator !== "undefined" && voiceHelp(navigator.userAgent, navigator.maxTouchPoints)}
             </p>
           )}
         </div>
@@ -285,7 +286,7 @@ function Check({ on, onChange, label }) {
       <span className={`grid size-5 shrink-0 place-items-center rounded-md transition ${on ? "bg-acc text-white" : "ring-2 ring-line"}`}>
         {on && <Icon name="check" className="size-3.5 [stroke-width:3]" />}
       </span>
-      <span className="truncate text-[0.875rem]">{label}</span>
+      <span className="truncate text-[0.875rem]">{tr(label)}</span>
     </button>
   );
 }
@@ -296,14 +297,14 @@ function SummaryItem({ title, desc, at, times, onAt, children }) {
     <div className="px-3 py-2.5">
       <div className="flex h-10 items-center gap-3">
         <span className="min-w-0 flex-1 leading-tight">
-          <b className="block truncate text-[0.9375rem] font-semibold">{title}</b>
-          <small className="block truncate text-[0.75rem] text-mut">{desc}</small>
+          <b className="block truncate text-[0.9375rem] font-semibold">{tr(title)}</b>
+          <small className="block truncate text-[0.75rem] text-mut">{tr(desc)}</small>
         </span>
         <Switch on={!!at} onChange={(v) => onAt(v ? times.default : "")} label={title} />
       </div>
       {at && (
         <div className="mt-2 flex h-9 items-center gap-3">
-          <select value={at} onChange={(e) => onAt(e.target.value)} aria-label={`${title} saati`} className="h-9 shrink-0 rounded-lg bg-bg px-2.5 text-[0.9375rem] font-semibold tabular-nums">
+          <select value={at} onChange={(e) => onAt(e.target.value)} aria-label={`${tr(title)} · ${tr("saat")}`} className="h-9 shrink-0 rounded-lg bg-bg px-2.5 text-[0.9375rem] font-semibold tabular-nums">
             {(times.list.includes(at) ? times.list : [at, ...times.list]).map((t) => (
               <option key={t} value={t}>
                 {t}
@@ -342,9 +343,9 @@ export function SummaryRow() {
     });
   };
   const status =
-    [sum.summaryAt && `Sabah ${sum.summaryAt}`, sum.eveningAt && `Akşam ${sum.eveningAt}`, sum.weeklyAt && "Haftalık", sum.birthdayAt && "Doğum günü", sum.windAt && "Rüzgâr", canAtt && sum.attAt && "Yoklama", canMail && sum.mailOn && "Hesap özeti"]
+    [sum.summaryAt && `${tr("Sabah")} ${sum.summaryAt}`, sum.eveningAt && `${tr("Akşam")} ${sum.eveningAt}`, sum.weeklyAt && tr("Haftalık"), sum.birthdayAt && tr("Doğum günü"), sum.windAt && tr("Rüzgâr"), canAtt && sum.attAt && tr("Yoklama"), canMail && sum.mailOn && tr("Hesap özeti")]
       .filter(Boolean)
-      .join(" · ") || "Kapalı";
+      .join(" · ") || tr("Kapalı");
   // Satırda kısa: ilk özet + kaç tane daha
   const parts = status.split(" · ");
   const short = parts.length > 1 ? `${parts[0]} +${parts.length - 1}` : parts[0];
@@ -388,7 +389,7 @@ export function SummaryRow() {
           times={{ list: MORNING, default: "07:30" }}
           onAt={(v) => put({ windAt: v })}
         >
-          <select value={sum.windKn} onChange={(e) => put({ windKn: Number(e.target.value) })} aria-label="Rüzgâr eşiği" className="h-9 shrink-0 rounded-lg bg-bg px-2.5 text-[0.9375rem] font-semibold tabular-nums">
+          <select value={sum.windKn} onChange={(e) => put({ windKn: Number(e.target.value) })} aria-label={tr("Rüzgâr eşiği")} className="h-9 shrink-0 rounded-lg bg-bg px-2.5 text-[0.9375rem] font-semibold tabular-nums">
             {WIND_KNS.map((k) => (
               <option key={k} value={k}>
                 {k} kn
@@ -399,8 +400,8 @@ export function SummaryRow() {
         {canAtt && (
           <div className="flex h-[3.75rem] items-center gap-3 px-3">
             <span className="min-w-0 flex-1 leading-tight">
-              <b className="block truncate text-[0.9375rem] font-semibold">Yoklama hatırlatması</b>
-              <small className="block truncate text-[0.75rem] text-mut">Antrenman bitince yoklama girilmediyse ekranda bir kez</small>
+              <b className="block truncate text-[0.9375rem] font-semibold">{tr("Yoklama hatırlatması")}</b>
+              <small className="block truncate text-[0.75rem] text-mut">{tr("Antrenman bitince yoklama girilmediyse ekranda bir kez")}</small>
             </span>
             <Switch on={!!sum.attAt} onChange={(v) => put({ attAt: v ? "on" : "" })} label="Yoklama hatırlatması" />
           </div>
@@ -408,8 +409,8 @@ export function SummaryRow() {
         {canMail && (
           <div className="flex h-[3.75rem] items-center gap-3 px-3">
             <span className="min-w-0 flex-1 leading-tight">
-              <b className="block truncate text-[0.9375rem] font-semibold">Hesap özeti</b>
-              <small className="block truncate text-[0.75rem] text-mut">Banka maili gelince bildirim</small>
+              <b className="block truncate text-[0.9375rem] font-semibold">{tr("Hesap özeti")}</b>
+              <small className="block truncate text-[0.75rem] text-mut">{tr("Banka maili gelince bildirim")}</small>
             </span>
             <Switch on={sum.mailOn} onChange={(v) => (setSum((x) => ({ ...x, mailOn: v })), put({ mailMute: !v }))} label="Hesap özeti" />
           </div>
@@ -447,8 +448,8 @@ export function PermissionsRow() {
   }
 
   const denied = PERM_NAMES.filter((k) => allowed[k] && perms[k] === "denied");
-  const open = PERM_NAMES.filter((k) => allowed[k] && perms[k] === "granted").map((k) => PERM_LABEL[k]);
-  const summary = denied.length ? `${PERM_LABEL[denied[0]]} engelli` : open.join(" · ") || "Sorulmadı";
+  const open = PERM_NAMES.filter((k) => allowed[k] && perms[k] === "granted").map((k) => tr(PERM_LABEL[k]));
+  const summary = denied.length ? tr("{x} engelli", { x: tr(PERM_LABEL[denied[0]]) }) : open.join(" · ") || tr("Sorulmadı");
   return (
     <Fold title="İzinler" sub={summary}>
       <ul className="space-y-2 px-4 pb-3.5">
@@ -458,13 +459,13 @@ export function PermissionsRow() {
             <li key={k} className="flex items-center gap-3 rounded-xl bg-bg px-3 py-2.5">
               <Icon name={PERM_ICON[k]} className="size-5 shrink-0 text-mut" />
               <span className="min-w-0 flex-1">
-                <b className="block text-[0.9375rem] font-medium">{PERM_LABEL[k]}</b>
+                <b className="block text-[0.9375rem] font-medium">{tr(PERM_LABEL[k])}</b>
                 <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-mut">
-                  {k === "camera" ? "Fiş fotoğrafı için" : "Konuşmak için"}
+                  {tr(k === "camera" ? "Fiş fotoğrafı için" : "Konuşmak için")}
                   <Badge tone={tone}>{label}</Badge>
                 </span>
               </span>
-              <Switch on={allowed[k]} onChange={(v) => flip(k, v)} label={`${PERM_LABEL[k]} kullanımı`} />
+              <Switch on={allowed[k]} onChange={(v) => flip(k, v)} label={tr("{x} kullanımı", { x: tr(PERM_LABEL[k]) })} />
             </li>
           );
         })}
@@ -534,13 +535,13 @@ export function WeatherPlaceRow() {
             onChange={(e) => setQ(e.target.value)}
             onClick={(e) => e.stopPropagation()}
             type="search"
-            placeholder="İlçe ya da il yaz (ör. Urla, Bodrum)"
+            placeholder={tr("İlçe ya da il yaz (ör. Urla, Bodrum)")}
             className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-mut"
           />
         </label>
-        {state === "loading" && <p className="mt-2 px-1 text-[0.8125rem] text-mut">Aranıyor…</p>}
-        {state === "error" && <p className="mt-2 px-1 text-[0.8125rem] text-rec">Konum aranamadı. Bağlantını kontrol et.</p>}
-        {state === "idle" && q.trim().length >= 2 && !shown.length && <p className="mt-2 px-1 text-[0.8125rem] text-mut">Sonuç yok.</p>}
+        {state === "loading" && <p className="mt-2 px-1 text-[0.8125rem] text-mut">{tr("Aranıyor…")}</p>}
+        {state === "error" && <p className="mt-2 px-1 text-[0.8125rem] text-rec">{tr("Konum aranamadı. Bağlantını kontrol et.")}</p>}
+        {state === "idle" && q.trim().length >= 2 && !shown.length && <p className="mt-2 px-1 text-[0.8125rem] text-mut">{tr("Sonuç yok.")}</p>}
         {shown.length > 0 && (
           <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl bg-bg">
             {shown.map((p) => (
@@ -612,11 +613,11 @@ export function DemoDataRow({ bare }) {
     <Fold title="Örnek veri" bare={bare}>
       <div className="space-y-3 px-4 pb-3.5">
         <p className="text-[0.8125rem] leading-snug text-mut">
-          Silme: kişiler ve hesapları, planlar, görevler, notlar, fişler, doğum günleri, dersler ve sohbetler. Senin hesabın, ayarların ve sporcu verisi kalır.
+          {tr("Silme: kişiler ve hesapları, planlar, görevler, notlar, fişler, doğum günleri, dersler ve sohbetler. Senin hesabın, ayarların ve sporcu verisi kalır.")}
         </p>
         {step === "wipe" ? (
           <div className="space-y-2.5 rounded-xl bg-rec/[.06] p-3 ring-1 ring-rec/30">
-            <b className="block text-[0.875rem] font-semibold text-rec">Geri alınamaz. Onay için SİL yaz:</b>
+            <b className="block text-[0.875rem] font-semibold text-rec">{tr("Geri alınamaz. Onay için SİL yaz:")}</b>
             <input
               value={word}
               onChange={(e) => setWord(e.target.value)}
@@ -627,29 +628,29 @@ export function DemoDataRow({ bare }) {
             />
             <label className="flex items-center gap-2 text-[0.8125rem]">
               <input type="checkbox" checked={mails} onChange={(e) => setMails(e.target.checked)} className="size-4 accent-[#c2410c]" />
-              Banka/mail bildirimlerini de sil
+              {tr("Banka/mail bildirimlerini de sil")}
             </label>
             <div className="flex gap-2">
               <Btn kind="line" onClick={() => setStep("")}>
-                Vazgeç
+                {tr("Vazgeç")}
               </Btn>
               <Btn kind="danger" onClick={wipe} disabled={word.trim().toLocaleUpperCase("tr-TR") !== "SİL"}>
-                Tümünü sil
+                {tr("Tümünü sil")}
               </Btn>
             </div>
           </div>
         ) : (
           <Btn kind="danger" onClick={() => setStep("wipe")} disabled={busy}>
-            Tüm verileri sil
+            {tr("Tüm verileri sil")}
           </Btn>
         )}
         <div className="rounded-xl bg-bg p-3">
           <p className="text-[0.8125rem] leading-snug text-mut">
-            Örnek: Sanver İmamoğulları, Ali Kök ve 3 örnek çalışan; aileden Pınar Ezgi Yıldız. Planlar, görevler, notlar, fişler (ödeme bekleyenler dahil), doğum günleri, dersler ve sohbetler.
+            {tr("Örnek: Sanver İmamoğulları, Ali Kök ve 3 örnek çalışan; aileden Pınar Ezgi Yıldız. Planlar, görevler, notlar, fişler (ödeme bekleyenler dahil), doğum günleri, dersler ve sohbetler.")}
           </p>
           <label className="mt-2 flex items-center gap-2 text-[0.8125rem]">
             <input type="checkbox" checked={accounts} onChange={(e) => setAccounts(e.target.checked)} className="size-4 accent-deep" />
-            Kişilere uygulama hesabı aç (kullanıcı adıyla)
+            {tr("Kişilere uygulama hesabı aç (kullanıcı adıyla)")}
           </label>
           <Btn onClick={seed} disabled={busy} className="mt-2.5">
             {busy ? "Bekleyin…" : "Örnek veri oluştur"}
@@ -657,7 +658,7 @@ export function DemoDataRow({ bare }) {
         </div>
         {result?.accounts?.length > 0 && (
           <div className="rounded-xl bg-card p-3 text-[0.8125rem] ring-1 ring-line">
-            <b className="block font-semibold">Giriş bilgileri (hepsinde şifre: <span className="tabular-nums">{result.password}</span>)</b>
+            <b className="block font-semibold">{tr("Giriş bilgileri (hepsinde şifre:")} <span className="tabular-nums">{result.password}</span>)</b>
             <ul className="mt-1.5 space-y-0.5">
               {result.accounts.map((a) => (
                 <li key={a.login} className="flex justify-between gap-2">
@@ -666,7 +667,7 @@ export function DemoDataRow({ bare }) {
                 </li>
               ))}
             </ul>
-            <p className="mt-1.5 text-mut">Şifreleri Kişiler sayfasından tek tek değiştirebilirsin.</p>
+            <p className="mt-1.5 text-mut">{tr("Şifreleri Kişiler sayfasından tek tek değiştirebilirsin.")}</p>
           </div>
         )}
       </div>
@@ -701,8 +702,8 @@ export function PasswordRow() {
   return (
     <Fold title="Şifremi değiştir">
       <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="space-y-2.5 px-4 pb-3.5">
-        <input type="password" autoComplete="current-password" placeholder="Mevcut şifre" value={cur} onChange={(e) => setCur(e.target.value)} required className="h-11 w-full rounded-xl bg-bg px-3 text-base outline-none ring-1 ring-line focus:ring-acc" />
-        <input type="password" autoComplete="new-password" placeholder="Yeni şifre (en az 6 karakter)" value={next} onChange={(e) => setNext(e.target.value)} required className="h-11 w-full rounded-xl bg-bg px-3 text-base outline-none ring-1 ring-line focus:ring-acc" />
+        <input type="password" autoComplete="current-password" placeholder={tr("Mevcut şifre")} value={cur} onChange={(e) => setCur(e.target.value)} required className="h-11 w-full rounded-xl bg-bg px-3 text-base outline-none ring-1 ring-line focus:ring-acc" />
+        <input type="password" autoComplete="new-password" placeholder={tr("Yeni şifre (en az 6 karakter)")} value={next} onChange={(e) => setNext(e.target.value)} required className="h-11 w-full rounded-xl bg-bg px-3 text-base outline-none ring-1 ring-line focus:ring-acc" />
         <Btn type="submit" disabled={busy || !cur || next.length < 6}>
           {busy ? "Bekleyin…" : "Şifreyi değiştir"}
         </Btn>
@@ -740,8 +741,8 @@ export function TekneKimRow() {
   return (
     <Fold title="Tekne ekranı" sub={[kim.sail, kim.name].filter(Boolean).join(" · ") || "…"}>
       <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="space-y-2.5 px-4 pb-3.5">
-        <input aria-label="Yelken no" placeholder="Yelken no" value={s} maxLength={12} autoCapitalize="characters" onChange={(e) => setSail(e.target.value)} className={`num ${box}`} />
-        <input aria-label="İsim" placeholder="İsim" value={n} maxLength={30} autoCapitalize="words" onChange={(e) => setName(e.target.value)} className={box} />
+        <input aria-label={tr("Yelken no")} placeholder={tr("Yelken no")} value={s} maxLength={12} autoCapitalize="characters" onChange={(e) => setSail(e.target.value)} className={`num ${box}`} />
+        <input aria-label={tr("İsim")} placeholder={tr("İsim")} value={n} maxLength={30} autoCapitalize="words" onChange={(e) => setName(e.target.value)} className={box} />
         <Btn type="submit" disabled={busy || (sail === null && name === null)}>
           {busy ? "Bekleyin…" : "Kaydet"}
         </Btn>
@@ -775,14 +776,14 @@ export function IntroRow({ bare }) {
     <Fold title="Tanıtım ve karşılama" bare={bare}>
       <div className="space-y-2.5 px-4 pb-3.5">
         <p className="text-[0.8125rem] leading-snug text-mut">
-          {owner
+          {tr(owner
             ? "Sıfırlayınca senin ve kişilerinin tanıtım slaytları, sesli karşılama ve “Şimdi sen dene” baştan görünür."
-            : "Sıfırlayınca tanıtım slaytları, sesli karşılama ve “Şimdi sen dene” baştan görünür."}
+            : "Sıfırlayınca tanıtım slaytları, sesli karşılama ve “Şimdi sen dene” baştan görünür.")}
         </p>
         {ask ? (
           <div className="flex gap-2">
             <Btn kind="line" onClick={() => setAsk(false)}>
-              Vazgeç
+              {tr("Vazgeç")}
             </Btn>
             <Btn onClick={reset} disabled={busy}>
               {busy ? "Sıfırlanıyor…" : owner ? "Herkes için sıfırla" : "Sıfırla"}
@@ -791,10 +792,10 @@ export function IntroRow({ bare }) {
         ) : (
           <div className="flex gap-2">
             <Btn kind="line" onClick={openOnboarding}>
-              Tanıtımı göster
+              {tr("Tanıtımı göster")}
             </Btn>
             <Btn kind="line" onClick={() => setAsk(true)}>
-              Sıfırla
+              {tr("Sıfırla")}
             </Btn>
           </div>
         )}
@@ -906,7 +907,7 @@ export function WaGroupsRow() {
                   <b className="block truncate text-[0.9375rem] font-medium">{g.name}</b>
                   <small className="block truncate text-[0.75rem] text-mut">{g.link.replace("https://", "")}</small>
                 </span>
-                <a href={g.link} target="_blank" rel="noreferrer" className="rounded-lg px-2 py-1 text-[0.8125rem] font-semibold text-acc active:opacity-60">Aç</a>
+                <a href={g.link} target="_blank" rel="noreferrer" className="rounded-lg px-2 py-1 text-[0.8125rem] font-semibold text-acc active:opacity-60">{tr("Aç")}</a>
                 <button type="button" aria-label={`${g.name} sil`} onClick={() => save(cur.filter((x) => x !== g))} data-press className="btn btn-icon btn-sm size-8 text-mut">
                   <Icon name="x" className="size-4" />
                 </button>
@@ -923,9 +924,9 @@ export function WaGroupsRow() {
                 </button>
               ))}
             </div>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Grup adı (uygulamadaki grupla aynı: Sporcular, Aile, Ekip…)" className="h-11 min-w-0 rounded-xl bg-bg px-3 text-base outline-none placeholder:text-mut" />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Grup adı (uygulamadaki grupla aynı: Sporcular, Aile, Ekip…)")} className="h-11 min-w-0 rounded-xl bg-bg px-3 text-base outline-none placeholder:text-mut" />
             <input value={link} onChange={(e) => setLink(e.target.value)} type="url" inputMode="url" placeholder="https://chat.whatsapp.com/…" className="h-11 min-w-0 rounded-xl bg-bg px-3 text-base outline-none placeholder:text-mut" />
-            <button type="button" onClick={add} data-press className="btn btn-primary h-11">Grubu ekle</button>
+            <button type="button" onClick={add} data-press className="btn btn-primary h-11">{tr("Grubu ekle")}</button>
           </div>
         )}
         <p className="mt-2 px-1 text-[0.75rem] leading-snug text-mut">

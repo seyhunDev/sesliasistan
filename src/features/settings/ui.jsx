@@ -29,6 +29,7 @@ export function Row({ title, sub, desc, note, right, href, onClick, danger, chev
   title = t(title);
   sub = t(sub);
   note = t(note);
+  desc = t(desc);
   const head = (
     <div className="px-4">
       <div className="flex min-h-[3rem] items-center gap-3">
@@ -102,6 +103,8 @@ const BTN = {
   danger: "border border-rec/30 bg-card text-rec",
 };
 export function Btn({ kind = "main", small, href, className = "", children, ...p }) {
+  const T = useT();
+  children = T(children);
   const cls = `inline-flex items-center justify-center rounded-xl font-semibold transition active:scale-[.97] disabled:opacity-40 ${
     small ? "h-8 shrink-0 px-3 text-[0.8125rem]" : "h-10 w-full flex-1 px-3 text-[0.9375rem]"
   } ${BTN[kind] || BTN.main} ${className}`;
@@ -111,6 +114,8 @@ export function Btn({ kind = "main", small, href, className = "", children, ...p
 
 // Durum rozeti (ör. "İzin verildi")
 export function Badge({ children, tone = "mut" }) {
+  const T = useT();
+  children = T(children);
   const t = { ok: "bg-ok/10 text-ok", warn: "bg-amber-500/10 text-amber-700", mut: "bg-bg text-mut" }[tone];
   return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${t}`}>{children}</span>;
 }

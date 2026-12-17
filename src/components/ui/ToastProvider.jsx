@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { JobPill } from "./JobPill";
+import { t as tr } from "@/lib/i18n";
 
 const NONE = () => {};
 const Ctx = createContext(NONE);
@@ -16,7 +17,9 @@ export function ToastProvider({ children }) {
   const timer = useRef(null);
 
   const toast = useCallback((msg, opts = {}) => {
-    setT((o) => ({ msg, action: opts.action || null, n: o.n + 1 }));
+    // Seçili dilde (lib/i18n): sözlükte karşılığı olan mesaj ve düğme çevrilir
+    const action = opts.action ? { ...opts.action, label: tr(opts.action.label) } : null;
+    setT((o) => ({ msg: tr(msg), action, n: o.n + 1 }));
     setShow(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setShow(false), opts.duration || (opts.action ? 5000 : 2200));
