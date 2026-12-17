@@ -30,7 +30,7 @@ import "./deniz.css";
 
 // DENİZ + KUTULAR · ana hesap ana sayfası (Seyhun 2026-12-17 "canlı, yaratıcı, vizyoner bir ana ekran"; örnek
 // https://claude.ai/artifact/8CXPsGMkAKhEoQ8T5uvk9R "A+C karışımı" seçildi, "Tam bir ana sayfa yapılsın").
-// Üst bant canlı deniz (SeaCanvas): dalgalar ve rüzgâr çizgileri gerçek rüzgârla (hız, yön), gökyüzü günün saatine göre.
+// Üst bant canlı deniz (SeaCanvas; tekne yok, Seyhun 2026-12-17 "yelkene özel animasyona gerek yok"): dalgalar ve rüzgâr çizgileri gerçek rüzgârla (hız, yön), gökyüzü günün saatine göre.
 // Üstte büyük rüzgâr rakamı (dokununca Hava), yanında/altında günün tek işi (useSimdi, Başlat turuncu).
 // Altta derin deniz zemininde hareketli kutular: Bugün, Bekleyen, Yoklama, Fitness, Aidat (dolan halka), Yarış, Hesaplar, Uygulamalar.
 // Bilgisi olmayan kutu çizilmez. Hareket azaltılmışsa (iOS ayarı) deniz durur, sayılar ve halkalar doğrudan gelir.
@@ -159,9 +159,6 @@ function SeaCanvas({ kn, deg, hour }) {
       ctx.fillRect(0, hz, w, h - hz);
       // dalgalar: rüzgâr arttıkça yükselir ve hızlanır; 12 kn üstünde köpük çizgisi
       const sp = 0.4 + k * 0.06;
-      let by = hz;
-      let sl = 0;
-      const bx = w * 0.74;
       for (let i = 0; i < 5; i++) {
         const y0 = hz + ((i * (h - hz)) / 5) * 0.8 + 4;
         const A = (1.5 + Math.min(k, 30) * 0.32) * (1 + i * 0.5);
@@ -171,10 +168,6 @@ function SeaCanvas({ kn, deg, hour }) {
         for (let x = 0; x <= w + 8; x += 8) {
           const y = y0 + A * Math.sin(x * fr + t * sp * (1 + i * 0.25) + i) + A * 0.4 * Math.sin(x * fr * 2.7 - t * sp * 1.4 + i * 2);
           ctx.lineTo(x, y);
-          if (i === 1 && Math.abs(x - bx) < 5) {
-            by = y;
-            sl = A * fr * Math.cos(x * fr + t * sp * 1.25 + 1);
-          }
         }
         ctx.lineTo(w, h);
         ctx.closePath();
@@ -186,26 +179,6 @@ function SeaCanvas({ kn, deg, hour }) {
           ctx.stroke();
         }
       }
-      // tekne: dalgada sallanır, rüzgârla yatar
-      const u = Math.min(w, h) / 42;
-      ctx.save();
-      ctx.translate(bx, by - 2);
-      ctx.rotate(Math.atan(sl) * 3 - Math.min(k, 30) * 0.006);
-      ctx.fillStyle = "#f4f6fb";
-      ctx.beginPath();
-      ctx.moveTo(-u * 1.6, 0);
-      ctx.lineTo(u * 1.6, 0);
-      ctx.lineTo(u * 1.1, u * 0.6);
-      ctx.lineTo(-u * 1.2, u * 0.6);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-u * 0.1, -u * 0.2);
-      ctx.lineTo(-u * 0.1, -u * 4.2);
-      ctx.quadraticCurveTo(-u * 1.9, -u * 2, -u * 1.5, -u * 0.3);
-      ctx.closePath();
-      ctx.fillStyle = "rgba(255,255,255,.95)";
-      ctx.fill();
-      ctx.restore();
       // rüzgâr çizgileri: gittiği yöne, hızı rüzgârla; sayısı rüzgârla artar
       const a = (((dg + 180) % 360) * Math.PI) / 180;
       const vx = Math.sin(a);
