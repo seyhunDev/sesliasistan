@@ -126,15 +126,24 @@ export default function Sailing() {
   const [src, setSrc] = useState("");
   const [ready, setReady] = useState(false);
   const frame = useRef(null);
+  // Çerçeve adresi YALNIZ BİR KEZ kurulur (Seyhun 2026-12-17: "tek animasyonda, tek seferde… ekran gidip geliyor, sonra öbür giriş
+  // yapılıyor gösteriliyor"). Eskiden etki her `user` değişiminde yeniden çalışıyordu: anında açılış kopyası (warm) → gerçek Firebase
+  // kullanıcısı geçişinde ikinci anahtar alınıyor, çerçeve yeni adresle baştan yükleniyor, Sailing'in girişi iki kez görünüyordu.
+  // Şimdi kopya kullanıcı beklenir (anahtar zaten gerçek oturum ister), gerçek oturum bilinince bir kez istenir.
+  const asked = useRef(false);
+  const alive = useRef(true);
   useEffect(() => {
-    if (user === undefined) return; // oturum henüz bilinmiyor: çerçeve iki kez yüklenmesin
-    let on = true;
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (user === undefined || user?.warm || asked.current) return; // oturum henüz kesin değil ya da çerçeve zaten kuruldu
+    asked.current = true;
     // ?s=senaryo kimliği (ana sayfadaki senaryo kartı "İzle"): Sailing o senaryoyu doğrudan açar (#kimlik; anahtarla #t=…&h=kimlik)
     const s = (new URLSearchParams(window.location.search).get("s") || "").replace(/[^\w-]/g, "");
-    sailingToken().then((t) => on && setSrc(t ? `${SIMULATOR_URL}#t=${encodeURIComponent(t)}${s ? `&h=${s}` : ""}` : `${SIMULATOR_URL}${s ? `#${s}` : ""}`));
-    return () => {
-      on = false;
-    };
+    sailingToken().then((t) => alive.current && setSrc(t ? `${SIMULATOR_URL}#t=${encodeURIComponent(t)}${s ? `&h=${s}` : ""}` : `${SIMULATOR_URL}${s ? `#${s}` : ""}`));
   }, [user]);
   useEffect(() => {
     const onMsg = (e) => {
