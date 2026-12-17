@@ -2,7 +2,7 @@
 // (3 sütun), her ay küçük takvim: mavi gün antrenman, kırmızı çerçeve bayram/resmi tatil, alt yarısı boyalı arife. Altta saatler ve not.
 // pdf-lib yalnız çıktı alınırken yüklenir; yazı tipleri ve logo raceDocs.loadFonts'tan. Veri lib/veliTakvimi.js.
 import { CLUB } from "@/features/athletes/raceDocs";
-import { audGroups, audKey, fileName, fitDay, fitLines, hoursLines, monthOf, parentRaces, parentTrainings, periodTitle } from "@/lib/veliTakvimi";
+import { audGroups, audKey, eventKinds, fileName, fitDay, fitLines, hoursLines, monthOf, parentEvents, parentTrainings, periodTitle } from "@/lib/veliTakvimi";
 
 const W = 595.28;
 const H = 841.89;
@@ -36,7 +36,10 @@ export async function buildParentPdf({ plans, months, title = "", note = "", rea
   const f = { r: await pdf.embedFont(fonts.sans, { subset: true }), b: await pdf.embedFont(fonts.sansB, { subset: true }) };
   const logo = fonts.logo ? await pdf.embedPng(fonts.logo).catch(() => null) : null;
   const trainings = parentTrainings(plans, sorted);
-  const races = parentRaces(plans, sorted, null, real);
+  // Yarış, kamp, toplantı (lib/veliTakvimi.js parentEvents): gün kutusunda kendi renginde
+  const races = parentEvents(plans, sorted, null, real);
+  const KIND = { Yarış: RACE, Kamp: rgb(0.6, 0.42, 0.25), Toplantı: rgb(0.46, 0.33, 0.8) };
+  const kc = (k) => KIND[k] || RACE;
   const sub = title;
   const PAL = [TR, rgb(0.06, 0.6, 0.38), rgb(0.52, 0.27, 0.82), rgb(0.05, 0.6, 0.66), rgb(0.86, 0.24, 0.55), rgb(0.45, 0.35, 0.22)];
   const groups = audGroups(trainings);
@@ -79,7 +82,7 @@ export async function buildParentPdf({ plans, months, title = "", note = "", rea
     };
     const gl = groups.length ? groups : ["Antrenman"];
     gl.forEach((g) => leg((lx, t) => box(lx, t, 10, 10, { color: colorOf(g) }), gl.length > 1 ? `Antrenman · ${g}` : "Antrenman"));
-    leg((lx, t) => box(lx, t, 10, 10, { color: RACE }), "Yarış");
+    (eventKinds(races).length ? eventKinds(races) : ["Yarış"]).forEach((k) => leg((lx, t) => box(lx, t, 10, 10, { color: kc(k) }), k));
     if (fit) leg((lx, t) => box(lx, t, 10, 10, { color: FITBG, borderColor: FIT, borderWidth: 1 }), "Fitness");
     leg((lx, t) => box(lx, t, 10, 10, { color: HOLBG, borderColor: HOL, borderWidth: 0.8 }), "Bayram / resmi tatil");
     leg((lx, t) => box(lx, t, 10, 10, { color: TR, borderColor: HOL, borderWidth: 1.6 }), "Tatilde antrenman var");
@@ -114,7 +117,7 @@ export async function buildParentPdf({ plans, months, title = "", note = "", rea
         const busy = tr || fitMain;
         const ty = race && busy ? cy + c / 2 : cy;
         const th = race && busy ? c / 2 : c;
-        if (race) box(cx, cy, c, busy ? c / 2 : c, { color: RACE });
+        if (race) box(cx, cy, c, busy ? c / 2 : c, { color: kc(cell.race[0].kind) });
         // Günün kitleleri: tek renk ya da yan yana şeritler; fitness ana günse turuncu
         if (fitMain) box(cx, ty, c, th, { color: FITBG });
         else gs.forEach((g, k) => box(cx + (k * c) / gs.length, ty, c / gs.length, th, { color: colorOf(g) }));
@@ -131,7 +134,7 @@ export async function buildParentPdf({ plans, months, title = "", note = "", rea
     y += 6 * (c + 2) + 4;
     const lines = mo.notes.length ? mo.notes : [{ label: "Tatil yok", none: true }];
     lines.slice(0, 6).forEach((n) => {
-      text(n.label, x, y + 8, n.none ? f.r : f.b, 7.5, { color: n.none ? MUT : n.race ? RACE : n.train ? TR : HOL, max: bw });
+      text(n.label, x, y + 8, n.none ? f.r : f.b, 7.5, { color: n.none ? MUT : n.race ? kc(n.kind) : n.train ? TR : HOL, max: bw });
       y += 10;
     });
     return y - top;
