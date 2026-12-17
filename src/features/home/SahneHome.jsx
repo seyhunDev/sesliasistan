@@ -25,6 +25,8 @@ import { ADDS, BIG, SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
 import { Vitrin } from "./Vitrin";
 import { Deniz } from "./DenizHome";
 import { useAdd } from "@/features/add/AddProvider";
+import { useLang } from "@/features/i18n/LangProvider";
+import { locale } from "@/lib/i18n";
 
 // ANA HESAP ve NORMAL KULLANICI ana sayfası · "Sahne" (Seyhun 2026-11-25 "benim ana sayfamı da normal kullanıcınınkini de bu sporcu gibi yapalım,
 // selamlama olmasın"; örnek velora-tarama/ana-normal-sahne.html). Sporcu sayfasıyla aynı koyu dil (sporcu.css), aynı üst çubuk, menü ve + Ekle.
@@ -88,6 +90,7 @@ function SahneFrame({ big, children, dz = false }) {
 // Bugün (planlar + bekleyen işler); gerisi kapalı özet satırları (Hava, Yarışlar, Kulüp, Fitness, Uygulamalar), dokununca açılır.
 // iPad'de iki sütun: solda Şimdi ve Bugün, sağda satırlar (Hava ve Uygulamalar açık gelir).
 export function Layout({ inbox, onInbox, folds, fit = null, simdi, bugun = null }) {
+  const { lang, t: T } = useLang();
   const now = useNow(30000);
   const today = todayStr();
   const [sel, setSel] = useState(today);
@@ -116,7 +119,7 @@ export function Layout({ inbox, onInbox, folds, fit = null, simdi, bugun = null 
       <div className="kg-l">
         {simdi === undefined ? <Simdi card={card} steps={steps} /> : simdi}
         <section className="kg-blk">
-          <h3 className="kg-lab">{date === today ? "Bugün" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long" })}</h3>
+          <h3 className="kg-lab">{date === today ? T("Bugün") : new Date(`${date}T12:00`).toLocaleDateString(locale(lang), { weekday: "long" })}</h3>
           <Plans date={date} nowH={date === today ? nowH : null} skip={skip} />
           <Waiting inbox={inbox} onAll={onInbox} drop={drop} />
           {bugun}
@@ -137,6 +140,7 @@ export function Layout({ inbox, onInbox, folds, fit = null, simdi, bugun = null 
 // Ana hesapta fitness planı Fitness sayfasında o günün sporcularıyla açılır (Seyhun 2026-11-25 "fitness'a basınca benim fitness'ıma gidiyor, yanlış;
 // benimkine de fitness sayfasına gitmeli"); diğer hesaplarda plan kendisi açılır.
 function Plans({ date, nowH, skip = null }) {
+  const { t: T } = useLang();
   const { plans } = useData();
   const { open: openPlan } = usePlanOpen();
   const { openAdd } = useAdd();
@@ -149,9 +153,9 @@ function Plans({ date, nowH, skip = null }) {
   if (!list.length)
     return (
       <p className="sh-noplan">
-        Plan yok
+        {T("Plan yok")}
         <button type="button" data-press onClick={() => openAdd({ type: "plan" })} className="sh-noplan-add">
-          + Plan
+          {T("+ Plan")}
         </button>
       </p>
     );
@@ -161,10 +165,10 @@ function Plans({ date, nowH, skip = null }) {
         const n = p.people?.length || 0;
         return (
           <button key={p.id} type="button" data-press onClick={() => open(p)} className={`sh-pl tone-${planTone(p)} ${live(p) ? "sh-pl-now" : ""}`}>
-            <span className="num sh-pl-t">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
+            <span className="num sh-pl-t">{p.time ? p.time.slice(0, 5) : T("Gün boyu")}</span>
             <i />
-            <b>{p.title || "Plan"}</b>
-            <small>{p.place || (n > 1 ? `${n} kişi` : "")}</small>
+            <b>{p.title || T("Plan")}</b>
+            <small>{p.place || (n > 1 ? T("{n} kişi", { n }) : "")}</small>
           </button>
         );
       })}
@@ -219,12 +223,13 @@ export function NormalSahne() {
 
 // "Bekleyen" (zil penceresindeki "Senin için" listesinin ilk satırları; eski IpadHome.jsx'ten taşındı)
 export function Waiting({ inbox, onAll, drop = null }) {
+  const { t: T } = useLang();
   const list = (inbox.list || []).filter((x) => !drop?.(x.tag));
   if (!list.length) return null;
   return (
-    <section className="iph-pn" aria-label="Bekleyen">
+    <section className="iph-pn" aria-label={T("Bekleyen")}>
       <span className="iph-pt">
-        Bekleyen<span className="flex-1" />
+        {T("Bekleyen")}<span className="flex-1" />
         <button type="button" onClick={onAll} className="num">
           {list.length}
         </button>

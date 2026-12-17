@@ -35,6 +35,8 @@ import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { SailDay } from "./SailDay";
 import { OtoKatil } from "./OtoKatil";
 import { lastChunk } from "@/features/words/EnHome";
+import { useT } from "@/features/i18n/LangProvider";
+import { locale, t } from "@/lib/i18n";
 
 // SPORCU ANA SAYFASI · "Sahne" (Seyhun 2026-11-25 "tamamen farklı, profesyonel, modern"; A seçti; örnek velora-tarama/sporcu-ana-yeni.html):
 // Fitness Sahne ile aynı dil: koyu zemin, dar dev başlıklar (Barlow Condensed), tek vurgu limon sarısı. Telefon önce; iPad'de iki sütun (sporcu.css).
@@ -60,9 +62,10 @@ const readDeck = () => {
   }
 };
 const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const durText = (m) => (!m ? "" : m >= 60 ? `${Math.round((m / 60) * 10) / 10} sa` : `${m} dk`);
+const durText = (m) => (!m ? "" : m >= 60 ? t("{n} sa", { n: Math.round((m / 60) * 10) / 10 }) : t("{n} dk", { n: m }));
 
 export function SporcuHome() {
+  const T = useT();
   const inbox = useInbox();
   const setSheet = inbox.setOpen;
   const [menu, setMenu] = useState(false);
@@ -91,14 +94,14 @@ export function SporcuHome() {
     <>
       <YarisFold />
       {fit && !parent && (
-        <Fold id="sp-fit" title="Fitness" sum={`${fit.p.fit?.name || fit.p.title} · ${fit.fin ? (fit.st === "done" ? "yapıldı" : "atlandı") : "bugün"}`}>
+        <Fold id="sp-fit" title="Fitness" sum={`${fit.p.fit?.name || fit.p.title} · ${T(fit.fin ? (fit.st === "done" ? "yapıldı" : "atlandı") : "bugün")}`}>
           <FitWide fit={fit} />
         </Fold>
       )}
       <DersFold />
       <YoklamaFold parent={parent} />
       {!parent && (
-        <Fold id="sp-uyg-a" defOpen title="Uygulamalar" sum="Velora Sailing · İngilizce" wideOpen>
+        <Fold id="sp-uyg-a" defOpen title="Uygulamalar" sum={`Velora Sailing · ${T("İngilizce")}`} wideOpen>
           <div className="kg-apps">
             <SailDay kare />
             <EnKare />
@@ -125,8 +128,9 @@ export function SporcuHome() {
 // en üstte günün tek büyük düğmesi (kendi yarışı bugün/canlı → mavi "Yarışa katıl"; kulüp antrenmanı ya da Yönet'te başlamış gün → yeşil "Katıl",
 // içinde saat, yer, rüzgâr; ikisi de yoksa "Bugün antrenman yok" + sıradaki). Fitness bugün varsa "Başla". Sonra dört kare: Velora Sailing, İngilizce, Yoklamam, Derslerim.
 // Bugün listesi, Bekleyen (eski okunmamış bildirimler "1 May" diye çıkıyordu), Hava satırı, Yarışlarım ve + yok; bildirimler zilde. Veli eski düzende.
-const WD = new Intl.DateTimeFormat("tr-TR", { weekday: "long" });
+const WD = { format: (d) => d.toLocaleDateString(locale(), { weekday: "long" }) };
 function Sade({ fit, live, tr }) {
+  const T = useT();
   return (
     <div className="sp-sade">
       <Gun live={live} tr={tr} />
@@ -135,10 +139,10 @@ function Sade({ fit, live, tr }) {
           <b>
             Fitness<small>{fit.p.fit?.name || fit.p.title}</small>
           </b>
-          <em>Başla</em>
+          <em>{T("Başla")}</em>
         </button>
       )}
-      <p className="sp-lab">Uygulamalar</p>
+      <p className="sp-lab">{T("Uygulamalar")}</p>
       <div className="kg-apps sp-apps">
         <SailDay kare />
         <EnKare />
@@ -150,6 +154,7 @@ function Sade({ fit, live, tr }) {
 }
 
 function Gun({ live, tr }) {
+  const T = useT();
   const { profile } = useAuth();
   const { plans } = useData();
   const { cur, ready } = useMyTakip();
@@ -159,9 +164,10 @@ function Gun({ live, tr }) {
   if (cur)
     return (
       <Link href={takipHref(profile, cur.id)} data-press className="sp-big race">
-        <small>{[cur.name, cur.live ? "Canlı" : "Bugün"].join(" · ")}</small>
+        <small>{[cur.name, T(cur.live ? "Canlı" : "Bugün")].join(" · ")}</small>
         <b>
-          {cur.live && <i aria-hidden="true" />}Yarışa katıl
+          {cur.live && <i aria-hidden="true" />}
+          {T("Yarışa katıl")}
         </b>
         {cur.now ? <span>{cur.now}</span> : null}
       </Link>
@@ -170,9 +176,10 @@ function Gun({ live, tr }) {
     const wind = hava ? `${hava.kn} kn${hava.dir ? ` ${hava.dir}` : ""}` : "";
     return (
       <Link href="/bilgi" data-press className="sp-big">
-        <small>{tr ? ["Kulüp antrenmanı", tr.time ? tr.time.slice(0, 5) : ""].filter(Boolean).join(" · ") : "Antrenman başladı"}</small>
+        <small>{tr ? [T("Kulüp antrenmanı"), tr.time ? tr.time.slice(0, 5) : ""].filter(Boolean).join(" · ") : T("Antrenman başladı")}</small>
         <b>
-          {live && <i aria-hidden="true" />}Katıl
+          {live && <i aria-hidden="true" />}
+          {T("Katıl")}
         </b>
         {tr?.place || wind ? <span>{[tr?.place, wind].filter(Boolean).join(" · ")}</span> : null}
       </Link>
@@ -183,13 +190,14 @@ function Gun({ live, tr }) {
     .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))[0];
   return (
     <div className="sp-quiet">
-      <b>Bugün antrenman yok</b>
-      {next ? <span>Sıradaki: {[WD.format(new Date(`${next.date}T12:00`)), next.time ? next.time.slice(0, 5) : ""].filter(Boolean).join(" ")}</span> : null}
+      <b>{T("Bugün antrenman yok")}</b>
+      {next ? <span>{T("Sıradaki:")} {[WD.format(new Date(`${next.date}T12:00`)), next.time ? next.time.slice(0, 5) : ""].filter(Boolean).join(" ")}</span> : null}
     </div>
   );
 }
 
 function YoklamaKare() {
+  const T = useT();
   const h = useHesap();
   const { recs } = useMyAttendance(h.kind);
   const m = recs?.[0] ? monthOf(recs[0]) : null;
@@ -199,14 +207,15 @@ function YoklamaKare() {
         <em className="num">{m?.rate != null ? `%${m.rate}` : "—"}</em>
       </span>
       <span className="kg-app-t">
-        <b>Yoklamam</b>
-        <small>{m?.rate != null ? `Bu ay ${m.present} geldi` : "Bu ay kayıt yok"}</small>
+        <b>{T("Yoklamam")}</b>
+        <small>{m?.rate != null ? T("Bu ay {n} geldi", { n: m.present }) : T("Bu ay kayıt yok")}</small>
       </span>
     </Link>
   );
 }
 
 function DersKare() {
+  const T = useT();
   const { lessons, myUid } = useData();
   const now = useNow(60000);
   const mine = (lessons || []).filter((l) => l.createdByUid === myUid);
@@ -220,8 +229,8 @@ function DersKare() {
         <em className="num">{!mine.length ? "+" : nx?.start || "—"}</em>
       </span>
       <span className="kg-app-t">
-        <b>Derslerim</b>
-        <small>{!mine.length ? "Programını ekle" : nx ? `${cur ? "Şimdi " : ""}${nx.title || ""}` : "Bugün ders yok"}</small>
+        <b>{T("Derslerim")}</b>
+        <small>{!mine.length ? T("Programını ekle") : nx ? `${cur ? `${T("Şimdi")} ` : ""}${nx.title || ""}` : T("Bugün ders yok")}</small>
       </span>
     </Link>
   );
@@ -239,6 +248,7 @@ function useMyTakip() {
 }
 
 function SporcuSimdi({ fit, live, tr, parent }) {
+  const T = useT();
   const { profile } = useAuth();
   const { open: openPlan } = usePlanOpen();
   const { races, cur, ready } = useMyTakip();
@@ -246,29 +256,30 @@ function SporcuSimdi({ fit, live, tr, parent }) {
   let card = null;
   // Yarış listesi gelmeden Katıl gösterilmez (önce Katıl çıkıp sonra yarışa dönüyordu; Seyhun 2026-12-10): aynı yükseklikte boş yer
   if (!ready && !parent && (live || tr)) return <span className="kg-katil kg-katil-bos" aria-hidden="true" />;
-  if (cur && !parent) return <Katil live={!!cur.live} href={takipHref(profile, cur.id)} label="Yarışa katıl" />;
-  if (cur) card = { dot: !!cur.live, t: cur.name, s: cur.live ? `Canlı${cur.now ? ` · ${cur.now}` : ""}` : "Bugün", go: "İzle", href: takipHref(profile, cur.id) };
+  if (cur && !parent) return <Katil live={!!cur.live} href={takipHref(profile, cur.id)} label={T("Yarışa katıl")} />;
+  if (cur) card = { dot: !!cur.live, t: cur.name, s: cur.live ? `${T("Canlı")}${cur.now ? ` · ${cur.now}` : ""}` : T("Bugün"), go: "İzle", href: takipHref(profile, cur.id) };
   else if (!parent && (live || tr)) return <Katil live={!!live} />;
-  else if (hava?.bad) card = { cls: "al", t: `Kuvvetli rüzgâr · ${hava.kn} kn`, s: [hava.dir, hava.gust ? `hamle ${hava.gust} kn` : ""].filter(Boolean).join(" · "), go: "Hava", href: "/weather" };
-  else if (parent && tr) card = { t: [tr.time ? tr.time.slice(0, 5) : "", tr.title || "Antrenman"].filter(Boolean).join(" · "), s: tr.place || "Bugün antrenman", go: "Aç", on: () => openPlan(tr) };
-  else if (!parent && fit && !fit.fin) card = { t: `Fitness · ${fit.p.fit?.name || fit.p.title}`, s: [fit.p.time ? fit.p.time.slice(0, 5) : "", fit.n ? `${fit.n} hareket` : ""].filter(Boolean).join(" · "), go: "Başla", on: fit.go };
+  else if (hava?.bad) card = { cls: "al", t: `${T("Kuvvetli rüzgâr")} · ${hava.kn} kn`, s: [hava.dir, hava.gust ? `${T("sağanak {n}", { n: hava.gust })} kn` : ""].filter(Boolean).join(" · "), go: "Hava", href: "/weather" };
+  else if (parent && tr) card = { t: [tr.time ? tr.time.slice(0, 5) : "", tr.title || T("Antrenman")].filter(Boolean).join(" · "), s: tr.place || T("Bugün antrenman"), go: "Aç", on: () => openPlan(tr) };
+  else if (!parent && fit && !fit.fin) card = { t: `Fitness · ${fit.p.fit?.name || fit.p.title}`, s: [fit.p.time ? fit.p.time.slice(0, 5) : "", fit.n ? T("{n} hareket", { n: fit.n }) : ""].filter(Boolean).join(" · "), go: "Başla", on: fit.go };
   else {
     const r = upcoming(races)[0];
     const n = r ? daysTo(r) : 99;
-    if (r && n <= 7) card = { t: `${r.name} · ${n < 0 ? "sürüyor" : n === 0 ? "bugün" : n === 1 ? "yarın" : `${n} gün sonra`}`, s: r.place || "", go: "Gör", href: "/my-races" };
+    if (r && n <= 7) card = { t: `${r.name} · ${n < 0 ? T("sürüyor") : n === 0 ? T("bugün") : n === 1 ? T("yarın") : T("{n} gün sonra", { n })}`, s: r.place || "", go: "Gör", href: "/my-races" };
   }
   return <Simdi card={card} />;
 }
 
 // Yarışlarım satırı: takibe açık yarışlar (İzle) + en yakın kayıtlı yarış kartı
 function YarisFold() {
+  const T = useT();
   const { races, list: all, cur } = useMyTakip();
   // Şimdi kartındaki yarış (cur) burada tekrar yok (Seyhun 2026-12-10)
   const list = all.filter((x) => x !== cur);
   const r = upcoming(races).find((x) => !sameRace(cur, x));
   if (!r && !list.length) return null;
   const tk = list.find((x) => x.live) || list.find((x) => x.today);
-  const sum = tk ? `${tk.live ? "Canlı" : "Bugün"} · ${tk.name}` : r ? `${r.name} · ${DAY.format(new Date(`${r.startDate}T12:00`))}` : "";
+  const sum = tk ? `${T(tk.live ? "Canlı" : "Bugün")} · ${tk.name}` : r ? `${r.name} · ${DAY.format(new Date(`${r.startDate}T12:00`))}` : "";
   return (
     <Fold id="sp-yaris" title="Yarışlarım" sum={sum}>
       {list.length > 0 && <TakipSatir only={new Set(list.map((x) => x.id))} detail={() => "/my-races"} />}
@@ -279,14 +290,16 @@ function YarisFold() {
 
 // Yoklama satırı (sporcu: Yoklamam, veli: Yoklama): bu ayın oranı; açınca sayfaya bağlantı
 function YoklamaFold({ parent }) {
+  const T = useT();
   const h = useHesap();
   const { recs } = useMyAttendance(h.kind);
   const m = recs?.[0] ? monthOf(recs[0]) : null;
-  return <Fold id="sp-yok" href="/my-attendance" title={parent ? "Yoklama" : "Yoklamam"} sum={m?.rate != null ? `Bu ay %${m.rate} · ${m.present} geldi` : "Bu ay kayıt yok"} />;
+  return <Fold id="sp-yok" href="/my-attendance" title={parent ? "Yoklama" : "Yoklamam"} sum={m?.rate != null ? T("Bu ay %{r} · {n} geldi", { r: m.rate, n: m.present }) : T("Bu ay kayıt yok")} />;
 }
 
 // Dersler satırı: şu anki ya da sıradaki ders; program yoksa "Ekle". Dokununca Ders programı sayfası.
 function DersFold() {
+  const T = useT();
   const { lessons, myUid } = useData();
   const now = useNow(60000);
   const mine = (lessons || []).filter((l) => l.createdByUid === myUid);
@@ -294,19 +307,20 @@ function DersFold() {
   const list = mine.filter((l) => l.day === weekdayOf(todayStr())).sort((a, b) => (a.start || "").localeCompare(b.start || ""));
   const cur = list.find((l) => l.start && l.end && l.start <= t && t < l.end);
   const nx = cur || list.find((l) => (l.start || "") > t);
-  const sum = !mine.length ? "Ekle" : nx ? `${cur ? "Şimdi" : "Sıradaki"} ${nx.start || ""} ${nx.title || ""}`.replace(/\s+/g, " ").trim() : "Bugün ders yok";
+  const sum = !mine.length ? T("Ekle") : nx ? `${T(cur ? "Şimdi" : "Sıradaki")} ${nx.start || ""} ${nx.title || ""}`.replace(/\s+/g, " ").trim() : T("Bugün ders yok");
   return <Fold id="sp-ders" href="/schedule" title="Dersler" sum={sum} />;
 }
 
 // Bugün listesinin altında bekleyen görevler (varsa)
 function Gorevler() {
+  const T = useT();
   const { tasks, myUid } = useData();
   const open = (tasks || []).filter((t) => !t.done && !t.doneBy?.[myUid]);
   if (!open.length) return null;
   return (
     <Link href="/tasks" data-press className="tk-row">
       <span className="tk-n">
-        Görevler
+        {T("Görevler")}
         <small>{open.slice(0, 2).map((t) => t.title).join(" · ")}</small>
       </span>
       <span className="tk-go">{open.length}</span>
@@ -349,30 +363,32 @@ export function useTodayFit() {
     },
   };
 }
-const fitKey = (f) => (f.fin ? (f.st === "done" ? "YAPILDI" : "ATLANDI") : `BUGÜN${f.p.time ? ` · ${f.p.time.slice(0, 5)}` : ""}`);
+const fitKey = (f) => (f.fin ? t(f.st === "done" ? "YAPILDI" : "ATLANDI") : `${t("BUGÜN")}${f.p.time ? ` · ${f.p.time.slice(0, 5)}` : ""}`);
 
 // Katıl (Seyhun 2026-12-10 "Yap", örnek XaaG719e4MU94L5W7pg7Mj): kâğıt zeminde tek büyük yeşil düğme, üstünde yazı yok; Tekne ekranını (/bilgi) açar.
 // Gün Yönet'te başladıysa "Katıl" (yanıp sönen nokta), yalnız antrenman varsa "Tekne ekranı".
 // Yarış günü (kendi yarışı bugün/canlı) aynı düğme "Yarışa katıl" olur ve yarışın Tekne ekranını açar; ayrı "Yarış · Gir" kartı yok.
 function Katil({ live, href = "/bilgi", label = "" }) {
+  const T = useT();
   return (
     <Link href={href} data-press className="kg-katil" data-live={live ? "1" : undefined}>
       {live && <i aria-hidden="true" />}
-      {label || (live ? "Katıl" : "Tekne ekranı")}
+      {label || T(live ? "Katıl" : "Tekne ekranı")}
     </Link>
   );
 }
 
 // Antrenman da varsa: fitness yatay tek kart
 export function FitWide({ fit }) {
+  const T = useT();
   return (
     <button type="button" data-press onClick={fit.go} className="sh-wide sh-fit">
       <span className="min-w-0 flex-1">
         <span className="sh-k">FITNESS · {fitKey(fit)}</span>
         <span className="sh-c sh-wide-t">{fit.p.fit?.name || fit.p.title}</span>
-        <small>{[fit.n ? `${fit.n} hareket` : "", durText(fit.p.durationMin)].filter(Boolean).join(" · ")}</small>
+        <small>{[fit.n ? T("{n} hareket", { n: fit.n }) : "", durText(fit.p.durationMin)].filter(Boolean).join(" · ")}</small>
       </span>
-      <span className="sh-wide-b">{fit.fin ? "Sonuç" : "Başla"}</span>
+      <span className="sh-wide-b">{T(fit.fin ? "Sonuç" : "Başla")}</span>
     </button>
   );
 }
@@ -382,6 +398,7 @@ export function FitWide({ fit }) {
 // Sporcunun destesi kendi cihazında (wordData: ana hesap dışındakiler localStorage), ana hesabın destesine karışmaz.
 const tailOf = (c) => (c.tail ? (/^[?.!,]/.test(c.tail) ? c.tail : ` ${c.tail}`) : ".");
 function EnKare() {
+  const T = useT();
   const raw = useSyncExternalStore(noSub, readDeck, () => null); // sunucuda yok; cihazda deste metni
   const v = useMemo(() => {
     if (raw === null) return null;
@@ -395,7 +412,7 @@ function EnKare() {
   const { c, fills, st } = v;
   return (
     <div className="kg-app">
-      <Link href={`/english?k=${c.id}`} data-press className="kg-art kg-art-en" aria-label="İngilizce, sıradaki kalıp">
+      <Link href={`/english?k=${c.id}`} data-press className="kg-art kg-art-en" aria-label={T("İngilizce, sıradaki kalıp")}>
         <em className="num">
           {st.done} / {st.total}
         </em>
@@ -410,7 +427,7 @@ function EnKare() {
         </span>
       </Link>
       <Link href={`/english?k=${c.id}`} className="kg-app-t">
-        <b>İngilizce</b>
+        <b>{T("İngilizce")}</b>
         <small>{fills[0]?.[2] || c.tr}</small>
       </Link>
     </div>
@@ -418,8 +435,9 @@ function EnKare() {
 }
 
 // Kayıtlı yarış (en yakını) kendi kartında: kaç gün kaldı büyük, adı, tarihi, yeri; dokununca Yarışlarım
-const DAY = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" });
+const DAY = { format: (d) => d.toLocaleDateString(locale(), { day: "numeric", month: "long" }) };
 function RaceCard({ race }) {
+  const T = useT();
   const r = race;
   if (!r) return null;
   const n = daysTo(r);
@@ -429,11 +447,11 @@ function RaceCard({ race }) {
   return (
     <Link href="/my-races" data-press className="sp-race">
       <span className="sp-cd num">
-        {n < 0 ? "ŞİMDİ" : n === 0 ? "BUGÜN" : n}
-        {n > 0 && <small>gün</small>}
+        {n < 0 ? T("ŞİMDİ") : n === 0 ? T("BUGÜN") : n}
+        {n > 0 && <small>{T("gün")}</small>}
       </span>
       <span className="min-w-0 flex-1">
-        <small>{n < 0 ? "Yarış sürüyor" : "Yarışım"}</small>
+        <small>{T(n < 0 ? "Yarış sürüyor" : "Yarışım")}</small>
         <b>{r.name}</b>
         <small>{[dates, r.place, r.who?.length ? r.who.join(", ") : ""].filter(Boolean).join(" · ")}</small>
       </span>
