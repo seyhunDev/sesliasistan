@@ -10,7 +10,7 @@ html main.dzp.dzp, html body:has(main.dzp.dzp) {
   --acc: #ff6b4a; --acc2: #ff8a6a; --on-acc: #fff; --accbg: rgba(255, 107, 74, .16);
   --rec: #ff8a80; --ok: #5fd3a8; --on-ok: #0b1424; --warn: #f5c76b; --warnbg: rgba(245, 199, 107, .14);
   /* kâğıt dosyalarının renk değişkenleri (var(--k-*, kâğıt rengi)) burada koyu denize döner */
-  --k-bg-rgb: 11, 20, 36; --k-bg: #0b1424; --k-card: rgba(255, 255, 255, .07); --k-ink: #f4f6fb; --k-ink2: rgba(244, 246, 251, .86); --k-ink3: rgba(235, 242, 250, .72);
+  --k-bg-rgb: 11, 20, 36; --k-card-rgb: 14, 31, 54; --k-inv: rgba(255, 255, 255, .2); --k-bg: #0b1424; --k-card: rgba(255, 255, 255, .07); --k-ink: #f4f6fb; --k-ink2: rgba(244, 246, 251, .86); --k-ink3: rgba(235, 242, 250, .72);
   --k-mut: rgba(235, 242, 250, .62); --k-faint: rgba(235, 242, 250, .4); --k-line: rgba(255, 255, 255, .1); --k-fill: rgba(255, 255, 255, .08);
   --k-acc: #ff6b4a; --k-acc-d: #e5553a; --k-accbg: rgba(255, 107, 74, .16); --k-red: #ff8a80; --k-redbg: rgba(255, 138, 128, .14);
   --k-blue: #8fc1ff; --k-amber: #f5c76b; --k-amberbg: rgba(245, 199, 107, .14);
@@ -65,7 +65,7 @@ html main.dzp.cal-sh .cal-sh-mh h2, html main.dzp.cal-sh .cal-sh-dh h3 { font-we
 
 /* ☰ MENÜ ve + EKLE (SporcuMenu.jsx .shm.kg-m / .shm-dim.kg-m): deniz sayfalarında (ana sayfa dahil) koyu deniz */
 html body:has(main.dz) :is(.shm, .shm-dim).kg-m {
-  --k-bg-rgb: 11, 20, 36; --k-bg: #0b1424; --k-card: rgba(255, 255, 255, .07); --k-ink: #f4f6fb; --k-ink2: rgba(244, 246, 251, .86); --k-ink3: rgba(235, 242, 250, .72);
+  --k-bg-rgb: 11, 20, 36; --k-card-rgb: 14, 31, 54; --k-inv: rgba(255, 255, 255, .2); --k-bg: #0b1424; --k-card: rgba(255, 255, 255, .07); --k-ink: #f4f6fb; --k-ink2: rgba(244, 246, 251, .86); --k-ink3: rgba(235, 242, 250, .72);
   --k-mut: rgba(235, 242, 250, .62); --k-faint: rgba(235, 242, 250, .4); --k-line: rgba(255, 255, 255, .1); --k-fill: rgba(255, 255, 255, .08);
   --k-acc: #ff6b4a; --k-acc-d: #e5553a; --k-accbg: rgba(255, 107, 74, .16); --k-red: #ff8a80; --k-blue: #8fc1ff; --k-amber: #f5c76b;
   --fg: #f4f6fb; --mut: rgba(235, 242, 250, .62); --line: rgba(255, 255, 255, .1); --card: rgba(255, 255, 255, .07); color-scheme: dark;
@@ -109,3 +109,13 @@ html main.dzp.dzp.navy { --fs-lime: #ff6b4a; --sh-lime: #ff6b4a; }
 html main.dzp.dzp.af { --af-card: rgba(255, 255, 255, .07); --af-lime: #ff6b4a; }
 html main.dzp.dzp :is(.bg-\[\#17171a\], .bg-\[\#141416\], .bg-\[\#1f1f22\], .bg-\[\#0b0b0c\]) { background-color: rgba(255, 255, 255, .07); }
 html main.dzp.dzp :is(.border-\[\#26262b\], .border-\[\#1f1f22\], .border-\[\#2e2e33\]) { border-color: rgba(255, 255, 255, .1); }
+
+/* ANTRENMANI YÖNET (BilgiAdmin .bzy-app.dzp): harita üstündeki buzlu öğeler koyu cam */
+html main.dzp.dzp.bzy-app { --frost: rgba(14, 31, 54, .66); --card: #102540; }
+html main.dzp.dzp.bzy-app :is(.bzy-fab, .bzy-tool) { color: #f4f6fb; }
+html main.dzp.dzp.bzy-app :is(.bzy-fab, .bzy-zm, .bzy-rail) { border-color: rgba(255, 255, 255, .12); box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+
+/* TEKNE EKRANI: pusula boş durumu ince tek çizgi (eskiden "---°" kalın bloklar + büyük halka); küçük harita koyu deniz */
+html main.dzp.dzp .bz-hd.bz-hd0 { font-weight: 300; color: var(--bz-mut, rgba(235, 242, 250, .5)); letter-spacing: 0; }
+html main.dzp.dzp .bzm { background: #0f2240; border-color: rgba(255, 255, 255, .12); --m-grid: #1a2f52; --m-mark: #f5c76b; --m-n: #cfd9ef; --m-line: #8fc1ff; --m-me: #fff; --m-trail: #5fd3a8; --m-sc: #9fb1cf; --m-boat: #8fc1ff; }
+html main.dzp.dzp .bzm-base.on { opacity: .7; filter: invert(1) hue-rotate(180deg) saturate(.7) brightness(.85); }

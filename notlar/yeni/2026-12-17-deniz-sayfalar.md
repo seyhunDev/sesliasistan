@@ -19,3 +19,7 @@
 - Antrenmanı yönet (BilgiAdmin .bzy-app) ve tekne ekranı (BilgiScreen .bz), Yarış Yönet / Yarış İzle: `dz dzp`; bilgi.css ve yarisYonet css renkleri var(--k-*). Kâğıt rgba(244,243,239,x) → rgba(var(--k-bg-rgb), x).
 - Sporcu Fitness (af) ve İngilizce çalışma (navy fit-dark): dzp, limon vurgu turuncu. Antrenman oynatıcı .fs-root deniz zemini.
 - Rüzgâr haritası harita olarak kalıyor.
+
+## Görünüm hataları (Yönet + tekne ekranı)
+- Antrenmanı yönet: üst çubuk, bağlı hapı, geri/⋯ düğmeleri koyu cam (bilgi.css rgba(var(--k-card-rgb)) + deniz-sayfa.css --frost); Hepsi karesi ve seçili süre --k-inv; kayıt şeridi ve ceza kutuları --k-redbg/--k-fill.
+- Tekne ekranı pusulası: sensör yoksa GPS rotası (hareket hâlinde), o da yoksa ince "–" + "Pusula" (eski "---°" kalın bloklar kalktı). Küçük harita deniz görünümünde koyu.
