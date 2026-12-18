@@ -17,6 +17,7 @@ import { PosterImport } from "./PosterImport";
 import { FitModels } from "./FitModels";
 import { animTodo, withAnim } from "@/lib/fitness/animList";
 import { authFetch } from "@/lib/authFetch";
+import { t as tr } from "@/lib/i18n";
 
 // Hareketler: kulübün hareket kütüphanesi (programlarda geçen her hareket bir kez, numarasıyla). Harekete eklenen
 // fotoğraf, video ve YouTube bağlantısı o hareketin geçtiği bütün programlarda ve sporcuların antrenmanlarında görünür.
@@ -40,7 +41,7 @@ export function ExerciseLibrary({ open, onClose, orgId, progs = [] }) {
   const takeAnims = async () => {
     const todo = animTodoList;
     if (!todo.length || animBusy || !orgId) return;
-    if (!(await confirmAsk({ title: `${todo.length} animasyon alınsın mı?`, text: "Hazır hareket videoları ilgili hareketlere eklenir; eski animasyonun yerine geçer.", yes: "Al", danger: false }))) return;
+    if (!(await confirmAsk({ title: tr("{n} animasyon alınsın mı?", { n: todo.length }), text: "Hazır hareket videoları ilgili hareketlere eklenir; eski animasyonun yerine geçer.", yes: "Al", danger: false }))) return;
     let ok = 0;
     for (const [i, { it, anim }] of todo.entries()) {
       setAnimBusy(`${i + 1}/${todo.length}`);
@@ -51,11 +52,11 @@ export function ExerciseLibrary({ open, onClose, orgId, progs = [] }) {
         await setMedia(it, (cur) => ({ yt: cur.yt, media: withAnim(cur.media, j.meta) }));
         ok++;
       } catch (x) {
-        toast(`${anim.name}: ${x instanceof TypeError ? "bağlantı kurulamadı" : x.message}`);
+        toast(`${anim.name}: ${x instanceof TypeError ? tr("bağlantı kurulamadı") : x.message}`);
       }
     }
     setAnimBusy("");
-    if (ok) toast(`${ok} animasyon eklendi`);
+    if (ok) toast(tr("{n} animasyon eklendi", { n: ok }));
   };
   useEffect(() => {
     if (!open) return undefined;
@@ -116,8 +117,8 @@ export function ExerciseLibrary({ open, onClose, orgId, progs = [] }) {
   // Programda geçen hareket silinmez (yeniden eklenirdi); fotoğraf/video dosyaları silinmez
   const remove = async () => {
     const n = uses[e.key] || 0;
-    if (n) return toast(`${n} programda var; önce programdan çıkar`);
-    if (!(await confirmAsk({ title: "Hareket silinsin mi?", text: `${e.name} · fotoğraf ve videoları "Hareketsiz kalan dosyalar"da kalır.` }))) return;
+    if (n) return toast(tr("{n} programda var; önce programdan çıkar", { n: n }));
+    if (!(await confirmAsk({ title: "Hareket silinsin mi?", text: tr('{n} · fotoğraf ve videoları "Hareketsiz kalan dosyalar"da kalır.', { n: e.name }) }))) return;
     try {
       await drop(e.key);
       back();
@@ -128,7 +129,7 @@ export function ExerciseLibrary({ open, onClose, orgId, progs = [] }) {
   };
   // Bu hareketi seçilenle birleştirir: fotoğrafı/videosu çok olan kalır, öbürünün adı da ileride ona gider
   const joinWith = async (x) => {
-    if (!(await confirmAsk({ title: "Birleştirilsin mi?", text: `${e.name} ile ${x.name} tek hareket olur, fotoğraf ve videoların hepsi kalır.`, yes: "Birleştir", danger: false }))) return;
+    if (!(await confirmAsk({ title: "Birleştirilsin mi?", text: tr("{n} ile {m} tek hareket olur, fotoğraf ve videoların hepsi kalır.", { n: e.name, m: x.name }), yes: "Birleştir", danger: false }))) return;
     const keep = libKeepOf(lib, [e.key, x.key]);
     try {
       await merge(keep, [e.key, x.key]);
@@ -142,7 +143,7 @@ export function ExerciseLibrary({ open, onClose, orgId, progs = [] }) {
   if (!open) return null;
   // Tam ekran: arama en üstte sabit, sonuçlar yukarıdan aşağı (klavye listeyi örtmez)
   return createPortal(
-    <div role="dialog" aria-label="Hareketler" className="fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-bg">
+    <div role="dialog" aria-label={tr("Hareketler")} className="fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-bg">
       {e && (
         <ExerciseScreen e={e} uses={uses[e.key] || 0} how={progHow[e.key] || ""} onHow={(h) => setHow(e.key, h)} put={(fn) => setMedia(it, fn)} onBack={back}>
           {join ? (
@@ -152,23 +153,23 @@ export function ExerciseLibrary({ open, onClose, orgId, progs = [] }) {
               <input value={naming} onChange={(x) => setNaming(x.target.value)} onKeyDown={(x) => x.key === "Enter" && saveName()} autoFocus maxLength={60} className="h-12 w-full rounded-xl bg-bg px-3 text-[1rem] outline-none" />
               <div className="mt-2 flex gap-2">
                 <button type="button" onClick={() => setNaming(null)} data-press className="btn btn-secondary flex-1">
-                  Vazgeç
+                  {tr("Vazgeç")}
                 </button>
                 <button type="button" disabled={!naming.trim()} onClick={saveName} data-press className="btn btn-primary flex-1">
-                  Kaydet
+                  {tr("Kaydet")}
                 </button>
               </div>
             </section>
           ) : (
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setNaming(e.name)} data-press className="btn btn-secondary">
-                Adı değiştir
+                {tr("Adı değiştir")}
               </button>
               <button type="button" onClick={() => setJoin(true)} data-press className="btn btn-secondary">
-                Birleştir
+                {tr("Birleştir")}
               </button>
               <button type="button" onClick={remove} data-press className="btn btn-danger col-span-2">
-                Hareketi sil
+                {tr("Hareketi sil")}
               </button>
             </div>
           )}
@@ -178,39 +179,39 @@ export function ExerciseLibrary({ open, onClose, orgId, progs = [] }) {
         <div className="flex h-11 items-center justify-between">
           <button type="button" onClick={close} data-press className="btn btn-text btn-sm -ml-1 text-acc">
             <Icon name="chev" className="size-4 rotate-180" />
-            Fitness
+            {tr("Fitness")}
           </button>
-          <b className="text-[1.0625rem] font-semibold">Hareketler</b>
+          <b className="text-[1.0625rem] font-semibold">{tr("Hareketler")}</b>
           <span className="w-16" />
         </div>
         <div className="mt-1 flex items-center gap-2">
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-card px-3 ring-1 ring-line">
             <Icon name="search" className="size-4 text-mut" />
-            <input value={q} onChange={(x) => setQ(x.target.value)} placeholder="Ara: ad ya da numara" className="h-12 w-full min-w-0 bg-transparent text-[1rem] outline-none" />
+            <input value={q} onChange={(x) => setQ(x.target.value)} placeholder={tr("Ara: ad ya da numara")} className="h-12 w-full min-w-0 bg-transparent text-[1rem] outline-none" />
           </label>
-          <button type="button" onClick={() => setPick(true)} aria-label="Hareket ekle" className="grid size-12 shrink-0 place-items-center rounded-xl bg-acc text-white">
+          <button type="button" onClick={() => setPick(true)} aria-label={tr("Hareket ekle")} className="grid size-12 shrink-0 place-items-center rounded-xl bg-acc text-white">
             <Icon name="plus" className="size-6" />
           </button>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
           {[
-            ["", `Hepsi ${all.length}`],
-            ["v", "Fotoğraflı"],
-            ["n", "Fotoğrafsız"],
+            ["", tr("Hepsi {n}", { n: all.length })],
+            ["v", tr("Fotoğraflı")],
+            ["n", tr("Fotoğrafsız")],
           ].map(([k, label]) => (
             <button key={k || "all"} type="button" onClick={() => setOnly(k)} className={`h-9 rounded-full px-3.5 text-[0.8125rem] font-semibold ${only === k ? "bg-deep text-white" : "bg-card text-mut ring-1 ring-line"}`}>
               {label}
             </button>
           ))}
           <button type="button" onClick={() => setModels(true)} className="ml-auto h-9 rounded-full bg-card px-3.5 text-[0.8125rem] font-semibold text-acc ring-1 ring-line">
-            Modeller
+            {tr("Modeller")}
           </button>
           <button type="button" onClick={() => setPoster(true)} className="h-9 rounded-full bg-card px-3.5 text-[0.8125rem] font-semibold text-acc ring-1 ring-line">
-            Afişten
+            {tr("Afişten")}
           </button>
           {(animTodoList.length > 0 || animBusy) && (
             <button type="button" disabled={!!animBusy} onClick={takeAnims} className="h-9 rounded-full bg-acc px-3.5 text-[0.8125rem] font-semibold text-white">
-              {animBusy || `Animasyonlar ${animTodoList.length}`}
+              {animBusy || tr("Animasyonlar {n}", { n: animTodoList.length })}
             </button>
           )}
         </div>
@@ -237,13 +238,13 @@ export function ExerciseLibrary({ open, onClose, orgId, progs = [] }) {
                   {v ? (
                     <Icon name="chev" className="size-5 shrink-0 text-mut" />
                   ) : (
-                    <span className="shrink-0 rounded-full bg-acc/10 px-3 py-1.5 text-[0.8125rem] font-semibold text-acc">Ekle</span>
+                    <span className="shrink-0 rounded-full bg-acc/10 px-3 py-1.5 text-[0.8125rem] font-semibold text-acc">{tr("Ekle")}</span>
                   )}
                 </button>
               </li>
             );
           })}
-          {!list.length && <li className="py-6 text-center text-[0.875rem] text-mut">{q || only ? "Bulunamadı" : "Program hazırlayınca hareketler burada numarasıyla görünür"}</li>}
+          {!list.length && <li className="py-6 text-center text-[0.875rem] text-mut">{q || only ? tr("Bulunamadı") : tr("Program hazırlayınca hareketler burada numarasıyla görünür")}</li>}
         </ul>
       </div>
       <ExercisePicker open={pick} onClose={() => setPick(false)} onPick={add} />
@@ -260,15 +261,15 @@ const mediaText = (x) => {
   const m = [...(x.media || []), ...(x.spare || [])];
   const ph = m.filter((y) => y.kind === "photo").length;
   const vd = m.filter((y) => y.kind === "video").length + (x.yt?.id ? 1 : 0);
-  return [ph ? `${ph} fotoğraf` : "", vd ? `${vd} video` : ""].filter(Boolean).join(" · ") || "Fotoğraf yok";
+  return [ph ? `${ph} fotoğraf` : "", vd ? `${vd} video` : ""].filter(Boolean).join(" · ") || tr("Fotoğraf yok");
 };
-function Dupes({ groups, uses, onMerge, title = "Aynı adlı hareketler", start = false }) {
+function Dupes({ groups, uses, onMerge, title = tr("Aynı adlı hareketler"), start = false }) {
   const confirmAsk = useConfirm();
   const [open, setOpen] = useState(start);
   const [busy, setBusy] = useState("");
   const run = async (list) => {
     const names = list.map((g) => g.name).join(", ");
-    if (!(await confirmAsk({ title: "Birleştirilsin mi?", text: `${names} · fotoğraf ve videolar kalan harekete geçer.`, yes: "Birleştir", danger: false }))) return;
+    if (!(await confirmAsk({ title: "Birleştirilsin mi?", text: tr("{n} · fotoğraf ve videolar kalan harekete geçer.", { n: names }), yes: "Birleştir", danger: false }))) return;
     setBusy(list.length > 1 ? "*" : list[0].keep);
     try {
       for (const g of list) await onMerge(g.keep, g.items.map((x) => x.key));
@@ -297,21 +298,21 @@ function Dupes({ groups, uses, onMerge, title = "Aynı adlı hareketler", start 
                     <li key={x.key} className="flex items-baseline justify-between gap-2 text-[0.8125rem]">
                       <span className="min-w-0 truncate">
                         No {x.no} · {mediaText(x)}
-                        {uses[x.key] ? ` · ${uses[x.key]} programda` : ""}
+                        {uses[x.key] ? ` · ${tr("{n} programda", { n: uses[x.key] })}` : ""}
                       </span>
-                      <span className={`shrink-0 font-semibold ${i ? "text-mut" : "text-acc"}`}>{i ? "Birleşecek" : "Kalacak"}</span>
+                      <span className={`shrink-0 font-semibold ${i ? "text-mut" : "text-acc"}`}>{i ? tr("Birleşecek") : tr("Kalacak")}</span>
                     </li>
                   ))}
                 </ul>
                 <button type="button" disabled={!!busy} onClick={() => run([g])} data-press className="btn btn-secondary btn-sm mt-2 w-full text-acc">
-                  {busy === g.keep ? "Birleştiriliyor…" : "Birleştir"}
+                  {busy === g.keep ? tr("Birleştiriliyor…") : tr("Birleştir")}
                 </button>
               </li>
             ))}
           </ul>
           {groups.length > 1 && (
             <button type="button" disabled={!!busy} onClick={() => run(groups)} data-press className="btn btn-primary mt-2 w-full">
-              {busy === "*" ? "Birleştiriliyor…" : `Hepsini birleştir (${groups.length})`}
+              {busy === "*" ? tr("Birleştiriliyor…") : tr("Hepsini birleştir ({n})", { n: groups.length })}
             </button>
           )}
         </div>
@@ -329,10 +330,10 @@ function Choose({ lib, not = "", title, onPick, onCancel }) {
       <div className="flex items-center justify-between">
         <b className="text-[0.9375rem] font-semibold">{title}</b>
         <button type="button" onClick={onCancel} data-press className="btn btn-text btn-sm text-mut">
-          Vazgeç
+          {tr("Vazgeç")}
         </button>
       </div>
-      <input value={q} onChange={(x) => setQ(x.target.value)} placeholder="Ara: ad ya da numara" className="mt-2 h-11 w-full rounded-xl bg-bg px-3 text-[1rem] outline-none" />
+      <input value={q} onChange={(x) => setQ(x.target.value)} placeholder={tr("Ara: ad ya da numara")} className="mt-2 h-11 w-full rounded-xl bg-bg px-3 text-[1rem] outline-none" />
       <ul className="mt-1 max-h-72 divide-y divide-line overflow-y-auto">
         {list.map((x) => (
           <li key={x.key}>
@@ -345,7 +346,7 @@ function Choose({ lib, not = "", title, onPick, onCancel }) {
             </button>
           </li>
         ))}
-        {!list.length && <li className="py-4 text-center text-[0.875rem] text-mut">Bulunamadı</li>}
+        {!list.length && <li className="py-4 text-center text-[0.875rem] text-mut">{tr("Bulunamadı")}</li>}
       </ul>
     </section>
   );
@@ -380,7 +381,7 @@ function Loose({ orgId, lib, progs, onAttach }) {
       setList(list.filter((m) => !pick.includes(m.id)));
       setPick([]);
       setTo(false);
-      toast(`${metas.length} dosya “${x.name}” hareketine eklendi`);
+      toast(tr("{n} dosya “{m}” hareketine eklendi", { n: metas.length, m: x.name }));
     } catch {
       toast("Eklenemedi, tekrar dene");
     }
@@ -388,16 +389,16 @@ function Loose({ orgId, lib, progs, onAttach }) {
   if (!list)
     return (
       <button type="button" disabled={busy} onClick={find} className="mt-3 flex h-12 w-full items-center justify-between rounded-2xl border border-line px-3 text-left disabled:opacity-60">
-        <b className="text-[0.9375rem] font-semibold">{busy ? "Aranıyor…" : "Hareketsiz kalan fotoğraf ve videolar"}</b>
+        <b className="text-[0.9375rem] font-semibold">{busy ? tr("Aranıyor…") : tr("Hareketsiz kalan fotoğraf ve videolar")}</b>
         <Icon name="chev" className="size-4 text-mut" />
       </button>
     );
   return (
     <section className="mt-3 rounded-2xl border border-line p-3">
-      <b className="block text-[0.9375rem] font-semibold">{list.length ? `Hareketsiz kalan dosyalar · ${list.length}` : "Hareketsiz kalan dosya yok"}</b>
+      <b className="block text-[0.9375rem] font-semibold">{list.length ? `Hareketsiz kalan dosyalar · ${list.length}` : tr("Hareketsiz kalan dosya yok")}</b>
       {list.length > 0 && (
         <>
-          <p className="mt-1 text-[0.8125rem] text-mut">Seç, sonra hangi harekete ait olduğunu göster.</p>
+          <p className="mt-1 text-[0.8125rem] text-mut">{tr("Seç, sonra hangi harekete ait olduğunu göster.")}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {list.map((m) => (
               <span key={m.id} className={`rounded-[1.1rem] p-0.5 ${pick.includes(m.id) ? "bg-acc" : ""}`}>
@@ -409,7 +410,7 @@ function Loose({ orgId, lib, progs, onAttach }) {
             <Choose lib={lib} title="Hangi hareketin?" onPick={put} onCancel={() => setTo(false)} />
           ) : (
             <button type="button" disabled={!pick.length} onClick={() => setTo(true)} data-press className="btn btn-primary mt-2 w-full">
-              {pick.length ? `Harekete ekle (${pick.length})` : "Dosya seç"}
+              {pick.length ? tr("Harekete ekle ({n})", { n: pick.length }) : tr("Dosya seç")}
             </button>
           )}
         </>
@@ -447,7 +448,7 @@ function Similar({ lib, uses, onMerge }) {
   if (groups?.length) return <Dupes groups={groups} uses={uses} onMerge={merge} title="Aynı hareket, farklı ad" start />;
   return (
     <button type="button" disabled={busy} onClick={find} className="mt-3 flex h-12 w-full items-center justify-between rounded-2xl border border-line px-3 text-left disabled:opacity-60">
-      <b className="text-[0.9375rem] font-semibold">{busy ? "Aranıyor…" : groups ? "Farklı adlı kopya yok" : "Farklı adlı kopyaları bul"}</b>
+      <b className="text-[0.9375rem] font-semibold">{busy ? tr("Aranıyor…") : groups ? tr("Farklı adlı kopya yok") : tr("Farklı adlı kopyaları bul")}</b>
       <Icon name="chev" className="size-4 text-mut" />
     </button>
   );

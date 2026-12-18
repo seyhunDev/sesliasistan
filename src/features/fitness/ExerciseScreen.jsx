@@ -12,6 +12,7 @@ import { Big, Thumb, Viewer } from "./ExerciseMedia";
 import { MEDIA_MAX, prepMedia, saveMedia } from "./fitMedia";
 import { YtEdit } from "./YtVideo";
 import { AnimTools, HowEdit } from "./ExerciseAnim";
+import { t as tr } from "@/lib/i18n";
 
 // Hareketlerim'de bir hareket: tam ekran. Üstte büyük önizleme, altında 3 kutu (dosya, yükleniyor %, yüklenemedi, boş),
 // Fotoğraf · Video · Bağlantı. Her dosya yüklenir yüklenmez tek başına kaydedilir (güncel kayda eklenir, arada eklenen
@@ -52,7 +53,7 @@ export function ExerciseScreen({ e, uses = 0, how = "", onHow, put, onBack, chil
     } catch (x) {
       const err = /storage\/(unauthorized|unknown|retry|bucket|project)/.test(x?.code || "") ? "Storage kapalı" : x?.message || "Yüklenemedi";
       job(id, { err });
-      toast(`Yüklenemedi: ${err}`);
+      toast(tr("Yüklenemedi: {n}", { n: err }));
     }
   };
   const pick = (ev) => {
@@ -87,12 +88,12 @@ export function ExerciseScreen({ e, uses = 0, how = "", onHow, put, onBack, chil
         <div className="flex h-11 items-center justify-between">
           <button type="button" onClick={onBack} data-press className="btn btn-text btn-sm -ml-1 text-acc">
             <Icon name="chev" className="size-4 rotate-180" />
-            Hareketler
+            {tr("Hareketler")}
           </button>
           <span className="text-[0.875rem] tabular-nums text-mut">No {e.no}</span>
         </div>
         <h1 className="mt-2 text-[1.625rem] font-semibold leading-tight">{e.name}</h1>
-        <p className="mt-0.5 text-[0.8125rem] text-mut">{[uses ? `${uses} programda` : "", "sporcular da görür"].filter(Boolean).join(" · ")}</p>
+        <p className="mt-0.5 text-[0.8125rem] text-mut">{[uses ? tr("{n} programda", { n: uses }) : "", tr("sporcular da görür")].filter(Boolean).join(" · ")}</p>
         <HowEdit how={e.how || how || exById(e.ex)?.how || ""} own={!!e.how} onSave={onHow} />
 
         <div className="relative mt-3">
@@ -100,7 +101,7 @@ export function ExerciseScreen({ e, uses = 0, how = "", onHow, put, onBack, chil
             <>
               <Big key={shown.id} orgId={orgId} m={shown} onOpen={setOpen} />
               <button type="button" onClick={() => remove(shown)} className="absolute right-2.5 top-2.5 h-9 rounded-full bg-black/50 px-3.5 text-[0.8125rem] font-semibold text-white">
-                Kaldır
+                {tr("Kaldır")}
               </button>
             </>
           ) : e.yt?.id ? (
@@ -122,8 +123,8 @@ export function ExerciseScreen({ e, uses = 0, how = "", onHow, put, onBack, chil
               s.j.err ? (
                 <button key={s.k} type="button" onClick={() => run(s.j.id, s.j.file)} className="grid aspect-square place-items-center rounded-[1.15rem] bg-rec/10 p-2 text-center text-[0.8125rem] font-semibold leading-tight text-rec">
                   <span>
-                    Yüklenemedi
-                    <u className="mt-2 block">Tekrar dene</u>
+                    {tr("Yüklenemedi")}
+                    <u className="mt-2 block">{tr("Tekrar dene")}</u>
                   </span>
                 </button>
               ) : (
@@ -131,12 +132,12 @@ export function ExerciseScreen({ e, uses = 0, how = "", onHow, put, onBack, chil
                   <span className="grid size-14 place-items-center rounded-full" style={{ background: `conic-gradient(var(--acc) ${Math.round(s.j.pct * 100)}%, rgb(255 255 255 / .18) 0)` }}>
                     <span className="grid size-[2.875rem] place-items-center rounded-full bg-deep text-[0.8125rem] font-semibold tabular-nums">%{Math.round(s.j.pct * 100)}</span>
                   </span>
-                  <small className="-mt-3 text-[0.6875rem] font-semibold">{s.j.step}</small>
+                  <small className="-mt-3 text-[0.6875rem] font-semibold">{tr(s.j.step)}</small>
                 </span>
               )
             ) : (
               <span key={s.k} className="grid aspect-square place-items-center rounded-[1.15rem] border-[1.5px] border-dashed border-line text-[0.8125rem] font-semibold text-mut">
-                Boş
+                {tr("Boş")}
               </span>
             ),
           )}
@@ -150,7 +151,7 @@ export function ExerciseScreen({ e, uses = 0, how = "", onHow, put, onBack, chil
           ].map(([icon, label, off]) => (
             <button key={label} type="button" disabled={off} onClick={() => tap(label)} className={`flex h-[4.75rem] flex-col items-center justify-center gap-1.5 rounded-2xl border bg-card text-[0.875rem] font-semibold transition active:translate-y-0.5 disabled:opacity-45 ${label === "Bağlantı" && link ? "border-acc text-acc" : "border-line"}`}>
               <Icon name={icon} className="size-6 text-acc" />
-              {label}
+              {tr(label)}
             </button>
           ))}
         </div>

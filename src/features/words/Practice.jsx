@@ -6,6 +6,7 @@ import { chunkVid } from "@/lib/englishAnims";
 import { chunkPoster } from "@/lib/englishAnimPosters";
 import { EnLoad, ExampleRun, Frame } from "./ChunkStudy";
 import { prepareEn, stopEn } from "./WordView";
+import { t as tr } from "@/lib/i18n";
 
 // Pratik (Seyhun 2026-12-01, örnek /mnt/project-files/ingilizce-ornekler/akis-2.html onaylandı): çalışılan kalıplardan karışık
 // 10 örnek. Önce Velora English yüklemesi, sonra Örnekler ile aynı ekran ve düğmeler (ExampleRun): Türkçesi görünür, İngilizcesi
@@ -53,10 +54,10 @@ export function Practice({ deck, onClose }) {
       foot={
         <>
           <button type="button" onClick={close} className="h-16 shrink-0 whitespace-nowrap rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97]">
-            Bitir
+            {tr("Bitir")}
           </button>
           <button type="button" onClick={again} className="h-16 flex-1 whitespace-nowrap rounded-full bg-[#3ddc84] text-[1.0625rem] font-bold text-[#06210f] active:scale-[.98]">
-            Yeniden
+            {tr("Yeniden")}
           </button>
         </>
       }

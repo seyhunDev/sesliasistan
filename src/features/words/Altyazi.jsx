@@ -7,6 +7,7 @@ import { enHead } from "./fonts";
 import { Snd, usePlayingLine } from "./SayLine";
 import { LoopVid } from "./LoopVid";
 import { ListenWave } from "@/features/speech/ListenWave";
+import { t as tr } from "@/lib/i18n";
 
 // Kalıplar › Hatırla, "Altyazı" tasarımı (Seyhun 2026-11-25 A seçti; örnek /mnt/project-files/ingilizce-hatirla/ornek.html):
 // kalıbın resmi bütün ekranı kaplar, cümle film altyazısı gibi altta belirir, en altta tek büyük Konuş çubuğu.
@@ -22,7 +23,7 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
   const play = usePlayingLine(say0);
   const label = pillLabel(st, wrong);
   return (
-    <div role="dialog" aria-label="Hatırla" className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-black text-white`}>
+    <div role="dialog" aria-label={tr("Hatırla")} className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-black text-white`}>
       <div aria-hidden="true" className={`absolute inset-0 transition-opacity duration-300 ${st === "rec" ? "opacity-70" : "opacity-95"}`}>
         {pic.vid ? (
           <LoopVid src={pic.vid} poster={pic.poster} className="size-full" />
@@ -36,10 +37,10 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.55)_0%,rgba(0,0,0,0)_22%,rgba(0,0,0,0)_42%,rgba(0,0,0,.9)_80%)]" />
 
       <header className="relative flex items-center justify-between px-3 pt-[calc(0.5rem+env(safe-area-inset-top))] text-white/80">
-        <button type="button" onClick={onClose} aria-label="Hatırla'yı kapat" className="grid size-11 place-items-center rounded-full">
+        <button type="button" onClick={onClose} aria-label={tr("Hatırla'yı kapat")} className="grid size-11 place-items-center rounded-full">
           <Icon name="x" className="size-5" />
         </button>
-        <b className="font-[family-name:var(--en-font)] text-[0.9375rem] font-bold tracking-[.06em]">HATIRLA · 3/4</b>
+        <b className="font-[family-name:var(--en-font)] text-[0.9375rem] font-bold tracking-[.06em]">{tr("HATIRLA · 3/4")}</b>
         <span className="w-11" />
       </header>
 
@@ -63,13 +64,13 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
 
         {answered && !wrong ? (
           <button type="button" onClick={onTalk} className={`h-16 w-full whitespace-nowrap rounded-full ${GO} text-[1.0625rem] font-bold active:scale-[.98] md:h-[4.5rem]`}>
-            Devam
+            {tr("Devam")}
           </button>
         ) : (
           <div className="flex gap-3">
             {(wrong || heard?.err) && st === "idle" && (
               <button type="button" onClick={onSkip} className="h-16 shrink-0 whitespace-nowrap rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97] md:h-[4.5rem]">
-                Atla
+                {tr("Atla")}
               </button>
             )}
             <SpeakPill st={st} label={label} lvRef={lvRef} onClick={onMic} />
@@ -81,7 +82,7 @@ export function Altyazi({ pic, say0, tr, heard, answered, wrong, st, lvRef, onMi
 }
 
 // Düğme yazıları kısa, tek satır (Seyhun 2026-12-01 "yazılar uzun, alt satıra geçiyor"): Konuş · Açılıyor · Dinliyorum · Bakıyorum · Tekrar
-export const pillLabel = (st, again = false) => (st === "rec" ? "Dinliyorum" : st === "open" ? "Açılıyor" : st === "wait" ? "Bakıyorum" : again ? "Tekrar" : "Konuş");
+export const pillLabel = (st, again = false) => (st === "rec" ? tr("Dinliyorum") : st === "open" ? tr("Açılıyor") : st === "wait" ? tr("Bakıyorum") : again ? tr("Tekrar") : tr("Konuş"));
 
 // Büyük "Konuş" çubuğu (Hatırla, Örnekler, Pratik ve Konuş aynı parçayı kullanır). st: idle · open · rec · wait.
 // Seyhun 2026-12-01: basınca yazı yok ("Açılıyor"/"Dinliyorum" kalktı); hemen akan çizgi (ListenWave flow, ortak ölçerden),
@@ -95,7 +96,7 @@ export function SpeakPill({ st, label, lvRef, onClick, disabled = false }) {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={live ? "Bitti, gönder" : label}
+      aria-label={live ? tr("Bitti, gönder") : label}
       aria-busy={busy}
       style={st === "idle" ? { background: Y } : undefined}
       className={`relative flex h-16 w-full min-w-0 items-center justify-center gap-3 whitespace-nowrap rounded-full text-[1.0625rem] font-bold transition-[background-color,transform] active:scale-[.98] disabled:opacity-50 md:h-[4.5rem] md:text-[1.1875rem] ${live ? "bg-[#ff3d5a] pl-6 pr-2.5 text-white md:pr-3" : st === "idle" ? "text-[#1a1505]" : "bg-white/14 text-white"}`}

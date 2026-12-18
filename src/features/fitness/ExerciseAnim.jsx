@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { authFetch } from "@/lib/authFetch";
 import { animShareText } from "@/lib/fitness/animPrompt";
 import { photoFile, prepAnim, saveMedia } from "./fitMedia";
+import { t as tr } from "@/lib/i18n";
 
 // Hareketler › hareket (Seyhun 2026-11-26): açıklama elle düzenlenir; animasyon iki yoldan gelir: "Yapay zekayla oluştur"
 // (Gemini video, /api/fitness-anim, ücretli) ya da dışarıda yaptırılıp "Animasyon yükle" (video ya da GIF). Animasyon
@@ -32,13 +33,13 @@ export function HowEdit({ how, own, onSave }) {
   if (text !== null)
     return (
       <section className="mt-2 rounded-2xl border border-line bg-card p-3">
-        <textarea value={text} onChange={(x) => setText(x.target.value)} autoFocus maxLength={500} rows={5} placeholder="Hareket nasıl yapılır" className="w-full resize-none rounded-xl bg-bg px-3 py-2 text-[0.9375rem] leading-snug outline-none" />
+        <textarea value={text} onChange={(x) => setText(x.target.value)} autoFocus maxLength={500} rows={5} placeholder={tr("Hareket nasıl yapılır")} className="w-full resize-none rounded-xl bg-bg px-3 py-2 text-[0.9375rem] leading-snug outline-none" />
         <div className="mt-2 flex gap-2">
           <button type="button" onClick={() => setText(null)} data-press className="btn btn-secondary flex-1">
-            Vazgeç
+            {tr("Vazgeç")}
           </button>
           <button type="button" disabled={busy} onClick={save} data-press className="btn btn-primary flex-1">
-            {busy ? "Kaydediliyor…" : "Kaydet"}
+            {busy ? tr("Kaydediliyor…") : tr("Kaydet")}
           </button>
         </div>
       </section>
@@ -46,10 +47,10 @@ export function HowEdit({ how, own, onSave }) {
   return (
     <button type="button" onClick={() => setText(how || "")} className="mt-2 block w-full rounded-xl bg-card px-3 py-2 text-left ring-1 ring-line">
       <span className="flex items-center justify-between text-[0.75rem] font-semibold text-mut">
-        {own ? "Açıklama (elle yazıldı)" : "Açıklama"}
-        <span className="text-acc">Düzenle</span>
+        {own ? tr("Açıklama (elle yazıldı)") : tr("Açıklama")}
+        <span className="text-acc">{tr("Düzenle")}</span>
       </span>
-      <span className={`mt-0.5 block text-[0.8125rem] leading-snug ${how ? "" : "text-mut"}`}>{how || "Açıklama yok"}</span>
+      <span className={`mt-0.5 block text-[0.8125rem] leading-snug ${how ? "" : "text-mut"}`}>{how || tr("Açıklama yok")}</span>
     </button>
   );
 }
@@ -83,13 +84,13 @@ export function AnimTools({ e, how, media, full, orgId, put }) {
     if (!photo) return toast("Önce bir fotoğraf ekle");
     if (!roomy()) return;
     if (!(await confirmAsk({ title: "Animasyon oluşturulsun mu?", text: "Gemini fotoğraftaki kişiyle kısa bir video yapar. Ücretlidir; birkaç dakika sürebilir.", yes: "Oluştur", danger: false }))) return;
-    setBusy("Hazırlanıyor…");
+    setBusy(tr("Hazırlanıyor…"));
     try {
       const { base64 } = await photoFile(orgId, photo);
       const r = await authFetch("/api/fitness-anim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orgId, name: e.name, how, ref: base64 }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.id) throw new Error(j.error || "Animasyon başlatılamadı");
-      setBusy("Animasyon yapılıyor…");
+      setBusy(tr("Animasyon yapılıyor…"));
       for (let i = 0; i < 60; i++) {
         await sleep(6000);
         const g = await authFetch(`/api/fitness-anim?orgId=${encodeURIComponent(orgId)}&id=${encodeURIComponent(j.id)}`);
@@ -113,10 +114,10 @@ export function AnimTools({ e, how, media, full, orgId, put }) {
     const file = ev.target.files?.[0];
     ev.target.value = "";
     if (!file || !orgId || !roomy()) return;
-    setBusy("Yükleniyor…");
+    setBusy(tr("Yükleniyor…"));
     try {
-      const m = await prepAnim(file, (p) => setBusy(`Küçültülüyor %${Math.round(p * 100)}`));
-      const meta = await saveMedia(orgId, m, (p) => setBusy(`Yükleniyor %${Math.round(p * 100)}`));
+      const m = await prepAnim(file, (p) => setBusy(tr("Küçültülüyor %{n}", { n: Math.round(p * 100) })));
+      const meta = await saveMedia(orgId, m, (p) => setBusy(tr("Yükleniyor %{n}", { n: Math.round(p * 100) })));
       await addAnim(meta);
       toast("Animasyon eklendi");
     } catch (x) {
@@ -164,21 +165,21 @@ export function AnimTools({ e, how, media, full, orgId, put }) {
   return (
     <section className="mt-4">
       <h2 className="mb-1.5 flex items-center justify-between text-[0.9375rem] font-semibold">
-        Animasyon
-        <span className="text-[0.8125rem] font-normal text-mut">{busy || (anim ? "Var, antrenmanda önce o oynar" : "Yok")}</span>
+        {tr("Animasyon")}
+        <span className="text-[0.8125rem] font-normal text-mut">{busy || (anim ? tr("Var, antrenmanda önce o oynar") : tr("Yok"))}</span>
       </h2>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" disabled={!!busy} onClick={make} data-press className="btn btn-secondary">
-          {anim ? "Yeniden oluştur" : "Yapay zekayla oluştur"}
+          {anim ? tr("Yeniden oluştur") : tr("Yapay zekayla oluştur")}
         </button>
         <button type="button" disabled={!!busy} onClick={() => fileRef.current?.click()} data-press className="btn btn-secondary">
-          Animasyon yükle
+          {tr("Animasyon yükle")}
         </button>
         <button type="button" onClick={copy} data-press className="btn btn-secondary">
-          Kopyala
+          {tr("Kopyala")}
         </button>
         <button type="button" onClick={share} data-press className="btn btn-secondary">
-          Paylaş
+          {tr("Paylaş")}
         </button>
       </div>
       <input ref={fileRef} type="file" accept="video/*,image/gif" className="hidden" onChange={upload} />

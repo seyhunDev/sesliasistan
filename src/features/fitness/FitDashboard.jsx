@@ -4,11 +4,12 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { card } from "@/components/ui/Page";
 import { DOWS, STATUS, bestText, dowOf, exerciseHistory, itemLine, programText, progWeek, resLine, statusOf } from "@/lib/fitness/model";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Fitness ana ekranının parçaları (program kaydedildikten sonra): bugünün antrenmanı, bu hafta, gelişim, program, bu ay, geçmiş.
 // Yalnız gösterir; veri ve işlemler FitnessHome'dan gelir.
 
-const dayText = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short" });
+const dayText = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", weekday: "short" });
 const WARM = ["warmup", "stretch"];
 const mainItems = (items = []) => items.filter((it) => !WARM.includes(it.ex));
 const began = (p) => p.fit?.res?.ex?.some((e) => e.sets?.some((s) => s.ok));
@@ -17,7 +18,7 @@ function Section({ title, right, children }) {
   return (
     <section className="mt-6">
       <div className="mb-2 flex items-center justify-between px-1">
-        <h2 className="text-[1.0625rem] font-bold">{title}</h2>
+        <h2 className="text-[1.0625rem] font-bold">{tr(title)}</h2>
         {right}
       </div>
       {children}
@@ -30,9 +31,9 @@ export function TodayCard({ plan, next, week, today, onOpen }) {
   if (!plan) {
     return (
       <section className="mt-2 overflow-hidden rounded-[1.625rem] bg-deep p-5 text-white">
-        <span className="text-[0.75rem] font-semibold tracking-[.1em] text-white/60">BUGÜN</span>
-        <b className="mt-1 block text-[1.5rem] font-bold leading-tight">Dinlenme günü</b>
-        <p className="mt-1 text-[0.875rem] text-white/70">Kasların dinlenirken güçlenir.</p>
+        <span className="text-[0.75rem] font-semibold tracking-[.1em] text-white/60">{tr("BUGÜN")}</span>
+        <b className="mt-1 block text-[1.5rem] font-bold leading-tight">{tr("Dinlenme günü")}</b>
+        <p className="mt-1 text-[0.875rem] text-white/70">{tr("Kasların dinlenirken güçlenir.")}</p>
         {next && (
           <button type="button" onClick={() => onOpen(next)} className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-white/10 px-4 py-3 text-left">
             <span className="min-w-0 flex-1">
@@ -57,12 +58,12 @@ export function TodayCard({ plan, next, week, today, onOpen }) {
             {done ? <Icon name="check" className="size-6" /> : <span className="text-[1.25rem]">–</span>}
           </span>
           <span className="min-w-0 flex-1">
-            <small className="block text-[0.75rem] font-semibold tracking-[.1em] text-white/60">BUGÜN</small>
-            <b className="block text-[1.25rem] font-bold leading-tight">{done ? "Antrenman tamam" : "Bugün atlandı"}</b>
+            <small className="block text-[0.75rem] font-semibold tracking-[.1em] text-white/60">{tr("BUGÜN")}</small>
+            <b className="block text-[1.25rem] font-bold leading-tight">{done ? tr("Antrenman tamam") : tr("Bugün atlandı")}</b>
           </span>
         </span>
         <span className="mt-3 block truncate text-[0.9375rem] font-semibold">{plan.fit?.name || plan.title}</span>
-        {done && <small className="mt-0.5 line-clamp-2 block text-[0.8125rem] leading-snug text-white/70">{[plan.fit?.res?.min ? `${plan.fit.res.min} dk` : "", resLine(plan.fit)].filter(Boolean).join(" · ")}</small>}
+        {done && <small className="mt-0.5 line-clamp-2 block text-[0.8125rem] leading-snug text-white/70">{[plan.fit?.res?.min ? tr("{n} dk", { n: plan.fit.res.min }) : "", resLine(plan.fit, tr)].filter(Boolean).join(" · ")}</small>}
       </button>
     );
   }
@@ -82,13 +83,13 @@ export function TodayCard({ plan, next, week, today, onOpen }) {
           <li key={i} className="flex items-center gap-3 text-[0.9375rem]">
             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/12 text-[0.75rem] font-semibold tabular-nums">{i + 1}</span>
             <span className="min-w-0 flex-1 truncate">{it.name}</span>
-            <span className="shrink-0 text-[0.8125rem] tabular-nums text-white/65">{itemLine(it)}</span>
+            <span className="shrink-0 text-[0.8125rem] tabular-nums text-white/65">{itemLine(it, tr)}</span>
           </li>
         ))}
       </ul>
       {items.length > 4 && <small className="mt-2 block pl-9 text-[0.8125rem] text-white/55">+{items.length - 4} hareket daha</small>}
       <button type="button" onClick={() => onOpen(plan)} className="mt-5 flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[1rem] font-bold text-deep">
-        {began(plan) ? "Devam et" : "Antrenmana başla"}
+        {began(plan) ? tr("Devam et") : tr("Antrenmana başla")}
         <Icon name="chev" className="size-4" />
       </button>
     </section>
@@ -131,9 +132,9 @@ export function WeekCard({ week, strip, today, onOpen }) {
         <div className="flex items-center gap-4">
           <Ring done={week.done} all={week.planned} />
           <span className="min-w-0 flex-1">
-            <b className="block text-[1.0625rem] font-semibold">{week.planned && week.done >= week.planned ? "Hafta tamam" : `${week.done} antrenman yapıldı`}</b>
+            <b className="block text-[1.0625rem] font-semibold">{week.planned && week.done >= week.planned ? tr("Hafta tamam") : tr("{n} antrenman yapıldı", { n: week.done })}</b>
             <small className="block text-[0.8125rem] text-mut">
-              {left ? `${left} antrenman kaldı` : week.missed ? `${week.missed} antrenman kaçırıldı` : week.planned ? "Harika gidiyorsun" : "Bu hafta antrenman yok"}
+              {left ? tr("{n} antrenman kaldı", { n: left }) : week.missed ? tr("{n} antrenman kaçırıldı", { n: week.missed }) : week.planned ? tr("Harika gidiyorsun") : tr("Bu hafta antrenman yok")}
             </small>
           </span>
         </div>
@@ -154,7 +155,7 @@ export function WeekCard({ week, strip, today, onOpen }) {
             </span>
             <span className="min-w-0">
               <b className="block text-[1rem] font-semibold leading-none tabular-nums">{week.streak}</b>
-              <small className="text-[0.75rem] text-mut">hafta seri</small>
+              <small className="text-[0.75rem] text-mut">{tr("hafta seri")}</small>
             </span>
           </span>
           <span className="flex items-center gap-2 rounded-xl bg-bg px-3 py-2.5">
@@ -163,7 +164,7 @@ export function WeekCard({ week, strip, today, onOpen }) {
             </span>
             <span className="min-w-0">
               <b className="block text-[1rem] font-semibold leading-none tabular-nums">{week.minutes || 0}</b>
-              <small className="text-[0.75rem] text-mut">dakika</small>
+              <small className="text-[0.75rem] text-mut">{tr("dakika")}</small>
             </span>
           </span>
         </div>
@@ -197,7 +198,7 @@ export function ProgressCard({ recs: list, plans }) {
       right={
         recs.length > 4 && (
           <button type="button" onClick={() => setAll(!all)} data-press className="btn btn-text btn-sm text-acc">
-            {all ? "Daha az" : "Tümü"}
+            {all ? tr("Daha az") : tr("Tümü")}
           </button>
         )
       }
@@ -217,7 +218,7 @@ export function ProgressCard({ recs: list, plans }) {
               </span>
               <Spark values={vals.slice(-8)} />
               <span className={`w-16 shrink-0 rounded-full py-1 text-center text-[0.75rem] font-bold tabular-nums ${up > 0 ? "bg-acc/10 text-acc" : "bg-bg text-mut"}`}>
-                {up > 0 ? `+${String(up).replace(".", ",")}${kg ? " kg" : r.kind === "time" ? " sn" : ""}` : "aynı"}
+                {up > 0 ? `+${String(up).replace(".", ",")}${kg ? " kg" : r.kind === "time" ? ` ${tr("sn")}` : ""}` : tr("aynı")}
               </span>
             </div>
           );
@@ -249,8 +250,8 @@ export function ProgramCard({ prog, today, onCal, busy, onEdit, onPlan, onUnplan
         {wk && (
           <>
             <small className="mt-0.5 block text-[0.8125rem] text-mut">
-              {wk.n === 0 ? `${dayText(prog.start)} başlıyor` : wk.n > wk.of ? "Program bitti" : `${wk.n}. hafta / ${wk.of}`}
-              {` · ${onCal ? `${onCal} antrenman takvimde` : "takvimde değil"}`}
+              {wk.n === 0 ? tr("{n} başlıyor", { n: dayText(prog.start) }) : wk.n > wk.of ? tr("Program bitti") : tr("{n}. hafta / {m}", { n: wk.n, m: wk.of })}
+              {` · ${onCal ? tr("{n} antrenman takvimde", { n: onCal }) : tr("takvimde değil")}`}
             </small>
             <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line">
               <span className="block h-full rounded-full bg-acc" style={{ width: `${k * 100}%` }} />
@@ -263,10 +264,10 @@ export function ProgramCard({ prog, today, onCal, busy, onEdit, onPlan, onUnplan
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button type="button" onClick={copy} data-press className="btn btn-primary">
                 <Icon name={copied ? "check" : "copy"} className="size-4" />
-                {copied ? "Kopyalandı" : "Kopyala"}
+                {copied ? tr("Kopyalandı") : tr("Kopyala")}
               </button>
               <button type="button" onClick={() => setList(false)} data-press className="btn btn-secondary">
-                Kapat
+                {tr("Kapat")}
               </button>
             </div>
           </div>
@@ -286,26 +287,26 @@ export function ProgramCard({ prog, today, onCal, busy, onEdit, onPlan, onUnplan
         {!list && (
           <button type="button" onClick={() => setList(true)} data-press className="btn btn-text btn-sm mt-1 w-full text-acc">
             <Icon name="copy" className="size-4" />
-            Liste olarak al
+            {tr("Liste olarak al")}
           </button>
         )}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" onClick={onEdit} data-press className="btn btn-secondary">
             <Icon name="edit" className="size-4" />
-            Düzenle
+            {tr("Düzenle")}
           </button>
           {onCal ? (
             <button type="button" disabled={busy} onClick={onUnplan} data-press className="btn btn-secondary text-mut">
-              Takvimden kaldır
+              {tr("Takvimden kaldır")}
             </button>
           ) : (
             <button type="button" disabled={busy} onClick={onPlan} data-press className="btn btn-primary">
-              Planlara ekle
+              {tr("Planlara ekle")}
             </button>
           )}
         </div>
         <button type="button" disabled={busy} onClick={onDrop} data-press className="btn btn-danger btn-sm mt-1 w-full">
-          Programı sil
+          {tr("Programı sil")}
         </button>
       </div>
   );
@@ -317,8 +318,8 @@ export function WeekStrip({ week, strip, today, onOpen }) {
   return (
     <div className={`${card} mt-3 p-4`}>
       <div className="flex items-baseline justify-between">
-        <b className="text-[1rem] font-semibold">Bu hafta</b>
-        <span className="text-[0.875rem] tabular-nums text-mut">{week.planned ? `${week.done}/${week.planned} antrenman` : "Antrenman yok"}</span>
+        <b className="text-[1rem] font-semibold">{tr("Bu hafta")}</b>
+        <span className="text-[0.875rem] tabular-nums text-mut">{week.planned ? tr("{n}/{m} antrenman", { n: week.done, m: week.planned }) : tr("Antrenman yok")}</span>
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1 text-center">
         {strip.map((d) => (
@@ -353,21 +354,21 @@ export function RowButton({ icon, title, sub, onClick, open }) {
 // Programım satırının alt yazısı: "3. hafta / 8 · takvimde"
 export function progSub(prog, today, onCal) {
   const wk = progWeek(prog, today);
-  const w = !wk ? "" : wk.n === 0 ? `${dayText(prog.start)} başlıyor` : wk.n > wk.of ? "Program bitti" : `${wk.n}. hafta / ${wk.of}`;
-  return [w, onCal ? "takvimde" : "takvimde değil"].filter(Boolean).join(" · ");
+  const w = !wk ? "" : wk.n === 0 ? tr("{n} başlıyor", { n: dayText(prog.start) }) : wk.n > wk.of ? tr("Program bitti") : tr("{n}. hafta / {m}", { n: wk.n, m: wk.of });
+  return [w, onCal ? tr("takvimde") : tr("takvimde değil")].filter(Boolean).join(" · ");
 }
 
 // Bu ay: üç sayı
 export function MonthCard({ month, today }) {
   if (!month.planned) return null;
-  const time = month.minutes ? (month.minutes < 60 ? `${month.minutes} dk` : `${String(Math.round(month.minutes / 6) / 10).replace(".", ",")} sa`) : "–";
+  const time = month.minutes ? (month.minutes < 60 ? tr("{n} dk", { n: month.minutes }) : tr("{n} sa", { n: String(Math.round(month.minutes / 6) / 10).replace(".", ",") })) : "–";
   return (
-    <Section title="Bu ay" right={<span className="text-[0.8125rem] text-mut">{new Date(`${today}T12:00:00`).toLocaleDateString("tr-TR", { month: "long" })}</span>}>
+    <Section title="Bu ay" right={<span className="text-[0.8125rem] text-mut">{new Date(`${today}T12:00:00`).toLocaleDateString(locale(), { month: "long" })}</span>}>
       <div className={`${card} grid grid-cols-3 divide-x divide-line py-3 text-center`}>
         {[
           [`${month.done}/${month.planned}`, "antrenman"],
           [month.rate ? `%${month.rate}` : "–", "devam"],
-          [time, "süre"],
+          [time, tr("süre")],
         ].map(([v, l]) => (
           <span key={l}>
             <b className="block text-[1.25rem] font-semibold tabular-nums">{v}</b>
@@ -375,7 +376,7 @@ export function MonthCard({ month, today }) {
           </span>
         ))}
       </div>
-      {month.volume > 0 && <p className="mt-2 px-1 text-[0.8125rem] text-mut">Bu ay toplam {month.volume.toLocaleString("tr-TR")} kg kaldırdın.</p>}
+      {month.volume > 0 && <p className="mt-2 px-1 text-[0.8125rem] text-mut">Bu ay toplam {month.volume.toLocaleString(locale())} kg kaldırdın.</p>}
     </Section>
   );
 }
@@ -393,7 +394,7 @@ export function HistoryCard({ list, today, onOpen }) {
       right={
         list.length > 5 && (
           <button type="button" onClick={() => setAll(!all)} data-press className="btn btn-text btn-sm text-acc">
-            {all ? "Daha az" : "Tümü"}
+            {all ? tr("Daha az") : tr("Tümü")}
           </button>
         )
       }
@@ -406,9 +407,9 @@ export function HistoryCard({ list, today, onOpen }) {
               <span className="w-[4.5rem] shrink-0 text-[0.8125rem] text-mut">{dayText(p.date)}</span>
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-[0.9375rem] font-medium">{p.fit?.name || p.title}</b>
-                {resLine(p.fit) && <small className="block truncate text-[0.75rem] text-mut">{resLine(p.fit)}</small>}
+                {resLine(p.fit, tr) && <small className="block truncate text-[0.75rem] text-mut">{resLine(p.fit, tr)}</small>}
               </span>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${TAG[st]}`}>{STATUS[st]}</span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${TAG[st]}`}>{tr(STATUS[st])}</span>
             </button>
           );
         })}

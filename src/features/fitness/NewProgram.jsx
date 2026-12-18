@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { useFitLib } from "./useFitLib";
 import { seedTemplatePhotos } from "./templateSeed";
 import { UzmanIstek } from "./UzmanIstek";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Seçenek kartlarının simgesi ve kısa açıklaması (yazı model.js'teki listelerden)
 const GOAL_UI = {
@@ -35,8 +36,8 @@ const SLOTS = [
 
 const Q = ({ title, sub }) => (
   <div className="pb-3 pt-1">
-    <h3 className="text-[1.375rem] font-bold leading-tight tracking-tight">{title}</h3>
-    {sub && <p className="mt-1 text-[0.875rem] text-mut">{sub}</p>}
+    <h3 className="text-[1.375rem] font-bold leading-tight tracking-tight">{tr(title)}</h3>
+    {sub && <p className="mt-1 text-[0.875rem] text-mut">{tr(sub)}</p>}
   </div>
 );
 const pill = (on) => `h-10 rounded-full px-4 text-[0.875rem] font-semibold transition active:scale-95 ${on ? "bg-acc text-white" : "bg-bg"}`;
@@ -54,8 +55,8 @@ function Option({ on, icon, title, sub, onClick, tall }) {
         {typeof icon === "number" ? <Bars n={icon} /> : <Icon name={icon} className="size-5" />}
       </span>
       <span className={`min-w-0 ${tall ? "w-full text-center" : "flex-1"}`}>
-        <b className="block text-[0.9375rem] font-semibold leading-tight">{title}</b>
-        {sub && <small className="mt-0.5 block text-[0.8125rem] leading-snug text-mut">{sub}</small>}
+        <b className="block text-[0.9375rem] font-semibold leading-tight">{tr(title)}</b>
+        {sub && <small className="mt-0.5 block text-[0.8125rem] leading-snug text-mut">{tr(sub)}</small>}
       </span>
       {on && !tall && (
         <span className="grid size-6 shrink-0 place-items-center rounded-full bg-acc text-white">
@@ -80,7 +81,7 @@ function Segment({ list, value, onChange, unit }) {
       {list.map((v) => (
         <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)} className={`h-11 rounded-xl text-[0.9375rem] font-semibold transition ${value === v ? "bg-card text-acc shadow-[0_2px_8px_-4px_rgba(0,0,0,.25)]" : "text-mut"}`}>
           {v}
-          <small className="ml-0.5 text-[0.75rem] font-medium">{unit}</small>
+          <small className="ml-0.5 text-[0.75rem] font-medium">{tr(unit)}</small>
         </button>
       ))}
     </div>
@@ -103,8 +104,8 @@ const EQUIP_KEYS = ["dumbbell", "band", "kettlebell", "bar", "bench", "barbell"]
 const Box = ({ title, note, children }) => (
   <section className="mt-3 rounded-[1.25rem] border border-line bg-card p-3.5">
     <div className="mb-3 flex items-baseline justify-between gap-2">
-      <h4 className="text-[0.9375rem] font-bold">{title}</h4>
-      {note && <small className="truncate text-[0.75rem] font-medium text-mut">{note}</small>}
+      <h4 className="text-[0.9375rem] font-bold">{tr(title)}</h4>
+      {note && <small className="truncate text-[0.75rem] font-medium text-mut">{tr(note)}</small>}
     </div>
     {children}
   </section>
@@ -120,7 +121,7 @@ export function ProfileFields({ f, set, withGoal = true, withPlace = true }) {
   const b = hasBody ? bmiOf({ height: Number(f.height), weight: Number(f.weight) }) : 0;
   const num = (k, label, unit) => (
     <label className="block min-w-0 rounded-xl bg-bg px-3 pb-2 pt-1.5">
-      <small className="block text-[0.6875rem] font-semibold text-mut">{label}</small>
+      <small className="block text-[0.6875rem] font-semibold text-mut">{tr(label)}</small>
       <span className="flex items-baseline gap-1">
         <input inputMode="decimal" value={f[k] || ""} onChange={(e) => set(k, e.target.value.replace(",", "."))} placeholder="–" className="h-7 w-full min-w-0 bg-transparent text-[1.125rem] font-semibold outline-none" />
         <span className="text-[0.8125rem] text-mut">{unit}</span>
@@ -146,7 +147,7 @@ export function ProfileFields({ f, set, withGoal = true, withPlace = true }) {
             return (
               <button key={k} type="button" aria-pressed={on} onClick={() => set("level", k)} className={`relative flex h-[5.5rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 transition active:scale-[.97] ${on ? "border-acc bg-acc text-white" : "border-transparent bg-bg text-acc"}`}>
                 <Bars n={LEVEL_UI[k][0]} big />
-                <b className={`text-[0.8125rem] font-semibold leading-tight ${on ? "text-white" : "text-fg"}`}>{l}</b>
+                <b className={`text-[0.8125rem] font-semibold leading-tight ${on ? "text-white" : "text-fg"}`}>{tr(l)}</b>
               </button>
             );
           })}
@@ -163,7 +164,7 @@ export function ProfileFields({ f, set, withGoal = true, withPlace = true }) {
                 <Icon name={PLACE_UI[k]} className="absolute -bottom-4 -right-4 size-14 opacity-[.12]" />
                 <span className="flex h-[5.5rem] flex-col justify-between p-2.5">
                   <Icon name={PLACE_UI[k]} className="size-5" />
-                  <b className="text-[0.8125rem] font-semibold leading-tight">{l}</b>
+                  <b className="text-[0.8125rem] font-semibold leading-tight">{tr(l)}</b>
                 </span>
                 {on && <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-white text-acc"><Icon name="check" className="size-3" /></span>}
               </button>
@@ -174,14 +175,14 @@ export function ProfileFields({ f, set, withGoal = true, withPlace = true }) {
       )}
 
       {f.place && f.place !== "salon" && (
-        <Box title="Ekipman" note={eq.length ? `${eq.length} seçili` : "Vücut ağırlığı"}>
+        <Box title="Ekipman" note={eq.length ? tr("{n} seçili", { n: eq.length }) : "Vücut ağırlığı"}>
           <div className="grid grid-cols-2 gap-2">
             {[["", "Hiçbiri"], ...EQUIP_KEYS.map((k) => [k, EQUIP[k]])].map(([k, l]) => {
               const on = k ? eq.includes(k) : !eq.length;
               return (
                 <button key={k || "yok"} type="button" aria-pressed={on} onClick={() => set("equip", !k ? [] : on ? eq.filter((x) => x !== k) : [...eq, k])} className={`flex h-12 items-center gap-2.5 rounded-xl border-2 px-3 text-left text-[0.875rem] font-semibold transition active:scale-[.98] ${on ? "border-acc bg-acc/[.07]" : "border-transparent bg-bg"}`}>
                   <span className={`grid size-5 shrink-0 place-items-center rounded-md border-2 ${on ? "border-acc bg-acc text-white" : "border-line"}`}>{on && <Icon name="check" className="size-3" />}</span>
-                  <span className="min-w-0 truncate">{l}</span>
+                  <span className="min-w-0 truncate">{tr(l)}</span>
                 </button>
               );
             })}
@@ -198,7 +199,7 @@ export function ProfileFields({ f, set, withGoal = true, withPlace = true }) {
               [f.age || "–", "", "Yaş"],
             ].map(([v, u, l]) => (
               <span key={l} className="flex-1 rounded-xl bg-bg px-3 py-2">
-                <small className="block text-[0.6875rem] font-semibold text-mut">{l}</small>
+                <small className="block text-[0.6875rem] font-semibold text-mut">{tr(l)}</small>
                 <b className="text-[1.0625rem] font-semibold">{v}</b>
                 <small className="ml-0.5 text-[0.75rem] text-mut">{u}</small>
               </span>
@@ -209,7 +210,7 @@ export function ProfileFields({ f, set, withGoal = true, withPlace = true }) {
           <>
             <div className="grid grid-cols-2 rounded-xl bg-bg p-1">
               {[["k", "Kadın"], ["e", "Erkek"]].map(([k, l]) => (
-                <button key={k} type="button" aria-pressed={f.sex === k} onClick={() => set("sex", k)} className={`h-9 rounded-lg text-[0.875rem] font-semibold ${f.sex === k ? "bg-card text-acc shadow-[0_2px_8px_-4px_rgba(0,0,0,.25)]" : "text-mut"}`}>{l}</button>
+                <button key={k} type="button" aria-pressed={f.sex === k} onClick={() => set("sex", k)} className={`h-9 rounded-lg text-[0.875rem] font-semibold ${f.sex === k ? "bg-card text-acc shadow-[0_2px_8px_-4px_rgba(0,0,0,.25)]" : "text-mut"}`}>{tr(l)}</button>
               ))}
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2">
@@ -229,12 +230,12 @@ export function ProfileFields({ f, set, withGoal = true, withPlace = true }) {
             return (
               <button key={a} type="button" aria-pressed={on} onClick={() => set("avoid", avoidText(on ? areas.filter((x) => x !== a) : [...areas, a], rest))} className={pill(on)}>
                 {on && <Icon name="check" className="-ml-1 mr-1 inline size-3.5" />}
-                {a}
+                {tr(a)}
               </button>
             );
           })}
         </div>
-        <input value={rest} onChange={(e) => set("avoid", avoidText(areas, e.target.value))} placeholder="Başka bir not: ör. sırt üstü yatamıyorum" className="mt-2 h-11 w-full min-w-0 rounded-xl bg-bg px-3 text-[0.875rem] outline-none" />
+        <input value={rest} onChange={(e) => set("avoid", avoidText(areas, e.target.value))} placeholder={tr("Başka bir not: ör. sırt üstü yatamıyorum")} className="mt-2 h-11 w-full min-w-0 rounded-xl bg-bg px-3 text-[0.875rem] outline-none" />
       </Box>
     </>
   );
@@ -351,7 +352,7 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
       try {
         const r = await seedTemplatePhotos({ id, orgId: me?.orgId, lib, addMany, onProg: setSeed });
         const n = r.added + r.drawn;
-        if (n || r.failed) toast([n ? `${n} hareket fotoğrafı eklendi` : "", r.failed ? `${r.failed} fotoğraf çizilemedi, "+" ile ekleyebilirsin` : ""].filter(Boolean).join(" · "));
+        if (n || r.failed) toast([n ? tr("{n} hareket fotoğrafı eklendi", { n: n }) : "", r.failed ? `${r.failed} fotoğraf çizilemedi, "+" ile ekleyebilirsin` : ""].filter(Boolean).join(" · "));
       } catch (x) {
         toast(/storage\//.test(x?.code || "") ? "Fotoğraflar yüklenemedi: Firebase Storage açık değil" : "Fotoğraflar yüklenemedi");
       } finally {
@@ -361,14 +362,14 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
     onTemplate?.(id, f, { ...pre, times: timed ? times : {}, tpl: tplList.find((t) => t.id === id) });
   };
   // Eksik seçim: düğmenin üstünde yazar (önceden düğme yalnız soluk kalıyordu)
-  const missing = !sorted.length ? "En az bir gün seç." : !f.goal ? "Hedef seç." : !f.place ? "Nerede çalışılacağını seç." : !time ? "Saati seç." : who && !f.age ? "Sporcunun yaşını seç." : "";
-  const startText = start === todayStr() ? "bugün" : new Date(`${start}T12:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+  const missing = !sorted.length ? tr("En az bir gün seç.") : !f.goal ? tr("Hedef seç.") : !f.place ? tr("Nerede çalışılacağını seç.") : !time ? tr("Saati seç.") : who && !f.age ? tr("Sporcunun yaşını seç.") : "";
+  const startText = start === todayStr() ? tr("bugün") : new Date(`${start}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long" });
 
-  const chips = (list, value, onPick) => (
+  const chips = (list, value, onPick, raw = false) => (
     <div className="flex flex-wrap gap-2">
       {list.map(([k, l]) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onPick(k)} className={pill(value === k)}>
-          {l}
+          {raw ? l : tr(l)}
         </button>
       ))}
     </div>
@@ -379,7 +380,7 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
   const Kap = inline ? Duz : Sheet;
   const initials = (s) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toLocaleUpperCase("tr-TR");
   const slotName = SLOTS.find(([k]) => k === slot)?.[1];
-  const details = [labelOf(PLACES, f.place), labelOf(LEVELS, f.level), `${min} dk`, `${weeks} hafta`, startText === "bugün" ? "" : `${startText} başlar`].filter(Boolean).join(" · ");
+  const details = [tr(labelOf(PLACES, f.place)), tr(labelOf(LEVELS, f.level)), tr("{n} dk", { n: min }), tr("{n} hafta", { n: weeks }), start === todayStr() ? "" : tr("{n} başlar", { n: startText })].filter(Boolean).join(" · ");
   return (
     <Kap open={open} onClose={onClose} title="Program ekle">
       {athletes.length > 0 && (
@@ -389,16 +390,16 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-acc/10 text-[0.9375rem] font-bold text-acc">{initials(whoName)}</span>
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-[1rem] font-semibold">{whoName}</b>
-                <small className="block truncate text-[0.8125rem] text-mut">{[f.age ? `${f.age} yaş` : "", labelOf(SPORTS, f.sport)].filter(Boolean).join(" · ")}</small>
+                <small className="block truncate text-[0.8125rem] text-mut">{[f.age ? tr("{n} yaş", { n: f.age }) : "", tr(labelOf(SPORTS, f.sport))].filter(Boolean).join(" · ")}</small>
               </span>
               {!uzmanAd && (
                 <button type="button" onClick={() => setPicking(true)} data-press className="btn btn-text btn-sm shrink-0 text-acc">
-                  Değiştir
+                  {tr("Değiştir")}
                 </button>
               )}
             </div>
           ) : (
-            chips([["", "Ben"], ...athletes.map((a) => [a.uid, a.name])], who, (id) => (pickWho(id), setPicking(!id)))
+            chips([["", tr("Ben")], ...athletes.map((a) => [a.uid, a.name])], who, (id) => (pickWho(id), setPicking(!id)), true)
           )}
         </Box>
       )}
@@ -412,15 +413,15 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
           <div className="mt-3 divide-y divide-line overflow-hidden rounded-[1.25rem] border border-line bg-card">
             {(uzmanAd
               ? [
-                  ["ai", "Yapay zekayla hazırla", "Hedefe ve dolu günlere göre"],
-                  ["tpl", "Hazır program", "Örneklerden seç, saati ayarla"],
-                  ["blank", "Kendim hazırla", "Gün gün yaz"],
-                  ["file", "PDF ya da yazıdan oku", "Elindeki programı yükle"],
+                  ["ai", tr("Yapay zekayla hazırla"), tr("Hedefe ve dolu günlere göre")],
+                  ["tpl", tr("Hazır program"), tr("Örneklerden seç, saati ayarla")],
+                  ["blank", tr("Kendim hazırla"), tr("Gün gün yaz")],
+                  ["file", tr("PDF ya da yazıdan oku"), tr("Elindeki programı yükle")],
                 ]
               : [
-                  ["blank", "Kendim hazırla", "Gün gün yaz, sporculara gönder"],
-                  ["tpl", "Hazır program", "Örneklerden seç, saati sen ayarla"],
-                  ["uzman", "Uzmanla çalış", "Programını bir antrenör hazırlasın"],
+                  ["blank", tr("Kendim hazırla"), tr("Gün gün yaz, sporculara gönder")],
+                  ["tpl", tr("Hazır program"), tr("Örneklerden seç, saati sen ayarla")],
+                  ["uzman", tr("Uzmanla çalış"), tr("Programını bir antrenör hazırlasın")],
                 ]
             ).map(([k, l, sub]) => (
               <button key={k} type="button" disabled={busy} onClick={() => (k === "blank" ? onBlank({ ...pre, time: "" }, f) : setMode(k))} className="flex min-h-16 w-full items-center gap-3 px-3.5 py-3 text-left transition active:bg-bg">
@@ -428,21 +429,21 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
                   <b className="block text-[1rem] font-semibold">{l}</b>
                   <small className="block truncate text-[0.8125rem] text-mut">{sub}</small>
                 </span>
-                {k === "uzman" && <span className="rounded-full bg-acc/10 px-2 py-0.5 text-[0.75rem] font-semibold text-acc">Yeni</span>}
+                {k === "uzman" && <span className="rounded-full bg-acc/10 px-2 py-0.5 text-[0.75rem] font-semibold text-acc">{tr("Yeni")}</span>}
                 <Icon name="chev" className="size-4 shrink-0 text-mut" />
               </button>
             ))}
           </div>
           {!uzmanAd && (
           <button type="button" aria-expanded={others} onClick={() => setOthers(!others)} className="mt-2 h-11 px-1 text-[0.9375rem] font-semibold text-acc">
-            ⋯ Diğer yollar
+            {tr("⋯ Diğer yollar")}
           </button>
           )}
           {others && (
             <div className="divide-y divide-line overflow-hidden rounded-[1.25rem] border border-line bg-card">
               {[
-                ["ai", "Yapay zekayla hazırla"],
-                ["file", "PDF ya da yazıdan oku"],
+                ["ai", tr("Yapay zekayla hazırla")],
+                ["file", tr("PDF ya da yazıdan oku")],
               ].map(([k, l]) => (
                 <button key={k} type="button" onClick={() => setMode(k)} className="flex min-h-[3.25rem] w-full items-center justify-between px-3.5 text-left text-[0.9375rem] transition active:bg-bg">
                   {l}
@@ -455,7 +456,7 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
       ) : (
         <button type="button" onClick={() => setMode("")} className="mt-3 flex h-10 items-center gap-1 text-[0.9375rem] font-semibold text-acc">
           <Icon name="chev" className="size-4 rotate-180" />
-          {{ tpl: "Hazır program", uzman: "Uzmanla çalış", ai: "Yapay zekayla hazırla", file: "PDF ya da yazıdan oku" }[mode]}
+          {{ tpl: tr("Hazır program"), uzman: tr("Uzmanla çalış"), ai: tr("Yapay zekayla hazırla"), file: tr("PDF ya da yazıdan oku") }[mode]}
         </button>
       )}
       {mode === "uzman" && (
@@ -468,24 +469,24 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
           <Box title="Elindeki program" note="PDF, fotoğraf ya da metin">
             <label className="flex h-12 cursor-pointer items-center gap-2.5 rounded-xl bg-bg px-3 text-[0.875rem] font-semibold">
               <Icon name="paperclip" className="size-5 shrink-0 text-acc" />
-              <span className="min-w-0 flex-1 truncate">{file ? file.name : "PDF ya da fotoğraf seç"}</span>
+              <span className="min-w-0 flex-1 truncate">{file ? file.name : tr("PDF ya da fotoğraf seç")}</span>
               {file && (
-                <button type="button" aria-label="Dosyayı kaldır" onClick={(e) => (e.preventDefault(), setFile(null))} data-press className="btn btn-icon btn-sm size-7 text-mut">
+                <button type="button" aria-label={tr("Dosyayı kaldır")} onClick={(e) => (e.preventDefault(), setFile(null))} data-press className="btn btn-icon btn-sm size-7 text-mut">
                   <Icon name="x" className="size-4" />
                 </button>
               )}
               <input type="file" accept="application/pdf,image/*,text/plain,.pdf,.txt" className="hidden" onChange={(e) => (setFile(e.target.files?.[0] || null), (e.target.value = ""))} />
             </label>
-            <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={5} placeholder="ya da programın metnini buraya yapıştır" className="mt-2 w-full min-w-0 resize-y rounded-xl bg-bg px-3 py-2.5 text-[0.875rem] outline-none" />
-            <p className="mt-2 text-[0.75rem] leading-snug text-mut">Yapay zeka bütün antrenmanları, set, tekrar, süre, dinlenme, nefes, çanta ağırlığı ve notlarla okur. Sonra düzenleyip kaydedersin.</p>
+            <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={5} placeholder={tr("ya da programın metnini buraya yapıştır")} className="mt-2 w-full min-w-0 resize-y rounded-xl bg-bg px-3 py-2.5 text-[0.875rem] outline-none" />
+            <p className="mt-2 text-[0.75rem] leading-snug text-mut">{tr("Yapay zeka bütün antrenmanları, set, tekrar, süre, dinlenme, nefes, çanta ağırlığı ve notlarla okur. Sonra düzenleyip kaydedersin.")}</p>
           </Box>
           <Box title="Eklemek istediğin" note="İsteğe bağlı">
-            <textarea value={ask} onChange={(e) => setAsk(e.target.value)} rows={2} placeholder="ör. Salı ve perşembe 17:45, 4 hafta; Cuma günü olmasın" className="w-full min-w-0 resize-y rounded-xl bg-bg px-3 py-2.5 text-[0.875rem] outline-none" />
+            <textarea value={ask} onChange={(e) => setAsk(e.target.value)} rows={2} placeholder={tr("ör. Salı ve perşembe 17:45, 4 hafta; Cuma günü olmasın")} className="w-full min-w-0 resize-y rounded-xl bg-bg px-3 py-2.5 text-[0.875rem] outline-none" />
           </Box>
         </>
       )}
       {mode === "tpl" && (
-        <Box title="Hazır programlar" note={who ? `${whoName} için` : ""}>
+        <Box title="Hazır programlar" note={who ? tr("{n} için", { n: whoName }) : ""}>
           <div className="space-y-2">
             {tplList.map((t) => {
               const on = tpl === t.id;
@@ -497,11 +498,11 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
                   </button>
                   {on && (
                     <div className="mt-3">
-                      <small className="mb-1.5 block text-[0.75rem] font-semibold text-mut">Saat</small>
+                      <small className="mb-1.5 block text-[0.75rem] font-semibold text-mut">{tr("Saat")}</small>
                       <div className="grid grid-cols-2 rounded-xl bg-card p-[3px]">
                         {[
-                          [false, "Tam gün"],
-                          [true, "Saat seç"],
+                          [false, tr("Tam gün")],
+                          [true, tr("Saat seç")],
                         ].map(([k, l]) => (
                           <button key={l} type="button" aria-pressed={timed === k} onClick={() => setTimed(k)} className={`h-10 rounded-[0.625rem] text-[0.9375rem] transition ${timed === k ? "bg-acc text-white font-semibold" : "text-mut"}`}>
                             {l}
@@ -514,14 +515,14 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
                             <label key={dow} className="flex h-10 items-center justify-between rounded-xl bg-card px-3">
                               <span className="text-[0.875rem]">{DOW_LONG[dow]}</span>
                               <span className="flex items-center gap-2">
-                                {!times[dow] && <span className="text-[0.875rem] text-mut">Tam gün</span>}
-                                <input type="time" value={times[dow] || ""} onChange={(e) => setTimes((x) => ({ ...x, [dow]: e.target.value }))} aria-label={`${DOW_LONG[dow]} saati`} className={`appearance-none bg-transparent text-right text-[0.9375rem] font-semibold outline-none ${times[dow] ? "" : "w-8 opacity-40"}`} />
+                                {!times[dow] && <span className="text-[0.875rem] text-mut">{tr("Tam gün")}</span>}
+                                <input type="time" value={times[dow] || ""} onChange={(e) => setTimes((x) => ({ ...x, [dow]: e.target.value }))} aria-label={tr("{n} saati", { n: DOW_LONG[dow] })} className={`appearance-none bg-transparent text-right text-[0.9375rem] font-semibold outline-none ${times[dow] ? "" : "w-8 opacity-40"}`} />
                               </span>
                             </label>
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-1.5 text-[0.75rem] text-mut">Gün içinde boş olunca yapılır.</p>
+                        <p className="mt-1.5 text-[0.75rem] text-mut">{tr("Gün içinde boş olunca yapılır.")}</p>
                       )}
                     </div>
                   )}
@@ -529,13 +530,13 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
               );
             })}
           </div>
-          <p className="mt-2 text-[0.75rem] leading-snug text-mut">Ekledikten sonra da her günün saati değişir.</p>
+          <p className="mt-2 text-[0.75rem] leading-snug text-mut">{tr("Ekledikten sonra da her günün saati değişir.")}</p>
         </Box>
       )}
       {(mode === "file" || (mode === "tpl" && tpl)) && (
         <Box title="Başlangıç">
           <label className="flex h-11 items-center justify-between rounded-xl bg-bg px-3">
-            <span className="text-[0.875rem] text-mut">İlk hafta</span>
+            <span className="text-[0.875rem] text-mut">{tr("İlk hafta")}</span>
             <input type="date" value={start} min={todayStr()} onChange={(e) => setStart(e.target.value)} className="appearance-none bg-transparent text-right text-[0.9375rem] font-semibold outline-none" />
           </label>
         </Box>
@@ -543,7 +544,7 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
       {mode === "ai" && (
       <>
       <Box title="Ne için">{chips(GOALS, f.goal, (k) => set("goal", k))}</Box>
-      <Box title="Günler ve saat" note={sorted.length ? `Haftada ${sorted.length} gün` : "En az bir gün seç"}>
+      <Box title="Günler ve saat" note={sorted.length ? tr("Haftada {n} gün", { n: sorted.length }) : "En az bir gün seç"}>
         <div className="grid grid-cols-7 gap-1.5">
           {DOWS.slice(1).map((d, i) => {
             const on = days.includes(i + 1);
@@ -557,7 +558,7 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
         <div className="mt-3 flex flex-wrap gap-2">
           {SLOTS.map((s) => (
             <button key={s[0]} type="button" aria-pressed={slot === s[0]} onClick={() => pickSlot(s)} className={pill(slot === s[0])}>
-              {slot === s[0] ? `${s[1]} ${time}` : s[1]}
+              {slot === s[0] ? `${tr(s[1])} ${time}` : tr(s[1])}
             </button>
           ))}
           {!slotName && <span className={pill(true)}>{time}</span>}
@@ -566,7 +567,7 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
 
       {/* Ayrıntılar: varsayılanlar yazılı, istenirse açılır */}
       <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="mt-3 flex w-full items-center gap-2 rounded-[1.25rem] border border-line bg-card px-3.5 py-3 text-left">
-        <b className="shrink-0 text-[0.9375rem] font-bold">Ayrıntılar</b>
+        <b className="shrink-0 text-[0.9375rem] font-bold">{tr("Ayrıntılar")}</b>
         <small className="min-w-0 flex-1 truncate text-right text-[0.8125rem] text-mut">{more ? "" : details}</small>
         <Icon name="chev" className={`size-4 shrink-0 text-mut transition-transform ${more ? "-rotate-90" : "rotate-90"}`} />
       </button>
@@ -576,24 +577,24 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
           {who && (
             <Box title="Yaşı ve sporu" note={ageSrc === "birth" ? "Yaş doğum tarihinden" : ""}>
               <div className="flex items-center gap-3">
-                <button type="button" aria-label="Azalt" onClick={() => (set("age", Math.max(6, (f.age || 12) - 1)), setAgeSrc("hand"))} data-press className="btn btn-round size-10">−</button>
-                <span className="min-w-16 text-center text-[1.375rem] font-bold tabular-nums">{f.age ? `${f.age} yaş` : "—"}</span>
-                <button type="button" aria-label="Artır" onClick={() => (set("age", Math.min(60, (f.age || 11) + 1)), setAgeSrc("hand"))} data-press className="btn btn-round size-10">+</button>
+                <button type="button" aria-label={tr("Azalt")} onClick={() => (set("age", Math.max(6, (f.age || 12) - 1)), setAgeSrc("hand"))} data-press className="btn btn-round size-10">−</button>
+                <span className="min-w-16 text-center text-[1.375rem] font-bold tabular-nums">{f.age ? tr("{n} yaş", { n: f.age }) : "—"}</span>
+                <button type="button" aria-label={tr("Artır")} onClick={() => (set("age", Math.min(60, (f.age || 11) + 1)), setAgeSrc("hand"))} data-press className="btn btn-round size-10">+</button>
               </div>
               <div className="mt-3">{chips(SPORTS, f.sport, (k) => set("sport", k))}</div>
             </Box>
           )}
           <Box title="Saat ve süre">
             <label className="flex h-11 items-center justify-between rounded-xl bg-bg px-3">
-              <span className="text-[0.875rem] text-mut">Saat</span>
+              <span className="text-[0.875rem] text-mut">{tr("Saat")}</span>
               <input type="time" value={time} onChange={(e) => (setTime(e.target.value), setSlot(""))} className="appearance-none bg-transparent text-right text-[0.9375rem] font-semibold outline-none" />
             </label>
-            <small className="mb-1.5 mt-3 block text-[0.75rem] font-semibold text-mut">Her antrenman</small>
+            <small className="mb-1.5 mt-3 block text-[0.75rem] font-semibold text-mut">{tr("Her antrenman")}</small>
             <Segment list={[30, 45, 60, 90]} value={min} onChange={setMin} unit="dk" />
-            <small className="mb-1.5 mt-3 block text-[0.75rem] font-semibold text-mut">Program</small>
+            <small className="mb-1.5 mt-3 block text-[0.75rem] font-semibold text-mut">{tr("Program")}</small>
             <Segment list={[4, 6, 8, 12]} value={weeks} onChange={setWeeks} unit="hafta" />
             <label className="mt-3 flex h-11 items-center justify-between rounded-xl bg-bg px-3">
-              <span className="text-[0.875rem] text-mut">Başlangıç</span>
+              <span className="text-[0.875rem] text-mut">{tr("Başlangıç")}</span>
               <input type="date" value={start} min={todayStr()} onChange={(e) => setStart(e.target.value)} className="appearance-none bg-transparent text-right text-[0.9375rem] font-semibold outline-none" />
             </label>
           </Box>
@@ -613,7 +614,7 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
         {mode === "tpl" && tpl && (
           <div className="pb-2">
             <Button loading={busy} disabled={!!seed} onClick={() => addTpl(tpl)}>
-              {seed || "Programı ekle"}
+              {seed || tr("Programı ekle")}
             </Button>
           </div>
         )}
@@ -621,19 +622,19 @@ export function NewProgram({ open, onClose, profile, onAsk, onBlank, onImport, o
           <div className="flex flex-col gap-1 pb-2">
             <Button loading={busy} disabled={!file && paste.trim().length < 30} onClick={() => onImport?.({ file, text: paste, ask }, f, pre)}>
               <Icon name="spark" className="size-5" />
-              Programı oku
+              {tr("Programı oku")}
             </Button>
-            {busy && <small className="text-center text-[0.75rem] text-mut">Uzun programlarda bir dakika sürebilir.</small>}
+            {busy && <small className="text-center text-[0.75rem] text-mut">{tr("Uzun programlarda bir dakika sürebilir.")}</small>}
           </div>
         )}
         {mode === "ai" && (
         <div className="flex flex-col gap-1">
           <Button loading={busy} disabled={!!missing} onClick={() => onAsk(text(), f, pre)}>
             <Icon name="spark" className="size-5" />
-            {who ? "Programı hazırla" : "Programımı hazırla"}
+            {who ? tr("Programı hazırla") : tr("Programımı hazırla")}
           </Button>
           <button type="button" disabled={busy || !!missing} onClick={() => onBlank(pre, f)} data-press className="btn btn-text btn-sm text-mut">
-            Kendim hazırlayacağım
+            {tr("Kendim hazırlayacağım")}
           </button>
         </div>
         )}
