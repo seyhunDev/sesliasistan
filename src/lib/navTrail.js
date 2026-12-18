@@ -122,6 +122,19 @@ export const canGoBack = () => trail.length > 1;
 // hemen yeniden geri basınca hiçbir şey olmuyordu. Geri gidilemediyse (iz tarayıcı geçmişiyle
 // uyuşmuyor: iPhone uygulamayı yeniden açınca geçmiş boş olabilir) kısa süre sonra adres hâlâ
 // aynıysa üst sayfaya gidilir; böylece düğme hiçbir zaman "tepkisiz" kalmaz.
+// Gömülü çerçeveden çıkış (Velora Sailing /sailing): çerçevenin kendi gezinmeleri tarayıcı geçmişine girdiği için router.back önce
+// onları geri alır (çerçeve eski sayfasına döner). Burada izdeki önceki sayfaya (yoksa href) doğrudan gidilir; gidilen sayfa
+// bulunulan sayfanın yerine geçer, iz de bir kısalır (oradan geri basınca gelinen yerin öncesine dönülür).
+export function leaveTo(router, href = "/") {
+  if (typeof window === "undefined") return;
+  const prev = installed && trail.length > 1 ? trail[trail.length - 2] : href;
+  if (installed && trail.length > 1) {
+    trail = trail.slice(0, -1);
+    save();
+  }
+  router.replace(prev);
+}
+
 const WAIT = 600;
 const WAIT_DOC = 3000; // önceki kayıt başka bir tam yüklemeden: tarayıcı o sayfayı yeniden yükler, daha uzun sürebilir
 let pending = 0;
