@@ -13,6 +13,7 @@ import { useNow } from "@/hooks/useNow";
 import { weekdayOf } from "@/lib/agenda";
 import { compressImage } from "@/lib/image";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr } from "@/lib/i18n";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -61,14 +62,14 @@ export function DersCard({ tile = false }) {
     const input = <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhoto} />;
     if (mine.length)
       return (
-        <Link href="/schedule" data-press aria-label="Ders programı" className="sh-tile">
+        <Link href="/schedule" data-press aria-label={tr("Ders programı")} className="sh-tile">
           <span className="sh-k">
             {cur ? (
               <>
-                Ders · <span className="sh-lime">{isNow(cur) ? "şimdi" : "sıradaki"}</span>
+                {tr("Ders ·")} <span className="sh-lime">{isNow(cur) ? tr("şimdi") : tr("sıradaki")}</span>
               </>
             ) : (
-              "Ders programı"
+              tr("Ders programı")
             )}
           </span>
           {cur ? (
@@ -87,8 +88,8 @@ export function DersCard({ tile = false }) {
     return (
       <>
         {input}
-        <button type="button" data-press onClick={() => setPick(true)} disabled={busy} aria-label="Ders programı ekle" className="sh-tile">
-          <span className="sh-k">Ders programı</span>
+        <button type="button" data-press onClick={() => setPick(true)} disabled={busy} aria-label={tr("Ders programı ekle")} className="sh-tile">
+          <span className="sh-k">{tr("Ders programı")}</span>
           <span className="sh-ders-add">
             <b className="sh-c">{busy ? "Okunuyor…" : "Ekle"}</b>
             {!busy && <span aria-hidden="true">+</span>}
@@ -100,29 +101,29 @@ export function DersCard({ tile = false }) {
   }
 
   return (
-    <section aria-label="Ders programı" className="flex flex-col gap-2.5 rounded-[1.5rem] bg-acc px-4 py-3.5 text-white">
+    <section aria-label={tr("Ders programı")} className="flex flex-col gap-2.5 rounded-[1.5rem] bg-acc px-4 py-3.5 text-white">
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhoto} />
       <div className="flex items-center gap-2">
         <Link href="/schedule" className="min-w-0 flex-1 truncate text-[1.0625rem] font-semibold">
-          {mine.length ? "Ders programı · Bugün" : "Ders programı"}
+          {mine.length ? tr("Ders programı · Bugün") : tr("Ders programı")}
         </Link>
         {mine.length > 0 && (
           <button type="button" data-press onClick={photo} disabled={busy} className="btn btn-sm shrink-0 bg-white/20 text-white">
-            {busy ? "Okunuyor…" : "Güncelle"}
+            {busy ? tr("Okunuyor…") : tr("Güncelle")}
           </button>
         )}
       </div>
       {!mine.length && (
         <div className="flex gap-2">
           <button type="button" data-press onClick={photo} disabled={busy} className="btn btn-sm bg-white text-acc">
-            {busy ? "Okunuyor…" : "Fotoğrafla ekle"}
+            {busy ? tr("Okunuyor…") : tr("Fotoğrafla ekle")}
           </button>
           <Link href="/schedule?yeni=1" data-press className="btn btn-sm bg-white/20 text-white">
-            Elle ekle
+            {tr("Elle ekle")}
           </Link>
         </div>
       )}
-      {mine.length > 0 && !list.length && <p className="text-[0.875rem] opacity-85">Bugün ders yok</p>}
+      {mine.length > 0 && !list.length && <p className="text-[0.875rem] opacity-85">{tr("Bugün ders yok")}</p>}
       {list.length > 0 && (
         <Link href="/schedule" className="flex flex-col gap-0.5">
           {list.map((l) => (
@@ -142,10 +143,10 @@ function DersPick({ onClose, onPhoto }) {
   const router = useRouter();
   useEsc(true, onClose);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Ders programı ekle" data-theme="light" className={`shm-dim kg-m ${liveHead.variable}`} onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label={tr("Ders programı ekle")} data-theme="light" className={`shm-dim kg-m ${liveHead.variable}`} onClick={onClose}>
       <div className="shm-sheet" onClick={(e) => e.stopPropagation()}>
         <span className="shm-grab" aria-hidden="true" />
-        <h2 className="sh-c shm-title">Ders programı ekle</h2>
+        <h2 className="sh-c shm-title">{tr("Ders programı ekle")}</h2>
         <button
           type="button"
           data-press
@@ -157,8 +158,8 @@ function DersPick({ onClose, onPhoto }) {
         >
           <Icon name="camera" className="size-5" />
           <span>
-            <b>Fotoğraftan</b>
-            <small>Programın fotoğrafını çek, dersler okunur</small>
+            <b>{tr("Fotoğraftan")}</b>
+            <small>{tr("Programın fotoğrafını çek, dersler okunur")}</small>
           </span>
         </button>
         <button
@@ -172,8 +173,8 @@ function DersPick({ onClose, onPhoto }) {
         >
           <Icon name="edit" className="size-5" />
           <span>
-            <b>Elle</b>
-            <small>Dersleri tek tek yaz</small>
+            <b>{tr("Elle")}</b>
+            <small>{tr("Dersleri tek tek yaz")}</small>
           </span>
         </button>
       </div>

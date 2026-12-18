@@ -15,6 +15,7 @@ import { deleteMeeting, listMeetings, saveMeeting } from "@/lib/meeting/store";
 import { toWav16k } from "@/lib/speech/wav";
 import { summarizeMeeting, transcribeChunk } from "@/services/meetingService";
 import { Loader } from "@/components/ui/Loader";
+import { t as tr } from "@/lib/i18n";
 
 const mmss = clock;
 const stamp = () => Date.now();
@@ -41,7 +42,7 @@ async function processMeeting(m, who) {
   }
   if (text.length < 20) {
     await deleteMeeting(m.id);
-    throw new Error("Konuşma algılanmadı, kayıt silindi.");
+    throw new Error(tr("Konuşma algılanmadı, kayıt silindi."));
   }
   try {
     const result = await summarizeMeeting(text, who);
@@ -101,7 +102,7 @@ export function MeetingSheet({ open, onClose }) {
 
   async function finish() {
     setView("work");
-    setWork("Son parçalar yazıya çevriliyor…");
+    setWork(tr("Son parçalar yazıya çevriliyor…"));
     const r = await rec.stop();
     const t = stamp();
     const id = live.current?.id || `m${t}`;
@@ -123,7 +124,7 @@ export function MeetingSheet({ open, onClose }) {
 
   async function run(m) {
     setView("work");
-    setWork("Yapay zeka konuşmayı inceliyor…");
+    setWork(tr("Yapay zeka konuşmayı inceliyor…"));
     try {
       const o = await processMeeting(m, who);
       setOut(o);
@@ -152,7 +153,7 @@ export function MeetingSheet({ open, onClose }) {
   // Gönderilmemiş mesaj varsa ekrandan çıkmadan sorulur
   const unsentOk = async () => {
     const n = msgs.filter((m) => m.state !== "sent").length;
-    return !n || (await confirmAsk({ title: "Devam edilsin mi?", text: `${n} mesaj gönderilmedi.`, yes: "Devam", danger: false }));
+    return !n || (await confirmAsk({ title: "Devam edilsin mi?", text: tr("{n} mesaj gönderilmedi.", { n: n }), yes: "Devam", danger: false }));
   };
 
   async function toDrafts() {
@@ -185,10 +186,10 @@ export function MeetingSheet({ open, onClose }) {
   const r = out?.result;
 
   return (
-    <Screen open={open} onClose={close} title="Toplantı modu">
+    <Screen open={open} onClose={close} title={tr("Toplantı modu")}>
       <header className="flex shrink-0 items-center justify-between px-5 py-3">
-        <h2 className="text-xl font-bold tracking-tight">Toplantı modu</h2>
-        <button onClick={close} aria-label="Kapat" data-press className="btn btn-round btn-sm text-mut">
+        <h2 className="text-xl font-bold tracking-tight">{tr("Toplantı modu")}</h2>
+        <button onClick={close} aria-label={tr("Kapat")} data-press className="btn btn-round btn-sm text-mut">
           <Icon name="x" className="size-[1.125rem]" />
         </button>
       </header>
@@ -200,16 +201,16 @@ export function MeetingSheet({ open, onClose }) {
               <span className="mx-auto grid size-16 place-items-center rounded-full bg-acc/10 text-acc">
                 <Icon name="users" className="size-8" />
               </span>
-              <p className="mt-3 text-[1.0625rem] font-semibold">Toplantıyı dinleyeyim</p>
-              <p className="mt-1 text-[0.875rem] text-mut">Sen bitirene kadar dinlerim. Bitince kimin ne yapacağını, gönderilecek mesajları, planları ve başlıklı özeti çıkarırım; sen onaylayınca kaydederim. Telefonu toplantı boyunca bu ekranda açık bırak.</p>
+              <p className="mt-3 text-[1.0625rem] font-semibold">{tr("Toplantıyı dinleyeyim")}</p>
+              <p className="mt-1 text-[0.875rem] text-mut">{tr("Sen bitirene kadar dinlerim. Bitince kimin ne yapacağını, gönderilecek mesajları, planları ve başlıklı özeti çıkarırım; sen onaylayınca kaydederim. Telefonu toplantı boyunca bu ekranda açık bırak.")}</p>
               <button onClick={begin} className={`${btn} mt-5 w-full bg-acc text-white`}>
-                <Icon name="mic" className="size-5" /> Kaydı başlat
+                <Icon name="mic" className="size-5" /> {tr("Kaydı başlat")}
               </button>
             </div>
 
             {pending.length > 0 && (
               <section className="mt-6">
-                <h3 className="px-1 text-[0.8125rem] font-semibold text-mut">Bekleyen toplantılar</h3>
+                <h3 className="px-1 text-[0.8125rem] font-semibold text-mut">{tr("Bekleyen toplantılar")}</h3>
                 <ul className="mt-2 space-y-2">
                   {pending.map((m) => {
                     const text = m.parts.map((p) => p.text).filter(Boolean).join(" ");
@@ -218,9 +219,9 @@ export function MeetingSheet({ open, onClose }) {
                         <p className="text-[0.9375rem] font-medium">{when(m.startedAt)} · {mmss(m.sec * 1000)}</p>
                         <p className="text-[0.8125rem] text-mut">{m.cut ? "Kayıt yarıda kaldı, o ana kadarki kısım saklı" : m.status === "stt" ? "Ses yazıya çevrilemedi, kayıt saklı" : "Metin hazır, özet çıkarılamadı"}</p>
                         <div className="mt-2.5 flex flex-wrap gap-2">
-                          <button onClick={() => run({ ...m, cut: false })} data-press className="btn btn-primary btn-sm">Özetle</button>
-                          {text && <button onClick={() => asNote(text)} data-press className="btn btn-secondary btn-sm">Not olarak kaydet</button>}
-                          <button onClick={() => deleteMeeting(m.id).then(refresh)} data-press className="btn btn-danger btn-sm">Sil</button>
+                          <button onClick={() => run({ ...m, cut: false })} data-press className="btn btn-primary btn-sm">{tr("Özetle")}</button>
+                          {text && <button onClick={() => asNote(text)} data-press className="btn btn-secondary btn-sm">{tr("Not olarak kaydet")}</button>}
+                          <button onClick={() => deleteMeeting(m.id).then(refresh)} data-press className="btn btn-danger btn-sm">{tr("Sil")}</button>
                         </div>
                       </li>
                     );
@@ -235,13 +236,13 @@ export function MeetingSheet({ open, onClose }) {
           <div className="fade-in flex min-h-full flex-col">
             <div className="rounded-2xl border border-line bg-card p-5 text-center">
               <p className={`flex items-center justify-center gap-2 text-[0.8125rem] font-semibold ${paused ? "text-amber-700" : "text-rec"}`}>
-                {paused ? "Dinleme durdu" : <><i className="rec-dot" /> Dinliyorum</>}
+                {paused ? "Dinleme durdu" : <><i className="rec-dot" /> {tr("Dinliyorum")}</>}
               </p>
               <p className="mt-2 text-[2.75rem] font-bold tabular-nums leading-none">{mmss(rec.elapsed)}</p>
               <p className="mt-1.5 text-[0.8125rem] text-mut">{paused ? "Mikrofon kesildi. Şimdiye kadarki kısım saklı." : "Sen bitirene kadar dinlerim"}</p>
               {paused ? (
                 <button onClick={rec.resume} className={`${btn} mt-4 w-full bg-acc text-white`}>
-                  <Icon name="mic" className="size-5" /> Dinlemeye devam et
+                  <Icon name="mic" className="size-5" /> {tr("Dinlemeye devam et")}
                 </button>
               ) : (
                 <div className="mt-4 flex h-8 items-center justify-center gap-1" aria-hidden="true">
@@ -254,18 +255,18 @@ export function MeetingSheet({ open, onClose }) {
 
             <h3 className="mt-5 px-1 text-[0.8125rem] font-semibold text-mut">Metin (dakikada bir güncellenir)</h3>
             <div ref={listRef} className="mt-2 max-h-[34vh] min-h-24 overflow-y-auto rounded-2xl border border-line bg-card p-3.5 text-[0.9375rem] leading-relaxed">
-              {rec.parts.length === 0 && <p className="text-mut">İlk dakika bitince metin burada görünecek…</p>}
+              {rec.parts.length === 0 && <p className="text-mut">{tr("İlk dakika bitince metin burada görünecek…")}</p>}
               {rec.parts.map((p, i) => (
                 <p key={i} className={p.state === "ok" ? "" : "text-mut"}>
-                  {p.state === "ok" ? p.text || "…" : p.state === "wait" ? "Yazıya çevriliyor…" : "Bu bölüm çevrilemedi, ses saklanıyor."}
+                  {p.state === "ok" ? p.text || "…" : p.state === "wait" ? tr("Yazıya çevriliyor…") : tr("Bu bölüm çevrilemedi, ses saklanıyor.")}
                 </p>
               ))}
             </div>
 
             <div className="mt-auto flex gap-2.5 pt-5">
-              <button onClick={abort} className={`${btn} flex-1 border border-line bg-card`}>Vazgeç</button>
+              <button onClick={abort} className={`${btn} flex-1 border border-line bg-card`}>{tr("Vazgeç")}</button>
               <button onClick={finish} className={`${btn} flex-[1.6] bg-acc text-white`}>
-                <Icon name="stop" className="size-4" /> Bitir ve çıkar
+                <Icon name="stop" className="size-4" /> {tr("Bitir ve çıkar")}
               </button>
             </div>
           </div>
@@ -275,7 +276,7 @@ export function MeetingSheet({ open, onClose }) {
           <div className="fade-in flex flex-col items-center py-16 text-center">
             <Loader size="lg" />
             <p className="mt-4 text-[1rem] font-semibold">{work}</p>
-            <p className="mt-1 text-[0.8125rem] text-mut">Uzun toplantıda biraz sürebilir.</p>
+            <p className="mt-1 text-[0.8125rem] text-mut">{tr("Uzun toplantıda biraz sürebilir.")}</p>
           </div>
         )}
 
@@ -310,7 +311,7 @@ export function MeetingSheet({ open, onClose }) {
                       <p className="flex items-center gap-1.5 text-[0.875rem] font-semibold">
                         <Icon name="chat" className="size-4 text-acc" />
                         {m.dest?.name || m.to}
-                        {!m.dest && <span className="font-normal text-amber-700">· uygulamada bulunamadı</span>}
+                        {!m.dest && <span className="font-normal text-amber-700">{tr("· uygulamada bulunamadı")}</span>}
                       </p>
                       <textarea
                         value={m.text}
@@ -322,17 +323,17 @@ export function MeetingSheet({ open, onClose }) {
                       <div className="mt-2 flex justify-end gap-2">
                         {m.dest ? (
                           m.state === "sent" ? (
-                            <span className="flex items-center gap-1 text-[0.8125rem] font-semibold text-emerald-700"><Icon name="check" className="size-4" /> Gönderildi</span>
+                            <span className="flex items-center gap-1 text-[0.8125rem] font-semibold text-emerald-700"><Icon name="check" className="size-4" /> {tr("Gönderildi")}</span>
                           ) : (
                             <>
-                              <button onClick={() => setMsgs((l) => l.filter((_, k) => k !== i))} disabled={!!m.state} data-press className="btn btn-text btn-sm text-mut">Gönderme</button>
+                              <button onClick={() => setMsgs((l) => l.filter((_, k) => k !== i))} disabled={!!m.state} data-press className="btn btn-text btn-sm text-mut">{tr("Gönderme")}</button>
                               <button onClick={() => sendMsg(i)} disabled={!!m.state} data-press className="btn btn-primary btn-sm">{m.state === "sending" ? "Gönderiliyor…" : "Gönder"}</button>
                             </>
                           )
                         ) : (
                           <>
-                            <button onClick={() => setMsgs((l) => l.filter((_, k) => k !== i))} data-press className="btn btn-text btn-sm text-mut">Kaldır</button>
-                            <button onClick={() => navigator.clipboard?.writeText(m.text).then(() => toast("Mesaj kopyalandı"), () => {})} data-press className="btn btn-secondary btn-sm">Kopyala</button>
+                            <button onClick={() => setMsgs((l) => l.filter((_, k) => k !== i))} data-press className="btn btn-text btn-sm text-mut">{tr("Kaldır")}</button>
+                            <button onClick={() => navigator.clipboard?.writeText(m.text).then(() => toast("Mesaj kopyalandı"), () => {})} data-press className="btn btn-secondary btn-sm">{tr("Kopyala")}</button>
                           </>
                         )}
                       </div>
@@ -343,7 +344,7 @@ export function MeetingSheet({ open, onClose }) {
             )}
 
             <div className="rounded-2xl border border-line bg-card p-4">
-              <p className="text-[0.8125rem] font-semibold text-mut">Özet</p>
+              <p className="text-[0.8125rem] font-semibold text-mut">{tr("Özet")}</p>
               <p className="mt-1 text-[1.0625rem] font-semibold">{r.title}</p>
               {r.sections.map((sec, i) => (
                 <div key={i} className="mt-3">
@@ -357,7 +358,7 @@ export function MeetingSheet({ open, onClose }) {
               ))}
               {r.decisions.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-[0.9375rem] font-semibold">Kararlar</p>
+                  <p className="text-[0.9375rem] font-semibold">{tr("Kararlar")}</p>
                   <ul className="mt-1 space-y-1.5 text-[0.9375rem]">
                     {r.decisions.map((d, i) => (
                       <li key={i} className="flex gap-2"><Icon name="check" className="mt-0.5 size-4 shrink-0 text-emerald-600" />{d}</li>
@@ -368,9 +369,9 @@ export function MeetingSheet({ open, onClose }) {
             </div>
 
             <button onClick={toDrafts} className={`${btn} w-full bg-acc text-white`}>
-              {onlyTalk(r) ? "Özeti not olarak kaydet" : "Görevleri ve özeti onayla, kaydet"}
+              {onlyTalk(r) ? tr("Özeti not olarak kaydet") : tr("Görevleri ve özeti onayla, kaydet")}
             </button>
-            <button onClick={() => asNote(out.text)} data-press className="btn btn-text btn-sm w-full text-mut">Yalnızca tam metni not olarak kaydet</button>
+            <button onClick={() => asNote(out.text)} data-press className="btn btn-text btn-sm w-full text-mut">{tr("Yalnızca tam metni not olarak kaydet")}</button>
           </div>
         )}
 
@@ -379,13 +380,13 @@ export function MeetingSheet({ open, onClose }) {
             <span className="mx-auto grid size-14 place-items-center rounded-full bg-amber-100 text-amber-800">
               <Icon name="alert" className="size-7" />
             </span>
-            <p className="mt-3 text-[1.0625rem] font-semibold">Kayıt bu cihazda saklandı</p>
+            <p className="mt-3 text-[1.0625rem] font-semibold">{tr("Kayıt bu cihazda saklandı")}</p>
             <p className="mx-auto mt-1 max-w-[20rem] text-[0.875rem] text-mut">
               {out.saved === "stt" ? "Sesin bir kısmı yazıya çevrilemedi." : `Özet çıkarılamadı${out.error ? ` (${out.error})` : ""}.`} Toplantı modunda “Bekleyen toplantılar”dan tekrar özetleyebilirsin.
             </p>
             <div className="mx-auto mt-5 flex max-w-[20rem] flex-col gap-2">
-              {out.text && <button onClick={() => asNote(out.text)} className={`${btn} border border-line bg-card`}>Metni şimdi not olarak kaydet</button>}
-              <button onClick={() => setView("home")} className={`${btn} bg-acc text-white`}>Tamam</button>
+              {out.text && <button onClick={() => asNote(out.text)} className={`${btn} border border-line bg-card`}>{tr("Metni şimdi not olarak kaydet")}</button>}
+              <button onClick={() => setView("home")} className={`${btn} bg-acc text-white`}>{tr("Tamam")}</button>
             </div>
           </div>
         )}

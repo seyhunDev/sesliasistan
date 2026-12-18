@@ -13,6 +13,7 @@ import { addResults, importToast } from "@/features/athletes/resultsImport";
 import { hasShare, takeShared } from "@/lib/nativeIos";
 import { defaultRace } from "@/lib/raceResults";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr } from "@/lib/i18n";
 
 // Paylaş › Velora (Seyhun 2026-11-10 "WhatsApp grubuna gelen sonuçları direkt uygulamaya"): WhatsApp'taki sonuç PDF'i ya da
 // fotoğrafı iPhone'un paylaşma ekiyle (mobil/ios/App/VeloraPaylas) gelir, Velora açılınca bu pencere çıkar. Yarış seçilir (bugün
@@ -76,7 +77,7 @@ export function SharedResults() {
 
   return (
     <>
-      <Sheet open={files.length > 0} onClose={close} title="Sonuç ekle" footer={<SheetActions onCancel={close} yes="Ekle" onYes={add} disabled={!race} />}>
+      <Sheet open={files.length > 0} onClose={close} title={tr("Sonuç ekle")} footer={<SheetActions onCancel={close} yes={tr("Ekle")} onYes={add} disabled={!race} />}>
         <RowList>
           {files.map((f, i) => (
             <Row key={`${f.name}-${i}`} title={f.name} sub={f.type === "application/pdf" ? "PDF" : "Fotoğraf"} chev={false} />
@@ -89,7 +90,7 @@ export function SharedResults() {
           </RowList>
         </div>
       </Sheet>
-      <PickSheet open={choose} onClose={() => setChoose(false)} title="Yarış" items={races.map((r) => ({ id: r.id, title: r.name || "Yarış", sub: raceWhen(r) }))} onPick={setPick} />
+      <PickSheet open={choose} onClose={() => setChoose(false)} title={tr("Yarış")} items={races.map((r) => ({ id: r.id, title: r.name || "Yarış", sub: raceWhen(r) }))} onPick={setPick} />
     </>
   );
 }

@@ -6,12 +6,13 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { BASLANGIC, DURUM, UCRETSIZ, kalanOf, paketGecerli } from "@/lib/paket";
 import { paketGetir } from "./paketApi";
 import { Row } from "@/features/settings/ui";
+import { t as tr } from "@/lib/i18n";
 
 // Paket sayacı (örnek: "Paketim · 15 sporcu", "11 / 15", "4 hak kaldı", limon çubuk); sınırsızda "Sınırsız"
 export function PaketSayac({ count, limit, paket, kulup = false }) {
   const sinirsiz = limit === Infinity;
   const kalan = kalanOf(count, limit);
-  const ad = sinirsiz ? "Sınırsız" : limit === UCRETSIZ ? `${BASLANGIC} · ${UCRETSIZ} sporcu` : `${limit} sporcu`;
+  const ad = sinirsiz ? tr("Sınırsız") : limit === UCRETSIZ ? tr("{n} · {m} sporcu", { n: tr(BASLANGIC), m: UCRETSIZ }) : tr("{n} sporcu", { n: limit });
   const bitis = paket?.until ? new Date(`${paket.until}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) : "";
   return (
     <div className="space-y-2 rounded-[1.25rem] border border-line bg-card p-4">
@@ -44,7 +45,7 @@ export function PaketKart() {
   if (!profile || profile.role !== "owner" || !v) return null;
   const limit = v.limit == null ? Infinity : v.limit;
   return (
-    <Link href="/settings/paket" data-press className="block [column-span:all]" aria-label="Paketim">
+    <Link href="/settings/paket" data-press className="block [column-span:all]" aria-label={tr("Paketim")}>
       <PaketSayac count={v.count} limit={limit} paket={v.paket && paketGecerli(v.paket) ? v.paket : null} />
       {v.istek && <p className="mt-2 px-1 text-[0.8125rem] font-semibold text-acc">{DURUM[v.istek.durum] || DURUM.bekliyor}</p>}
     </Link>
@@ -63,6 +64,6 @@ export function PaketRow() {
     };
   }, []);
   if (!profile || profile.role !== "owner") return null;
-  const sub = !v ? "" : v.limit == null ? "Sınırsız" : `${v.limit === UCRETSIZ ? `${BASLANGIC} · ` : ""}${v.count} / ${v.limit}`;
+  const sub = !v ? "" : v.limit == null ? tr("Sınırsız") : `${v.limit === UCRETSIZ ? `${BASLANGIC} · ` : ""}${v.count} / ${v.limit}`;
   return <Row title="Paketim" sub={v?.istek ? DURUM[v.istek.durum] || DURUM.bekliyor : sub} href="/settings/paket" />;
 }

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { card } from "@/components/ui/Page";
 import { KEY, cleanSail, fromGeo, shouldSend } from "@/lib/boatTrack";
 import { sendFix } from "./trackStore";
+import { t as tr } from "@/lib/i18n";
 
 const store = (id) => `takip:${id}`;
 const readSail = (id) => {
@@ -37,7 +38,7 @@ export function Tracker({ id, k }) {
     fetch(`/api/canli?id=${encodeURIComponent(id)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j) => on && (setSail((v) => v || readSail(id)), setRace({ name: j.race?.name || "Yarış", entries: (j.entries || []).filter((e) => cleanSail(e.sail)) })))
-      .catch(() => on && setErr("Yarış bulunamadı. Linki yeniden iste."));
+      .catch(() => on && setErr(tr("Yarış bulunamadı. Linki yeniden iste.")));
     return () => {
       on = false;
     };
@@ -57,7 +58,7 @@ export function Tracker({ id, k }) {
     wake();
     const onVis = () => {
       if (document.visibilityState === "visible") wake();
-      else setWarn("Ekran kapanınca konum gitmez. Uygulamayı açık bırak.");
+      else setWarn(tr("Ekran kapanınca konum gitmez. Uygulamayı açık bırak."));
     };
     document.addEventListener("visibilitychange", onVis);
     if (!navigator.geolocation) return;
@@ -66,14 +67,14 @@ export function Tracker({ id, k }) {
         const f = fromGeo(p);
         if (!f) return;
         setFix(f);
-        setWarn((w) => (w.startsWith("Konum izni") ? "" : w));
+        setWarn((w) => (w.startsWith(tr("Konum izni")) ? "" : w));
         if (!shouldSend(lastRef.current, f)) return;
         lastRef.current = f;
         sendFix(id, sail, k, f)
           .then(() => setSent((s) => ({ n: s.n + 1, t: Date.now() })))
-          .catch((e) => setWarn(/permission|insufficient/i.test(String(e?.code || e?.message)) ? "Takip kapalı ya da link eski. Yeni link iste." : "Gönderilemedi, yeniden deneniyor."));
+          .catch((e) => setWarn(/permission|insufficient/i.test(String(e?.code || e?.message)) ? tr("Takip kapalı ya da link eski. Yeni link iste.") : tr("Gönderilemedi, yeniden deneniyor.")));
       },
-      (e) => setWarn(e?.code === 1 ? "Konum izni verilmedi. Ayarlardan bu siteye konum izni ver." : "Konum alınamıyor, açık alanda bekle."),
+      (e) => setWarn(e?.code === 1 ? tr("Konum izni verilmedi. Ayarlardan bu siteye konum izni ver.") : tr("Konum alınamıyor, açık alanda bekle.")),
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
     );
     return () => {
@@ -101,7 +102,7 @@ export function Tracker({ id, k }) {
   if (!okKey || err) {
     return (
       <Shell>
-        <p className={`${card} px-4 py-4 text-[0.9375rem] font-semibold`}>{err || "Link eksik. Takip linkini yeniden iste."}</p>
+        <p className={`${card} px-4 py-4 text-[0.9375rem] font-semibold`}>{err || tr("Link eksik. Takip linkini yeniden iste.")}</p>
       </Shell>
     );
   }
@@ -111,15 +112,15 @@ export function Tracker({ id, k }) {
     return (
       <Shell title={race?.name}>
         <div className={`${card} px-4 py-6 text-center`}>
-          <div className="text-[0.8125rem] font-semibold text-mut">Yelken no</div>
+          <div className="text-[0.8125rem] font-semibold text-mut">{tr("Yelken no")}</div>
           <div className="text-[3.5rem] font-bold leading-none tabular-nums">{sail}</div>
-          <div className={`mt-4 text-[1.0625rem] font-semibold ${late || !sent.n ? "text-warn" : "text-ok"}`}>{sent.n ? (late ? `Son konum ${ago(age)}` : "Konum gidiyor") : "Konum bekleniyor"}</div>
+          <div className={`mt-4 text-[1.0625rem] font-semibold ${late || !sent.n ? "text-warn" : "text-ok"}`}>{sent.n ? (late ? tr("Son konum {n}", { n: ago(age) }) : tr("Konum gidiyor")) : tr("Konum bekleniyor")}</div>
           <div className="mt-1 text-[0.875rem] text-mut tabular-nums">{[fix?.acc != null ? `± ${fix.acc} m` : "", fix?.spd != null ? `${String(fix.spd).replace(".", ",")} kn` : "", sent.n ? `${sent.n} gönderim` : ""].filter(Boolean).join(" · ")}</div>
         </div>
-        {typeof navigator !== "undefined" && !navigator.geolocation ? <p className="rounded-[1rem] bg-warnbg px-4 py-3 text-[0.875rem] font-semibold text-warn">Bu telefon konum vermiyor.</p> : null}
+        {typeof navigator !== "undefined" && !navigator.geolocation ? <p className="rounded-[1rem] bg-warnbg px-4 py-3 text-[0.875rem] font-semibold text-warn">{tr("Bu telefon konum vermiyor.")}</p> : null}
         {warn ? <p className="rounded-[1rem] bg-warnbg px-4 py-3 text-[0.875rem] font-semibold text-warn">{warn}</p> : null}
         <Button variant="secondary" onClick={() => setRun(false)}>
-          Durdur
+          {tr("Durdur")}
         </Button>
       </Shell>
     );
@@ -129,7 +130,7 @@ export function Tracker({ id, k }) {
   const typed = cleanSail(q);
   return (
     <Shell title={race?.name}>
-      <input value={q} onChange={(e) => setQ(e.target.value)} inputMode="numeric" placeholder="Yelken no" className={`${card} w-full px-4 py-3 text-[1.25rem] font-semibold outline-none`} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} inputMode="numeric" placeholder={tr("Yelken no")} className={`${card} w-full px-4 py-3 text-[1.25rem] font-semibold outline-none`} />
       <div className={`${card} divide-y divide-line overflow-hidden`}>
         {!race ? <div className="px-4 py-3 text-mut">…</div> : null}
         {list.map((e) => {
@@ -149,7 +150,7 @@ export function Tracker({ id, k }) {
         ) : null}
       </div>
       <Button disabled={!sail} onClick={() => setRun(true)}>
-        {sail ? `${sail} · Başla` : "Başla"}
+        {sail ? tr("{n} · Başla", { n: sail }) : tr("Başla")}
       </Button>
     </Shell>
   );

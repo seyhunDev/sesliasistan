@@ -11,6 +11,7 @@ import { cleanMailFiles } from "@/features/mail/mailFiles";
 import { db } from "@/lib/firebase/clientApp";
 import { listMeetings } from "@/lib/meeting/store";
 import { Btn, Row } from "./ui";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Telefondaki veriyi taşı: bu telefonda kalan her şeyi Firebase'e gönderir.
 // 1) Gönderilmeyi bekleyen kayıtlar (internetsizken yazılanlar) 2) yalnız bu telefonda duran yarış evrakı (Storage'a)
@@ -22,10 +23,10 @@ const withValue = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() =
 function errText(code) {
   const c = String(code || "");
   if (!c) return "";
-  if (/unauthorized|permission/.test(c)) return "Firebase izin vermedi: Storage kuralları yayınlanmamış olabilir";
-  if (/retry-limit|deadline|zaman/.test(c)) return "Yükleme zamanında bitmedi: bağlantı zayıf";
-  if (/bucket|project-not-found|not-found/.test(c)) return "Firebase Storage açık değil";
-  if (/quota/.test(c)) return "Firebase kotası doldu";
+  if (/unauthorized|permission/.test(c)) return tr("Firebase izin vermedi: Storage kuralları yayınlanmamış olabilir");
+  if (/retry-limit|deadline|zaman/.test(c)) return tr("Yükleme zamanında bitmedi: bağlantı zayıf");
+  if (/bucket|project-not-found|not-found/.test(c)) return tr("Firebase Storage açık değil");
+  if (/quota/.test(c)) return tr("Firebase kotası doldu");
   return `Hata: ${c.slice(0, 60)}`;
 }
 
@@ -39,7 +40,7 @@ export function MoveAllRow() {
 
   const move = async () => {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return toast("İnternet yok, bağlanınca dene");
-    setBusy("Bekleyen kayıtlar gönderiliyor…");
+    setBusy(tr("Bekleyen kayıtlar gönderiliyor…"));
     setOut(null);
     try {
       const writes = await withTimeout(waitForPendingWrites(db), 20e3);
@@ -47,7 +48,7 @@ export function MoveAllRow() {
       let left = 0;
       let why = "";
       if (owner) {
-        setBusy("Yarış evrakı taşınıyor…");
+        setBusy(tr("Yarış evrakı taşınıyor…"));
         const r = await withValue(
           moveLocalExtras(profile.orgId || profile.uid, undefined, (p) => setBusy(`Yarış evrakı taşınıyor… %${Math.round(p * 100)}`)),
           5 * 60e3,
@@ -55,10 +56,10 @@ export function MoveAllRow() {
         if (r) ({ moved, left } = r);
         else {
           left = await localExtraCount().catch(() => 1);
-          why = "Yarış evrakı zamanında yüklenemedi";
+          why = tr("Yarış evrakı zamanında yüklenemedi");
         }
       } else left = await localExtraCount().catch(() => 0);
-      if (left && !why) why = "Bazı evrak yüklenemedi";
+      if (left && !why) why = tr("Bazı evrak yüklenemedi");
       const meetings = (await listMeetings().catch(() => [])).length;
       setOut({ ok: writes && left === 0, writes, moved, left, meetings, why });
     } catch (e) {
@@ -82,20 +83,20 @@ export function MoveAllRow() {
     } catch {}
     setBusy("");
     setOut((o) => ({ ...o, dropped: true }));
-    toast(n ? `${n} kopya ve uygulama dosyaları silindi` : "Uygulama dosyaları silindi");
+    toast(n ? tr("{n} kopya ve uygulama dosyaları silindi", { n: n }) : tr("Uygulama dosyaları silindi"));
   };
 
   const text = !out
     ? ""
     : out.err
-      ? out.why || "Taşınamadı, internet bağlantısını kontrol et"
+      ? out.why || tr("Taşınamadı, internet bağlantısını kontrol et")
       : [
-          out.writes ? "Bekleyen kayıtlar gönderildi" : "Bekleyen kayıtlar gönderilemedi",
+          out.writes ? tr("Bekleyen kayıtlar gönderildi") : tr("Bekleyen kayıtlar gönderilemedi"),
           out.moved ? `${out.moved} evrak taşındı` : "",
           out.left ? `${out.left} evrak taşınamadı` : "",
           out.why || "",
           out.meetings ? `${out.meetings} toplantı özetlenmemiş (Notlar › Toplantı'dan özetle)` : "",
-          out.ok ? (out.dropped ? "Kopyalar silindi" : "Hepsi Firebase'de") : "",
+          out.ok ? (out.dropped ? tr("Kopyalar silindi") : tr("Hepsi Firebase'de")) : "",
         ]
           .filter(Boolean)
           .join(" · ");
@@ -107,7 +108,7 @@ export function MoveAllRow() {
       {out?.ok && !out.dropped && (
         <div className="px-4 pb-3">
           <Btn kind="danger" disabled={!!busy} onClick={drop}>
-            {busy === "drop" ? "Siliniyor…" : "Telefondaki kopyaları sil"}
+            {busy === "drop" ? tr("Siliniyor…") : tr("Telefondaki kopyaları sil")}
           </Btn>
         </div>
       )}
@@ -130,10 +131,10 @@ export function MailFilesRow() {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return toast("İnternet yok, bağlanınca dene");
     if (!(await confirmAsk({ title: "Eski Excel ekleri silinsin mi?", text: "Tablolar kayıtlı kalır, orijinaller Gmail'de durur." }))) return;
     setOut("");
-    setBusy("Storage'daki ekler siliniyor…");
+    setBusy(tr("Storage'daki ekler siliniyor…"));
     try {
       const r = await cleanMailFiles((mode, n) => setBusy(mode === "files" ? `Storage'daki ekler siliniyor… ${n} silindi` : `Maillerdeki ekler siliniyor… ${n} silindi`));
-      setOut(r.files + r.raw ? `Storage'dan ${r.files}, maillerden ${r.raw} ek silindi` : "Silinecek ek yok");
+      setOut(r.files + r.raw ? tr("Storage'dan {n}, maillerden {m} ek silindi", { n: r.files, m: r.raw }) : tr("Silinecek ek yok"));
     } catch (e) {
       setOut(`Durdu: ${String(e?.message || e).slice(0, 120)}. Yeniden dokun, kaldığı yerden sürer.`);
     }

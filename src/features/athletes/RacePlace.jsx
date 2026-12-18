@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { pointName } from "@/features/weather/RegionMap";
+import { t as tr } from "@/lib/i18n";
 
 // Yarışın havası hangi yerin? (Seyhun 2026-12-03 "yarış Yalıkavak'taysa Yalıkavak'ı göstermeli; bulamıyorsa bana sorsun; şu anki konumu da kullanabilmeli")
 // Aday yerler: yarış alanı / ilanın yeri, ilçe, il (Open-Meteo konum arama) ve yazılarak arama; "Konumumu kullan" telefonun konumunu alır.
@@ -45,7 +46,7 @@ export function RacePlaceSheet({ open, onClose, r, current, onPick }) {
     setBusy("");
   };
   const here = () => {
-    if (!navigator.geolocation) return setMsg("Konum bu cihazda kullanılamıyor");
+    if (!navigator.geolocation) return setMsg(tr("Konum bu cihazda kullanılamıyor"));
     setBusy("g");
     setMsg("");
     navigator.geolocation.getCurrentPosition(
@@ -57,7 +58,7 @@ export function RacePlaceSheet({ open, onClose, r, current, onPick }) {
       },
       () => {
         setBusy("");
-        setMsg("Konum alınamadı, izin verildi mi?");
+        setMsg(tr("Konum alınamadı, izin verildi mi?"));
       },
       { timeout: 10000, maximumAge: 60000 },
     );
@@ -66,12 +67,12 @@ export function RacePlaceSheet({ open, onClose, r, current, onPick }) {
     <Sheet open={open} onClose={onClose} title="Yarışın yeri">
       <div className="grid gap-3 pb-2">
         <button type="button" onClick={here} disabled={busy === "g"} data-press className="btn btn-primary w-full">
-          {busy === "g" ? "Konum alınıyor…" : "Konumumu kullan"}
+          {busy === "g" ? tr("Konum alınıyor…") : tr("Konumumu kullan")}
         </button>
         {msg && <p className="text-[0.8125rem] text-[var(--rec,#ff6b6b)]">{msg}</p>}
         <form onSubmit={find} className="flex gap-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Yer ara (örn. Yalıkavak)" aria-label="Yer ara" className="min-w-0 flex-1 rounded-xl bg-fill px-3 py-2.5 text-[0.9375rem]" />
-          <button type="submit" disabled={busy === "q"} data-press className="btn btn-secondary">Ara</button>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Yer ara (örn. Yalıkavak)")} aria-label={tr("Yer ara")} className="min-w-0 flex-1 rounded-xl bg-fill px-3 py-2.5 text-[0.9375rem]" />
+          <button type="submit" disabled={busy === "q"} data-press className="btn btn-secondary">{tr("Ara")}</button>
         </form>
         <ul className="grid gap-1">
           {list.map((x) => {
@@ -80,12 +81,12 @@ export function RacePlaceSheet({ open, onClose, r, current, onPick }) {
               <li key={`${x.lat},${x.lon}`}>
                 <button type="button" onClick={() => onPick(x)} data-press="row" className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-[0.9375rem]">
                   <span className="min-w-0 truncate">{x.name}</span>
-                  {on && <b className="text-[0.75rem] text-[var(--acc)]">Seçili</b>}
+                  {on && <b className="text-[0.75rem] text-[var(--acc)]">{tr("Seçili")}</b>}
                 </button>
               </li>
             );
           })}
-          {!list.length && <li className="px-3 py-2 text-[0.875rem] text-mut">Yer bulunamadı, yukarıdan ara</li>}
+          {!list.length && <li className="px-3 py-2 text-[0.875rem] text-mut">{tr("Yer bulunamadı, yukarıdan ara")}</li>}
         </ul>
       </div>
     </Sheet>

@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/ToastProvider";
 import { aliasesOf, generate, missing } from "./names";
+import { t as tr } from "@/lib/i18n";
 
 // Ses adları: yapay zekanın hazırladığı söylenişleri gör, düzelt, yeniden oluştur
 export function NamesSheet({ open, onClose, idx, save, athletes, classes }) {
@@ -55,20 +56,20 @@ function Body({ idx, save, athletes, classes, onClose }) {
   return (
     <div className="pb-2">
       <p className="-mt-1 text-[0.8125rem] leading-snug text-mut">
-        Sesli yoklamada adlar bu listeye göre eşleşir. Yapay zeka her sporcu için söylenişleri ve ses tanımanın olası yanlış yazımlarını çıkarır; karışabilecek adları ayırır. İstediğini elle düzelt (virgülle).
+        {tr("Sesli yoklamada adlar bu listeye göre eşleşir. Yapay zeka her sporcu için söylenişleri ve ses tanımanın olası yanlış yazımlarını çıkarır; karışabilecek adları ayırır. İstediğini elle düzelt (virgülle).")}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button onClick={() => regen(false)} disabled={!!busy || !lack} data-press className="btn btn-primary btn-sm">
-          {busy === "gen" ? "Hazırlanıyor…" : lack ? `Eksikleri hazırla (${lack})` : "Hepsi hazır"}
+          {busy === "gen" ? tr("Hazırlanıyor…") : lack ? tr("Eksikleri hazırla ({n})", { n: lack }) : tr("Hepsi hazır")}
         </button>
         <button onClick={() => regen(true)} disabled={!!busy} data-press className="btn btn-secondary btn-sm">
-          Baştan oluştur
+          {tr("Baştan oluştur")}
         </button>
       </div>
 
       {idx.notes?.length > 0 && (
         <div className="mt-3 rounded-2xl bg-amber-500/10 px-4 py-3 text-[0.8125rem] leading-snug text-amber-800">
-          <b className="mb-1 flex items-center gap-1.5 font-semibold"><Icon name="alert" className="size-4" /> Karışabilecek adlar</b>
+          <b className="mb-1 flex items-center gap-1.5 font-semibold"><Icon name="alert" className="size-4" /> {tr("Karışabilecek adlar")}</b>
           {idx.notes.map((n) => <p key={n}>{n}</p>)}
         </div>
       )}
@@ -78,12 +79,12 @@ function Body({ idx, save, athletes, classes, onClose }) {
           <li key={a.id} className="py-2.5">
             <div className="flex items-baseline justify-between gap-2">
               <b className="truncate text-[0.875rem] font-semibold">{a.studentName}</b>
-              {idx.list?.[a.id]?.m && <small className="shrink-0 text-[0.6875rem] text-acc">elle</small>}
+              {idx.list?.[a.id]?.m && <small className="shrink-0 text-[0.6875rem] text-acc">{tr("elle")}</small>}
             </div>
             <input
               value={draft[a.id]}
               onChange={(e) => setDraft((d) => ({ ...d, [a.id]: e.target.value }))}
-              placeholder="henüz yok"
+              placeholder={tr("henüz yok")}
               aria-label={`${a.studentName} söylenişleri`}
               className="mt-1 h-10 w-full rounded-lg bg-bg px-3 text-[0.875rem] outline-none focus:bg-card focus:ring-1 focus:ring-acc"
             />
@@ -92,9 +93,9 @@ function Body({ idx, save, athletes, classes, onClose }) {
       </ul>
 
       <div className="sticky bottom-0 -mx-5 grid grid-cols-2 gap-2 bg-card px-5 pt-2">
-        <button onClick={onClose} data-press className="btn btn-secondary">Kapat</button>
+        <button onClick={onClose} data-press className="btn btn-secondary">{tr("Kapat")}</button>
         <button onClick={store} disabled={!!busy} data-press className="btn btn-primary">
-          {busy === "save" ? "Kaydediliyor…" : "Kaydet"}
+          {busy === "save" ? tr("Kaydediliyor…") : tr("Kaydet")}
         </button>
       </div>
     </div>

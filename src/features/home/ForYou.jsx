@@ -17,6 +17,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { useHesap } from "@/features/auth/useHesap";
 import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { amountText, dueText, urgentInvoices } from "@/lib/invoices";
+import { t as tr, locale } from "@/lib/i18n";
 
 const KIND = { plan: "Plan", task: "Görev", note: "Not", receipt: "Fiş" };
 const KIND_ICON = { plan: "cal", task: "task", note: "note", receipt: "receipt" };
@@ -48,7 +49,7 @@ export const IconDot = ({ icon, tone }) => (
 const DoneBtn = ({ onClick }) => (
   <button
     type="button"
-    aria-label="Yapıldı olarak işaretle"
+    aria-label={tr("Yapıldı olarak işaretle")}
     onClick={(e) => {
       e.stopPropagation();
       onClick();
@@ -109,16 +110,16 @@ export function useForYou() {
           id: `del:${kind}:${r.id}`,
           lead: <IconDot icon="trash" tone="rec" />,
           title: r.title,
-          sub: `${first(nameOf(r.deleteReq.by))} silmek istiyor · ${KIND[kind]}`,
+          sub: tr("{n} silmek istiyor · {m}", { n: first(nameOf(r.deleteReq.by)), m: tr(KIND[kind]) }),
           subTone: "text-rec",
           onOpen: () => (kind === "receipt" ? openReceipt({ edit: r.id }) : open(kind, r.id)),
           trail: (
             <span className="flex gap-1.5">
-              <Pill tone="light" onClick={() => rejectDelete(kind, r.id)} label="Silme, kalsın">
-                Kalsın
+              <Pill tone="light" onClick={() => rejectDelete(kind, r.id)} label={tr("Silme, kalsın")}>
+                {tr("Kalsın")}
               </Pill>
-              <Pill tone="rec" onClick={() => deleteRecord(kind, r.id)} label="Sil">
-                Sil
+              <Pill tone="rec" onClick={() => deleteRecord(kind, r.id)} label={tr("Sil")}>
+                {tr("Sil")}
               </Pill>
             </span>
           ),
@@ -144,17 +145,17 @@ export function useForYou() {
       items.push({
         id: `inv:${inv.id}:${inv.due}`,
         lead: <IconDot icon="receipt" tone={late ? "rec" : "amb"} />,
-        title: `${inv.seller || "Fatura"} · ${amountText(inv)}`,
-        sub: `Fatura ödenmedi · ${dueText(inv, today).toLocaleLowerCase("tr-TR")}`,
+        title: `${inv.seller || tr("Fatura")} · ${amountText(inv)}`,
+        sub: `${tr("Fatura ödenmedi")} · ${dueText(inv, today).toLocaleLowerCase("tr-TR")}`,
         subTone: late ? "text-rec" : "text-amber-700",
         onOpen: () => router.push("/invoices"),
         trail: (
           <Pill
             tone="ok"
-            label="Ödendi olarak işaretle"
+            label={tr("Ödendi olarak işaretle")}
             onClick={() => import("@/features/invoices/invoiceData").then((m) => m.setPaid(orgId, inv, true, "hand")).catch(() => {})}
           >
-            Ödendi
+            {tr("Ödendi")}
           </Pill>
         ),
       });
@@ -167,7 +168,7 @@ export function useForYou() {
         id: `late:${t.id}:${t.due}`,
         lead: <IconDot icon="alert" tone="rec" />,
         title: t.title,
-        sub: `${days} gün gecikti`,
+        sub: tr("{n} gün gecikti", { n: days }),
         subTone: "text-rec",
         onOpen: () => open("task", t.id),
         trail: <DoneBtn onClick={() => toggleTask(t.id)} />,
@@ -180,7 +181,7 @@ export function useForYou() {
         id: `due:${t.id}:${t.due}`,
         lead: <IconDot icon="task" tone="acc" />,
         title: t.title,
-        sub: "Bugün yapılacak",
+        sub: tr("Bugün yapılacak"),
         onOpen: () => open("task", t.id),
         trail: <DoneBtn onClick={() => toggleTask(t.id)} />,
       });
@@ -189,7 +190,7 @@ export function useForYou() {
     items.push({
       id: `new:fit:${g.prog}`,
       lead: <IconDot icon="dumbbell" tone="acc" />,
-      title: "Yeni antrenman programı",
+      title: tr("Yeni antrenman programı"),
       sub: `${first(nameOf(g.by))} · ${fitText(g)}`,
       time: g.at ? listTime(g.at) : "",
       dot: true,
@@ -202,7 +203,7 @@ export function useForYou() {
         id: `new:${kind}:${r.id}`,
         lead: <IconDot icon={KIND_ICON[kind]} tone="acc" />,
         title: r.title,
-        sub: `${first(nameOf(r.createdByUid))} · ${assigneesOf(r).includes(myUid) ? `sana ${KIND[kind].toLocaleLowerCase("tr-TR")} verdi` : `yeni ${KIND[kind].toLocaleLowerCase("tr-TR")}`}`,
+        sub: `${first(nameOf(r.createdByUid))} · ${assigneesOf(r).includes(myUid) ? tr("sana {n} verdi", { n: tr(KIND[kind]).toLocaleLowerCase(locale()) }) : tr("yeni {n}", { n: tr(KIND[kind]).toLocaleLowerCase(locale()) })}`,
         time: r.createdAt ? listTime(r.createdAt) : "",
         dot: true,
         onOpen: () => {
@@ -217,16 +218,16 @@ export function useForYou() {
         items.push({
           id: `pay:${r.id}`,
           lead: <IconDot icon="receipt" tone="ok" />,
-          title: `${r.merchant || "Fiş"} · ${TLk(totalOf(r))}`,
+          title: `${r.merchant || tr("Fiş")} · ${TLk(totalOf(r))}`,
           sub: `${first(nameOf(r.createdByUid))} · ödeme bekliyor`,
           onOpen: () => openReceipt({ edit: r.id }),
           trail: (
             <span className="flex shrink-0 gap-1.5">
-              <Pill tone="ok" onClick={() => markPaid(r.id, true, "cash")} label="Nakit öde, kasadan düşsün">
-                Nakit
+              <Pill tone="ok" onClick={() => markPaid(r.id, true, "cash")} label={tr("Nakit öde, kasadan düşsün")}>
+                {tr("Nakit")}
               </Pill>
-              <Pill onClick={() => markPaid(r.id, true, "eft")} label="EFT ile ödendi">
-                EFT
+              <Pill onClick={() => markPaid(r.id, true, "eft")} label={tr("EFT ile ödendi")}>
+                {tr("EFT")}
               </Pill>
             </span>
           ),

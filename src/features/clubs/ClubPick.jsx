@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { searchClubs } from "@/lib/club";
 import { BASE_CLUBS, loadClubs } from "./clubs";
+import { t as tr } from "@/lib/i18n";
 
 // "Kulübün?" (Seyhun 2026-11-27): resmi kulüp listesinden seç ya da "Kulüpsüz devam et". Serbest ad yazılmaz.
 // Kayıttan sonra ve kulübü sorulmamış eski hesaplara bir kez (ClubGate), yarış evrakında kulüp yoksa ve Ayarlar'dan.
@@ -56,16 +57,16 @@ export function ClubPick({ onPick, onClose, current = "", kagit = false, yerel =
   };
 
   return (
-    <div className={`${liveHead.variable} fixed inset-0 z-[70] flex flex-col ${t.kok}`} role="dialog" aria-modal="true" aria-label="Kulüp seçimi">
+    <div className={`${liveHead.variable} fixed inset-0 z-[70] flex flex-col ${t.kok}`} role="dialog" aria-modal="true" aria-label={tr("Kulüp seçimi")}>
       <div className="mx-auto flex min-h-0 w-full max-w-[27.5rem] flex-1 flex-col px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))]">
         <div className="flex shrink-0 items-center gap-3">
           {onClose && (
-            <button type="button" data-press className={`grid size-11 shrink-0 place-items-center rounded-full ${t.geri} active:scale-95`} aria-label="Kapat" onClick={onClose}>
+            <button type="button" data-press className={`grid size-11 shrink-0 place-items-center rounded-full ${t.geri} active:scale-95`} aria-label={tr("Kapat")} onClick={onClose}>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
           )}
           <h1 className={t.baslik}>
-            Kulüb<span className={t.vurgu}>ün</span>?
+            {tr("Kulübün?") === "Kulübün?" ? <>Kulüb<span className={t.vurgu}>ün</span>?</> : tr("Kulübün?")}
           </h1>
         </div>
         <input
@@ -73,7 +74,7 @@ export function ClubPick({ onPick, onClose, current = "", kagit = false, yerel =
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Kulüp, il ya da ilçe ara"
+          placeholder={tr("Kulüp, il ya da ilçe ara")}
           autoComplete="off"
           className={`mt-5 h-12 w-full shrink-0 rounded-2xl border px-4 text-[1rem] outline-none ${t.ara}`}
         />
@@ -81,7 +82,7 @@ export function ClubPick({ onPick, onClose, current = "", kagit = false, yerel =
           {!list ? (
             <div className="space-y-px pt-2">{[0, 1, 2, 3].map((i) => <div key={i} className={`h-[3.75rem] animate-pulse border-b ${t.cizgi} ${t.iskelet}`} />)}</div>
           ) : !shown.length ? (
-            <p className={`py-4 text-[0.9375rem] ${t.mut}`}>Bu adla kulüp yok.</p>
+            <p className={`py-4 text-[0.9375rem] ${t.mut}`}>{tr("Bu adla kulüp yok.")}</p>
           ) : (
             <ul>
               {shown.map((c) => {
@@ -94,7 +95,7 @@ export function ClubPick({ onPick, onClose, current = "", kagit = false, yerel =
                         {(c.district || c.city) && <small className={`block truncate text-[0.875rem] ${t.mut}`}>{[c.district, c.city].filter(Boolean).join(", ")}</small>}
                       </span>
                       {sel ? (
-                        <span className={`shrink-0 text-[0.875rem] font-bold ${t.vurgu}`}>Seçili</span>
+                        <span className={`shrink-0 text-[0.875rem] font-bold ${t.vurgu}`}>{tr("Seçili")}</span>
                       ) : busy === c.id ? (
                         <span className={`shrink-0 ${t.mut}`}>…</span>
                       ) : (
@@ -110,7 +111,7 @@ export function ClubPick({ onPick, onClose, current = "", kagit = false, yerel =
             <p className={`py-3 text-[0.875rem] ${t.mut}`}>
               Liste açılamadı.{" "}
               <button type="button" className={`font-semibold ${t.vurgu}`} onClick={() => (setList(null), setN((x) => x + 1))}>
-                Tekrar dene
+                {tr("Tekrar dene")}
               </button>
             </p>
           )}
@@ -122,7 +123,7 @@ export function ClubPick({ onPick, onClose, current = "", kagit = false, yerel =
           onClick={() => pick("")}
           className={`mt-4 w-full shrink-0 transition active:scale-[.98] disabled:opacity-60 ${t.alt}`}
         >
-          {busy === "-" ? "…" : "Kulüpsüz devam et"}
+          {busy === "-" ? "…" : tr("Kulüpsüz devam et")}
         </button>
       </div>
     </div>
