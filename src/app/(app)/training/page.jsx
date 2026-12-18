@@ -17,14 +17,17 @@ import { loadAthletes } from "@/features/athletes/data";
 import { todayStr } from "@/lib/utils/format";
 import { useWide } from "@/hooks/useWide";
 import "@/features/training/trainLive.css";
+import { t as tr, locale } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Antrenman günlüğü: ay ay antrenman sayısı, günlüğü yazılanlar, toplam süre, ortalama rüzgâr, en çok çalışılan konular.
 // Kayıtlar antrenman planlarının log alanından (cihazdaki planlar; ek okuma yok). Satıra dokununca plan açılır.
 // Yeni tasarım (2026-10-21): lacivert üstte ay ve üç sayı, açık zeminde Yazılmayanlar · En çok çalışılanlar · Günlük listeleri.
 // Günlük ana asistanla da yazılır (bu sayfada alttaki kubbe: antrenmanı anlat); eksik alanlar satırda "Eksik: …" görünür.
-const dayText = (p) => new Date(`${p.date}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short" });
+const dayText = (p) => new Date(`${p.date}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", weekday: "short" });
 
 export default function TrainingPage() {
+  useT();
   const { plans } = useData();
   const { openAdd } = useAdd();
   const { profile } = useAuth();
@@ -55,29 +58,29 @@ export default function TrainingPage() {
   // ortada günlük, sağda yazılmayanlar. Lacivert, ince çizgili paneller, rakamlar Space Grotesk (antrenman sayfasının .tw stilleri).
   if (wide) {
     const stats = [
-      [`${m.logged.length}/${m.total}`, "günlük yazıldı"],
-      [m.minutes ? `${String(Math.round(m.minutes / 6) / 10).replace(".", ",")} sa` : "–", "toplam süre"],
-      [m.avgWind ? `${m.avgWind} kn` : "–", "ort. rüzgâr"],
+      [`${m.logged.length}/${m.total}`, tr("günlük yazıldı")],
+      [m.minutes ? tr("{n} sa", { n: String(Math.round(m.minutes / 6) / 10).replace(".", ",") }) : "–", tr("toplam süre")],
+      [m.avgWind ? tr("{n} kn", { n: m.avgWind }) : "–", tr("ort. rüzgâr")],
     ];
     return (
-      <main className="tw navy fixed" aria-label="Antrenman günlüğü">
+      <main className="tw navy fixed" aria-label={tr("Antrenman günlüğü")}>
         <header className="tw-hd">
           <BackButton href="/" />
           <h1>
-            <b>Antrenman günlüğü</b>
+            <b>{tr("Antrenman günlüğü")}</b>
           </h1>
-          <button type="button" aria-label="Önceki ay" onClick={() => setYm(shiftMonth(ym, -1))} data-press className="btn btn-secondary tw-hb">
+          <button type="button" aria-label={tr("Önceki ay")} onClick={() => setYm(shiftMonth(ym, -1))} data-press className="btn btn-secondary tw-hb">
             <Icon name="back" className="size-4" />
           </button>
           <b className="tw-hb justify-center" style={{ minWidth: "8.5rem" }}>
             {monthLabel(ym)}
           </b>
-          <button type="button" aria-label="Sonraki ay" disabled={ym >= today.slice(0, 7)} onClick={() => setYm(shiftMonth(ym, 1))} data-press className="btn btn-secondary tw-hb">
+          <button type="button" aria-label={tr("Sonraki ay")} disabled={ym >= today.slice(0, 7)} onClick={() => setYm(shiftMonth(ym, 1))} data-press className="btn btn-secondary tw-hb">
             <Icon name="chev" className="size-4" />
           </button>
           {racer && (
             <Link href="/bilgi/yonet" data-press className="btn btn-primary tw-hb">
-              Antrenmanı yönet
+              {tr("Antrenmanı yönet")}
             </Link>
           )}
         </header>
@@ -93,7 +96,7 @@ export default function TrainingPage() {
               ))}
             </section>
             <section className="tw-pn flex-1">
-              <span className="tw-pt">En çok çalışılanlar</span>
+              <span className="tw-pt">{tr("En çok çalışılanlar")}</span>
               {m.topics.length ? (
                 m.topics.map(([t, n]) => (
                   <div key={t} className="flex items-center gap-3 py-1.5 text-[0.875rem]">
@@ -105,17 +108,17 @@ export default function TrainingPage() {
                   </div>
                 ))
               ) : (
-                <p className="text-[0.875rem] text-[#7d90b5]">Konu yok</p>
+                <p className="text-[0.875rem] text-[#7d90b5]">{tr("Konu yok")}</p>
               )}
             </section>
           </div>
           <section className="tw-pn">
             <span className="tw-pt">
-              Günlük<span className="flex-1" />
+              {tr("Günlük")}<span className="flex-1" />
               <em>{m.logged.length}</em>
             </span>
             {m.logged.length === 0 ? (
-              <p className="text-[0.875rem] text-[#7d90b5]">Bu ay yazılmış günlük yok.</p>
+              <p className="text-[0.875rem] text-[#7d90b5]">{tr("Bu ay yazılmış günlük yok.")}</p>
             ) : (
               m.logged.map((p) => (
                 <button key={p.id} type="button" onClick={() => open(p)} data-press="row" className="block w-full border-t border-[#1d3256] py-3 text-left first-of-type:border-t-0">
@@ -130,7 +133,7 @@ export default function TrainingPage() {
                   <LogDetails log={p.log} className="mt-1" />
                   {!p.log.athletes?.length && presentOn(athletes, p.date).length > 0 && (
                     <small className="mt-0.5 block text-[0.8125rem]">
-                      <span className="text-[#7d90b5]">Katılanlar:</span> {presentOn(athletes, p.date).join(", ")}
+                      <span className="text-[#7d90b5]">{tr("Katılanlar:")}</span> {presentOn(athletes, p.date).join(", ")}
                     </small>
                   )}
                   <Missing log={p.log} className="mt-1" />
@@ -140,7 +143,7 @@ export default function TrainingPage() {
           </section>
           <section className="tw-pn">
             <span className="tw-pt">
-              Yazılmayanlar<span className="flex-1" />
+              {tr("Yazılmayanlar")}<span className="flex-1" />
               <em>{missing.length}</em>
             </span>
             {missing.length ? (
@@ -153,11 +156,11 @@ export default function TrainingPage() {
                       {p.time ? ` · ${p.time}` : ""}
                     </small>
                   </span>
-                  <span className="text-[0.875rem] font-semibold text-[#8fb3ff]">Yaz</span>
+                  <span className="text-[0.875rem] font-semibold text-[#8fb3ff]">{tr("Yaz")}</span>
                 </button>
               ))
             ) : (
-              <p className="text-[0.875rem] text-[#7d90b5]">Hepsi yazıldı</p>
+              <p className="text-[0.875rem] text-[#7d90b5]">{tr("Hepsi yazıldı")}</p>
             )}
           </section>
         </div>
@@ -167,30 +170,30 @@ export default function TrainingPage() {
 
   return (
     <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Antrenman günlüğü">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Antrenman günlüğü")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
-          <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">Antrenman günlüğü</h1>
+          <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Antrenman günlüğü")}</h1>
           {racer && (
             <Link href="/bilgi/yonet" data-press className="btn btn-primary btn-sm shrink-0">
-              Antrenmanı yönet
+              {tr("Antrenmanı yönet")}
             </Link>
           )}
         </header>
         <div className="mt-4 flex items-center gap-2">
-          <button type="button" aria-label="Önceki ay" onClick={() => setYm(shiftMonth(ym, -1))} data-press className="btn btn-round size-9">
+          <button type="button" aria-label={tr("Önceki ay")} onClick={() => setYm(shiftMonth(ym, -1))} data-press className="btn btn-round size-9">
             <Icon name="back" className="size-4" />
           </button>
           <b className="flex-1 text-center text-[1.0625rem] font-semibold">{monthLabel(ym)}</b>
-          <button type="button" aria-label="Sonraki ay" disabled={ym >= today.slice(0, 7)} onClick={() => setYm(shiftMonth(ym, 1))} data-press className="btn btn-round size-9 disabled:opacity-40">
+          <button type="button" aria-label={tr("Sonraki ay")} disabled={ym >= today.slice(0, 7)} onClick={() => setYm(shiftMonth(ym, 1))} data-press className="btn btn-round size-9 disabled:opacity-40">
             <Icon name="chev" className="size-4" />
           </button>
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {[
-            [`${m.logged.length}/${m.total}`, "günlük yazıldı"],
-            [m.minutes ? `${String(Math.round(m.minutes / 6) / 10).replace(".", ",")} sa` : "–", "toplam süre"],
-            [m.avgWind ? `${m.avgWind} kn` : "–", "ort. rüzgâr"],
+            [`${m.logged.length}/${m.total}`, tr("günlük yazıldı")],
+            [m.minutes ? tr("{n} sa", { n: String(Math.round(m.minutes / 6) / 10).replace(".", ",") }) : "–", tr("toplam süre")],
+            [m.avgWind ? tr("{n} kn", { n: m.avgWind }) : "–", tr("ort. rüzgâr")],
           ].map(([v, l]) => (
             <div key={l} className="min-w-0">
               <b className="block truncate text-[1.625rem] font-bold leading-tight tracking-[-.02em] tabular-nums">{v}</b>
@@ -206,7 +209,7 @@ export default function TrainingPage() {
             <ListHead title="Yazılmayanlar" count={missing.length} />
             <RowList>
               {missing.map((p) => (
-                <Row key={p.id} onClick={() => open(p)} title={p.title} sub={`${dayText(p)}${p.time ? ` · ${p.time}` : ""}`} right={<span className="text-acc">Yaz</span>} chev={false} />
+                <Row key={p.id} onClick={() => open(p)} title={p.title} sub={`${dayText(p)}${p.time ? ` · ${p.time}` : ""}`} right={<span className="text-acc">{tr("Yaz")}</span>} chev={false} />
               ))}
             </RowList>
           </section>
@@ -233,7 +236,7 @@ export default function TrainingPage() {
           <ListHead title="Günlük" count={m.logged.length} />
           {m.logged.length === 0 ? (
             <RowList>
-              <p className="py-4 text-[0.875rem] text-mut">Bu ay yazılmış günlük yok.</p>
+              <p className="py-4 text-[0.875rem] text-mut">{tr("Bu ay yazılmış günlük yok.")}</p>
             </RowList>
           ) : (
             <RowList>
@@ -249,7 +252,7 @@ export default function TrainingPage() {
                   {p.log.note && <p className="mt-1 line-clamp-3 text-[0.875rem] leading-snug">{p.log.note}</p>}
                   <LogDetails log={p.log} className="mt-1" />
                   {!p.log.athletes?.length && presentOn(athletes, p.date).length > 0 && (
-                    <small className="mt-0.5 block text-[0.8125rem]"><span className="text-mut">Katılanlar:</span> {presentOn(athletes, p.date).join(", ")}</small>
+                    <small className="mt-0.5 block text-[0.8125rem]"><span className="text-mut">{tr("Katılanlar:")}</span> {presentOn(athletes, p.date).join(", ")}</small>
                   )}
                   <Missing log={p.log} className="mt-1" />
                 </button>

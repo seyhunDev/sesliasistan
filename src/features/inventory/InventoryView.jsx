@@ -17,8 +17,9 @@ import { askInventory, changeInventory, deleteInventory, loadInventories, setLas
 import { dropInvFile, openInvFile, saveInvFile } from "./invFiles";
 import { ItemForm, input } from "./ItemForm";
 import { goBack } from "@/lib/navTrail";
+import { t as tr, locale } from "@/lib/i18n";
 
-const tl = (n) => `${Math.round(n || 0).toLocaleString("tr-TR")} ₺`;
+const tl = (n) => `${Math.round(n || 0).toLocaleString(locale())} ₺`;
 const OPS = { add: ["Eklendi", "text-ok"], remove: ["Çıkarıldı", "text-rec"], edit: ["Düzenlendi", "text-mut"], delete: ["Silindi", "text-rec"] };
 
 export function InventoryView({ orgId, id, by }) {
@@ -65,7 +66,7 @@ export function InventoryView({ orgId, id, by }) {
   };
 
   const shown = useMemo(() => (inv ? searchItems(inv.items.filter((x) => (!cat || x.cat === cat) && (!own || x.owner === own)), q) : []), [inv, cat, own, q]);
-  if (missing) return <Wrap title="Envanter">{<p className="mt-6 text-center text-[0.875rem] text-mut">Envanter bulunamadı.</p>}</Wrap>;
+  if (missing) return <Wrap title="Envanter">{<p className="mt-6 text-center text-[0.875rem] text-mut">{tr("Envanter bulunamadı.")}</p>}</Wrap>;
   if (!inv)
     return (
       <Wrap title="Envanter">
@@ -76,7 +77,7 @@ export function InventoryView({ orgId, id, by }) {
   const st = invStats(inv);
   const counts = new Map();
   for (const x of inv.items) counts.set(x.cat, (counts.get(x.cat) || 0) + 1);
-  const chips = [["", "Tümü", inv.items.length], ...groupItems(inv.items, inv.cats).map(([c, l]) => [c, c, l.length])];
+  const chips = [["", tr("Tümü"), inv.items.length], ...groupItems(inv.items, inv.cats).map(([c, l]) => [c, tr(c), l.length])];
   const groups = groupItems(shown, inv.cats);
   const byId = new Map(inv.items.map((x) => [x.id, x]));
   const hasPrivate = inv.items.some((x) => x.owner === "private");
@@ -86,7 +87,7 @@ export function InventoryView({ orgId, id, by }) {
   const saveItem = async (x, pend = []) => {
     let metas = [];
     try {
-      if (pend.length) toast(pend.length > 1 ? `${pend.length} dosya yükleniyor…` : "Dosya yükleniyor…");
+      if (pend.length) toast(pend.length > 1 ? tr("{n} dosya yükleniyor…", { n: pend.length }) : "Dosya yükleniyor…");
       metas = await Promise.all(pend.map((f) => saveInvFile(orgId, f)));
     } catch {
       return toast("Dosya yüklenemedi, bağlantını kontrol et");
@@ -107,10 +108,10 @@ export function InventoryView({ orgId, id, by }) {
       : `Bu ${pdf ? "belgedeki" : "fotoğraftaki"} ürünü envantere ekle (tek ürünse tek add).`;
     const r = await askInventory(text, inv, [], [{ mimeType: f.type, data: f.base64 }]);
     const op = r.ops.find((o) => (form.id ? o.id === form.id : o.op === "add" && !o.id)) || r.ops[0];
-    if (!op) return { message: r.message || "Okuyamadım; bilgileri elle yaz.", label: r.fileLabel };
+    if (!op) return { message: r.message || tr("Okuyamadım; bilgileri elle yaz."), label: r.fileLabel };
     const fields = { ...op };
     for (const k of ["op", "id", "key", "parent"]) delete fields[k];
-    return { fields, label: r.fileLabel, message: r.message || (r.ops.length > 1 ? "İlk ürünü doldurdum; başka ürün de var, ayrı ekle." : "") };
+    return { fields, label: r.fileLabel, message: r.message || (r.ops.length > 1 ? tr("İlk ürünü doldurdum; başka ürün de var, ayrı ekle.") : "") };
   };
   // Teknenin eksik takımı (salma, dümen, direk, bumba, yelken) oluşturulur ve bağlanır; form güncel tekneyle açık kalır
   const makeKit = async (boatId) => {
@@ -125,7 +126,7 @@ export function InventoryView({ orgId, id, by }) {
     if (!(await change((cur) => dropItem(cur, x.id, { by, now: at })))) return;
     setItem(null);
     let back = false;
-    toast(`${x.name} silindi`, {
+    toast(tr("{n} silindi", { n: x.name }), {
       action: {
         label: "Geri al",
         onClick: () => {
@@ -155,7 +156,7 @@ export function InventoryView({ orgId, id, by }) {
     });
   };
   const delOrphans = (n) =>
-    ask({ title: `${n} hareket silinsin mi?`, text: "Envanterde artık olmayan ürünlerin hareketleri. Ürünlerin adedi değişmez.", run: () => change((cur) => dropOrphanLogs(cur), "Hareketler silindi") });
+    ask({ title: tr("{n} hareket silinsin mi?", { n }), text: "Envanterde artık olmayan ürünlerin hareketleri. Ürünlerin adedi değişmez.", run: () => change((cur) => dropOrphanLogs(cur), "Hareketler silindi") });
   const exportXlsx = async () => {
     const XLSX = await import("xlsx");
     const wb = XLSX.utils.book_new();
@@ -169,22 +170,22 @@ export function InventoryView({ orgId, id, by }) {
   return (
     <Wrap
       title={inv.name}
-      sub={`${kindOf(inv.kind)[1]} · ${st.items} ürün`}
+      sub={`${tr(kindOf(inv.kind)[1])} · ${tr("{n} ürün", { n: st.items })}`}
       right={
         <>
-          <button type="button" onClick={() => setSettings({ name: inv.name, kind: inv.kind, prefix: inv.prefix, cats: inv.cats, add: "" })} aria-label="Envanter ayarları" data-press className="btn btn-round size-10">
+          <button type="button" onClick={() => setSettings({ name: inv.name, kind: inv.kind, prefix: inv.prefix, cats: inv.cats, add: "" })} aria-label={tr("Envanter ayarları")} data-press className="btn btn-round size-10">
             <Icon name="more" className="size-5" />
           </button>
-          <AddButton onClick={newItem}>Ürün</AddButton>
+          <AddButton onClick={newItem}>{tr("Ürün")}</AddButton>
         </>
       }
       top={
         <>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {[
-              [st.qty, "toplam adet"],
-              [st.bad, "sorunlu", st.bad > 0],
-              [st.value > 0 ? tl(st.value) : "–", "alış değeri"],
+              [st.qty, tr("toplam adet")],
+              [st.bad, tr("sorunlu"), st.bad > 0],
+              [st.value > 0 ? tl(st.value) : "–", tr("alış değeri")],
             ].map(([n, l, warn]) => (
               <div key={l} className="ck-glass min-w-0 rounded-xl px-3 py-2">
                 <b className={`block truncate text-[1.125rem] font-bold leading-tight tabular-nums ${warn ? "text-rec" : "text-white"}`}>{n}</b>
@@ -196,9 +197,9 @@ export function InventoryView({ orgId, id, by }) {
             <>
               <label className="ck-glass mt-4 flex h-11 items-center gap-2 rounded-2xl px-3.5">
                 <Icon name="search" className="size-[1.125rem] shrink-0 text-white/55" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Ara" enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/50" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder={tr("Ara")} enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/50" />
                 {q && (
-                  <button type="button" onClick={() => setQ("")} aria-label="Aramayı temizle" data-press className="grid size-7 place-items-center rounded-full text-white/70">
+                  <button type="button" onClick={() => setQ("")} aria-label={tr("Aramayı temizle")} data-press className="grid size-7 place-items-center rounded-full text-white/70">
                     <Icon name="x" className="size-4" />
                   </button>
                 )}
@@ -224,10 +225,10 @@ export function InventoryView({ orgId, id, by }) {
         ) : (
           <>
             {hasPrivate && <Seg value={own} onChange={setOwn} options={[["", "Hepsi"], ...OWNERS]} className="mt-3" />}
-            {groups.length === 0 && <p className="mt-6 text-center text-[0.875rem] text-mut">Bulunamadı.</p>}
+            {groups.length === 0 && <p className="mt-6 text-center text-[0.875rem] text-mut">{tr("Bulunamadı.")}</p>}
             {groups.map(([c, list]) => (
               <section key={c}>
-                <Label right={countText(list, isPart({ cat: c }))}>{c.toLocaleUpperCase("tr-TR")}</Label>
+                <Label right={countText(list, isPart({ cat: c }), tr)}>{tr(c).toLocaleUpperCase(locale())}</Label>
                 <ul className={`${card} divide-y divide-line/70 overflow-hidden`}>
                   {list.map((x) => (
                     <li key={x.id}>
@@ -236,21 +237,21 @@ export function InventoryView({ orgId, id, by }) {
                         <span className="min-w-0 flex-1">
                           <b className={`block truncate text-[0.9375rem] font-medium ${x.qty === 0 ? "text-mut line-through" : ""}`}>{x.name}</b>
                           <span className="block truncate text-[0.75rem] text-mut">
-                            {[x.parent && byId.get(x.parent) && `→ ${itemLabel(byId.get(x.parent))}`, x.sailNo, x.brand, x.year && ageText(x.year), x.place, x.assignee && `Kimde: ${x.assignee}`, x.service?.length && `Bakım ${serviceText(x.service[0])}`, x.files?.length && `${x.files.length} belge`].filter(Boolean).join(" · ") ||
-                              `Eklendi ${x.addedAt.split("-").reverse().join(".")}`}
+                            {[x.parent && byId.get(x.parent) && `→ ${itemLabel(byId.get(x.parent))}`, x.sailNo, x.brand, x.year && ageText(x.year, undefined, tr), x.place, x.assignee && tr("Kimde: {n}", { n: x.assignee }), x.service?.length && tr("Bakım {n}", { n: serviceText(x.service[0], tr) }), x.files?.length && tr("{n} belge", { n: x.files.length })].filter(Boolean).join(" · ") ||
+                              tr("Eklendi {n}", { n: x.addedAt.split("-").reverse().join(".") })}
                           </span>
-                          {(x.owner === "private" || x.damage || (isBoat(x) && kitText(inv, x))) && (
+                          {(x.owner === "private" || x.damage || (isBoat(x) && kitText(inv, x, tr))) && (
                             <span className="mt-0.5 flex flex-wrap gap-x-2 text-[0.6875rem] font-semibold">
-                              {x.owner === "private" && <span className="text-acc">Özel{x.ownerName ? ` · ${x.ownerName}` : ""}</span>}
-                              {isBoat(x) && kitText(inv, x) && <span className={kitText(inv, x) === "Tam takım" ? "text-ok" : "text-mut"}>{kitText(inv, x)}</span>}
-                              {x.damage && <span className="text-rec">Hasar: {x.damage}</span>}
+                              {x.owner === "private" && <span className="text-acc">{tr("Özel")}{x.ownerName ? ` · ${x.ownerName}` : ""}</span>}
+                              {isBoat(x) && kitText(inv, x) && <span className={kitText(inv, x) === "Tam takım" ? "text-ok" : "text-mut"}>{kitText(inv, x, tr)}</span>}
+                              {x.damage && <span className="text-rec">{tr("Hasar: {n}", { n: x.damage })}</span>}
                             </span>
                           )}
                         </span>
-                        {x.state !== "good" && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${BAD.includes(x.state) ? "bg-rec/10 text-rec" : "bg-acc/10 text-acc"}`}>{stateLabel(x.state)}</span>}
+                        {x.state !== "good" && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${BAD.includes(x.state) ? "bg-rec/10 text-rec" : "bg-acc/10 text-acc"}`}>{tr(stateLabel(x.state))}</span>}
                         <span className="shrink-0 text-right tabular-nums">
                           <b className="block text-[1rem] font-semibold leading-tight">{x.qty}</b>
-                          <small className="text-[0.6875rem] text-mut">{x.unit}</small>
+                          <small className="text-[0.6875rem] text-mut">{tr(x.unit)}</small>
                         </span>
                       </button>
                     </li>
@@ -260,7 +261,7 @@ export function InventoryView({ orgId, id, by }) {
             ))}
             <button type="button" onClick={exportXlsx} data-press className="btn btn-secondary mt-5 w-full text-acc">
               <Icon name="download" className="size-4" />
-              Excel’e aktar
+              {tr("Excel’e aktar")}
             </button>
           </>
         )
@@ -270,7 +271,7 @@ export function InventoryView({ orgId, id, by }) {
         <>
         {orphans > 0 && (
           <button type="button" onClick={() => delOrphans(orphans)} data-press className="btn btn-secondary mt-4 w-full text-rec">
-            Silinen ürünlerin hareketleri ({orphans})
+            {tr("Silinen ürünlerin hareketleri ({n})", { n: orphans })}
           </button>
         )}
         <ul className={`${card} mt-4 divide-y divide-line/70`}>
@@ -283,13 +284,13 @@ export function InventoryView({ orgId, id, by }) {
                   {e.name}
                 </b>
                 <small className={`shrink-0 text-[0.75rem] font-semibold ${OPS[e.op][1]}`}>
-                  {OPS[e.op][0]}
+                  {tr(OPS[e.op][0])}
                   {e.qty && e.op !== "edit" ? ` ${e.qty > 0 ? "+" : ""}${e.qty}` : ""}
                 </small>
               </div>
               <small className="block truncate text-[0.75rem] text-mut">{[e.at.slice(0, 16).replace("T", " ").split(" ").map((p, j) => (j ? p : p.split("-").reverse().join("."))).join(" "), e.text, e.by].filter(Boolean).join(" · ")}</small>
               </div>
-              <button type="button" onClick={() => delLog(e)} aria-label="Hareketi sil" data-press className="btn btn-icon btn-sm shrink-0 text-mut">
+              <button type="button" onClick={() => delLog(e)} aria-label={tr("Hareketi sil")} data-press className="btn btn-icon btn-sm shrink-0 text-mut">
                 <Icon name="x" className="size-4" />
               </button>
             </li>
@@ -321,7 +322,7 @@ export function InventoryView({ orgId, id, by }) {
             onDelete={() =>
               ask({
                 title: "Envanter silinsin mi?",
-                text: `${inv.name} · ${inv.items.length} ürün`,
+                text: `${inv.name} · ${tr("{n} ürün", { n: inv.items.length })}`,
                 run: async () => {
                   try {
                     await deleteInventory(orgId, id);
@@ -379,40 +380,40 @@ function Settings({ v, set, counts, onSave, onDelete }) {
   return (
     <div className="space-y-4 pb-2">
       <label className="block">
-        <span className="text-[0.8125rem] font-medium text-mut">Adı</span>
+        <span className="text-[0.8125rem] font-medium text-mut">{tr("Adı")}</span>
         <input value={v.name} maxLength={40} onChange={(e) => set({ ...v, name: e.target.value })} className={`mt-1.5 ${input}`} />
       </label>
       <div>
-        <span className="text-[0.8125rem] font-medium text-mut">Türü</span>
+        <span className="text-[0.8125rem] font-medium text-mut">{tr("Türü")}</span>
         <div className="mt-1.5 flex gap-2">
           {KINDS.map(([k, l, icon]) => (
             <button key={k} type="button" onClick={() => set({ ...v, kind: k })} aria-pressed={v.kind === k} className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-[0.875rem] font-semibold ${v.kind === k ? "bg-deep text-white" : "bg-bg text-fg"}`}>
               <Icon name={icon} className="size-4" />
-              {l}
+              {tr(l)}
             </button>
           ))}
         </div>
       </div>
       <label className="block">
-        <span className="text-[0.8125rem] font-medium text-mut">Numara öneki (isteğe bağlı)</span>
-        <input value={v.prefix} maxLength={6} placeholder="ör. DYK → DYK-001" onChange={(e) => set({ ...v, prefix: e.target.value.toLocaleUpperCase("tr-TR").replace(/\s/g, "") })} className={`mt-1.5 ${input}`} />
-        <span className="mt-1 block text-[0.75rem] text-mut">Yeni ürünlere verilir; var olan numaralar değişmez (ürünün içinden elle değişir).</span>
+        <span className="text-[0.8125rem] font-medium text-mut">{tr("Numara öneki (isteğe bağlı)")}</span>
+        <input value={v.prefix} maxLength={6} placeholder={tr("ör. DYK → DYK-001")} onChange={(e) => set({ ...v, prefix: e.target.value.toLocaleUpperCase("tr-TR").replace(/\s/g, "") })} className={`mt-1.5 ${input}`} />
+        <span className="mt-1 block text-[0.75rem] text-mut">{tr("Yeni ürünlere verilir; var olan numaralar değişmez (ürünün içinden elle değişir).")}</span>
       </label>
       <div>
-        <span className="text-[0.8125rem] font-medium text-mut">Kategoriler</span>
+        <span className="text-[0.8125rem] font-medium text-mut">{tr("Kategoriler")}</span>
         <ul className="mt-1.5 divide-y divide-line/70 rounded-xl bg-bg">
           {v.cats.map((c, i) => (
             <li key={c} className="flex items-center gap-1 py-1 pl-3 pr-1">
-              <span className="min-w-0 flex-1 truncate text-[0.875rem]">{c}</span>
+              <span className="min-w-0 flex-1 truncate text-[0.875rem]">{tr(c)}</span>
               {counts.get(c) > 0 && <small className="mr-1 tabular-nums text-mut">{counts.get(c)}</small>}
-              <button type="button" onClick={() => move(i, -1)} aria-label="Yukarı" data-press className="btn btn-icon btn-sm size-8 text-mut">
+              <button type="button" onClick={() => move(i, -1)} aria-label={tr("Yukarı")} data-press className="btn btn-icon btn-sm size-8 text-mut">
                 <Icon name="up" className="size-4" />
               </button>
               <button
                 type="button"
                 disabled={counts.get(c) > 0}
                 onClick={() => set({ ...v, cats: v.cats.filter((x) => x !== c) })}
-                aria-label="Kategoriyi sil"
+                aria-label={tr("Kategoriyi sil")}
                 data-press className="btn btn-icon btn-sm size-8 text-mut"
               >
                 <Icon name="x" className="size-4" />
@@ -421,16 +422,16 @@ function Settings({ v, set, counts, onSave, onDelete }) {
           ))}
         </ul>
         <div className="mt-2 flex gap-2">
-          <input value={v.add} maxLength={30} placeholder="Yeni kategori" onChange={(e) => set({ ...v, add: e.target.value })} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCat())} className={input} />
+          <input value={v.add} maxLength={30} placeholder={tr("Yeni kategori")} onChange={(e) => set({ ...v, add: e.target.value })} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCat())} className={input} />
           <button type="button" onClick={addCat} data-press className="btn btn-secondary shrink-0 text-acc">
-            Ekle
+            {tr("Ekle")}
           </button>
         </div>
-        <span className="mt-1 block text-[0.75rem] text-mut">İçinde ürün olan kategori silinmez; önce ürünleri başka kategoriye taşı.</span>
+        <span className="mt-1 block text-[0.75rem] text-mut">{tr("İçinde ürün olan kategori silinmez; önce ürünleri başka kategoriye taşı.")}</span>
       </div>
-      <Button onClick={onSave}>Kaydet</Button>
+      <Button onClick={onSave}>{tr("Kaydet")}</Button>
       <button type="button" onClick={onDelete} data-press className="btn btn-danger w-full">
-        Envanteri sil
+        {tr("Envanteri sil")}
       </button>
     </div>
   );

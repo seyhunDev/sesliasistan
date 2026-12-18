@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { mmss } from "@/lib/raceScore";
 import { Loader } from "@/components/ui/Loader";
+import { t as tr } from "@/lib/i18n";
 
 // Küçük resim: fotoğraf ya da videonun ilk karesi; videoda sağ altta süresi (Seyhun 2026-10-18: "videoların süresi gösterilsin").
 // Süre kayıttan (dur), yoksa videonun kendisinden okunur. thumb: kayıtla yüklenen 480 px JPEG (Seyhun 2026-10-21: "sürekli video
@@ -45,7 +46,7 @@ export function Thumb({ kind, url, thumb = "", local = "", dur = 0, up = null, d
           <Loader size="xs" />
         </span>
       )}
-      {ph && <span className="absolute bottom-1 left-1 rounded bg-black/55 px-1 py-px text-[0.625rem] font-semibold text-white">Telefonda</span>}
+      {ph && <span className="absolute bottom-1 left-1 rounded bg-black/55 px-1 py-px text-[0.625rem] font-semibold text-white">{tr("Telefonda")}</span>}
       {kind === "video" && <span className="absolute bottom-1 right-1.5 text-[0.6875rem] font-semibold tabular-nums text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">{sec ? mmss(sec) : "video"}</span>}
       {/* Buluta gönderilirken görüntü kapanmaz (telefondaki dosya hemen kullanılır; Seyhun 2026-10-22: "telefondaki veriyi kullanmıyor muyuz?"):
           köşede küçük dolan halka */}

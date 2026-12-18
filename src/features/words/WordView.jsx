@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { release, silentWav } from "@/features/speech/TtsProvider";
 import { authFetch } from "@/lib/authFetch";
 import { playbackMark } from "@/lib/speech/playback";
+import { t as tr } from "@/lib/i18n";
 
 // Şu an okunan satır (Seyhun 2026-11-30: "seslendirme animasyonları belli olması lazım"): { text, p (0..1), on }.
 // SayLine çalarken çizgileri dalgalandırır, okunan kelimeyi renklendirir.
@@ -177,7 +178,7 @@ export function WordView({ w }) {
     <>
       <div className="mt-1 flex items-center gap-2">
         <b className={`min-w-0 font-bold leading-tight tracking-tight ${phrase ? "text-[1.1875rem]" : "truncate text-[1.375rem]"}`}>{w.en}</b>
-        <button type="button" onClick={() => sayEn(w.en)} aria-label="Dinle" className="grid size-8 shrink-0 place-items-center rounded-full bg-acc/10 text-acc">
+        <button type="button" onClick={() => sayEn(w.en)} aria-label={tr("Dinle")} className="grid size-8 shrink-0 place-items-center rounded-full bg-acc/10 text-acc">
           <Icon name="volume" className="size-4" />
         </button>
         {!phrase && <span className="ml-auto shrink-0 rounded-md bg-line/70 px-1.5 text-[0.6875rem] font-semibold text-mut">{w.type}</span>}

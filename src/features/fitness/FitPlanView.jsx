@@ -13,6 +13,7 @@ import { FitWorkout } from "./FitWorkout";
 import { DOW, FsHead } from "./FitDark";
 import { liveHead } from "@/features/liveScreen/fonts";
 import "./fitSahne.css";
+import { t as tr } from "@/lib/i18n";
 
 // Fitness antrenmanının kendi ekranı (Seyhun 2026-11-25, örnek project-files/fitness-sade/antrenman.html): Plan sayfası yerine açılır.
 // Lacivert üstte zaman düğmesi ("Bugün · 19:00", dokununca Ne zaman penceresi), ad ve hareket · set · dakika; altında hareketler (FitWorkout bare).
@@ -41,7 +42,7 @@ export function FitPlanView({ rec, by, open = true, onClose, onDelete }) {
   const fit = rec.fit || { items: [] };
   const items = fit.items || [];
   const sets = items.reduce((t, it) => t + (+it.sets || 1), 0);
-  const name = fit.name || String(rec.title || "").replace(/^Fitness · /, "") || "Antrenman";
+  const name = fit.name || String(rec.title || "").replace(/^Fitness · /, "") || tr("Antrenman");
   const whenText = `${rel(rec.date)}${rec.time ? ` · ${rec.time}` : ""}`;
   const facts = [
     [items.length, "hareket"],
@@ -90,10 +91,10 @@ export function FitPlanView({ rec, by, open = true, onClose, onDelete }) {
       <Sheet top open={more} onClose={() => setMore(false)} title={name}>
         <div className="grid gap-2">
           <button type="button" onClick={() => (setMore(false), onClose(), router.push(fit.for ? "/fitness" : "/fitness?tab=me"))} data-press className="btn btn-secondary w-full">
-            {"Fitness'ta aç"}
+            {tr("Fitness'ta aç")}
           </button>
           <button type="button" onClick={() => (setMore(false), onDelete())} data-press className="btn btn-danger w-full">
-            Antrenmanı sil
+            {tr("Antrenmanı sil")}
           </button>
         </div>
       </Sheet>
@@ -129,11 +130,12 @@ function WhenSheet({ open, rec, by, onClose }) {
   return (
     <Sheet top open={open} onClose={close} title="Ne zaman" dirty={dirty} footer={<SheetActions onCancel={close} onYes={save} disabled={!dirty || !date} />}>
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setWk(addDays(wk, -7))} aria-label="Önceki hafta" data-press className="btn btn-round size-9 shrink-0">
+        <button type="button" onClick={() => setWk(addDays(wk, -7))} aria-label={tr("Önceki hafta")} data-press className="btn btn-round size-9 shrink-0">
           <Icon name="back" className="size-4" />
         </button>
         <div className="grid flex-1 grid-cols-7 gap-1.5">
-          {DOW.map((dn, i) => {
+          {DOW.map((dn0, i) => {
+            const dn = tr(dn0);
             const d = addDays(wk, i);
             const on = d === date;
             return (
@@ -144,17 +146,17 @@ function WhenSheet({ open, rec, by, onClose }) {
             );
           })}
         </div>
-        <button type="button" onClick={() => setWk(addDays(wk, 7))} aria-label="Sonraki hafta" data-press className="btn btn-round size-9 shrink-0">
+        <button type="button" onClick={() => setWk(addDays(wk, 7))} aria-label={tr("Sonraki hafta")} data-press className="btn btn-round size-9 shrink-0">
           <Icon name="chev" className="size-4" />
         </button>
       </div>
       <div className="mt-4 overflow-hidden rounded-[1.25rem] border border-line bg-card">
         <label className="flex min-h-[3.5rem] items-center justify-between gap-3 px-4">
-          <span className="text-[1.0625rem] font-medium">Saat</span>
+          <span className="text-[1.0625rem] font-medium">{tr("Saat")}</span>
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="num h-10 rounded-lg bg-bg px-2 text-[1.0625rem] font-semibold outline-none" />
         </label>
         <div className="border-t border-line px-4 py-3">
-          <span className="mb-2 block text-[1.0625rem] font-medium">Hatırlat</span>
+          <span className="mb-2 block text-[1.0625rem] font-medium">{tr("Hatırlat")}</span>
           <RemindChips value={remind} onPick={setRemind} />
         </div>
       </div>

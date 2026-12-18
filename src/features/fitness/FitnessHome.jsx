@@ -39,13 +39,14 @@ import { FitReview } from "./FitReview";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ScrollBar } from "@/components/ui/ScrollBar";
 import { nudgeFit } from "./fitnessData";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Fitness sayfası (yalnız ana hesap), sade: bugünkü antrenman (Başla), bu hafta (7 gün), "Programım" satırı (pencerede günler, düzenle,
 // planlara ekle, profil) ve kapalı "Gelişim ve geçmiş" (halka, seri, gelişim, bu ay, geçmiş; parçalar FitDashboard.jsx). Takip planlardan hesaplanır (ek okuma yok); programlar tek sorgu.
 // Program yapay zekayla hazırlanır (Program hazırla: günler, saat, hafta, süre, profil) ya da asistana söylenir; önizlemede açılır.
 // İlk antrenman: başlangıçtan sonraki ilk seçili gün (yeni programda başlangıç geçmişteyse bugün)
 // Raporda sporcunun altı: "14 yaş · Yelken"
-const athMeta = (a, prog, today) => [ageFrom(a?.birth, today) || prog?.forAge ? `${ageFrom(a?.birth, today) || prog?.forAge} yaş` : "", labelOf(SPORTS, prog?.sport)].filter(Boolean).join(" · ");
+const athMeta = (a, prog, today) => [ageFrom(a?.birth, today) || prog?.forAge ? tr("{n} yaş", { n: ageFrom(a?.birth, today) || prog?.forAge }) : "", tr(labelOf(SPORTS, prog?.sport))].filter(Boolean).join(" · ");
 const fixStart = (p) => ({ ...p, start: p.start && (p.id || p.start >= todayStr()) ? p.start : todayStr() });
 
 export function FitnessHome() {
@@ -99,7 +100,7 @@ export function FitnessHome() {
     () =>
       members
         .filter((m) => m.account !== false && (kindOf(m) === "athlete" || kindOf(m) === "student"))
-        .map((m) => ({ uid: m.uid, name: m.name || "Sporcu", birth: m.birth || "", athleteId: m.athleteId || "" }))
+        .map((m) => ({ uid: m.uid, name: m.name || tr("Sporcu"), birth: m.birth || "", athleteId: m.athleteId || "" }))
         .sort((a, b) => a.name.localeCompare(b.name, "tr")),
     [members],
   );
@@ -232,8 +233,8 @@ export function FitnessHome() {
       spreadLib(orgId, [...plans, ...fitOthers]).then((x) => x.progs && reload(false)).catch(() => {});
       setEdit(null);
       reload(false);
-      if (saved.for) toast(r ? `Kaydedildi · ${saved.forName} için ${r.added} antrenman` : "Program kaydedildi");
-      else toast(r ? `Kaydedildi · takvimde ${r.added} antrenman` : "Program kaydedildi");
+      if (saved.for) toast(r ? tr("Kaydedildi · {n} için {m} antrenman", { n: saved.forName, m: r.added }) : tr("Program kaydedildi"));
+      else toast(r ? tr("Kaydedildi · takvimde {n} antrenman", { n: r.added }) : tr("Program kaydedildi"));
     } catch (e) {
       toast(e.message || "Kaydedilemedi");
     } finally {
@@ -315,7 +316,7 @@ export function FitnessHome() {
     setBusy("unplan");
     try {
       const n = await removePlans(orgId, pg, plansFor(pg));
-      toast(`Takvimden ${n} antrenman kaldırıldı`);
+      toast(tr("Takvimden {n} antrenman kaldırıldı", { n: n }));
     } finally {
       setBusy("");
     }
@@ -325,7 +326,7 @@ export function FitnessHome() {
     setBusy("drop");
     try {
       const n = await deleteProgram(orgId, pg.id);
-      toast(n ? `Program ve ${n} antrenmanı silindi` : "Program silindi");
+      toast(n ? tr("Program ve {n} antrenmanı silindi", { n: n }) : tr("Program silindi"));
     } catch (e) {
       toast(e.message || "Silinemedi");
       return false;
@@ -345,7 +346,7 @@ export function FitnessHome() {
     try {
       const r = await resetFitness(orgId);
       setList([]);
-      toast(`Sıfırlandı: ${r.progs} program, ${r.plans} antrenman silindi`);
+      toast(tr("Sıfırlandı: {n} program, {m} antrenman silindi", { n: r.progs, m: r.plans }));
     } catch (e) {
       toast(e.message || "Sıfırlanamadı");
     } finally {
@@ -356,7 +357,7 @@ export function FitnessHome() {
   if (edit) {
     return (
       <main className={`fs dz dzp ${liveHead.variable} mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]`}>
-        <PageHeader title={edit.prog.for ? `${edit.prog.forName} için program` : edit.simple ? "Programın hazır" : edit.fresh ? "Yeni program" : "Programı düzenle"} back="/fitness" />
+        <PageHeader title={edit.prog.for ? tr("{n} için program", { n: edit.prog.forName }) : edit.simple ? tr("Programın hazır") : edit.fresh ? tr("Yeni program") : tr("Programı düzenle")} back="/fitness" />
         <ProgramEditor key={edit.k} prog={edit.prog} fresh={edit.fresh} simple={edit.simple} busy={busy} onSave={save} onCancel={() => {
           setEdit(null);
           spreadLib(orgId, [...plans, ...fitOthers]).then((x) => x.progs && reload(false)).catch(() => {});
@@ -427,7 +428,7 @@ export function FitnessHome() {
           }}
         />
           <button type="button" onClick={() => setHazirOpen(true)} data-press className="btn btn-secondary mt-3 w-full">
-            Hazır programlar
+            {tr("Hazır programlar")}
           </button>
         </div>
         <HazirProgramlar open={hazirOpen} onClose={() => setHazirOpen(false)} onPick={pickHazir} orgId={orgId} mine={list || []} />
@@ -516,17 +517,17 @@ export function FitnessHome() {
   const sub = !plan
     ? null
     : st === "done"
-      ? [["Yaptın", "text-[#d4ff3a]"], plan.fit?.res?.min && [`${plan.fit.res.min} dk`], resLine(plan.fit) && [resLine(plan.fit)]]
+      ? [[tr("Yaptın"), "text-[#d4ff3a]"], plan.fit?.res?.min && [tr("{n} dk", { n: plan.fit.res.min })], resLine(plan.fit, tr) && [resLine(plan.fit, tr)]]
       : st === "skip"
-        ? [["Atladın"]]
-        : [[`${moves.length} hareket`], [`${moves.reduce((t, it) => t + (+it.sets || 1), 0)} set`]];
+        ? [[tr("Atladın")]]
+        : [[tr("{n} hareket", { n: moves.length })], [tr("{n} set", { n: moves.reduce((t, it) => t + (+it.sets || 1), 0) })]];
 
   const menuSheet = (
     <>
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Fitness">
         {tab === "ath" && <MenuRow icon="cal" title="Gün gün" sub="Sporcuların günlük antrenmanı" onClick={() => (setMenuOpen(false), setDayDate(today), setDayOpen(true))} />}
         <MenuRow icon="dumbbell" title="Hazır programlar" sub="Velora'nın hazırladığı programlar" onClick={() => (setMenuOpen(false), setHazirOpen(true))} />
-        <MenuRow icon="video" title="Hareketler" sub={ortak.velora ? (libCount.n ? `${libCount.n} hareket · ${libCount.v} videolu` : "Fotoğraf ve videolar") : "Velora hareketleri ve seninkiler"} onClick={() => (setMenuOpen(false), ortak.velora ? setLibOpen(true) : setVeloraOpen(true))} />
+        <MenuRow icon="video" title="Hareketler" sub={ortak.velora ? (libCount.n ? tr("{n} hareket · {m} videolu", { n: libCount.n, m: libCount.v }) : tr("Fotoğraf ve videolar")) : tr("Velora hareketleri ve seninkiler")} onClick={() => (setMenuOpen(false), ortak.velora ? setLibOpen(true) : setVeloraOpen(true))} />
         <MenuRow icon="user" title="Profilim" sub="Boy, kilo, seviye" onClick={() => (setMenuOpen(false), setProfOpen(true))} />
         {(list?.length > 0 || all.length > 0 || fitOthers.length > 0) && (
           <button
@@ -538,7 +539,7 @@ export function FitnessHome() {
             }}
             data-press className="btn btn-danger mt-3 w-full"
           >
-            {busy === "reset" ? "Sıfırlanıyor…" : "Fitness'ı sıfırla"}
+            {busy === "reset" ? tr("Sıfırlanıyor…") : tr("Fitness'ı sıfırla")}
           </button>
         )}
       </Sheet>
@@ -553,7 +554,7 @@ export function FitnessHome() {
     return (
       <main className={darkMain}>
         <ScrollBar title="Fitness">
-          <button type="button" onClick={() => newFor("")} aria-label="Program hazırla" data-press className="fs-rb fs-add size-9">
+          <button type="button" onClick={() => newFor("")} aria-label={tr("Program hazırla")} data-press className="fs-rb fs-add size-9">
             <Icon name="plus" className="size-5" />
           </button>
         </ScrollBar>
@@ -579,22 +580,22 @@ export function FitnessHome() {
 
       {list && !prog && !todays.length && !all.length ? (
         <section className="relative mt-4">
-          <h2 className="fs-c text-[2.75rem]">Kendi programın yok</h2>
+          <h2 className="fs-c text-[2.75rem]">{tr("Kendi programın yok")}</h2>
           <Button full onClick={() => newFor("")} className="mt-4">
-            Programımı hazırla
+            {tr("Programımı hazırla")}
           </Button>
         </section>
       ) : (
         <div className="relative">
           {/* Bugünün antrenmanı: ana sayfadaki turuncu fitness kartı (Sahne) */}
           <section className="fs-hero p-4">
-            <span className="fs-k text-[#ff7a1a]">{`Bugün · ${shortDay(today)}${plan?.time ? ` · ${plan.time}` : ""}`}</span>
-            <h2 className="fs-c mt-1.5 text-[2.9rem] [overflow-wrap:anywhere]">{plan ? plan.fit?.name || plan.title : "Dinlenme günü"}</h2>
+            <span className="fs-k text-[#ff7a1a]">{`${tr("Bugün")} · ${shortDay(today)}${plan?.time ? ` · ${plan.time}` : ""}`}</span>
+            <h2 className="fs-c mt-1.5 text-[2.9rem] [overflow-wrap:anywhere]">{plan ? plan.fit?.name || plan.title : tr("Dinlenme günü")}</h2>
             {plan && st !== "done" && st !== "skip" && moves.length > 0 && (
               <div className="mt-2.5 flex gap-5 text-[0.8125rem] text-[#d4d4d8]">
-                <span><b className="num block text-[1.25rem] font-bold text-white">{moves.length}</b>hareket</span>
-                <span><b className="num block text-[1.25rem] font-bold text-white">{moves.reduce((t, it) => t + (+it.sets || 1), 0)}</b>set</span>
-                {plan.durationMin > 0 && <span><b className="num block text-[1.25rem] font-bold text-white">{`~${plan.durationMin}`}</b>dakika</span>}
+                <span><b className="num block text-[1.25rem] font-bold text-white">{moves.length}</b>{tr("hareket")}</span>
+                <span><b className="num block text-[1.25rem] font-bold text-white">{moves.reduce((t, it) => t + (+it.sets || 1), 0)}</b>{tr("set")}</span>
+                {plan.durationMin > 0 && <span><b className="num block text-[1.25rem] font-bold text-white">{`~${plan.durationMin}`}</b>{tr("dakika")}</span>}
               </div>
             )}
             {sub && (st === "done" || st === "skip") && (
@@ -609,14 +610,14 @@ export function FitnessHome() {
             )}
             {plan && (
               <button type="button" onClick={() => open(plan)} data-press className="mt-4 flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#d4ff3a] text-[1.0625rem] font-extrabold text-[#111]">
-                {st === "done" || st === "skip" ? "Sonucu aç" : started ? "Devam et" : "Antrenmana başla"}
+                {st === "done" || st === "skip" ? tr("Sonucu aç") : started ? tr("Devam et") : tr("Antrenmana başla")}
               </button>
             )}
           </section>
 
           <section className="mt-6">
             <div className="mx-1 mb-2 flex items-baseline justify-between">
-              <h3 className="fs-c text-[1.375rem]">Bu hafta</h3>
+              <h3 className="fs-c text-[1.375rem]">{tr("Bu hafta")}</h3>
               {week.planned > 0 && <span className="num text-[1rem] font-semibold text-mut">{`${week.done}/${week.planned}`}</span>}
             </div>
             <WeekBoxes days={week.days} today={today} onOpen={open} />
@@ -631,7 +632,7 @@ export function FitnessHome() {
                     key={i}
                     lead={<span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/[.08] text-[0.75rem] font-bold tabular-nums">{i + 1}</span>}
                     title={it.name}
-                    right={<span className="text-[0.8125rem] font-semibold text-mut">{itemLine(it)}</span>}
+                    right={<span className="text-[0.8125rem] font-semibold text-mut">{itemLine(it, tr)}</span>}
                   />
                 ))}
               </RowList>
@@ -643,7 +644,7 @@ export function FitnessHome() {
               <ListHead title="Sıradaki" count={nexts.length} />
               <RowList>
                 {nexts.map((p) => (
-                  <Row key={p.id} onClick={() => open(p)} title={p.fit?.name || p.title} sub={[p.date === today ? STATUS[statusOf(p, today)] : shortDay(p.date), p.time].filter(Boolean).join(" · ")} />
+                  <Row key={p.id} onClick={() => open(p)} title={p.fit?.name || p.title} sub={[p.date === today ? tr(STATUS[statusOf(p, today)]) : shortDay(p.date), p.time].filter(Boolean).join(" · ")} />
                 ))}
               </RowList>
             </section>
@@ -652,7 +653,7 @@ export function FitnessHome() {
           <section className="mt-7">
             <ListHead title="Program" />
             <RowList>
-              {prog ? <Row onClick={() => setProgOpen(true)} title={prog.title || "Programım"} sub={progSub(prog, today, onCal)} /> : <Row onClick={() => newFor("")} title="Programımı hazırla" />}
+              {prog ? <Row onClick={() => setProgOpen(true)} title={prog.title || tr("Programım")} sub={progSub(prog, today, onCal)} /> : <Row onClick={() => newFor("")} title="Programımı hazırla" />}
               {(recs.length > 0 || week.planned > 0 || month.done > 0) && <Row onClick={() => setGrowOpen(true)} title="Gelişim" />}
               {history.length > 0 && <Row onClick={() => setHistOpen(true)} title="Geçmiş" right={<span className="text-[0.8125rem] font-semibold text-mut">{history.length}</span>} />}
             </RowList>
@@ -700,7 +701,7 @@ export function FitnessHome() {
 
 // Sporcular | Benim | Beslenme (adres: /fitness, ?tab=me, ?tab=food; sporcusu yoksa Sporcular yok). Sahne: koyu kapsül, seçili beyaz
 function Tabs({ tab, setTab, withAth }) {
-  const tabs = [withAth && ["ath", "Sporcular"], ["me", "Benim"], ["food", "Beslenme"]].filter(Boolean);
+  const tabs = [withAth && ["ath", tr("Sporcular")], ["me", tr("Benim")], ["food", tr("Beslenme")]].filter(Boolean);
   return (
     <div className={`mb-4 grid gap-1 rounded-full border border-[#26262b] bg-[#17171a] p-1 ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
       {tabs.map(([k, n]) => (
@@ -718,7 +719,7 @@ function ProfileSheet({ open, onClose, value, onSave }) {
   const [busy, setBusy] = useState(false);
   return (
     <Sheet open={open} onClose={onClose} title="Fitness profilim">
-      <p className="text-[0.8125rem] leading-snug text-mut">Program hazırlanırken kullanılır. Asistana da söyleyebilirsin: “kilom 82”, “evde çalışıyorum, dambılım var”.</p>
+      <p className="text-[0.8125rem] leading-snug text-mut">{tr("Program hazırlanırken kullanılır. Asistana da söyleyebilirsin: “kilom 82”, “evde çalışıyorum, dambılım var”.")}</p>
       <ProfileFields f={f} set={(k, v) => setF((x) => ({ ...x, [k]: v }))} />
       <Button
         className="mt-5"
@@ -733,14 +734,14 @@ function ProfileSheet({ open, onClose, value, onSave }) {
           }
         }}
       >
-        Kaydet
+        {tr("Kaydet")}
       </Button>
     </Sheet>
   );
 }
 
 const initialsOf = (s) => String(s || "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toLocaleUpperCase("tr-TR");
-const shortDay = (d) => new Date(`${d}T12:00`).toLocaleDateString("tr-TR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
+const shortDay = (d) => new Date(`${d}T12:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
 
 // Sporcular sekmesi ("B · Kokpit", 2026-11-25): lacivert üstte bugünün dev rakamı ve durum çubuğu; altta sporcular duruma göre gruplu.
 // Yapmayan en üstte, "Hatırlat" ile sporcuya tek bildirim (antrenman başına bir kez). Satıra dokununca sporcunun sayfası açılır.
@@ -761,26 +762,26 @@ function AthTab({ today, todayRows, rows, rest, orgId, top, onAth, onNew }) {
     setSent((x) => ({ ...x, [r.plan.id]: 1 }));
     const n = await nudgeFit(orgId, r.plan.id);
     if (!n) setSent((x) => ({ ...x, [r.plan.id]: 0 }));
-    toast(n ? `${r.name.split(" ")[0]} için hatırlatma gitti` : n === 0 ? "Telefonuna bildirim gitmedi" : "Gönderilemedi");
+    toast(n ? tr("{n} için hatırlatma gitti", { n: r.name.split(" ")[0] }) : n === 0 ? tr("Telefonuna bildirim gitmedi") : tr("Gönderilemedi"));
   };
   const parts = [
-    ["done", "yaptı"],
+    ["done", tr("yaptı")],
     ["wait", "bekliyor"],
-    ["missed", "yapmadı"],
-    ["skip", "atladı"],
+    ["missed", tr("yapmadı")],
+    ["skip", tr("atladı")],
   ].filter(([k]) => by[k].length);
-  const date = new Date(`${today}T12:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+  const date = new Date(`${today}T12:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
   return (
     <>
       {top}
       <section>
-        <span className="fs-k">{`Bugün · ${date}`}</span>
+        <span className="fs-k">{tr("Bugün · {n}", { n: date })}</span>
         {todayRows.length ? (
           <>
             <h2 className="fs-c mt-1 text-[3.4rem]">
-              <span className="num text-[#d4ff3a]">{todayRows.length}</span> sporcu
+              <span className="num text-[#d4ff3a]">{todayRows.length}</span> {tr("sporcu")}
               <br />
-              antrenmanda
+              {tr("antrenmanda")}
             </h2>
             <div className="mt-4 flex h-2.5 gap-1">
               {parts.map(([k]) => (
@@ -797,7 +798,7 @@ function AthTab({ today, todayRows, rows, rest, orgId, top, onAth, onNew }) {
             </div>
           </>
         ) : (
-          <h2 className="fs-c mt-1 text-[2.75rem]">Bugün antrenman yok</h2>
+          <h2 className="fs-c mt-1 text-[2.75rem]">{tr("Bugün antrenman yok")}</h2>
         )}
       </section>
 
@@ -806,10 +807,10 @@ function AthTab({ today, todayRows, rows, rest, orgId, top, onAth, onNew }) {
           {by.missed.map((r) => (
             <AthRow key={r.uid} name={r.name} sub={nameOf(r)} onClick={() => onAth(r.uid)}>
               {r.plan.fitNudgeAt || sent[r.plan.id] ? (
-                <span className="shrink-0 text-[0.9375rem] font-semibold text-mut">Gönderildi</span>
+                <span className="shrink-0 text-[0.9375rem] font-semibold text-mut">{tr("Gönderildi")}</span>
               ) : (
                 <button type="button" onClick={() => nudge(r)} data-press className="fs-pill">
-                  Hatırlat
+                  {tr("Hatırlat")}
                 </button>
               )}
             </AthRow>
@@ -824,7 +825,7 @@ function AthTab({ today, todayRows, rows, rest, orgId, top, onAth, onNew }) {
         </Group>
         <Group title="Yaptı" n={by.done.length} tone="text-[#d4ff3a]">
           {by.done.map((r) => (
-            <AthRow key={r.uid} name={r.name} sub={[nameOf(r), r.plan.fit?.res?.min && `${r.plan.fit.res.min} dk`].filter(Boolean).join(" · ")} onClick={() => onAth(r.uid)}>
+            <AthRow key={r.uid} name={r.name} sub={[nameOf(r), r.plan.fit?.res?.min && tr("{n} dk", { n: r.plan.fit.res.min })].filter(Boolean).join(" · ")} onClick={() => onAth(r.uid)}>
               {count(r.uid, "text-ok")}
             </AthRow>
           ))}
@@ -838,7 +839,7 @@ function AthTab({ today, todayRows, rows, rest, orgId, top, onAth, onNew }) {
         </Group>
         <Group title={todayRows.length ? "Bugün antrenmanı yok" : "Sporcular"} n={off.length}>
           {off.map((r) => (
-            <AthRow key={r.uid} name={r.name} sub={r.next ? `Sıradaki ${shortDay(r.next.date)}` : "Bu hafta antrenman yok"} onClick={() => onAth(r.uid)}>
+            <AthRow key={r.uid} name={r.name} sub={r.next ? tr("Sıradaki {n}", { n: shortDay(r.next.date) }) : tr("Bu hafta antrenman yok")} onClick={() => onAth(r.uid)}>
               {count(r.uid, "text-mut")}
             </AthRow>
           ))}
@@ -847,7 +848,7 @@ function AthTab({ today, todayRows, rows, rest, orgId, top, onAth, onNew }) {
           {rest.map((a) => (
             <AthRow key={a.uid} name={a.name}>
               <button type="button" onClick={() => onNew(a.uid)} data-press className="fs-pill fs-g">
-                + Program
+                {tr("+ Program")}
               </button>
             </AthRow>
           ))}
@@ -862,7 +863,7 @@ function Group({ title, n, tone = "", children }) {
   return (
     <section>
       <div className="mx-1 mb-2 flex items-baseline justify-between">
-        <h3 className={`fs-c text-[1.375rem] ${tone}`}>{title}</h3>
+        <h3 className={`fs-c text-[1.375rem] ${tone}`}>{tr(title)}</h3>
         <span className="num text-[1rem] font-semibold text-mut">{n}</span>
       </div>
       <div className="fs-list">{children}</div>
@@ -912,7 +913,7 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
   const [more, setMore] = useState(false);
   const prog = row?.prog;
   const age = ageFrom(athlete?.birth, today) || prog?.forAge || 0;
-  const meta = [age ? `${age} yaş` : "", labelOf(SPORTS, prog?.sport), labelOf(GOALS, prog?.goal)].filter(Boolean).join(" · ");
+  const meta = [age ? tr("{n} yaş", { n: age }) : "", tr(labelOf(SPORTS, prog?.sport)), tr(labelOf(GOALS, prog?.goal))].filter(Boolean).join(" · ");
   const pw = prog && progWeek(prog, today);
   const perWeek = prog ? (prog.days || []).length : 0;
   const onCal = row && prog ? row.plans.filter((p) => p.fit?.prog === prog.id && p.date >= today).length : 0;
@@ -923,13 +924,13 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
   const copy = () => {
     navigator.clipboard?.writeText(text).then(() => setCopied(true)).catch(() => {});
   };
-  const dayText = (d) => new Date(`${d}T12:00`).toLocaleDateString("tr-TR", { weekday: "short", day: "numeric", month: "short" });
+  const dayText = (d) => new Date(`${d}T12:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
   const pill = (p) => {
     const st = statusOf(p, today);
-    if (st === "done") return ["Yaptı", "bg-acc/12 text-acc"];
-    if (st === "missed") return ["Yapmadı", "bg-rec/12 text-rec"];
-    if (st === "skip") return ["Atladı", "bg-line text-mut"];
-    return [p.time || "Bekliyor", "bg-bg text-mut"];
+    if (st === "done") return [tr("Yaptı"), "bg-acc/12 text-acc"];
+    if (st === "missed") return [tr("Yapmadı"), "bg-rec/12 text-rec"];
+    if (st === "skip") return [tr("Atladı"), "bg-line text-mut"];
+    return [p.time || tr("Bekliyor"), "bg-bg text-mut"];
   };
   return (
     <>
@@ -946,7 +947,7 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
           {row?.week.planned > 0 && (
             <span className="fs-ath-wk">
               <b>{`${row.week.done}/${row.week.planned}`}</b>
-              <small>bu hafta</small>
+              <small>{tr("bu hafta")}</small>
             </span>
           )}
         </div>
@@ -958,7 +959,7 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
               const plan = d && row.plans.find((p) => p.id === d.id);
               return (
                 <button key={date} type="button" disabled={!plan} onClick={() => plan && onOpen(plan)} data-st={d ? d.st : "none"} data-today={date === today ? "1" : undefined}>
-                  <small>{["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"][i]}</small>
+                  <small>{tr(["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"][i])}</small>
                   <span>{!d ? "·" : d.st === "done" ? <Icon name="check" className="size-4" /> : d.st === "missed" ? "✕" : d.st === "skip" ? "–" : +date.slice(8)}</span>
                 </button>
               );
@@ -968,7 +969,7 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
         {prog && (
           <p className="fs-ath-pg">
             <span>{progName(prog.title, name)}</span>
-            <i>{[pw && pw.n ? `${Math.min(pw.n, pw.of)}. hafta / ${pw.of}` : pw ? `${pw.of} hafta` : "", perWeek ? `haftada ${perWeek} gün` : ""].filter(Boolean).join(" · ")}</i>
+            <i>{[pw && pw.n ? tr("{n}. hafta / {m}", { n: Math.min(pw.n, pw.of), m: pw.of }) : pw ? tr("{n} hafta", { n: pw.of }) : "", perWeek ? tr("haftada {n} gün", { n: perWeek }) : ""].filter(Boolean).join(" · ")}</i>
           </p>
         )}
       </section>
@@ -978,10 +979,10 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
           <div className="mt-3">
             <Button onClick={() => onEdit(prog)}>
               <Icon name="edit" className="size-5" />
-              Programı düzenle
+              {tr("Programı düzenle")}
             </Button>
             <Button variant="secondary" onClick={onReview} className="mt-2">
-              Değerlendirme
+              {tr("Değerlendirme")}
             </Button>
           </div>
           {listOpen && (
@@ -989,10 +990,10 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
               <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-sans text-[0.8125rem] leading-snug">{text}</pre>
               <button type="button" onClick={copy} data-press className="btn btn-primary mt-2 w-full">
                 <Icon name={copied ? "check" : "copy"} className="size-4" />
-                {copied ? "Kopyalandı" : "Kopyala"}
+                {copied ? tr("Kopyalandı") : tr("Kopyala")}
               </button>
               <button type="button" onClick={() => setListOpen(false)} data-press className="btn btn-text btn-sm mt-1 w-full text-mut">
-                Kapat
+                {tr("Kapat")}
               </button>
             </div>
           )}
@@ -1001,14 +1002,14 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
         <div className="mt-3">
           <Button onClick={onNew}>
             <Icon name="spark" className="size-5" />
-            Program hazırla
+            {tr("Program hazırla")}
           </Button>
         </div>
       )}
 
       {row && (
         <>
-          <small className="mt-4 block text-[0.75rem] font-bold tracking-[.06em] text-mut">ANTRENMANLAR</small>
+          <small className="mt-4 block text-[0.75rem] font-bold tracking-[.06em] text-mut">{tr("ANTRENMANLAR")}</small>
           {list.length ? (
             <ul className={`${card} mt-1.5 divide-y divide-line overflow-hidden`}>
               {list.map((p) => {
@@ -1025,11 +1026,11 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
               })}
             </ul>
           ) : (
-            <p className="mt-1 text-[0.8125rem] text-mut">Bu hafta antrenman yok.</p>
+            <p className="mt-1 text-[0.8125rem] text-mut">{tr("Bu hafta antrenman yok.")}</p>
           )}
           {later && (
             <button type="button" onClick={() => setWeeks((w) => w + 1)} data-press className="btn btn-text btn-sm mt-1.5 w-full text-acc">
-              Daha fazla
+              {tr("Daha fazla")}
             </button>
           )}
         </>
@@ -1042,7 +1043,7 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
             <MenuRow
               icon="cal"
               title={onCal > 0 ? "Takvimden kaldır" : "Planlara ekle"}
-              sub={onCal > 0 ? `${onCal} antrenman takvimde` : "Antrenmanları takvime yaz"}
+              sub={onCal > 0 ? tr("{n} antrenman takvimde", { n: onCal }) : "Antrenmanları takvime yaz"}
               onClick={() => (setMore(false), onCal > 0 ? onUnplan(prog) : onPlan(prog))}
             />
             <MenuRow icon="trend" title="Devam ettir" sub="Seviye artır, yeni başlangıç tarihi" onClick={() => (setMore(false), setCont(true))} />
@@ -1058,11 +1059,11 @@ function AthletePage({ name, row, athlete, today, busy, onBack, onReview, onNew,
             onClick={() => (sure ? (setMore(false), onDrop(prog)) : setSure(true))}
             data-press className="btn btn-danger mt-3 w-full"
           >
-            {sure ? "Emin misin? Silmek için yeniden dokun" : "Programı sil"}
+            {sure ? tr("Emin misin? Silmek için yeniden dokun") : tr("Programı sil")}
           </button>
         )}
         <button type="button" onClick={() => setMore(false)} data-press className="btn btn-text btn-sm mt-1 w-full text-mut">
-          Vazgeç
+          {tr("Vazgeç")}
         </button>
       </Sheet>
       {prog && <ContinueSheet key={cont ? "co" : "cc"} open={cont} onClose={() => setCont(false)} prog={prog} today={today} onGo={(n, start, weeks) => (setCont(false), onContinue(prog, n, start, weeks))} />}
@@ -1080,8 +1081,8 @@ function ContinueSheet({ open, onClose, prog, today, onGo }) {
   const sample = (prog.days || []).flatMap((d) => d.items || []).find((it) => it.kind === "reps");
   return (
     <Sheet open={open} onClose={onClose} title="Devam ettir">
-      <p className="text-[0.875rem] text-mut">Aynı program, her harekette daha çok tekrar. Süreli hareketler aynı kalır.</p>
-      <small className="mt-4 block text-[0.75rem] font-bold tracking-[.06em] text-mut">SEVİYE</small>
+      <p className="text-[0.875rem] text-mut">{tr("Aynı program, her harekette daha çok tekrar. Süreli hareketler aynı kalır.")}</p>
+      <small className="mt-4 block text-[0.75rem] font-bold tracking-[.06em] text-mut">{tr("SEVİYE")}</small>
       <div className="mt-1.5 grid grid-cols-5 gap-1.5">
         {Array.from({ length: LEVEL_MAX }, (_, i) => i + 1).map((k) => (
           <button key={k} type="button" onClick={() => setN(k)} className={`flex h-14 flex-col items-center justify-center rounded-2xl ${n === k ? "bg-acc text-white" : "bg-bg text-fg"}`}>
@@ -1090,25 +1091,25 @@ function ContinueSheet({ open, onClose, prog, today, onGo }) {
           </button>
         ))}
       </div>
-      {sample && <p className="mt-2 text-[0.8125rem] text-mut">{`Örnek: ${sample.name} ${sample.sets} × ${sample.reps} → ${sample.sets} × ${Math.min(100, sample.reps + 2 * n)}`}</p>}
+      {sample && <p className="mt-2 text-[0.8125rem] text-mut">{tr("Örnek: {n} {m} × {k} → {x} × {y}", { n: sample.name, m: sample.sets, k: sample.reps, x: sample.sets, y: Math.min(100, sample.reps + 2 * n) })}</p>}
       <div className="mt-4 grid grid-cols-2 gap-2">
         <label className="block">
-          <small className="text-[0.75rem] font-bold tracking-[.06em] text-mut">BAŞLANGIÇ</small>
+          <small className="text-[0.75rem] font-bold tracking-[.06em] text-mut">{tr("BAŞLANGIÇ")}</small>
           <input type="date" value={start} min={today} onChange={(e) => setStart(e.target.value)} className="mt-1.5 h-12 w-full min-w-0 appearance-none rounded-2xl bg-bg px-3 text-[0.9375rem]" />
         </label>
         <div>
-          <small className="text-[0.75rem] font-bold tracking-[.06em] text-mut">HAFTA</small>
+          <small className="text-[0.75rem] font-bold tracking-[.06em] text-mut">{tr("HAFTA")}</small>
           <div className="mt-1.5 flex h-12 items-center justify-between rounded-2xl bg-bg px-1">
-            <button type="button" aria-label="Azalt" onClick={() => setWeeks((w) => Math.max(1, w - 1))} data-press className="btn btn-icon size-10"><Icon name="minus" className="size-4" /></button>
+            <button type="button" aria-label={tr("Azalt")} onClick={() => setWeeks((w) => Math.max(1, w - 1))} data-press className="btn btn-icon size-10"><Icon name="minus" className="size-4" /></button>
             <b className="text-[1rem] tabular-nums">{weeks}</b>
-            <button type="button" aria-label="Artır" onClick={() => setWeeks((w) => Math.min(26, w + 1))} data-press className="btn btn-icon size-10"><Icon name="plus" className="size-4" /></button>
+            <button type="button" aria-label={tr("Artır")} onClick={() => setWeeks((w) => Math.min(26, w + 1))} data-press className="btn btn-icon size-10"><Icon name="plus" className="size-4" /></button>
           </div>
         </div>
       </div>
       <div className="mt-5">
-        <Button disabled={!start} onClick={() => onGo(n, start, weeks)}>Hazırla</Button>
+        <Button disabled={!start} onClick={() => onGo(n, start, weeks)}>{tr("Hazırla")}</Button>
       </div>
-      <button type="button" onClick={onClose} data-press className="btn btn-text btn-sm mt-1 w-full text-mut">Vazgeç</button>
+      <button type="button" onClick={onClose} data-press className="btn btn-text btn-sm mt-1 w-full text-mut">{tr("Vazgeç")}</button>
     </Sheet>
   );
 }
@@ -1118,12 +1119,12 @@ function GiveSheet({ open, onClose, others, today, onGo }) {
   const [start, setStart] = useState(today);
   return (
     <Sheet open={open} onClose={onClose} title="Başka sporcuya ver">
-      <p className="text-[0.875rem] text-mut">Aynı hareketler, setler ve günler. Kaydetmeden önce gözden geçirirsin.</p>
+      <p className="text-[0.875rem] text-mut">{tr("Aynı hareketler, setler ve günler. Kaydetmeden önce gözden geçirirsin.")}</p>
       <label className="mt-4 block">
-        <small className="text-[0.75rem] font-bold tracking-[.06em] text-mut">BAŞLANGIÇ</small>
+        <small className="text-[0.75rem] font-bold tracking-[.06em] text-mut">{tr("BAŞLANGIÇ")}</small>
         <input type="date" value={start} min={today} onChange={(e) => setStart(e.target.value)} className="mt-1.5 h-12 w-full min-w-0 appearance-none rounded-2xl bg-bg px-3 text-[0.9375rem]" />
       </label>
-      <small className="mt-4 block text-[0.75rem] font-bold tracking-[.06em] text-mut">SPORCU</small>
+      <small className="mt-4 block text-[0.75rem] font-bold tracking-[.06em] text-mut">{tr("SPORCU")}</small>
       <ul className="mt-1.5 divide-y divide-line">
         {others.map((a) => (
           <li key={a.uid}>
@@ -1131,14 +1132,14 @@ function GiveSheet({ open, onClose, others, today, onGo }) {
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-acc/10 text-[0.8125rem] font-bold text-acc">{initialsOf(a.name)}</span>
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-[0.9375rem] font-semibold">{a.name}</b>
-                {a.has && <small className="block text-[0.75rem] text-mut">Şimdiki programının yerine geçer</small>}
+                {a.has && <small className="block text-[0.75rem] text-mut">{tr("Şimdiki programının yerine geçer")}</small>}
               </span>
               <Icon name="chev" className="size-4 text-mut" />
             </button>
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onClose} data-press className="btn btn-text btn-sm mt-1 w-full text-mut">Vazgeç</button>
+      <button type="button" onClick={onClose} data-press className="btn btn-text btn-sm mt-1 w-full text-mut">{tr("Vazgeç")}</button>
     </Sheet>
   );
 }
@@ -1152,8 +1153,8 @@ function MenuRow({ icon, title, sub, onClick }) {
         <Icon name={icon} className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <b className="block truncate text-[0.9375rem] font-semibold">{title}</b>
-        {sub && <small className="block truncate text-[0.8125rem] text-mut">{sub}</small>}
+        <b className="block truncate text-[0.9375rem] font-semibold">{tr(title)}</b>
+        {sub && <small className="block truncate text-[0.8125rem] text-mut">{tr(sub)}</small>}
       </span>
       <Icon name="chev" className="size-4 shrink-0 text-mut" />
     </button>
@@ -1162,17 +1163,17 @@ function MenuRow({ icon, title, sub, onClick }) {
 
 // Gün gün sporcuların antrenmanı: ‹ › ile gün değişir, satıra dokununca antrenman açılır
 function DaySheet({ open, onClose, date, setDate, today, rows, onOpen }) {
-  const title = date === today ? "Bugün" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+  const title = date === today ? tr("Bugün") : new Date(`${date}T12:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
   const pill = (st, p) =>
-    st === "done" ? ["Yaptı", "bg-acc/12 text-acc"] : st === "missed" ? ["Yapmadı", "bg-rec/12 text-rec"] : st === "skip" ? ["Atladı", "bg-line text-mut"] : [p.time || "Bekliyor", "bg-bg text-mut"];
+    st === "done" ? [tr("Yaptı"), "bg-acc/12 text-acc"] : st === "missed" ? [tr("Yapmadı"), "bg-rec/12 text-rec"] : st === "skip" ? [tr("Atladı"), "bg-line text-mut"] : [p.time || tr("Bekliyor"), "bg-bg text-mut"];
   return (
     <Sheet open={open} onClose={onClose} title="Sporcuların antrenmanı">
       <div className="flex items-center gap-2">
-        <button type="button" aria-label="Önceki gün" onClick={() => setDate(addDays(date, -1))} data-press className="btn btn-round">
+        <button type="button" aria-label={tr("Önceki gün")} onClick={() => setDate(addDays(date, -1))} data-press className="btn btn-round">
           <Icon name="chev" className="size-4 rotate-180" />
         </button>
         <b className="min-w-0 flex-1 truncate text-center text-[1rem] font-semibold">{title}</b>
-        <button type="button" aria-label="Sonraki gün" onClick={() => setDate(addDays(date, 1))} data-press className="btn btn-round">
+        <button type="button" aria-label={tr("Sonraki gün")} onClick={() => setDate(addDays(date, 1))} data-press className="btn btn-round">
           <Icon name="chev" className="size-4" />
         </button>
       </div>
@@ -1195,7 +1196,7 @@ function DaySheet({ open, onClose, date, setDate, today, rows, onOpen }) {
           })}
         </ul>
       ) : (
-        <p className="py-6 text-center text-[0.875rem] text-mut">Bu gün sporcu antrenmanı yok</p>
+        <p className="py-6 text-center text-[0.875rem] text-mut">{tr("Bu gün sporcu antrenmanı yok")}</p>
       )}
     </Sheet>
   );

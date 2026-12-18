@@ -16,6 +16,7 @@ import { postArchiveCommand, postDeleteCommand } from "@/lib/assistMore";
 import { NewsPanel } from "./NewsPanel";
 import { newsCommand } from "./newsModel";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr } from "@/lib/i18n";
 
 const area =
   "mt-1.5 w-full resize-none rounded-xl border border-transparent bg-bg px-3.5 py-3 text-base text-fg outline-none transition placeholder:text-mut/70 focus:border-acc focus:bg-card";
@@ -212,7 +213,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
       if (r.hashtags?.length) setTags(r.hashtags.join(" "));
       return r;
     } catch (e) {
-      setAiErr(e?.message || "Açıklama yazılamadı");
+      setAiErr(e?.message || tr("Açıklama yazılamadı"));
       throw e;
     } finally {
       setAiBusy(false);
@@ -238,7 +239,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
       setBusy("");
     }
   };
-  const genImage = () => makeImage().catch((x) => setErr(x?.message || "Görsel üretilemedi"));
+  const genImage = () => makeImage().catch((x) => setErr(x?.message || tr("Görsel üretilemedi")));
 
   // Ana asistan bu ekrana söyleneni buraya verir (yalnız ekran açıkken)
   useEffect(() => {
@@ -340,7 +341,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
       setSaved(sig({ ...post, hasPhoto }));
       if (!quiet) toast("Gönderi kaydedildi");
     } catch (e) {
-      if (!quiet) setErr(e?.message || "Kaydedilemedi");
+      if (!quiet) setErr(e?.message || tr("Kaydedilemedi"));
     } finally {
       setBusy((b) => (b === "save" ? "" : b));
     }
@@ -399,7 +400,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
     if (dirty) save(true);
     if (navigator.canShare?.({ files: [one] })) {
       const sharing = navigator.share({ files: [one] }).catch((e) => e?.name === "NotAllowedError" && saveFiles([one]));
-      if (await copied) toast(f === "reels" ? "Açıklama kopyalandı · Instagram › Reels › galeriden seç" : "Açıklama kopyalandı · Instagram'da yapıştır");
+      if (await copied) toast(f === "reels" ? tr("Açıklama kopyalandı · Instagram › Reels › galeriden seç") : tr("Açıklama kopyalandı · Instagram'da yapıştır"));
       return sharing;
     }
     saveFiles([one]);
@@ -443,7 +444,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
   const copy = async () => {
     const text = fullCaption(post);
     if (!text) return toast("Önce açıklama yaz");
-    toast((await copyText(text)) ? "Açıklama kopyalandı" : "Kopyalanamadı, elle seç");
+    toast((await copyText(text)) ? tr("Açıklama kopyalandı") : tr("Kopyalanamadı, elle seç"));
   };
 
   const pick = async (e) => {
@@ -458,7 +459,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
       setPhotoDirty(true);
       setP((x) => ({ ...x, focus: 50, fx: 50, zoom: 100 }));
     } catch (x) {
-      setErr(x?.message || "Fotoğraf açılamadı");
+      setErr(x?.message || tr("Fotoğraf açılamadı"));
     } finally {
       setBusy("");
     }
@@ -470,7 +471,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
     try {
       setRaces((await onRaces()).slice(0, 12));
     } catch {
-      setErr("Yarışlar alınamadı");
+      setErr(tr("Yarışlar alınamadı"));
     } finally {
       setBusy("");
     }
@@ -536,7 +537,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
       await onSave({ ...post, archived, id: pid, thumb: thumbOf(canvas.current) }, photoDirty ? photo : undefined);
       onArchive(archived);
     } catch {
-      setErr(post.archived ? "Arşivden çıkarılamadı" : "Arşive kaldırılamadı");
+      setErr(post.archived ? tr("Arşivden çıkarılamadı") : tr("Arşive kaldırılamadı"));
       setBusy("");
     }
   };
@@ -546,12 +547,12 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
   });
 
   const del = async () => {
-    if (!(await confirmAsk({ title: "Gönderi silinsin mi?" }))) return;
+    if (!(await confirmAsk({ title: tr("Gönderi silinsin mi?") }))) return;
     setBusy("del");
     try {
       await onDelete({ ...post, id: pid });
     } catch {
-      setErr("Silinemedi");
+      setErr(tr("Silinemedi"));
       setBusy("");
     }
   };
@@ -595,18 +596,18 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
   const slider = (k, label, min, max, step = 5, unit = "") => (
     <div>
       <span className="flex items-center justify-between text-[0.75rem] font-medium text-mut">
-        {label}
+        {tr(label)}
         <span className="tabular-nums">
           {unit === "%" ? "%" : ""}
           {post[k]}
         </span>
       </span>
       <span className="mt-1 flex items-center gap-2">
-        <button type="button" aria-label={`${label} azalt`} onClick={() => put(k, Math.max(min, post[k] - step))} disabled={post[k] <= min} className={stepBtn}>
+        <button type="button" aria-label={tr("{n} azalt", { n: tr(label) })} onClick={() => put(k, Math.max(min, post[k] - step))} disabled={post[k] <= min} className={stepBtn}>
           <Icon name="minus" className="size-5" />
         </button>
-        <input type="range" min={min} max={max} step={step} value={post[k]} onChange={(e) => put(k, Number(e.target.value))} aria-label={label} className="min-w-0 flex-1 touch-pan-y accent-[var(--acc)]" />
-        <button type="button" aria-label={`${label} artır`} onClick={() => put(k, Math.min(max, post[k] + step))} disabled={post[k] >= max} className={stepBtn}>
+        <input type="range" min={min} max={max} step={step} value={post[k]} onChange={(e) => put(k, Number(e.target.value))} aria-label={tr(label)} className="min-w-0 flex-1 touch-pan-y accent-[var(--acc)]" />
+        <button type="button" aria-label={tr("{n} artır", { n: tr(label) })} onClick={() => put(k, Math.min(max, post[k] + step))} disabled={post[k] >= max} className={stepBtn}>
           <Icon name="plus" className="size-5" />
         </button>
       </span>
@@ -614,7 +615,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
   );
   // Aç/kapa anahtarı
   const sw = (on, set, label) => (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)} className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-acc" : "bg-line"}`}>
+    <button type="button" role="switch" aria-checked={on} aria-label={tr(label)} onClick={() => set(!on)} className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-acc" : "bg-line"}`}>
       <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${on ? "left-[1.375rem]" : "left-0.5"}`} />
     </button>
   );
@@ -628,8 +629,8 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
         <div className="flex items-center gap-3 px-4 py-3">
           <button type="button" disabled={!can} onClick={() => setOpen((o) => (o === k ? "" : k))} aria-expanded={isOpen} className="flex min-w-0 flex-1 items-center gap-2 text-left">
             <span className="min-w-0 flex-1">
-              <b className={`block text-[0.9375rem] font-semibold ${off ? "text-mut" : ""}`}>{title}</b>
-              <span className="block truncate text-[0.75rem] text-mut">{off ? "Kapalı" : sub}</span>
+              <b className={`block text-[0.9375rem] font-semibold ${off ? "text-mut" : ""}`}>{tr(title)}</b>
+              <span className="block truncate text-[0.75rem] text-mut">{off ? tr("Kapalı") : typeof sub === "string" ? tr(sub) : sub}</span>
             </span>
             {can && <Icon name="chev" className={`size-5 shrink-0 text-mut transition ${isOpen ? "-rotate-90" : "rotate-90"}`} />}
           </button>
@@ -643,17 +644,17 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
   // Yazı boyu: − %100 +, standarttan farklıysa "Standart"
   const sizer = (k, min, max) => (
     <div className="flex items-center gap-2">
-      <span className="min-w-0 flex-1 text-[0.8125rem] font-medium text-mut">Boyut</span>
+      <span className="min-w-0 flex-1 text-[0.8125rem] font-medium text-mut">{tr("Boyut")}</span>
       {post[k] !== 100 && (
         <button type="button" onClick={() => put(k, 100)} data-press className="btn btn-secondary btn-sm shrink-0 text-acc">
-          Standart
+          {tr("Standart")}
         </button>
       )}
-      <button type="button" aria-label="Küçült" onClick={() => put(k, Math.max(min, post[k] - 5))} disabled={post[k] <= min} className={stepBtn}>
+      <button type="button" aria-label={tr("Küçült")} onClick={() => put(k, Math.max(min, post[k] - 5))} disabled={post[k] <= min} className={stepBtn}>
         <Icon name="minus" className="size-5" />
       </button>
       <span className="w-12 text-center text-[0.9375rem] font-semibold tabular-nums">%{post[k]}</span>
-      <button type="button" aria-label="Büyüt" onClick={() => put(k, Math.min(max, post[k] + 5))} disabled={post[k] >= max} className={stepBtn}>
+      <button type="button" aria-label={tr("Büyüt")} onClick={() => put(k, Math.min(max, post[k] + 5))} disabled={post[k] >= max} className={stepBtn}>
         <Icon name="plus" className="size-5" />
       </button>
     </div>
@@ -661,20 +662,20 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
   // Yazı rengi: Standart (şablonun rengi) ya da sabit renkler
   const inker = (k) => (
     <div>
-      <span className="text-[0.8125rem] font-medium text-mut">Renk</span>
+      <span className="text-[0.8125rem] font-medium text-mut">{tr("Renk")}</span>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
       {INKS.map(([x, label, hex]) => {
         const sel = (post.ink[k] || "") === x;
         return (
-          <button key={x || "std"} type="button" aria-label={label} aria-pressed={sel} onClick={() => setP((y) => ({ ...y, ink: { ...(y.ink || {}), [k]: x } }))} className={`grid shrink-0 place-items-center rounded-full ${hex ? "size-8" : "h-8 px-2.5 text-[0.6875rem] font-semibold"} ${sel ? "ring-2 ring-deep ring-offset-2 ring-offset-card" : "ring-1 ring-line"}`} style={hex ? { background: hex } : undefined}>
-            {hex ? "" : "Standart"}
+          <button key={x || "std"} type="button" aria-label={tr(label)} aria-pressed={sel} onClick={() => setP((y) => ({ ...y, ink: { ...(y.ink || {}), [k]: x } }))} className={`grid shrink-0 place-items-center rounded-full ${hex ? "size-8" : "h-8 px-2.5 text-[0.6875rem] font-semibold"} ${sel ? "ring-2 ring-deep ring-offset-2 ring-offset-card" : "ring-1 ring-line"}`} style={hex ? { background: hex } : undefined}>
+            {hex ? "" : tr("Standart")}
           </button>
         );
       })}
       </div>
     </div>
   );
-  const inkName = (k) => (post.ink[k] ? INKS.find(([x]) => x === post.ink[k])[1] : "");
+  const inkName = (k) => (post.ink[k] ? tr(INKS.find(([x]) => x === post.ink[k])[1]) : "");
   const look2 = (k, s) => [s && `%${post[s]}`, inkName(k)].filter(Boolean).join(" · ");
   const sum = (...xs) => xs.filter(Boolean).join(" · ");
   // Görselde gösterilen/gizlenen yazılar (alt satır, sporcular, dilek, etiket)
@@ -690,12 +691,12 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
   // Yarış listesi (tür adımında)
   const raceList = races && (
     <ul className={`${card} mt-2 divide-y divide-line overflow-hidden`}>
-      {races.length === 0 && <li className="px-4 py-3 text-[0.875rem] text-mut">Kayıtlı yarış yok</li>}
+      {races.length === 0 && <li className="px-4 py-3 text-[0.875rem] text-mut">{tr("Kayıtlı yarış yok")}</li>}
       {races.map((r) => (
         <li key={r.id}>
           <button type="button" onClick={() => setRace(r)} data-press="row" className="block w-full px-4 py-3 text-left">
-            <b className="block truncate text-[0.9375rem] font-semibold">{r.name || "Adsız yarış"}</b>
-            <span className="block truncate text-[0.75rem] text-mut">{[raceBrief(r)?.dates || "Tarih yok", r.athleteIds?.length ? `${r.athleteIds.length} sporcu` : ""].filter(Boolean).join(" · ")}</span>
+            <b className="block truncate text-[0.9375rem] font-semibold">{r.name || tr("Adsız yarış")}</b>
+            <span className="block truncate text-[0.75rem] text-mut">{[raceBrief(r)?.dates || tr("Tarih yok"), r.athleteIds?.length ? tr("{n} sporcu", { n: r.athleteIds.length }) : ""].filter(Boolean).join(" · ")}</span>
           </button>
         </li>
       ))}
@@ -708,8 +709,8 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
       <>
       <PageHeader title={title} back={back} />
       <div className="mt-2 pb-6">
-        <h2 className="text-[1.5rem] font-extrabold leading-tight">Ne paylaşacaksın?</h2>
-        <p className="mt-1 text-[0.875rem] text-mut">Seç, yazıları ben hazırlayayım.</p>
+        <h2 className="text-[1.5rem] font-extrabold leading-tight">{tr("Ne paylaşacaksın?")}</h2>
+        <p className="mt-1 text-[0.875rem] text-mut">{tr("Seç, yazıları ben hazırlayayım.")}</p>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {KINDS.filter(([k]) => PICK_KINDS.includes(k)).map(([k, label, icon]) => (
             <button key={k} type="button" aria-pressed={post.kind === k} onClick={() => pickKind(k)} className={`flex h-[5.5rem] flex-col items-start justify-between rounded-2xl p-3 text-left transition active:scale-95 ${post.kind === k ? "bg-deep text-white" : "bg-card text-fg ring-1 ring-line"}`}>
@@ -717,7 +718,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
                 <Icon name={icon} className="size-5" />
                 <span className="size-3 shrink-0 rounded-full ring-1 ring-white/60" style={{ background: `linear-gradient(135deg, ${themeOf(kindTheme(k))[2]}, ${themeOf(kindTheme(k))[3]})` }} />
               </span>
-              <b className="text-[0.8125rem] font-semibold leading-tight">{label}</b>
+              <b className="text-[0.8125rem] font-semibold leading-tight">{tr(label)}</b>
             </button>
           ))}
         </div>
@@ -725,8 +726,8 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
           <div className="mt-3 flex flex-wrap gap-2">
             {nextDays(todayStr()).map((d) => (
               <button key={d.id} type="button" aria-pressed={post.day === d.id} className={chip(post.day === d.id)} onClick={() => pickDay(d)}>
-                {d.name}
-                <span className={post.day === d.id ? "text-white/70" : "text-mut"}>{d.left === 0 ? "bugün" : `${d.left} gün`}</span>
+                {tr(d.name)}
+                <span className={post.day === d.id ? "text-white/70" : "text-mut"}>{d.left === 0 ? tr("bugün") : tr("{n} gün", { n: d.left })}</span>
               </button>
             ))}
           </div>
@@ -737,16 +738,16 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
           <div className="flex items-center gap-3">
             <Icon name="flag" className="size-5 shrink-0 text-acc" />
             <span className="min-w-0 flex-1">
-              <b className="block truncate text-[0.9375rem] font-semibold">{race?.name || "Yarış (isteğe bağlı)"}</b>
-              <span className="block truncate text-[0.75rem] text-mut">{race ? raceMeta(race) || "Yer ve tarih yok" : "Seçilirse sporcular ve tarih yazılara gelir"}</span>
+              <b className="block truncate text-[0.9375rem] font-semibold">{race?.name || tr("Yarış (isteğe bağlı)")}</b>
+              <span className="block truncate text-[0.75rem] text-mut">{race ? raceMeta(race) || tr("Yer ve tarih yok") : tr("Seçilirse sporcular ve tarih yazılara gelir")}</span>
             </span>
             {race && !races && (
-              <button type="button" onClick={dropRace} aria-label="Yarışı kaldır" data-press className="btn btn-round btn-sm shrink-0 text-mut">
+              <button type="button" onClick={dropRace} aria-label={tr("Yarışı kaldır")} data-press className="btn btn-round btn-sm shrink-0 text-mut">
                 <Icon name="x" className="size-4" />
               </button>
             )}
             <button type="button" onClick={openRaces} disabled={busy === "races"} data-press className="btn btn-primary btn-sm shrink-0">
-              {busy === "races" ? "…" : races ? "Kapat" : race ? "Değiştir" : "Seç"}
+              {busy === "races" ? "…" : races ? tr("Kapat") : race ? tr("Değiştir") : tr("Seç")}
             </button>
           </div>
           {race?.athletes?.length > 0 && !races && (
@@ -766,15 +767,15 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
         {raceList}
         {!race && post.kind !== "ozel" && (
           <label className="mt-3 block">
-            <span className="text-[0.8125rem] font-medium text-mut">Kısaca ne anlatalım? (isteğe bağlı)</span>
-            <textarea value={p.topic} onChange={(e) => put("topic", e.target.value)} rows={2} maxLength={400} className={area} placeholder="Cumartesi 10:00'da marinada start çalışması" />
+            <span className="text-[0.8125rem] font-medium text-mut">{tr("Kısaca ne anlatalım? (isteğe bağlı)")}</span>
+            <textarea value={p.topic} onChange={(e) => put("topic", e.target.value)} rows={2} maxLength={400} className={area} placeholder={tr("Cumartesi 10:00'da marinada start çalışması")} />
           </label>
         )}
         {err && <p className="mt-3 text-center text-[0.875rem] text-rec">{err}</p>}
         <div className="mt-5">
           <Button onClick={ready} disabled={busy === "races"}>
             <Icon name="spark" className="size-5" />
-            Hazırla
+            {tr("Hazırla")}
           </Button>
         </div>
         {fileBox}
@@ -789,7 +790,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
     <PageHeader title={title} back={back}>
       <button type="button" onClick={() => save(false)} disabled={!!busy || (!dirty && !!pid)} className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[0.875rem] font-semibold transition ${dirty || !pid ? "bg-acc text-white" : "bg-card text-mut ring-1 ring-line"}`}>
         <Icon name="check" className="size-[1.125rem]" />
-        {busy === "save" ? "Kaydediliyor…" : !dirty && pid ? "Kaydedildi" : "Kaydet"}
+        {busy === "save" ? tr("Kaydediliyor…") : !dirty && pid ? tr("Kaydedildi") : tr("Kaydet")}
       </button>
     </PageHeader>
     <div
@@ -820,7 +821,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
             {(aiBusy || busy === "img") && (
               <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-[0.75rem] font-semibold text-white backdrop-blur">
                 <Icon name="spark" className="size-4 animate-pulse" />
-                {busy === "img" ? "Görsel çiziliyor…" : "Yapay zeka yazıyor…"}
+                {busy === "img" ? tr("Görsel çiziliyor…") : tr("Yapay zeka yazıyor…")}
               </span>
             )}
           </div>
@@ -830,7 +831,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
           {TABS.map(([k, label, icon]) => (
             <button key={k} type="button" aria-pressed={tool === k} onClick={() => (setTool(k), setOpen(""))} className={`flex h-10 items-center justify-center gap-1.5 rounded-xl text-[0.8125rem] font-semibold transition ${tool === k ? "bg-deep text-white" : "text-mut"}`}>
               <Icon name={icon} className="size-[1.125rem] shrink-0" />
-              <span className="truncate">{label}</span>
+              <span className="truncate">{tr(label)}</span>
             </button>
           ))}
         </div>
@@ -842,7 +843,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
           <p className="text-[0.8125rem] leading-snug">
             {aiErr}{" "}
             <button type="button" onClick={() => write(post).catch(() => {})} className="font-semibold text-acc underline">
-              Tekrar dene
+              {tr("Tekrar dene")}
             </button>
           </p>
         </div>
@@ -851,29 +852,29 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
       <div className="mt-2 space-y-3">
         {tool === "photo" &&
           list([
-            item("ph", "Fotoğraf", busy === "photo" ? "Hazırlanıyor…" : photo ? "Seçildi" : photoLost ? "Açılamadı, yeniden seç" : "Yok, sade zemin", {
+            item("ph", tr("Fotoğraf"), busy === "photo" ? tr("Hazırlanıyor…") : photo ? tr("Seçildi") : photoLost ? tr("Açılamadı, yeniden seç") : tr("Yok, sade zemin"), {
               body: (
                 <>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => fileInput.current?.click()} disabled={busy === "photo"} className={small}>
                       <Icon name="camera" className="size-[1.125rem]" />
-                      {photo ? "Değiştir" : "Fotoğraf seç"}
+                      {photo ? tr("Değiştir") : tr("Fotoğraf seç")}
                     </button>
                     <button type="button" onClick={genImage} disabled={!!busy || usage?.left === 0} className={small}>
                       <Icon name="spark" className="size-[1.125rem] text-acc" />
-                      {busy === "img" ? "Çiziliyor…" : "Yapay zeka görseli"}
+                      {busy === "img" ? tr("Çiziliyor…") : tr("Yapay zeka görseli")}
                     </button>
                     {photo && (
-                      <button type="button" onClick={() => (setPhoto(""), setPhotoDirty(true))} aria-label="Fotoğrafı kaldır" data-press className="btn btn-round shrink-0 text-rec">
+                      <button type="button" onClick={() => (setPhoto(""), setPhotoDirty(true))} aria-label={tr("Fotoğrafı kaldır")} data-press className="btn btn-round shrink-0 text-rec">
                         <Icon name="trash" className="size-[1.125rem]" />
                       </button>
                     )}
                   </div>
                   {usage && (
                     <p className={`text-center text-[0.6875rem] leading-snug tabular-nums ${usage.left === 0 ? "text-rec" : "text-mut"}`}>
-                      Yapay zeka görseli: bugün {usage.today}/{usage.limit} · bu ay {usage.month} (≈ ${usage.cost.toFixed(2)}){" · "}
+                      {tr("Yapay zeka görseli: bugün {n}/{m} · bu ay {k}", { n: usage.today, m: usage.limit, k: usage.month })} (≈ ${usage.cost.toFixed(2)}){" · "}
                       <a href="https://aistudio.google.com/usage" target="_blank" rel="noreferrer" className="font-semibold text-acc underline">
-                        Google kotası
+                        {tr("Google kotası")}
                       </a>
                     </p>
                   )}
@@ -881,14 +882,14 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
               ),
             }),
             photo &&
-              item("fit", "Yerleştir", sum(`%${post.zoom}`, post.zoom === 100 && post.fx === 50 && post.focus === 50 && "Standart"), {
+              item("fit", "Yerleştir", sum(`%${post.zoom}`, post.zoom === 100 && post.fx === 50 && post.focus === 50 && tr("Standart")), {
                 body: (
                   <>
                     {slider("zoom", "Büyüt", 100, 250, 5, "%")}
                     {slider("fx", "Sağa-sola", 0, 100)}
                     {slider("focus", "Yukarı-aşağı", 0, 100)}
                     <button type="button" onClick={() => setP((x) => ({ ...x, zoom: 100, fx: 50, focus: 50 }))} data-press className="btn btn-secondary btn-sm text-acc">
-                      Standart
+                      {tr("Standart")}
                     </button>
                   </>
                 ),
@@ -902,63 +903,63 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
             ...(post.photoOnly
               ? []
               : [
-                  item("head", "Başlık", sum(cut(post.headline) || "Boş", look2("head", "headSize")), {
+                  item("head", "Başlık", sum(cut(post.headline) || tr("Boş"), look2("head", "headSize")), {
                     on: !post.noHead,
                     set: (v) => put("noHead", !v),
                     body: (
                       <>
-                        <textarea value={p.headline} onChange={(e) => put("headline", e.target.value)} maxLength={90} rows={2} className={`${area} mt-0`} placeholder="Yarışa Hazırız" aria-label="Başlık" />
+                        <textarea value={p.headline} onChange={(e) => put("headline", e.target.value)} maxLength={90} rows={2} className={`${area} mt-0`} placeholder={tr("Yarışa Hazırız")} aria-label={tr("Başlık")} />
                         {sizer("headSize", 60, 150)}
                         {inker("head")}
                       </>
                     ),
                   }),
-                  item("sub", "Alt satır", sum(cut(post.sub) || "Boş", look2("sub", "subSize")), {
+                  item("sub", "Alt satır", sum(cut(post.sub) || tr("Boş"), look2("sub", "subSize")), {
                     on: shows("sub"),
                     set: showSet("sub"),
                     body: (
                       <>
-                        <textarea value={p.sub} onChange={(e) => put("sub", e.target.value)} maxLength={200} rows={3} className={`${area} mt-0`} placeholder="Sporcumuz Mete Ok, Foça'nın rüzgarlı sularında kulübümüzü temsil etmek üzere tüm hazırlıklarını tamamladı." aria-label="Alt satır" />
+                        <textarea value={p.sub} onChange={(e) => put("sub", e.target.value)} maxLength={200} rows={3} className={`${area} mt-0`} placeholder={tr("Sporcumuz Mete Ok, Foça'nın rüzgarlı sularında kulübümüzü temsil etmek üzere tüm hazırlıklarını tamamladı.")} aria-label={tr("Alt satır")} />
                         {sizer("subSize", 80, 150)}
                         {inker("sub")}
                       </>
                     ),
                   }),
-                  item("meta", "Yer · tarih", sum(cut(post.info) || "Boş", inkName("meta")), {
+                  item("meta", "Yer · tarih", sum(cut(post.info) || tr("Boş"), inkName("meta")), {
                     on: post.meta,
                     set: (v) => put("meta", v),
                     body: (
                       <>
-                        <input value={p.info} onChange={(e) => put("info", e.target.value)} maxLength={60} className={`${area} mt-0`} placeholder="Foça · 7-11 Ekim 2026" aria-label="Yer · tarih" />
+                        <input value={p.info} onChange={(e) => put("info", e.target.value)} maxLength={60} className={`${area} mt-0`} placeholder={tr("Foça · 7-11 Ekim 2026")} aria-label={tr("Yer · tarih")} />
                         {inker("meta")}
                       </>
                     ),
                   }),
-                  item("people", "Sporcular", cut(post.people) || "Boş", {
+                  item("people", "Sporcular", cut(post.people) || tr("Boş"), {
                     on: shows("people"),
                     set: showSet("people"),
                     body: (
                       <>
-                        <textarea value={p.people} onChange={(e) => put("people", e.target.value.split("\n").slice(0, 2).join("\n"))} rows={2} className={`${area} mt-0`} placeholder={"Ali Yılmaz · Optimist · ilk yarışı\nAyşe Kaya · ILCA 4 · 2. oldu"} aria-label="Sporcular" />
+                        <textarea value={p.people} onChange={(e) => put("people", e.target.value.split("\n").slice(0, 2).join("\n"))} rows={2} className={`${area} mt-0`} placeholder={"Ali Yılmaz · Optimist · ilk yarışı\nAyşe Kaya · ILCA 4 · 2. oldu"} aria-label={tr("Sporcular")} />
                         {classes.length > 0 && <p className="text-[0.75rem] text-mut">Sınıflar: {classes.join(", ")}</p>}
                       </>
                     ),
                   }),
-                  item("wish", "Dilek", sum(cut(post.wish) || "Boş", look2("wish", "wishSize")), {
+                  item("wish", "Dilek", sum(cut(post.wish) || tr("Boş"), look2("wish", "wishSize")), {
                     on: shows("wish"),
                     set: showSet("wish"),
                     body: (
                       <>
-                        <input value={p.wish} onChange={(e) => put("wish", e.target.value)} maxLength={60} className={`${area} mt-0`} placeholder="Sporcularımıza başarılar!" aria-label="Dilek" />
+                        <input value={p.wish} onChange={(e) => put("wish", e.target.value)} maxLength={60} className={`${area} mt-0`} placeholder={tr("Sporcularımıza başarılar!")} aria-label={tr("Dilek")} />
                         {sizer("wishSize", 80, 150)}
                         {inker("wish")}
                       </>
                     ),
                   }),
-                  item("tag", "Etiket", cut(post.tag) || "Boş", {
+                  item("tag", "Etiket", cut(post.tag) || tr("Boş"), {
                     on: shows("tag"),
                     set: showSet("tag"),
-                    body: <input value={p.tag} onChange={(e) => put("tag", e.target.value)} maxLength={24} className={`${area} mt-0`} placeholder={kindOf(post.kind)[3] || "DUYURU"} aria-label="Etiket" />,
+                    body: <input value={p.tag} onChange={(e) => put("tag", e.target.value)} maxLength={24} className={`${area} mt-0`} placeholder={kindOf(post.kind)[3] || "DUYURU"} aria-label={tr("Etiket")} />,
                   }),
                   item("brand", "Logo ve kulüp adı", "Görselin üstünde", { on: !post.noBrand, set: (v) => put("noBrand", !v) }),
                 ]),
@@ -968,9 +969,9 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
           list([
             <button key="kind" type="button" onClick={toKind} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
               <span className="min-w-0 flex-1">
-                <b className="block text-[0.9375rem] font-semibold">Tür</b>
+                <b className="block text-[0.9375rem] font-semibold">{tr("Tür")}</b>
                 <span className="block truncate text-[0.75rem] text-mut">
-                  {[post.kind === "ozel" && dayOf(post.day) ? dayOf(post.day).name : kindOf(post.kind)[1], race?.name].filter(Boolean).join(" · ")}
+                  {[post.kind === "ozel" && dayOf(post.day) ? dayOf(post.day).name : tr(kindOf(post.kind)[1]), race?.name].filter(Boolean).join(" · ")}
                 </span>
               </span>
               <Icon name="chev" className="size-5 shrink-0 text-mut" />
@@ -979,7 +980,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
               body: (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {THEMES.map(([k, label, c1, c2]) => (
-                    <button key={k} type="button" aria-label={label} aria-pressed={post.theme === k} onClick={() => put("theme", k)} className={`grid size-10 shrink-0 place-items-center rounded-full transition active:scale-95 ${post.theme === k ? "ring-2 ring-deep ring-offset-2 ring-offset-card" : "ring-1 ring-line"}`}>
+                    <button key={k} type="button" aria-label={tr(label)} aria-pressed={post.theme === k} onClick={() => put("theme", k)} className={`grid size-10 shrink-0 place-items-center rounded-full transition active:scale-95 ${post.theme === k ? "ring-2 ring-deep ring-offset-2 ring-offset-card" : "ring-1 ring-line"}`}>
                       <span className="grid size-8 place-items-center rounded-full" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}>
                         <span className="size-2.5 rounded-sm ring-1 ring-black/20" style={{ background: afisTag(k) }} />
                       </span>
@@ -992,7 +993,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
               body: <Seg value={post.format} onChange={(v) => put("format", v)} options={FORMATS.map(([k, l]) => [k, l.split(" ")[0]])} />,
             }),
             !post.photoOnly &&
-              item("pos", "Yazı yeri", post.pos === "top" ? "Üstte" : "Altta", {
+              item("pos", tr("Yazı yeri"), post.pos === "top" ? tr("Üstte") : tr("Altta"), {
                 body: <Seg value={post.pos} onChange={(v) => put("pos", v)} options={[["top", "Üstte"], ["bottom", "Altta"]]} />,
               }),
           ])}
@@ -1001,20 +1002,20 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
           <div className="space-y-3">
             <Button onClick={share} disabled={!!busy && busy !== "save"}>
               <Icon name="share" className="size-5" />
-              Instagram&apos;da paylaş
+              {tr("Instagram'da paylaş")}
             </Button>
             {list([
-              item("cap", "Açıklama", post.caption ? `${fullCaption(post).length} / 2200` : aiBusy ? "Yazılıyor…" : "Boş", {
+              item("cap", "Açıklama", post.caption ? `${fullCaption(post).length} / 2200` : aiBusy ? tr("Yazılıyor…") : tr("Boş"), {
                 body: (
                   <>
-                    <textarea value={p.caption} onChange={(e) => put("caption", e.target.value)} maxLength={2200} rows={8} className={`${area} mt-0`} placeholder={aiBusy ? "Yapay zeka yazıyor…" : "Açıklamayı yaz"} aria-label="Açıklama" />
+                    <textarea value={p.caption} onChange={(e) => put("caption", e.target.value)} maxLength={2200} rows={8} className={`${area} mt-0`} placeholder={aiBusy ? tr("Yapay zeka yazıyor…") : tr("Açıklamayı yaz")} aria-label={tr("Açıklama")} />
                     <label className="block">
-                      <span className="text-[0.8125rem] font-medium text-mut">Etiketler (#)</span>
-                      <textarea value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => setTags(cleanTags(tags).join(" "))} rows={2} className={area} placeholder="#dikiliyelken #yelken #sailing" />
+                      <span className="text-[0.8125rem] font-medium text-mut">{tr("Etiketler (#)")}</span>
+                      <textarea value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => setTags(cleanTags(tags).join(" "))} rows={2} className={area} placeholder={tr("#dikiliyelken #yelken #sailing")} />
                     </label>
                     <button type="button" onClick={copy} className={`${small} w-full`}>
                       <Icon name="copy" className="size-[1.125rem]" />
-                      Açıklamayı kopyala
+                      {tr("Açıklamayı kopyala")}
                     </button>
                   </>
                 ),
@@ -1034,7 +1035,7 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
                             </span>
                             <span className="flex items-center gap-1 text-[0.75rem] font-semibold">
                               <Icon name="share" className="size-3.5 text-acc" />
-                              {SET_LABELS[f]}
+                              {tr(SET_LABELS[f])}
                             </span>
                           </button>
                         );
@@ -1043,17 +1044,17 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
                     <div className="grid grid-cols-2 gap-2">
                       <button type="button" onClick={downloadSet} className={small}>
                         <Icon name="download" className="size-[1.125rem]" />
-                        Üçünü indir
+                        {tr("Üçünü indir")}
                       </button>
                       <button type="button" onClick={download} className={small}>
                         <Icon name="download" className="size-[1.125rem]" />
-                        Görseli indir
+                        {tr("Görseli indir")}
                       </button>
                     </div>
                   </>
                 ),
               }),
-              onNews && item("news", "Kulüpten haberler", post.newsId ? "Sitede" : "Siteye haber olarak ekle", { body: <></> }),
+              onNews && item("news", tr("Kulüpten haberler"), post.newsId ? tr("Sitede") : tr("Siteye haber olarak ekle"), { body: <></> }),
               pid &&
                 item("more", onArchive ? "Arşivle ya da sil" : "Gönderiyi sil", post.archived ? "Arşivde" : "", {
                   body: (
@@ -1061,12 +1062,12 @@ export function PostEditor({ title, back, start: given, startPhoto = "", photoLo
                       {onArchive && (
                         <Button variant="ghost" onClick={arc} loading={busy === "arc"} disabled={!!busy}>
                           <Icon name="archive" className="size-5" />
-                          {post.archived ? "Arşivden çıkar" : "Arşive kaldır"}
+                          {post.archived ? tr("Arşivden çıkar") : tr("Arşive kaldır")}
                         </Button>
                       )}
                       <Button variant="ghost" onClick={del} loading={busy === "del"} disabled={!!busy} className="text-rec">
                         <Icon name="trash" className="size-5" />
-                        Gönderiyi sil
+                        {tr("Gönderiyi sil")}
                       </Button>
                     </>
                   ),

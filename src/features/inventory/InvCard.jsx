@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/ui/Icon";
 import { itemLabel, kindOf } from "./invModel";
+import { t as tr } from "@/lib/i18n";
 
 // Asistandaki envanter kartı: yapılanlardan sonra "Envanteri aç"; silme sorulurken Sil / Vazgeç
 export function InvCard({ v, onOpen, onDelete, onKeep }) {
@@ -19,15 +20,15 @@ export function InvCard({ v, onOpen, onDelete, onKeep }) {
       {v.ask?.length ? (
         <div className="mt-2.5 flex gap-2">
           <button type="button" onClick={onDelete} data-press className="btn btn-danger btn-sm flex-1">
-            Sil
+            {tr("Sil")}
           </button>
           <button type="button" onClick={onKeep} data-press className="btn btn-secondary btn-sm flex-1">
-            Vazgeç
+            {tr("Vazgeç")}
           </button>
         </div>
       ) : (
         <button type="button" onClick={onOpen} data-press className="btn btn-primary btn-sm mt-2.5 w-full">
-          Envanteri aç
+          {tr("Envanteri aç")}
         </button>
       )}
     </div>

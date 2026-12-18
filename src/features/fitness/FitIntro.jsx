@@ -5,6 +5,7 @@ import { bmiOf, bmiText } from "@/lib/fitness/forecast";
 import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
 import { card } from "@/components/ui/Page";
+import { t as tr } from "@/lib/i18n";
 
 // İlk kez gelen (hiç programı ve fitness antrenmanı olmayan) kullanıcıya tek ekran: kısa karşılama ve "Programımı hazırla".
 // Hedef ve hafta Program hazırla penceresinde sorulur; boy, kilo ve diğer ayrıntılar sonra (profil) eklenir.
@@ -48,14 +49,14 @@ function Stepper({ label, value, unit, min, max, onChange, empty }) {
   const bump = (d) => onChange((v) => Math.min(max, Math.max(min, (Number(v) || (d > 0 ? empty - 1 : empty + 1)) + d)));
   return (
     <div className="flex items-center gap-3 px-4 py-3.5">
-      <b className="w-12 shrink-0 text-[0.9375rem] font-semibold text-mut">{label}</b>
-      <HoldBtn label={`${label} azalt`} onStep={() => bump(-1)}>
+      <b className="w-12 shrink-0 text-[0.9375rem] font-semibold text-mut">{tr(label)}</b>
+      <HoldBtn label={tr("{n} azalt", { n: tr(label) })} onStep={() => bump(-1)}>
         −
       </HoldBtn>
       <label className="flex min-w-0 flex-1 items-baseline justify-center gap-1">
         <input
           inputMode="numeric"
-          aria-label={label}
+          aria-label={tr(label)}
           value={value}
           placeholder="—"
           onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 3))}
@@ -64,14 +65,14 @@ function Stepper({ label, value, unit, min, max, onChange, empty }) {
         />
         <small className="text-[0.9375rem] font-semibold text-mut">{unit}</small>
       </label>
-      <HoldBtn label={`${label} artır`} onStep={() => bump(1)}>
+      <HoldBtn label={tr("{n} artır", { n: tr(label) })} onStep={() => bump(1)}>
         +
       </HoldBtn>
     </div>
   );
 }
 
-export function BodyStep({ fit, onSave, onLater, laterText = "Şimdi değil" }) {
+export function BodyStep({ fit, onSave, onLater, laterText = tr("Şimdi değil") }) {
   const sex0 = fit?.sex || "";
   const [sex, setSex] = useState(sex0);
   const [h, setH] = useState(fit?.height || START[sex0][0]);
@@ -94,14 +95,14 @@ export function BodyStep({ fit, onSave, onLater, laterText = "Şimdi değil" }) 
   const b = ok ? bmiOf({ height: Number(h), weight: Number(w) }) : 0;
   return (
     <div data-body-ask className="pb-4 pt-3">
-      <small className="block px-1 text-[0.75rem] font-bold tracking-[.08em] text-acc">SANA ÖZEL PROGRAM</small>
-      <h2 className="mt-1 px-1 text-[1.75rem] font-bold leading-[1.15] tracking-tight">Seni tanıyalım</h2>
-      <p className="mt-1 px-1 text-[0.9375rem] text-mut">Antrenmanını boyuna ve kilona göre hazırlayacağım.</p>
+      <small className="block px-1 text-[0.75rem] font-bold tracking-[.08em] text-acc">{tr("SANA ÖZEL PROGRAM")}</small>
+      <h2 className="mt-1 px-1 text-[1.75rem] font-bold leading-[1.15] tracking-tight">{tr("Seni tanıyalım")}</h2>
+      <p className="mt-1 px-1 text-[0.9375rem] text-mut">{tr("Antrenmanını boyuna ve kilona göre hazırlayacağım.")}</p>
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         {[
-          ["k", "Kadın"],
-          ["e", "Erkek"],
+          ["k", tr("Kadın")],
+          ["e", tr("Erkek")],
         ].map(([k, l]) => (
           <button
             key={k}
@@ -120,12 +121,12 @@ export function BodyStep({ fit, onSave, onLater, laterText = "Şimdi değil" }) 
         <Stepper label="Kilo" unit="kg" value={w} min={30} max={250} empty={70} onChange={t(setW)} />
         <Stepper label="Yaş" unit="" value={age} min={12} max={90} empty={30} onChange={setAge} />
       </div>
-      <p className="mt-2 px-1 text-[0.8125rem] text-mut">Yaş isteğe bağlı.</p>
+      <p className="mt-2 px-1 text-[0.8125rem] text-mut">{tr("Yaş isteğe bağlı.")}</p>
 
       <div className={`mt-3 flex items-center gap-3 rounded-2xl bg-acc/10 px-4 py-3 transition-opacity ${b ? "opacity-100" : "opacity-0"}`}>
         <span className="text-[1.25rem] font-bold tabular-nums text-acc">{String(b).replace(".", ",")}</span>
         <span className="text-[0.875rem] leading-snug">
-          <b className="font-semibold">Vücut kitle indeksi</b>
+          <b className="font-semibold">{tr("Vücut kitle indeksi")}</b>
           <small className="block text-[0.8125rem] text-mut">{bmiText(b)}</small>
         </span>
       </div>
@@ -143,7 +144,7 @@ export function BodyStep({ fit, onSave, onLater, laterText = "Şimdi değil" }) 
           }
         }}
       >
-        Devam
+        {tr("Devam")}
       </Button>
       {onLater && (
         <button type="button" onClick={onLater} data-press className="btn btn-text btn-sm mt-1 w-full text-mut">
@@ -164,19 +165,19 @@ export function FitIntro({ name, onStart }) {
         <span className="grid size-16 place-items-center rounded-full bg-white/10">
           <Icon name="dumbbell" className="size-8" />
         </span>
-        <h2 className="mt-5 text-[1.75rem] font-bold leading-[1.15] tracking-tight">{first ? `${first}, hoş geldin.` : "Hoş geldin."}</h2>
-        <p className="mt-2 text-[1rem] text-white/75">Programını birlikte hazırlayalım. Bir dakika sürer.</p>
+        <h2 className="mt-5 text-[1.75rem] font-bold leading-[1.15] tracking-tight">{first ? tr("{n}, hoş geldin.", { n: first }) : tr("Hoş geldin.")}</h2>
+        <p className="mt-2 text-[1rem] text-white/75">{tr("Programını birlikte hazırlayalım. Bir dakika sürer.")}</p>
       </section>
       <ol className="mt-4 space-y-2 px-1">
         {STEPS.map((t, i) => (
           <li key={t} className="flex items-center gap-3 text-[0.9375rem]">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-acc/10 text-[0.8125rem] font-bold text-acc">{i + 1}</span>
-            {t}
+            {tr(t)}
           </li>
         ))}
       </ol>
       <Button onClick={() => onStart("")} className="mt-5 w-full">
-        Programımı hazırla
+        {tr("Programımı hazırla")}
       </Button>
     </div>
   );

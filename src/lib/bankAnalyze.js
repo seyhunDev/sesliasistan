@@ -101,10 +101,11 @@ function gotOf(moves, payee) {
 }
 
 // Excel ile günlük maillerin birleştiği yer: Excel'in son günü ve sonrasının nereden geldiği
-export function handoff(to, firstMailDay) {
+const fillTr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
+export function handoff(to, firstMailDay, t = fillTr) {
   if (!to) return "";
-  if (!firstMailDay) return "Bu tarihten sonrası günlük hesap özeti maillerinden eklenir.";
+  if (!firstMailDay) return t("Bu tarihten sonrası günlük hesap özeti maillerinden eklenir.");
   const next = new Date(Date.parse(`${to}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
-  if (firstMailDay <= next) return "Sonrası günlük maillerden geliyor; iki kaynakta da olan hareket bir kez sayılır.";
-  return `Dikkat: ${firstMailDay} öncesine ait mail yok; aradaki günler için bankadan o dönemin Excel'ini de yükle.`;
+  if (firstMailDay <= next) return t("Sonrası günlük maillerden geliyor; iki kaynakta da olan hareket bir kez sayılır.");
+  return t("Dikkat: {n} öncesine ait mail yok; aradaki günler için bankadan o dönemin Excel'ini de yükle.", { n: firstMailDay });
 }

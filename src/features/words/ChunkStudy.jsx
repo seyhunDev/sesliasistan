@@ -19,6 +19,7 @@ import { LoopVid } from "./LoopVid";
 import { SayLine } from "./SayLine";
 import { enHead } from "./fonts";
 import { MARK_DISC, MARK_V } from "@/components/ui/AppLogo";
+import { t as tr } from "@/lib/i18n";
 
 // Kalıp bloklama (Seyhun 2026-11-02: "kalıplarla kelimeleri öğreneceğim… tek tek kelime öğrenmek istemiyorum").
 // Akış (Seyhun 2026-11-30, örnek /mnt/project-files/ingilizce-akis/ornek.html onaylandı; Değiştir ve Kur kalktı), dört adım:
@@ -38,7 +39,7 @@ const DAY_MS = 86400000;
 
 function Steps({ at, className = "" }) {
   return (
-    <div aria-label={`Adım ${at + 1}/${STEPS.length}: ${STEPS[at]}`} className={`relative flex gap-1.5 ${className}`}>
+    <div aria-label={tr("Adım {n}/{m}: {k}", { n: at + 1, m: STEPS.length, k: tr(STEPS[at]) })} className={`relative flex gap-1.5 ${className}`}>
       {STEPS.map((s, i) => (
         <i key={s} className={`h-[3px] flex-1 rounded-full ${i <= at ? GRAD : "bg-white/15"}`} />
       ))}
@@ -93,7 +94,7 @@ export function usePic(orgId, id) {
 export function Pic({ pic, className = "" }) {
   if (pic.vid) return <LoopVid src={pic.vid} poster={pic.poster} className={`aspect-square w-full rounded-[1.5rem] ${className}`} />;
   if (pic.img) return <img src={pic.img} alt="" className={`aspect-square w-full rounded-[1.5rem] object-cover ${className}`} />;
-  if (pic.wait) return <div aria-label="Resim hazırlanıyor" className={`aspect-square w-full animate-pulse rounded-[1.5rem] bg-white/6 ${className}`} />;
+  if (pic.wait) return <div aria-label={tr("Resim hazırlanıyor")} className={`aspect-square w-full animate-pulse rounded-[1.5rem] bg-white/6 ${className}`} />;
   return null;
 }
 
@@ -102,7 +103,7 @@ const puncOf = (c) => (c.tail ? (/^[?.!,]/.test(c.tail) ? c.tail : "") : "");
 
 function dueSay(due, today) {
   const n = Math.round((new Date(`${due}T12:00:00`) - new Date(`${today}T12:00:00`)) / DAY_MS);
-  return n <= 1 ? "Yarın yeniden soracağım." : `${n} gün sonra yeniden soracağım.`;
+  return n <= 1 ? tr("Yarın yeniden soracağım.") : tr("{n} gün sonra yeniden soracağım.", { n: n });
 }
 
 // Kalıbın parçaları: sabit kısım, değişen kısım (kuraldaki "+" sonrası), varsa sondaki sözcük; kuralın ayracı kısa not
@@ -128,7 +129,7 @@ function Dots({ n, at, ok, skip }) {
 // Örnekler ve "örnekler tamam" ekranı: Hatırla gibi bütün ekran (resim ya da düz koyu zemin)
 export function Frame({ pic, solid, at, mid, onClose, children, foot }) {
   return (
-    <div role="dialog" aria-label={at == null ? mid : STEPS[at]} className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-[#0d0f14] text-white`}>
+    <div role="dialog" aria-label={at == null ? mid : tr(STEPS[at])} className={`${enHead.variable} fixed inset-0 z-[54] flex flex-col overflow-hidden bg-[#0d0f14] text-white`}>
       {!solid && (
         <>
           <div aria-hidden="true" className="absolute inset-0">
@@ -145,7 +146,7 @@ export function Frame({ pic, solid, at, mid, onClose, children, foot }) {
         </>
       )}
       <header className="relative flex items-center justify-between px-3 pt-[calc(0.5rem+env(safe-area-inset-top))] text-white/80">
-        <button type="button" onClick={onClose} aria-label="Kapat" className="grid size-11 place-items-center rounded-full">
+        <button type="button" onClick={onClose} aria-label={tr("Kapat")} className="grid size-11 place-items-center rounded-full">
           <Icon name="x" className="size-5" />
         </button>
         <b className="font-[family-name:var(--en-font)] text-[0.9375rem] font-bold tabular-nums tracking-[.06em]">{mid}</b>
@@ -187,7 +188,7 @@ export function EnLoad() {
         bars[i].style.height = `${Math.max(14, h * 100)}%`;
         bars[i].style.backgroundColor = lit ? "#ffe14d" : "rgba(255,255,255,.16)";
       }
-      if (pct.current) pct.current.textContent = done ? "Hazır" : `${Math.round(p * 100)}%`;
+      if (pct.current) pct.current.textContent = done ? tr("Hazır") : `${Math.round(p * 100)}%`;
       wave.current?.setAttribute("aria-valuenow", String(Math.round(p * 100)));
       if (!done && p === 1) {
         done = now;
@@ -199,7 +200,7 @@ export function EnLoad() {
     return () => cancelAnimationFrame(raf);
   }, []);
   return (
-    <div role="status" aria-label="Velora English hazırlanıyor" className={`${enHead.variable} fixed inset-0 z-[55] grid place-items-center bg-[#0b0b0c] text-[#f4f4f5]`}>
+    <div role="status" aria-label={tr("Velora English hazırlanıyor")} className={`${enHead.variable} fixed inset-0 z-[55] grid place-items-center bg-[#0b0b0c] text-[#f4f4f5]`}>
       <div className={`-mt-[8vh] flex flex-col items-center gap-[18px] transition-[opacity,transform] duration-[450ms] ${out ? "scale-[1.06] opacity-0" : ""}`}>
         <svg viewBox="18 18 64 68" width={92} height={98} aria-hidden="true">
           <defs>
@@ -216,7 +217,7 @@ export function EnLoad() {
         <p className="enl-up flex items-baseline gap-2 text-[1.75rem] font-semibold [animation-delay:1s]">
           Velora <b className="font-[family-name:var(--en-font)] font-extrabold text-[#ffe14d]">English</b>
         </p>
-        <div ref={wave} role="progressbar" aria-label="Sesler hazırlanıyor" aria-valuemin={0} aria-valuemax={100} className="enl-up flex h-[34px] items-center gap-[3px] [animation-delay:1.2s]">
+        <div ref={wave} role="progressbar" aria-label={tr("Sesler hazırlanıyor")} aria-valuemin={0} aria-valuemax={100} className="enl-up flex h-[34px] items-center gap-[3px] [animation-delay:1.2s]">
           {WAVE_SHAPE.map((_, i) => (
             <i key={i} className="block h-[18%] w-1 rounded-[3px] bg-white/16 transition-[background-color] duration-200" />
           ))}
@@ -279,13 +280,13 @@ export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "
     try {
       const blob = await mic.stop();
       if (atRef.current !== t) return;
-      if (!blob) return setRes({ err: "Sesini duyamadım. Bas, cümleyi söyle, sonra yeniden bas." });
+      if (!blob) return setRes({ err: tr("Sesini duyamadım. Bas, cümleyi söyle, sonra yeniden bas.") });
       const r = await hearSay(en, blob);
       if (atRef.current !== t) return;
       setRes({ ok: r.ok, heard: r.heard });
       if (!r.ok || item.hidden) sayEn(en);
     } catch (e) {
-      if (atRef.current === t) setRes({ err: e.message || "Dinleyemedim, tekrar dene." });
+      if (atRef.current === t) setRes({ err: e.message || tr("Dinleyemedim, tekrar dene.") });
     } finally {
       setListening(false);
     }
@@ -324,18 +325,18 @@ export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "
     <Frame
       pic={item.pic || pic0}
       at={at}
-      mid={pass > 1 ? "Tekrar" : `${label ? `${label} · ` : ""}${idx + 1}/${n}`}
+      mid={pass > 1 ? tr("Tekrar") : `${label ? `${tr(label)} · ` : ""}${idx + 1}/${n}`}
       onClose={() => (mic.cancel(), stopEn(), onClose?.())}
       foot={
         right ? (
           <button type="button" onClick={next} className="h-16 flex-1 whitespace-nowrap rounded-full bg-[#3ddc84] text-[1.0625rem] font-bold text-[#06210f] active:scale-[.98] md:h-[4.5rem]">
-            Devam
+            {tr("Devam")}
           </button>
         ) : (
           <>
             {(wrong || res?.err) && st === "idle" && (
               <button type="button" onClick={skip} className="h-16 shrink-0 whitespace-nowrap rounded-full bg-white/12 px-6 text-[1.0625rem] font-semibold text-white/85 active:scale-[.97] md:h-[4.5rem]">
-                Atla
+                {tr("Atla")}
               </button>
             )}
             <SpeakPill st={st} label={pillLabel(st)} lvRef={lvRef} onClick={speak} />
@@ -344,7 +345,7 @@ export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "
       }
     >
       <div key={`${tok}`} className="flex animate-[pop_.25s_ease-out] flex-col gap-3">
-        {pass > 1 && <span className="w-fit rounded-full bg-[#ffa94d]/16 px-3 py-1 text-[0.75rem] font-bold tracking-[.06em] text-[#ffa94d]">TEKRAR · {left} KALDI</span>}
+        {pass > 1 && <span className="w-fit rounded-full bg-[#ffa94d]/16 px-3 py-1 text-[0.75rem] font-bold tracking-[.06em] text-[#ffa94d]">{tr("TEKRAR · {n} KALDI", { n: left })}</span>}
         {wrong && <p className="text-[0.95rem] font-semibold leading-snug text-[#ff8a7a]">Sen: {res.heard}</p>}
         {show ? (
           <>
@@ -363,7 +364,7 @@ export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "
               <button
                 type="button"
                 onClick={() => setTipAt(tip ? "" : tok)}
-                aria-label={tip ? "İpucunu kapat" : "İpucu"}
+                aria-label={tip ? tr("İpucunu kapat") : tr("İpucu")}
                 aria-expanded={tip}
                 className={`mt-0.5 grid size-10 shrink-0 place-items-center rounded-full active:scale-95 ${tip ? "bg-[#ffe14d] text-[#1a1505]" : "bg-white/14 text-white"}`}
               >
@@ -380,7 +381,7 @@ export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "
             </div>
           </>
         )}
-        {res?.err && <p className="text-[0.95rem] font-semibold leading-snug text-[#ff8a7a]">{res.err}</p>}
+        {res?.err && <p className="text-[0.95rem] font-semibold leading-snug text-[#ff8a7a]">{tr(res.err)}</p>}
         <Dots n={n} at={idx} ok={new Set([...done].map((k) => items.findIndex((x) => x.key === k)))} skip={new Set([...skipped].map((k) => items.findIndex((x) => x.key === k)))} />
       </div>
     </Frame>
@@ -392,7 +393,7 @@ export function ExampleRun({ items, done: done0, pic: pic0, at = null, label = "
 // dördüncü adım Konuş açılır (Atla ile doğrudan sonuç); konuşma kapanınca sonuç ekranı.
 // onBack(): bölüm sayfasına (yoksa ana sayfa); title: bölümün adı (2026-11-26 bölümler)
 // onExDone(list): doğru söylenen örneklerin sırası (destede kaydedilir; kalıp yeniden açılınca kalanlardan başlar, Seyhun 2026-12-01)
-export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onNext, onOpen, onMenu, onSkip, onBack, title = "Kalıplar" }) {
+export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onNext, onOpen, onMenu, onSkip, onBack, title = tr("Kalıplar") }) {
   const n = c.fills.length;
   const [done, setDone] = useState(() => new Set(exDoneList(deck, c.id).filter((i) => i < n))); // doğru söylenen örnekler
   const [phase, setPhase] = useState("intro"); // intro · load · ex · exdone · recall · talk · done
@@ -496,7 +497,7 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
         onClose={toIntro}
         foot={
           <button type="button" onClick={() => (setHeard(null), setPhase("recall"))} className="h-[3.6rem] flex-1 whitespace-nowrap rounded-full bg-[#3ddc84] text-[1.0625rem] font-bold text-[#06210f] active:scale-[.98]">
-            Hatırla
+            {tr("Hatırla")}
           </button>
         }
       >
@@ -524,7 +525,7 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
   );
   const back = onBack ? <BackButton onClick={onBack} className="opacity-60" /> : <BackButton href="/" className="opacity-60" />;
   const menuBtn = (
-    <Button variant="icon" size="sm" aria-label="Konular ve listeler" onClick={onMenu} className="!text-white/50">
+    <Button variant="icon" size="sm" aria-label={tr("Konular ve listeler")} onClick={onMenu} className="!text-white/50">
       <Icon name="more" className="size-5" />
     </Button>
   );
@@ -535,17 +536,17 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
       <>
         {top(back, <b className="font-semibold text-white/88">{title}</b>, menuBtn)}
         <Steps at={3} className="pt-4" />
-        <section aria-label="Sonuç" className="relative flex flex-1 flex-col justify-center py-6">
-          <b className={`bg-clip-text text-[3.25rem] font-extrabold leading-none tracking-[-.03em] text-transparent ${GRAD}`}>{saved.right ? "Kalıp tamam" : "Az kaldı"}</b>
+        <section aria-label={tr("Sonuç")} className="relative flex flex-1 flex-col justify-center py-6">
+          <b className={`bg-clip-text text-[3.25rem] font-extrabold leading-none tracking-[-.03em] text-transparent ${GRAD}`}>{saved.right ? tr("Kalıp tamam") : tr("Az kaldı")}</b>
           <p className="mt-3 text-[1.0625rem] leading-snug text-white/65">
-            {saved.right ? `Bu kalıpla ${n} yeni ifade öğrendin. ` : "Hatırlarken karıştı. "}
-            {cs?.st === "known" ? "Artık öğrendiklerinde." : cs?.due ? dueSay(cs.due, today) : ""}
+            {saved.right ? tr("Bu kalıpla {n} yeni ifade öğrendin. ", { n: n }) : tr("Hatırlarken karıştı. ")}
+            {cs?.st === "known" ? tr("Artık öğrendiklerinde.") : cs?.due ? dueSay(cs.due, today) : ""}
           </p>
           <div className="mt-6 grid grid-cols-3 gap-2.5">
             {[
-              [stats.known + stats.study, "kalıp"],
-              [stats.words, "ifade"],
-              [`${stats.days} gün`, "üst üste"],
+              [stats.known + stats.study, tr("kalıp")],
+              [stats.words, tr("ifade")],
+              [tr("{n} gün", { n: stats.days }), tr("üst üste")],
             ].map(([v, l]) => (
               <div key={l} className="rounded-[1.1rem] bg-white/6 p-3.5">
                 <b className="block text-[1.5rem] font-bold tabular-nums">{v}</b>
@@ -555,7 +556,7 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
           </div>
           {due.length > 0 && (
             <>
-              <h2 className="mb-1 mt-8 text-[0.78rem] font-semibold tracking-[.06em] text-white/42">BUGÜN TEKRAR</h2>
+              <h2 className="mb-1 mt-8 text-[0.78rem] font-semibold tracking-[.06em] text-white/42">{tr("BUGÜN TEKRAR")}</h2>
               {due.map((x) => (
                 <button key={x.id} type="button" onClick={() => onOpen(x.id)} className="flex w-full items-baseline justify-between gap-3 border-b border-white/7 py-3 text-left">
                   <b className="min-w-0 truncate text-[1rem] font-semibold">
@@ -570,10 +571,10 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
         </section>
         <footer className="relative flex items-center justify-between gap-3">
           <Button variant="text" onClick={() => (primeEn(), setPhase("talk"))} className="!px-0 !text-white/50">
-            Konuş
+            {tr("Konuş")}
           </Button>
           <Button variant="secondary" full={false} onClick={onNext} className={GO}>
-            Sıradaki kalıp
+            {tr("Sıradaki kalıp")}
           </Button>
         </footer>
       </>
@@ -589,7 +590,7 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
     <>
       {top(back, <span className="tabular-nums">{`1/${STEPS.length}`}</span>, menuBtn)}
       <Steps at={0} className="pt-3" />
-      <section aria-label="Başla" className={`${enHead.variable} relative flex flex-1 flex-col justify-center gap-4 py-6`}>
+      <section aria-label={tr("Başla")} className={`${enHead.variable} relative flex flex-1 flex-col justify-center gap-4 py-6`}>
         <Pic pic={pic} className="mb-2 max-w-[11rem]" />
         <SayLine
           say={pat}
@@ -608,10 +609,10 @@ export function ChunkStudy({ c, deck, today, topic, orgId, onSave, onExDone, onN
       </section>
       <footer className="relative flex items-center justify-between gap-3">
         <Button variant="text" onClick={onSkip} className="!px-0 !text-white/50">
-          Geç
+          {tr("Geç")}
         </Button>
         <Button variant="secondary" full={false} onClick={start} className={`whitespace-nowrap ${GO}`}>
-          {done.size >= n ? "Hatırla" : done.size > 0 ? `Devam et · ${done.size + 1}/${n}` : "Başlayalım"}
+          {done.size >= n ? tr("Hatırla") : done.size > 0 ? tr("Devam et · {n}/{m}", { n: done.size + 1, m: n }) : tr("Başlayalım")}
         </Button>
       </footer>
     </>

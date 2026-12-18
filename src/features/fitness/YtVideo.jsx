@@ -6,6 +6,7 @@ import { cleanYt, ytEmbed, ytThumb, ytWatch } from "@/lib/fitness/youtube";
 import { linkMedia } from "@/lib/fitness/model";
 import { isFileLink } from "@/lib/fitness/pageVideo";
 import { authFetch } from "@/lib/authFetch";
+import { t as tr } from "@/lib/i18n";
 
 const MEDIA_MAX = 3;
 
@@ -56,7 +57,7 @@ export function YtToggle({ yt, className = "" }) {
     return (
       <button type="button" onClick={() => set(false)} className={`flex h-10 items-center gap-2 rounded-full bg-card px-4 text-[0.9375rem] font-semibold text-acc shadow-sm active:scale-95 ${className}`}>
         <Icon name="video" className="size-4.5" />
-        Videoyu göster
+        {tr("Videoyu göster")}
       </button>
     );
   }
@@ -65,11 +66,11 @@ export function YtToggle({ yt, className = "" }) {
       <YtPlayer yt={yt} />
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <a href={ytWatch(yt.id, yt.start)} target="_blank" rel="noreferrer" className="text-[0.8125rem] font-semibold text-mut underline-offset-2">
-          YouTube&apos;da aç
+          {tr("YouTube'da aç")}
         </a>
         <button type="button" onClick={() => set(true)} data-press className="btn btn-secondary btn-sm text-mut">
           <Icon name="x" className="size-4" />
-          Videoyu gizle
+          {tr("Videoyu gizle")}
         </button>
       </div>
     </div>
@@ -87,7 +88,7 @@ export function YtSmall({ yt, className = "" }) {
         <YtPlayer yt={yt} auto />
         <button type="button" onClick={() => setPlay(false)} data-press className="btn btn-secondary btn-sm mt-1.5 text-mut">
           <Icon name="x" className="size-4" />
-          Küçült
+          {tr("Küçült")}
         </button>
       </div>
     );
@@ -102,7 +103,7 @@ export function YtSmall({ yt, className = "" }) {
           </span>
         </span>
       </span>
-      <span className="text-[0.9375rem] font-semibold text-acc">Videoyu izle</span>
+      <span className="text-[0.9375rem] font-semibold text-acc">{tr("Videoyu izle")}</span>
     </button>
   );
 }
@@ -121,7 +122,7 @@ export function YtEdit({ yt, onChange, media = [], onMedia, className = "", big 
     setText("");
   };
   const addMedia = (m) => {
-    if (full || !onMedia) return setErr(`En çok ${MEDIA_MAX} fotoğraf ya da video`);
+    if (full || !onMedia) return setErr(tr("En çok {n} fotoğraf ya da video", { n: MEDIA_MAX }));
     done();
     onMedia([...(media || []).filter((x) => !x.stock), m]);
   };
@@ -131,17 +132,17 @@ export function YtEdit({ yt, onChange, media = [], onMedia, className = "", big 
     try {
       const res = await authFetch("/api/page-video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: v.trim() }) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) return setErr(d.error || "Sayfadaki video bulunamadı");
+      if (!res.ok) return setErr(d.error || tr("Sayfadaki video bulunamadı"));
       const y = cleanYt(d.yt);
       if (y) {
         done();
         return onChange(y);
       }
       const m = linkMedia(d.video);
-      if (!m) return setErr("Sayfadaki video bulunamadı");
+      if (!m) return setErr(tr("Sayfadaki video bulunamadı"));
       addMedia({ ...m, kind: "video" });
     } catch {
-      setErr("Sayfaya ulaşılamadı");
+      setErr(tr("Sayfaya ulaşılamadı"));
     } finally {
       setBusy(false);
     }
@@ -155,7 +156,7 @@ export function YtEdit({ yt, onChange, media = [], onMedia, className = "", big 
       return onChange(y);
     }
     const m = linkMedia(v);
-    if (!m) return setErr("Bağlantı https:// ile başlamalı");
+    if (!m) return setErr(tr("Bağlantı https:// ile başlamalı"));
     if (!isFileLink(v)) return fromPage(v);
     addMedia(m);
   };
@@ -163,11 +164,11 @@ export function YtEdit({ yt, onChange, media = [], onMedia, className = "", big 
   const paste = async () => {
     try {
       const v = (await navigator.clipboard.readText()).trim();
-      if (!v) return setErr("Panoda bağlantı yok");
+      if (!v) return setErr(tr("Panoda bağlantı yok"));
       setText(v);
       add(v);
     } catch {
-      setErr("Pano okunamadı; kutuya basılı tutup yapıştır");
+      setErr(tr("Pano okunamadı; kutuya basılı tutup yapıştır"));
     }
   };
   return (
@@ -183,11 +184,11 @@ export function YtEdit({ yt, onChange, media = [], onMedia, className = "", big 
             </span>
           </a>
           <span className="min-w-0 flex-1 text-[0.8125rem] font-semibold">
-            YouTube videosu
-            <small className="block font-normal text-mut">Sporcu antrenmanda izler</small>
+            {tr("YouTube videosu")}
+            <small className="block font-normal text-mut">{tr("Sporcu antrenmanda izler")}</small>
           </span>
           <button type="button" onClick={() => onChange(null)} data-press className="btn btn-danger btn-sm">
-            Kaldır
+            {tr("Kaldır")}
           </button>
         </div>
       )}
@@ -208,26 +209,26 @@ export function YtEdit({ yt, onChange, media = [], onMedia, className = "", big 
             }
           }}
           onKeyDown={(e) => e.key === "Enter" && add(text)}
-          placeholder={yt?.id ? "Fotoğraf, video ya da sayfa bağlantısı" : "YouTube, video ya da hareket sayfası bağlantısı"}
+          placeholder={yt?.id ? tr("Fotoğraf, video ya da sayfa bağlantısı") : tr("YouTube, video ya da hareket sayfası bağlantısı")}
           className={`min-w-0 flex-1 bg-bg px-3 outline-none ${big ? "h-12 rounded-xl text-[1rem]" : "h-9 rounded-full text-[0.8125rem]"}`}
         />
         {!big && text.trim() && (
           <button type="button" disabled={busy} onClick={() => add(text)} data-press className="btn btn-primary btn-sm">
-            {busy ? "Aranıyor…" : "Ekle"}
+            {busy ? tr("Aranıyor…") : tr("Ekle")}
           </button>
         )}
       </div>
       {big && (
         <div className="mt-2 flex gap-2">
           <button type="button" disabled={busy} onClick={paste} data-press className="btn btn-secondary flex-1">
-            Yapıştır
+            {tr("Yapıştır")}
           </button>
           <button type="button" disabled={busy || !text.trim()} onClick={() => add(text)} data-press className="btn btn-primary flex-1">
-            {busy ? "Aranıyor…" : "Ekle"}
+            {busy ? tr("Aranıyor…") : tr("Ekle")}
           </button>
         </div>
       )}
-      {busy && <p className="mt-1 text-[0.75rem] text-mut">Sayfadaki video aranıyor…</p>}
+      {busy && <p className="mt-1 text-[0.75rem] text-mut">{tr("Sayfadaki video aranıyor…")}</p>}
       {err && <p className="mt-1 text-[0.75rem] font-semibold text-rec">{err}</p>}
     </div>
   );

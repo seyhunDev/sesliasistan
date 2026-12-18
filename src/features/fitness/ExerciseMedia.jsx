@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { MEDIA_MAX, dropMedia, loadMedia, prepMedia, saveMedia } from "./fitMedia";
+import { t as tr } from "@/lib/i18n";
 
 // Hareketin fotoğraf ve videoları: küçük kareler (fotoğraf ya da ▶), dokununca tam ekran (düzenleme ve kütüphane; antrenmanda MediaShow büyük gösterir).
 // edit: ana hesap programı düzenlerken "Fotoğraf" ve "Video" düğmeleri (galeri ya da kamera; telefon sorar), × ile çıkarılır.
@@ -37,7 +38,7 @@ export function Thumb({ orgId, m, onOpen, onDrop, big = false }) {
   const sz = big ? "size-full" : "size-20";
   return (
     <span className={`relative ${sz} shrink-0`}>
-      <button type="button" onClick={() => url && onOpen(m)} aria-label={m.kind === "video" ? "Videoyu aç" : "Fotoğrafı aç"} className={`grid ${sz} place-items-center overflow-hidden rounded-2xl bg-bg`}>
+      <button type="button" onClick={() => url && onOpen(m)} aria-label={m.kind === "video" ? tr("Videoyu aç") : tr("Fotoğrafı aç")} className={`grid ${sz} place-items-center overflow-hidden rounded-2xl bg-bg`}>
         {err ? (
           <Icon name="alert" className="size-5 text-mut" />
         ) : !url ? (
@@ -56,7 +57,7 @@ export function Thumb({ orgId, m, onOpen, onDrop, big = false }) {
         )}
       </button>
       {onDrop && (
-        <button type="button" onClick={() => onDrop(m)} aria-label="Çıkar" className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-deep text-white shadow">
+        <button type="button" onClick={() => onDrop(m)} aria-label={tr("Çıkar")} className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-deep text-white shadow">
           <Icon name="x" className="size-3.5" />
         </button>
       )}
@@ -67,15 +68,15 @@ export function Thumb({ orgId, m, onOpen, onDrop, big = false }) {
 export function Viewer({ orgId, m, onClose }) {
   const { url } = useBlobUrl(orgId, m);
   return (
-    <div role="dialog" aria-label="Hareket" className="fixed inset-0 z-[70] flex flex-col bg-black" onClick={onClose}>
+    <div role="dialog" aria-label={tr("Hareket")} className="fixed inset-0 z-[70] flex flex-col bg-black" onClick={onClose}>
       <div className="flex justify-end p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <button type="button" onClick={onClose} aria-label="Kapat" className="grid size-11 place-items-center rounded-full bg-white/15 text-white">
+        <button type="button" onClick={onClose} aria-label={tr("Kapat")} className="grid size-11 place-items-center rounded-full bg-white/15 text-white">
           <Icon name="x" className="size-5" />
         </button>
       </div>
       <div className="grid min-h-0 flex-1 place-items-center px-2 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
         {!url ? (
-          <span className="text-[0.875rem] text-white/70">Yükleniyor…</span>
+          <span className="text-[0.875rem] text-white/70">{tr("Yükleniyor…")}</span>
         ) : m.kind === "video" ? (
           <video src={url} controls autoPlay loop playsInline muted className="max-h-full max-w-full rounded-xl" />
         ) : (
@@ -102,7 +103,7 @@ export function Big({ orgId, m, onOpen }) {
   const [r, setR] = useState(0);
   if (err) return null;
   return (
-    <button type="button" onClick={() => url && onOpen(m)} aria-label={m.kind === "video" ? "Videoyu büyüt" : "Fotoğrafı büyüt"} style={{ aspectRatio: boxRatio(r) }} className="block max-h-[60dvh] w-full overflow-hidden rounded-3xl bg-black">
+    <button type="button" onClick={() => url && onOpen(m)} aria-label={m.kind === "video" ? tr("Videoyu büyüt") : tr("Fotoğrafı büyüt")} style={{ aspectRatio: boxRatio(r) }} className="block max-h-[60dvh] w-full overflow-hidden rounded-3xl bg-black">
       {!url ? (
         <span className="shimmer block size-full" />
       ) : m.kind === "video" ? (
@@ -162,7 +163,7 @@ function OnePhoto({ orgId, m, onOpen }) {
   if (err) return null;
   if (!url) return <span className="shimmer block aspect-video w-full rounded-3xl" />;
   return (
-    <button type="button" onClick={() => onOpen(m)} aria-label="Fotoğrafı büyüt" style={boxStyle(ratio)} className={`${BOX} bg-bg`}>
+    <button type="button" onClick={() => onOpen(m)} aria-label={tr("Fotoğrafı büyüt")} style={boxStyle(ratio)} className={`${BOX} bg-bg`}>
       <img src={url} alt="" onLoad={fit} onError={fail} className="size-full object-cover" />
     </button>
   );
@@ -191,12 +192,12 @@ function OneVideo({ orgId, m }) {
           <Icon name="video" className="size-5" />
         </span>
         <span className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-mut">
-          <b className="block text-[0.9375rem] text-fg">Video burada oynatılamadı</b>
-          {/webm/i.test(m.type || "") ? "Bu video biçimi (WebM) iPhone'da açılmıyor." : /quicktime|mov/i.test(m.type || "") ? "Bu video biçimi (MOV) bu telefonda açılmıyor." : "Bağlantı ya da biçim sorunu olabilir."}
+          <b className="block text-[0.9375rem] text-fg">{tr("Video burada oynatılamadı")}</b>
+          {/webm/i.test(m.type || "") ? tr("Bu video biçimi (WebM) iPhone'da açılmıyor.") : /quicktime|mov/i.test(m.type || "") ? tr("Bu video biçimi (MOV) bu telefonda açılmıyor.") : tr("Bağlantı ya da biçim sorunu olabilir.")}
         </span>
         {href && (
           <a href={href} target="_blank" rel="noreferrer" className="shrink-0 rounded-full bg-acc/10 px-3 py-1.5 text-[0.8125rem] font-semibold text-acc">
-            Aç
+            {tr("Aç")}
           </a>
         )}
       </div>
@@ -238,15 +239,15 @@ export function ExerciseMedia({ media = [], ex, edit, onChange, className = "", 
     e.target.value = "";
     if (!file || !orgId) return;
     setErr("");
-    setBusy("Hazırlanıyor…");
+    setBusy(tr("Hazırlanıyor…"));
     try {
-      const m = await prepMedia(file, (p) => setBusy(`Video küçültülüyor %${Math.round(p * 100)}`));
-      setBusy("Yükleniyor…");
-      const meta = await saveMedia(orgId, m, (p) => setBusy(`Yükleniyor %${Math.round(p * 100)}`));
+      const m = await prepMedia(file, (p) => setBusy(tr("Video küçültülüyor %{n}", { n: Math.round(p * 100) })));
+      setBusy(tr("Yükleniyor…"));
+      const meta = await saveMedia(orgId, m, (p) => setBusy(tr("Yükleniyor %{n}", { n: Math.round(p * 100) })));
       added.current.add(meta.id);
       onChange?.([...list, meta].slice(0, MEDIA_MAX));
     } catch (x) {
-      setErr(/storage\/(unauthorized|unknown|retry|bucket|project)/.test(x?.code || "") ? "Yüklenemedi: Firebase Storage açık değil ya da kuralı yayınlanmadı." : x?.message || "Eklenemedi");
+      setErr(/storage\/(unauthorized|unknown|retry|bucket|project)/.test(x?.code || "") ? tr("Yüklenemedi: Firebase Storage açık değil ya da kuralı yayınlanmadı.") : x?.message || tr("Eklenemedi"));
     } finally {
       setBusy("");
     }
@@ -290,11 +291,11 @@ export function ExerciseMedia({ media = [], ex, edit, onChange, className = "", 
         <div className="mt-1.5 flex gap-2">
           <button type="button" onClick={() => photoRef.current?.click()} data-press className="btn btn-secondary btn-sm">
             <Icon name="camera" className="size-4 text-acc" />
-            Fotoğraf ekle
+            {tr("Fotoğraf ekle")}
           </button>
           <button type="button" onClick={() => videoRef.current?.click()} data-press className="btn btn-secondary btn-sm">
             <Icon name="video" className="size-4 text-acc" />
-            Video ekle
+            {tr("Video ekle")}
           </button>
           <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={pick} />
           <input ref={videoRef} type="file" accept="video/*" className="hidden" onChange={pick} />

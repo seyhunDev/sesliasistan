@@ -13,9 +13,12 @@ import { freshEvent, cleanEvent } from "@/features/events/eventModel";
 import { kindFromText } from "@/features/events/eventWords";
 import { addEventPlan, askPlan, deleteEvent, eventsNow, loadEvents, saveEvent } from "@/features/events/events";
 import { goBack } from "@/lib/navTrail";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Tek etkinlik (yeni etkinlik için /events/new)
 export default function EventPage() {
+  useT();
   const { user, profile } = useAuth();
   const router = useRouter();
   const owner = !!profile && profile.role !== "staff";
@@ -71,7 +74,7 @@ function Event({ orgId, uid, by }) {
     <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
       <PageHeader title={id === "new" ? "Yeni etkinlik" : ev?.title || "Etkinlik"} back="/events" />
       {missing ? (
-        <p className="mt-6 text-center text-[0.875rem] text-mut">Etkinlik bulunamadı.</p>
+        <p className="mt-6 text-center text-[0.875rem] text-mut">{tr("Etkinlik bulunamadı.")}</p>
       ) : !ev ? (
         <Loading label="Etkinlik yükleniyor" />
       ) : id === "new" ? (

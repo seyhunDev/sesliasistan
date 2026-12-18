@@ -2,12 +2,13 @@
 
 import { addFinish, mmss, places, removeFinish } from "@/lib/raceScore";
 import { useToast } from "@/components/ui/ToastProvider";
+import { t as T, locale } from "@/lib/i18n";
 
 // Antrenman ekranı yeni akış (Seyhun 2026-11-01 onayı, örnek /mnt/project-files/antrenman-sayfasi/yeni-akis/ornek.png): tek ekran, yarışın
 // evresine göre değişir. Hazır: süre seç, Başlat, yanında Video; altında günün yarışları (sıralama + videolar aynı satırda).
 // Yarışta: gelen sporcuların adları kare kare, bitişi geçeni sırayla dokun (sıra + süre yazılır, tekrar dokununca geri alır); herkes dokununca
 // yarış biter. Biten son yarış açık görünür: bütün sıralama süresiyle, Düzelt · Paylaş, genel durum.
-const hm = (ms) => new Date(ms).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const hm = (ms) => new Date(ms).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 const first = (n) => String(n || "").split(" ")[0];
 const sub = "btn btn-secondary h-11 min-w-0 flex-1 px-2 text-[0.9375rem]";
 
@@ -22,9 +23,9 @@ export function FinishTap({ race, people, onSave, onAll, voice = null, extra = n
     onSave(next);
   };
   return (
-    <section aria-label="Bitiren kim">
+    <section aria-label={T("Bitiren kim")}>
       <div className="mb-2 mt-4 flex items-baseline justify-between px-1 text-[0.8125rem] font-semibold text-mut">
-        <span>Bitiren kim? Sırayla dokun</span>
+        <span>{T("Bitiren kim? Sırayla dokun")}</span>
         <span className="tabular-nums">
           {race.finishes.length} / {all.length}
         </span>
@@ -79,7 +80,7 @@ export function useTrainList({ races, date, tr, open, table, onOpen, onAdd }) {
     const r = races.find((x) => x.id === s.id);
     if (!r) return null;
     const now = tr.t.rid === r.id && (tr.running || tr.t.left != null);
-    const state = now ? (tr.up ? `yarışta +${mmss(Math.max(0, Math.round((tr.now - tr.t.end) / 1000)))}` : tr.running ? `starta ${mmss(Math.max(0, tr.rem))}` : "durdu") : "";
+    const state = now ? (tr.up ? T("yarışta +{n}", { n: mmss(Math.max(0, Math.round((tr.now - tr.t.end) / 1000))) }) : tr.running ? T("starta {n}", { n: mmss(Math.max(0, tr.rem)) }) : T("durdu")) : "";
     const big = open === r.id && r.finishes.length > 0;
     const pl = places(r);
     return (
@@ -88,7 +89,7 @@ export function useTrainList({ races, date, tr, open, table, onOpen, onAdd }) {
           <span className="min-w-0 flex-1">
             <b className="block text-[0.9375rem] font-semibold">{r.name}</b>
             <span className="block truncate text-[0.8125rem] text-mut">
-              {[r.cd ? `${Math.round(r.cd / 60)} dk start` : "", big ? (r.fin != null ? `${mmss(r.fin)} sürdü` : "") : order(r)].filter(Boolean).join(" · ")}
+              {[r.cd ? T("{n} dk start", { n: Math.round(r.cd / 60) }) : "", big ? (r.fin != null ? T("{n} sürdü", { n: mmss(r.fin) }) : "") : order(r)].filter(Boolean).join(" · ")}
             </span>
           </span>
           <span className="shrink-0 text-right text-[0.875rem] tabular-nums text-fg2">
@@ -110,10 +111,10 @@ export function useTrainList({ races, date, tr, open, table, onOpen, onAdd }) {
               ))}
             </ol>
             <div className="flex gap-2 px-3 pb-3 pt-1">
-              <button type="button" onClick={() => onOpen(r.id)} data-press className={sub}>Düzelt</button>
-              <button type="button" onClick={() => share(r)} data-press className={sub}>Paylaş</button>
+              <button type="button" onClick={() => onOpen(r.id)} data-press className={sub}>{T("Düzelt")}</button>
+              <button type="button" onClick={() => share(r)} data-press className={sub}>{T("Paylaş")}</button>
             </div>
-            {table.races.length > 1 && <p className="truncate px-4 pb-3 text-[0.8125rem] text-mut">Genel durum: {table.rows.slice(0, 3).map((x) => `${first(x.name)} ${x.net}`).join(" · ")} puan</p>}
+            {table.races.length > 1 && <p className="truncate px-4 pb-3 text-[0.8125rem] text-mut">{T("Genel durum: {n} puan", { n: table.rows.slice(0, 3).map((x) => `${first(x.name)} ${x.net}`).join(" · ") })}</p>}
           </>
         )}
       </div>
@@ -122,11 +123,11 @@ export function useTrainList({ races, date, tr, open, table, onOpen, onAdd }) {
   return {
     today,
     marks: null,
-    empty: today.length ? null : <li className="px-4 py-3 text-[0.875rem] text-mut">Bugün yarış yok</li>,
+    empty: today.length ? null : <li className="px-4 py-3 text-[0.875rem] text-mut">{T("Bugün yarış yok")}</li>,
     row,
     add: (
       <button type="button" onClick={onAdd} data-press="row" className="w-full px-4 py-3 text-left text-[0.9375rem] font-semibold text-acc">
-        Yarış ekle
+        {T("Yarış ekle")}
       </button>
     ),
     sheet: null,

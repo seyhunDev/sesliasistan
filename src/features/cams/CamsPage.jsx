@@ -9,6 +9,7 @@ import { ListHead, Row, RowList } from "@/components/ui/Row";
 import { Sheet } from "@/components/ui/Sheet";
 import { authFetch } from "@/lib/authFetch";
 import { CAMS_FIRST, CAMS_RADIUS, PLACES, agoLabel, findPlace, kmLabel, nearPlace } from "@/lib/cams";
+import { t as tr } from "@/lib/i18n";
 
 // Halka açık canlı kameralar (Seyhun 2026-10-23): ana sayfada yok, İşlemler › Kulüp › Kameralar. Lacivert üstte yer
 // düğmesi ve en yakın kamera büyük; altta 6 kamera, kalanı "Daha fazla". Kameraya dokununca Windy oynatıcısı açılır.
@@ -40,16 +41,16 @@ const here = () =>
 async function search(name, signal) {
   const u = `https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams({ name, count: "8", language: "tr", format: "json" })}`;
   const r = await fetch(u, { signal });
-  if (!r.ok) throw new Error("Yer aranamadı");
+  if (!r.ok) throw new Error(tr("Yer aranamadı"));
   const j = await r.json();
   return (j.results || []).map((x) => ({ name: x.name, sub: [x.admin1, x.country].filter(Boolean).join(", "), lat: x.latitude, lon: x.longitude }));
 }
 // Alt yazı: Windy'de uzaklık ve son görüntü, YouTube'da kanal adı
-const meta = (c, ago = "") => (c.km == null ? c.ch || c.src : `${kmLabel(c.km)}${c.at ? ` · ${agoLabel(c.at)}${ago}` : ""}`);
+const meta = (c, ago = false) => (c.km == null ? c.ch || c.src : `${kmLabel(c.km)}${c.at ? ` · ${ago ? tr("{n} önce", { n: agoLabel(c.at, undefined, tr) }) : agoLabel(c.at, undefined, tr)}` : ""}`);
 // YouTube'dan yayın gelmeyince nedeni (sayfanın altında tek satır)
 const ytNote = (d, p) =>
-  d.ytState === "nokey" ? "Anahtar yok" : d.ytState === "noplace" ? "Yer seçilmedi" : d.ytState === "fail" ? `Bağlanamadı${d.ytWhy ? ` (${d.ytWhy.replace(/^youtube /, "")})` : ""}` : `${p?.mine ? nearPlace(p) || "Burada" : p?.name || "Burada"} canlı yayın yok`;
-const label = (p) => (p?.mine ? nearPlace(p) || "Konumum" : p?.name || "");
+  d.ytState === "nokey" ? tr("Anahtar yok") : d.ytState === "noplace" ? tr("Yer seçilmedi") : d.ytState === "fail" ? `${tr("Bağlanamadı")}${d.ytWhy ? ` (${d.ytWhy.replace(/^youtube /, "")})` : ""}` : tr("{n} canlı yayın yok", { n: p?.mine ? nearPlace(p) || tr("Burada") : p?.name || tr("Burada") });
+const label = (p) => (p?.mine ? nearPlace(p) || tr("Konumum") : p?.name || "");
 
 export function CamsPage() {
   const yer = useSearchParams().get("yer") || "";
@@ -104,12 +105,12 @@ export function CamsPage() {
 
   return (
     <>
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Kameralar">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Kameralar")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
-          <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">Kameralar</h1>
+          <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Kameralar")}</h1>
           <button type="button" data-press onClick={() => setPick(true)} className="btn btn-secondary btn-sm block max-w-[45%] shrink-0 truncate rounded-full px-4 leading-[2.25rem]">
-            {label(place) || "Yer"}
+            {label(place) || tr("Yer")}
           </button>
         </header>
         <div className="mt-4">
@@ -126,11 +127,11 @@ export function CamsPage() {
           </div>
         ) : cur.error ? (
           <RowList>
-            <Row title={cur.error === "nokey" || cur.error === "badkey" ? "Kamera anahtarı yok" : "Kameralar alınamadı"} sub={cur.error === "nokey" ? "Netlify'a kamera anahtarı eklenmeli" : cur.error === "badkey" ? "Windy anahtarı geçersiz" : "Biraz sonra yeniden dene"} />
+            <Row title={cur.error === "nokey" || cur.error === "badkey" ? "Kamera anahtarı yok" : "Kameralar alınamadı"} sub={cur.error === "nokey" ? tr("Netlify'a kamera anahtarı eklenmeli") : cur.error === "badkey" ? tr("Windy anahtarı geçersiz") : tr("Biraz sonra yeniden dene")} />
           </RowList>
         ) : !cams.length ? (
           <RowList>
-            <Row title="Kamera yok" sub={`${label(place)} çevresinde ${CAMS_RADIUS} km içinde`} />
+            <Row title="Kamera yok" sub={tr("{n} çevresinde {m} km içinde", { n: label(place), m: CAMS_RADIUS })} />
           </RowList>
         ) : (
           rest.length > 0 && (
@@ -143,7 +144,7 @@ export function CamsPage() {
               </div>
               {!all && rest.length > CAMS_FIRST && (
                 <Button variant="secondary" full onClick={() => setAll(true)}>
-                  Daha fazla ({rest.length - CAMS_FIRST})
+                  {tr("Daha fazla ({n})", { n: rest.length - CAMS_FIRST })}
                 </Button>
               )}
             </>
@@ -156,7 +157,7 @@ export function CamsPage() {
         ) : null}
         {cams.length > 0 && (
           <p className="px-1 text-right text-[0.75rem] font-semibold text-mut">
-            Kameralar: {cur.yt?.length > 0 && "YouTube"}
+            {tr("Kameralar:")} {cur.yt?.length > 0 && "YouTube"}
             {cur.yt?.length > 0 && cur.cams?.length > 0 && " · "}
             {cur.cams?.length > 0 && (
               <a href="https://www.windy.com/webcams" target="_blank" rel="noopener noreferrer">
@@ -187,7 +188,7 @@ function BigCam({ c, onOpen }) {
   return (
     <button type="button" data-press onClick={onOpen} className="relative block w-full overflow-hidden rounded-[1.125rem] border border-[#24375a] text-left">
       <Img src={c.preview} className="aspect-video" />
-      {c.live && <span className="absolute left-2.5 top-2.5 rounded-full bg-black/70 px-2 py-0.5 text-[0.75rem] font-semibold text-[#d4ff3a]">Canlı</span>}
+      {c.live && <span className="absolute left-2.5 top-2.5 rounded-full bg-black/70 px-2 py-0.5 text-[0.75rem] font-semibold text-[#d4ff3a]">{tr("Canlı")}</span>}
       <span className="absolute inset-x-0 bottom-0 flex items-baseline gap-2 bg-black/70 px-3 py-2">
         <b className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{c.title}</b>
         <small className="shrink-0 text-[0.8125rem] font-semibold text-white/65 tabular-nums">
@@ -222,10 +223,10 @@ function CamSheet({ c, onClose }) {
             {c.player ? <iframe src={c.player} title={c.title} allow="autoplay; fullscreen" allowFullScreen className="block size-full border-0" /> : <Img src={c.preview} className="size-full" />}
           </div>
           <p className="px-1 text-[0.8125rem] font-semibold text-mut tabular-nums">
-            {meta(c, " önce")}
+            {meta(c, true)}
           </p>
           <a href={c.link} target="_blank" rel="noopener noreferrer" data-press className={buttonClass({ variant: "secondary", full: true })}>
-            {c.src === "YouTube" ? "YouTube'da aç" : "Windy'de aç"}
+            {c.src === "YouTube" ? tr("YouTube'da aç") : tr("Windy'de aç")}
           </a>
         </div>
       )}
@@ -263,7 +264,7 @@ function PlaceSheet({ open, onClose, cur, onPick }) {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Yer ara"
+          placeholder={tr("Yer ara")}
           enterKeyHint="search"
           className="h-12 w-full rounded-xl border border-line bg-card px-3.5 text-base text-fg outline-none placeholder:text-mut/70 focus:border-acc"
         />

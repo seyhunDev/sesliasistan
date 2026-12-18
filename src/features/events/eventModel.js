@@ -90,11 +90,12 @@ export function totals(ev) {
 export const tl = (n) => `${Math.round(n || 0).toLocaleString("tr-TR")}\u00a0₺`;
 
 // Kalemin hesap açıklaması: "350 ₺ × 2 × 4 kişi" (adet/gün × kişi)
-export function howText(l, people) {
+const fillTr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
+export function howText(l, people, t = fillTr) {
   const parts = [tl(l.amount)];
   if (l.qty > 1) parts.push(String(l.qty));
-  if (l.unit === "person") parts.push(`${Math.max(1, people || 0)} kişi`);
-  return parts.join(" × ") + (l.unit === "shared" ? " (ortak)" : "");
+  if (l.unit === "person") parts.push(t("{n} kişi", { n: Math.max(1, people || 0) }));
+  return parts.join(" × ") + (l.unit === "shared" ? ` ${t("(ortak)")}` : "");
 }
 
 // Gün sayısı (bitiş yoksa 1)
@@ -106,21 +107,21 @@ export function daysOf(ev) {
 }
 
 // Kısa özet cümlesi (asistan söyler): "24 ihtiyaç, tahmini bütçe 8.500 ₺ (kişi başı 2.125 ₺), 5 yapılacak"
-export function countsText(ev) {
+export function countsText(ev, tr = fillTr) {
   const t = totals(ev);
   const parts = [];
-  if (ev.needs.length) parts.push(`${ev.needs.length} ihtiyaç`);
-  if (t.total > 0) parts.push(`${t.est ? "tahmini " : ""}bütçe ${tl(t.total)}${ev.people > 1 ? ` (kişi başı ${tl(t.perPerson)})` : ""}`);
-  if (ev.todos.length) parts.push(`${ev.todos.length} yapılacak`);
+  if (ev.needs.length) parts.push(tr("{n} ihtiyaç", { n: ev.needs.length }));
+  if (t.total > 0) parts.push(`${tr(t.est ? "tahmini bütçe {n}" : "bütçe {n}", { n: tl(t.total) })}${ev.people > 1 ? ` ${tr("(kişi başı {n})", { n: tl(t.perPerson) })}` : ""}`);
+  if (ev.todos.length) parts.push(tr("{n} yapılacak", { n: ev.todos.length }));
   return parts.join(", ");
 }
 
 // "7-9 Ekim", "30 Eylül-2 Ekim", "12 Ekim" (yıl yalnız bu yıl değilse)
-export function rangeText(a, b) {
+export function rangeText(a, b, loc = "tr-TR") {
   if (!DATE.test(a || "")) return "";
   const x = new Date(`${a}T12:00:00`);
   const y = new Date(`${DATE.test(b || "") ? b : a}T12:00:00`);
-  const mon = (d) => d.toLocaleDateString("tr-TR", { month: "long" });
+  const mon = (d) => d.toLocaleDateString(loc, { month: "long" });
   const yr = y.getFullYear() !== new Date().getFullYear() ? ` ${y.getFullYear()}` : "";
   if (+x === +y) return `${x.getDate()} ${mon(x)}${yr}`;
   if (x.getMonth() === y.getMonth() && x.getFullYear() === y.getFullYear()) return `${x.getDate()}-${y.getDate()} ${mon(y)}${yr}`;

@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { allPathStats, chunkById, chunkState, chunkStats, exDone, patternText, pathStats } from "@/lib/englishChunkStudy";
 import { PATHS, SIT_INFO, pathById } from "@/lib/englishPaths";
 import { enHead } from "./fonts";
+import { t as tr } from "@/lib/i18n";
 
 // İngilizce açılışı ve bölüm sayfası (Seyhun 2026-11-26, örnek /mnt/project-files/ingilizce-hatirla/acilis.html onaylandı).
 // Açılış: "Bugün ne çalışalım?", sarı "Kaldığın yer" kartı (son açılan kalıp, bu cihazda), altında bölümler (lib/englishPaths.js PATHS)
@@ -67,9 +68,9 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
     <Shell title="VELORA ENGLISH">
       <div className="relative flex flex-1 flex-col gap-4 py-5 md:gap-6 md:py-8">
         <div>
-          <h1 className="text-balance font-[family-name:var(--en-font)] text-[2rem] font-extrabold leading-[1.05] tracking-[-.01em] md:text-[2.75rem]">Bugün ne çalışalım?</h1>
+          <h1 className="text-balance font-[family-name:var(--en-font)] text-[2rem] font-extrabold leading-[1.05] tracking-[-.01em] md:text-[2.75rem]">{tr("Bugün ne çalışalım?")}</h1>
           <p className="mt-1.5 text-[0.9rem] text-white/55">
-            {st.days ? `${st.days} gün üst üste · ` : ""}
+            {st.days ? tr("{n} gün üst üste · ", { n: st.days }) : ""}
             {st.known + st.study} kalıp çalıştın
           </p>
         </div>
@@ -79,7 +80,7 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
               <b className="block truncate font-[family-name:var(--en-font)] text-[1.0625rem] font-extrabold">Kaldığın yer: {chunkLabel(last)}</b>
               <small className="block truncate text-[0.8rem] opacity-75">
                 {pathById(last.path).name} · {last.topic}
-                {exDone(deck, last.id) > 0 && exDone(deck, last.id) < last.fills.length ? ` · Örnek ${exDone(deck, last.id) + 1}/${last.fills.length}` : ""}
+                {exDone(deck, last.id) > 0 && exDone(deck, last.id) < last.fills.length ? tr(" · Örnek {n}/{m}", { n: exDone(deck, last.id) + 1, m: last.fills.length }) : ""}
               </small>
             </span>
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#1a1505]" style={{ color: Y }}>
@@ -90,7 +91,7 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
         {onPractice && st.known + st.study > 0 && (
           <button type="button" onClick={onPractice} className="en-pr flex items-center gap-3 rounded-[1.25rem] border border-white/8 bg-[linear-gradient(145deg,rgba(212,255,58,.22),rgba(212,255,58,.05))] px-4 py-3.5 text-left active:scale-[.99]">
             <span className="min-w-0 flex-1">
-              <small className="block text-[0.7rem] font-bold tracking-[.14em] text-white/60">PRATİK</small>
+              <small className="block text-[0.7rem] font-bold tracking-[.14em] text-white/60">{tr("PRATİK")}</small>
               <b className="block truncate font-[family-name:var(--en-font)] text-[1.0625rem] font-extrabold">{st.known + st.study} kalıptan karışık 10 örnek</b>
             </span>
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#d4ff3a] text-[#0b0b0c]">
@@ -109,17 +110,17 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
                 {complete ? (
                   <div className="relative flex items-center gap-4 text-[0.8rem] font-bold">
                     <span className="inline-flex items-center gap-1.5" style={{ color: G }}>
-                      <Icon name="check" className="size-4" /> Tamamlandı
+                      <Icon name="check" className="size-4" /> {tr("Tamamlandı")}
                     </span>
                     <button type="button" onClick={() => onAgain(p.id)} className="font-semibold text-white/65 underline underline-offset-4">
-                      Baştan çalış
+                      {tr("Baştan çalış")}
                     </button>
                   </div>
                 ) : done ? (
                   <Bar n={done} of={total} color={p.color} />
                 ) : (
                   <span className="text-[0.8rem] font-bold" style={{ color: p.color }}>
-                    Yeni · Başla
+                    {tr("Yeni · Başla")}
                   </span>
                 )}
               </div>
@@ -127,7 +128,7 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
           ))}
         </div>
         <button type="button" onClick={onWords} className="mt-auto self-center py-3 text-[0.875rem] font-semibold text-white/45">
-          Kelimelerim ve cümlelerim
+          {tr("Kelimelerim ve cümlelerim")}
         </button>
       </div>
     </Shell>
@@ -152,10 +153,10 @@ export function PathPage({ pathId, deck, onBack, onTopic, onStart, onAgain }) {
           {s.complete ? (
             <div className="flex items-center gap-4 text-[0.875rem] font-bold">
               <span className="inline-flex items-center gap-1.5" style={{ color: G }}>
-                <Icon name="check" className="size-4" /> Tamamlandı
+                <Icon name="check" className="size-4" /> {tr("Tamamlandı")}
               </span>
               <button type="button" onClick={onAgain} className="font-semibold text-white/65 underline underline-offset-4">
-                Baştan çalış
+                {tr("Baştan çalış")}
               </button>
             </div>
           ) : (
@@ -176,12 +177,12 @@ export function PathPage({ pathId, deck, onBack, onTopic, onStart, onAgain }) {
                   <span className="flex items-center gap-1 text-[0.75rem] font-semibold" style={{ color: full ? G : n ? p.color : "rgba(255,255,255,.45)" }}>
                     {full ? (
                       <>
-                        <Icon name="check" className="size-3.5" /> Tamamlandı
+                        <Icon name="check" className="size-3.5" /> {tr("Tamamlandı")}
                       </>
                     ) : n ? (
                       `${n} / ${l.length}`
                     ) : (
-                      "Başla"
+                      tr("Başla")
                     )}
                   </span>
                 </button>
@@ -211,7 +212,7 @@ export function PathPage({ pathId, deck, onBack, onTopic, onStart, onAgain }) {
         )}
 
         <button type="button" onClick={onStart} style={{ background: Y }} className="mt-auto flex h-[3.75rem] w-full items-center justify-center gap-2.5 self-center rounded-full text-[1.0625rem] font-bold text-[#1a1505] active:scale-[.98] md:h-[4.25rem] md:max-w-[32rem]">
-          {s.done ? "Devam et" : "Başla"}
+          {s.done ? tr("Devam et") : tr("Başla")}
           <Icon name="chev" className="size-5" />
         </button>
       </div>

@@ -10,6 +10,7 @@ import { templatePhotos } from "@/lib/fitness/templates";
 import { useBlobUrl } from "./ExerciseMedia";
 import { loadMedia, prepMedia, saveMedia } from "./fitMedia";
 import { seedMalePhotos } from "./templateSeed";
+import { t as tr } from "@/lib/i18n";
 
 // Modeller (Hareketler › Modeller; Seyhun 2026-11-25): hazır programın kız modeli (uygulamayla gelen fotoğraflar) ve erkek model.
 // Erkek model bir kez çizilir (Gemini), beğenilene kadar yeniden çizilir, "Bunu kullan" ile kütüphanede (lib.models.m) durur.
@@ -72,7 +73,7 @@ export function FitModels({ open, onClose, orgId, lib, setModel, addMale }) {
       const got = await loadMedia(orgId, saved);
       const blob = got.blob || (await (await fetch(got.src)).blob());
       const r = await seedMalePhotos({ id: TPL, orgId, lib, addMale, model: await b64(blob), onProg: setBusy });
-      toast([r.drawn ? `${r.drawn} erkek fotoğrafı eklendi` : "", r.failed ? `${r.failed} çizilemedi${r.stopped ? ", yarın devam et" : ""}` : ""].filter(Boolean).join(" · ") || "Hepsi hazır");
+      toast([r.drawn ? tr("{n} erkek fotoğrafı eklendi", { n: r.drawn }) : "", r.failed ? tr("{n} çizilemedi{m}", { n: r.failed, m: r.stopped ? tr(", yarın devam et") : "" }) : ""].filter(Boolean).join(" · ") || tr("Hepsi hazır"));
     } catch {
       toast("Erkek fotoğrafları çizilemedi");
     } finally {
@@ -82,12 +83,12 @@ export function FitModels({ open, onClose, orgId, lib, setModel, addMale }) {
 
   const boy = cand?.url || savedUrl;
   return createPortal(
-    <div role="dialog" aria-label="Modeller" className="fixed inset-0 z-[46] flex flex-col overflow-y-auto bg-bg">
+    <div role="dialog" aria-label={tr("Modeller")} className="fixed inset-0 z-[46] flex flex-col overflow-y-auto bg-bg">
       <div className="mx-auto flex h-14 w-full max-w-[30rem] shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)]">
         <button type="button" onClick={() => !busy && onClose()} data-press className="btn btn-text btn-sm -ml-1 text-acc">
-          Kapat
+          {tr("Kapat")}
         </button>
-        <b className="text-[1.0625rem] font-semibold">Modeller</b>
+        <b className="text-[1.0625rem] font-semibold">{tr("Modeller")}</b>
         <span className="w-16" />
       </div>
       <div className="mx-auto w-full max-w-[30rem] px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -97,29 +98,29 @@ export function FitModels({ open, onClose, orgId, lib, setModel, addMale }) {
             ["Erkek", boy],
           ].map(([label, src]) => (
             <figure key={label} className="m-0 overflow-hidden rounded-2xl bg-card ring-1 ring-line">
-              <div className="aspect-[2/3] bg-bg">{src ? <img src={src} alt={`${label} model`} className="size-full object-cover" /> : <div className="grid size-full place-items-center text-[0.875rem] text-mut">Henüz yok</div>}</div>
+              <div className="aspect-[2/3] bg-bg">{src ? <img src={src} alt={`${label} model`} className="size-full object-cover" /> : <div className="grid size-full place-items-center text-[0.875rem] text-mut">{tr("Henüz yok")}</div>}</div>
               <figcaption className="px-3 py-2 text-[0.875rem] font-semibold">
                 {label}
-                {label === "Erkek" && cand ? <span className="ml-1.5 font-normal text-mut">yeni</span> : null}
+                {label === "Erkek" && cand ? <span className="ml-1.5 font-normal text-mut">{tr("yeni")}</span> : null}
               </figcaption>
             </figure>
           ))}
         </div>
         <div className="mt-3 flex gap-2">
           <Button variant={cand ? "secondary" : "primary"} className="flex-1" disabled={!!busy} onClick={draw}>
-            {busy === "Çiziliyor…" ? busy : boy ? "Yeniden çiz" : "Erkek modeli çiz"}
+            {busy === "Çiziliyor…" ? busy : boy ? tr("Yeniden çiz") : tr("Erkek modeli çiz")}
           </Button>
           {cand && (
             <Button className="flex-1" disabled={!!busy} onClick={use}>
-              Bunu kullan
+              {tr("Bunu kullan")}
             </Button>
           )}
         </div>
         <section className="mt-6 rounded-2xl bg-card p-4 ring-1 ring-line">
-          <b className="text-[0.9375rem] font-semibold">Erkek fotoğrafları</b>
+          <b className="text-[0.9375rem] font-semibold">{tr("Erkek fotoğrafları")}</b>
           <p className="mt-1 text-[0.875rem] text-mut">{`${have} / ${moves.length} hareket hazır`}</p>
           <Button className="mt-3" full disabled={!saved || !left || !!busy} onClick={drawAll}>
-            {busy && busy !== "Çiziliyor…" && busy !== "Kaydediliyor…" ? busy : left ? `Eksikleri çiz (${left})` : "Hepsi hazır"}
+            {busy && busy !== "Çiziliyor…" && busy !== "Kaydediliyor…" ? busy : left ? tr("Eksikleri çiz ({n})", { n: left }) : tr("Hepsi hazır")}
           </Button>
         </section>
       </div>

@@ -14,6 +14,7 @@ import { useTts } from "@/features/speech/TtsProvider";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { LIME, SahneAdd, SahneBtn, SahneIcons, SahneIntro, SahneToggles, head } from "./FitSahne";
 import { cleanHow } from "@/lib/fitness/howText";
+import { t as tr } from "@/lib/i18n";
 
 // Antrenör sesi: doğal Gemini sesi, "fitness" tarzı; metinler sabit olduğu için sunucuda saklanır (docs/seslendirme.md)
 const FIT_VOICE = { style: "fitness", cache: true };
@@ -189,8 +190,8 @@ function goalOf(it, cur) {
   const key = KEY[it.kind] || "reps";
   const v = cur[key] || it[key] || "";
   const to = key === "reps" ? it.repsTo : key === "sec" ? it.secTo : 0;
-  const more = [it.side ? "her yan" : "", (cur.kg || it.kg) && it.kind === "reps" ? kgText(cur.kg || it.kg) : "", it.bag ? `çanta ${kgText(it.bag)}` : ""];
-  return { big: v ? `${String(v).replace(".", ",")}${to && key === "reps" ? `–${to}` : ""}` : "–", unit: UNIT[key], more: more.filter(Boolean), to: key === "sec" && to ? `hedef ${v}–${to} sn` : "" };
+  const more = [it.side ? tr("her yan") : "", (cur.kg || it.kg) && it.kind === "reps" ? kgText(cur.kg || it.kg) : "", it.bag ? tr("çanta {n}", { n: kgText(it.bag) }) : ""];
+  return { big: v ? `${String(v).replace(".", ",")}${to && key === "reps" ? `–${to}` : ""}` : "–", unit: tr(UNIT[key]), more: more.filter(Boolean), to: key === "sec" && to ? tr("hedef {n}–{m} sn", { n: v, m: to }) : "" };
 }
 
 // Fotoğraf, video ve YouTube ekranın üst kısmını kenardan kenara doldurur (Sahne); birden çoksa yana kaydırılır.
@@ -232,13 +233,13 @@ function MediaBox({ it, still = false }) {
 }
 function Slide({ orgId, m, onOpen, still }) {
   const { url, err, fail } = useBlobUrl(orgId, m);
-  if (err) return <span className="grid size-full place-items-center text-[0.8125rem] text-white/70">{m.kind === "video" ? "Video açılamadı" : "Fotoğraf açılamadı"}</span>;
+  if (err) return <span className="grid size-full place-items-center text-[0.8125rem] text-white/70">{m.kind === "video" ? tr("Video açılamadı") : tr("Fotoğraf açılamadı")}</span>;
   if (!url) return <span className="block size-full bg-[#1a1c20]" />;
   // Hareket hiç kesilmez (Seyhun 2026-11-25): fotoğraf/video kendi oranında, üst çubuk ile hareket adı arasındaki alana
   // ortalanır (telefon/iPad, dik/yatay). Boş kalan yer aynı fotoğrafın bulanık hâliyle dolar.
   const fit = "size-full object-contain";
   return (
-    <button type="button" onClick={() => !still && onOpen(m)} aria-label={m.kind === "video" ? "Videoyu büyüt" : "Fotoğrafı büyüt"} className="relative block size-full overflow-hidden">
+    <button type="button" onClick={() => !still && onOpen(m)} aria-label={m.kind === "video" ? tr("Videoyu büyüt") : tr("Fotoğrafı büyüt")} className="relative block size-full overflow-hidden">
       {m.kind !== "video" && <img src={url} alt="" aria-hidden className="absolute inset-0 size-full scale-125 object-cover opacity-55 blur-2xl" />}
       <span className={`absolute inset-x-3 flex items-center justify-center ${still ? "bottom-[38%] top-[calc(env(safe-area-inset-top)+3.75rem)]" : "bottom-0 top-[env(safe-area-inset-top)]"}`}>
         {m.kind === "video" ? (
@@ -253,13 +254,13 @@ function Slide({ orgId, m, onOpen, still }) {
 
 function HowBody({ it }) {
   const how = howOf(it);
-  const more = [it.breath ? `Nefes: ${it.breath}` : "", it.tempo ? `Tempo: ${it.tempo}` : "", it.note || ""].filter(Boolean);
+  const more = [it.breath ? tr("Nefes: {n}", { n: it.breath }) : "", it.tempo ? tr("Tempo: {n}", { n: it.tempo }) : "", it.note || ""].filter(Boolean);
   return (
     <>
       {it.setup && (
         <p className="mt-2 text-[1rem] leading-snug text-white/85">
           <b className="mr-1.5 text-[0.75rem] font-bold uppercase tracking-[.12em]" style={{ color: LIME }}>
-            Hazırlık
+            {tr("Hazırlık")}
           </b>
           {it.setup}
         </p>
@@ -647,7 +648,7 @@ export function FitGuided({ name = "", items = [], sets = [], at = null, onCheck
         ))}
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <button type="button" onClick={onClose} aria-label="Kapat" className="grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur">
+        <button type="button" onClick={onClose} aria-label={tr("Kapat")} className="grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur">
           <Icon name="x" className="size-[1.125rem]" />
         </button>
         <span className="flex-1" />
@@ -660,20 +661,20 @@ export function FitGuided({ name = "", items = [], sets = [], at = null, onCheck
   if (!pos) {
     const left = total - done;
     return (
-      <div role="dialog" aria-label="Antrenman" className={`${liveHead.variable} fixed inset-0 z-[54] flex flex-col bg-[#0c0d0f] text-[#f4f4f2]`}>
+      <div role="dialog" aria-label={tr("Antrenman")} className={`${liveHead.variable} fixed inset-0 z-[54] flex flex-col bg-[#0c0d0f] text-[#f4f4f2]`}>
         {top}
         <div className="flex min-h-0 flex-1 flex-col justify-end px-5 pb-4">
           <h2 className={`${head} text-[4rem]`} style={left ? undefined : { color: LIME }}>
-            {left ? `${left} set kaldı` : "Bu kadar"}
+            {left ? tr("{n} set kaldı", { n: left }) : tr("Bu kadar")}
           </h2>
-          <p className="mt-2 text-[1rem] text-white/70">{left ? "Antrenmanı bitirmek için bütün setleri tamamla" : `${done} / ${total} set yapıldı`}</p>
+          <p className="mt-2 text-[1rem] text-white/70">{left ? tr("Antrenmanı bitirmek için bütün setleri tamamla") : tr("{n} / {m} set yapıldı", { n: done, m: total })}</p>
           {!left && (
             <>
-              <p className="mt-7 text-[0.75rem] font-bold uppercase tracking-[.12em] text-white/60">Nasıl geçti?</p>
+              <p className="mt-7 text-[0.75rem] font-bold uppercase tracking-[.12em] text-white/60">{tr("Nasıl geçti?")}</p>
               <div className="mt-2 flex gap-2">
                 {FEELS.map(([k, l]) => (
                   <button key={k} type="button" aria-pressed={feel === k} onClick={() => setFeel(feel === k ? 0 : k)} className={`h-12 flex-1 rounded-2xl text-[1rem] font-semibold ${feel === k ? "text-[#0c0d0f]" : "bg-white/10"}`} style={feel === k ? { background: LIME } : undefined}>
-                    {l}
+                    {tr(l)}
                   </button>
                 ))}
               </div>
@@ -689,8 +690,8 @@ export function FitGuided({ name = "", items = [], sets = [], at = null, onCheck
                 if (auto) begin(n);
               }}
             >
-              Kalan setlere dön
-            </SahneBtn> : <SahneBtn onClick={() => onFinish("done")}>Antrenmanı bitir</SahneBtn>}
+              {tr("Kalan setlere dön")}
+            </SahneBtn> : <SahneBtn onClick={() => onFinish("done")}>{tr("Antrenmanı bitir")}</SahneBtn>}
         </div>
       </div>
     );
@@ -704,13 +705,13 @@ export function FitGuided({ name = "", items = [], sets = [], at = null, onCheck
   const g = goalOf(it, cur);
   const left = timer.run ? timer.left : goal;
   const has = mediaOf(it).length > 0;
-  const state = held ? "Durduruldu" : timer.run ? (timer.going ? (timed ? "kalan" : `${clockText(timer.left)} kalan`) : "Duraklatıldı") : auto ? "Hazırlan" : g.to;
+  const state = held ? tr("Durduruldu") : timer.run ? (timer.going ? (timed ? tr("kalan") : tr("{n} kalan", { n: clockText(timer.left) })) : tr("Duraklatıldı")) : auto ? tr("Hazırlan") : g.to;
   const sub = [...g.more, state].filter(Boolean);
 
   return (
     // Hareket ekranı (Seyhun 2026-11-25): fotoğraf en üstte, kapat/otomatik/ses/sıra fotoğrafın üstünde küçük işaretler;
     // yazı kendi alanında kayar, süre ve düğmeler altta ayrı kutuda (hiçbir şeyin üstüne binmez). iPad yatay: fotoğraf solda.
-    <div role="dialog" aria-label="Antrenman" className={`${liveHead.variable} fixed inset-0 z-[54] flex flex-col bg-[#0c0d0f] text-[#f4f4f2] md:landscape:flex-row`}>
+    <div role="dialog" aria-label={tr("Antrenman")} className={`${liveHead.variable} fixed inset-0 z-[54] flex flex-col bg-[#0c0d0f] text-[#f4f4f2] md:landscape:flex-row`}>
       <div className="relative h-[calc(env(safe-area-inset-top)+min(40dvh,26rem))] flex-none overflow-hidden bg-black md:landscape:h-auto md:landscape:flex-[1.25]">
         <div className="absolute inset-0">
           {has ? (
@@ -749,11 +750,11 @@ export function FitGuided({ name = "", items = [], sets = [], at = null, onCheck
             <div className="mt-4 flex gap-2">
               {auto ? (
                 <SahneBtn ghost onClick={held ? resumeAll : pauseAll}>
-                  {held ? "Devam et" : "Durdur"}
+                  {held ? tr("Devam et") : tr("Durdur")}
                 </SahneBtn>
               ) : (
                 <SahneBtn ghost onClick={() => rest.add(15)}>
-                  +15 sn
+                  {tr("+15 sn")}
                 </SahneBtn>
               )}
               <SahneBtn
@@ -765,7 +766,7 @@ export function FitGuided({ name = "", items = [], sets = [], at = null, onCheck
                   }
                 }}
               >
-                Geç
+                {tr("Geç")}
               </SahneBtn>
             </div>
           </>
@@ -798,28 +799,28 @@ export function FitGuided({ name = "", items = [], sets = [], at = null, onCheck
               </span>
             )}
             <div className="mt-4">
-              {auto && held && <SahneBtn onClick={resumeAll}>Devam et</SahneBtn>}
+              {auto && held && <SahneBtn onClick={resumeAll}>{tr("Devam et")}</SahneBtn>}
               {auto && !held && (
                 <div className="flex gap-2">
                   <SahneBtn ghost onClick={pauseAll}>
-                    Durdur
+                    {tr("Durdur")}
                   </SahneBtn>
-                  {timer.run ? <SahneBtn onClick={() => complete()}>{timed ? "Bitirdim" : "Tamamlandı"}</SahneBtn> : <SahneBtn onClick={() => startSet(pos)}>Başla</SahneBtn>}
+                  {timer.run ? <SahneBtn onClick={() => complete()}>{timed ? tr("Bitirdim") : tr("Tamamlandı")}</SahneBtn> : <SahneBtn onClick={() => startSet(pos)}>{tr("Başla")}</SahneBtn>}
                 </div>
               )}
-              {!auto && !timed && <SahneBtn onClick={() => complete()}>Tamamlandı</SahneBtn>}
-              {!auto && timed && !timer.run && <SahneBtn onClick={() => timer.start(goal)}>Başlat</SahneBtn>}
+              {!auto && !timed && <SahneBtn onClick={() => complete()}>{tr("Tamamlandı")}</SahneBtn>}
+              {!auto && timed && !timer.run && <SahneBtn onClick={() => timer.start(goal)}>{tr("Başlat")}</SahneBtn>}
               {!auto && timed && timer.run && (
                 <div className="flex gap-2">
                   <SahneBtn ghost onClick={timer.going ? timer.pause : timer.resume}>
-                    {timer.going ? "Duraklat" : "Devam et"}
+                    {timer.going ? tr("Duraklat") : tr("Devam et")}
                   </SahneBtn>
-                  <SahneBtn onClick={() => complete()}>Bitirdim</SahneBtn>
+                  <SahneBtn onClick={() => complete()}>{tr("Bitirdim")}</SahneBtn>
                 </div>
               )}
             </div>
             <button type="button" onClick={skipEx} className="mt-1 h-10 w-full text-[0.875rem] font-semibold text-white/55">
-              Bu hareketi atla
+              {tr("Bu hareketi atla")}
             </button>
           </>
         )}

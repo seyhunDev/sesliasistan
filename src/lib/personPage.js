@@ -36,12 +36,12 @@ export function bdayLine(b, today) {
 }
 
 // Bilgiler'deki satır: "12 Mart 1990" ve kalan gün
-export function bdayInfo(b, today) {
+export function bdayInfo(b, today, t = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s), loc = "tr-TR") {
   if (!b) return "";
   const n = nextBirthday(b, today);
   const d = daysBetween(today, n.date);
-  const day = new Date(`${n.date}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
-  const left = d === 0 ? "bugün" : d === 1 ? "yarın" : `${d} gün sonra`;
+  const day = new Date(`${n.date}T12:00:00`).toLocaleDateString(loc, { day: "numeric", month: "long" });
+  const left = d === 0 ? t("bugün") : d === 1 ? t("yarın") : t("{n} gün sonra", { n: d });
   return `${day}${b.year ? ` ${b.year}` : ""} · ${left}`;
 }
 

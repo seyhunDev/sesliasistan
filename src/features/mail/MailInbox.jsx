@@ -8,16 +8,17 @@ import { money, ruleFor, sendersOf, statementCsv } from "@/lib/bankSheet";
 import { balanceOf, previewOf } from "@/lib/mailBoard";
 import { mailFileBytes } from "@/features/mail/mailFiles";
 import { dayLabel, todayIn } from "@/lib/notifyText";
+import { t as tr, locale } from "@/lib/i18n";
 
 const localDate = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(iso));
 const hm = (iso) =>
-  new Intl.DateTimeFormat("tr-TR", {
+  new Intl.DateTimeFormat(locale(), {
     timeZone: "Europe/Istanbul",
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(iso));
 const shortDay = (d) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", {
+  new Date(`${d}T12:00:00`).toLocaleDateString(locale(), {
     day: "numeric",
     month: "short",
   });
@@ -44,9 +45,9 @@ export function MailInbox({ uid, mailFrom, ready }) {
   const inbox = from ? list.filter((m) => ruleFor(m.from, [{ from }])) : list;
   return (
     <section className="mt-6">
-      <h2 className="px-1 pb-2 text-[0.8125rem] font-semibold text-mut">Gelen mailler</h2>
+      <h2 className="px-1 pb-2 text-[0.8125rem] font-semibold text-mut">{tr("Gelen mailler")}</h2>
       <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
-        <Chip on={!from} onClick={() => setFrom("")} label="Tümü" n={list.length} />
+        <Chip on={!from} onClick={() => setFrom("")} label={tr("Tümü")} n={list.length} />
         {rules.map((r) => (
           <Chip key={r.from} on={from === r.from} onClick={() => setFrom(r.from)} label={r.name} n={list.filter((m) => ruleFor(m.from, [r])).length} />
         ))}
@@ -60,12 +61,12 @@ export function MailInbox({ uid, mailFrom, ready }) {
           </ul>
           {list.length >= max && (
             <button type="button" onClick={() => setMax((n) => n + PAGE)} data-press className="btn btn-text btn-sm w-full text-acc">
-              Daha eski mailler
+              {tr("Daha eski mailler")}
             </button>
           )}
         </div>
       ) : (
-        <p className={`${card} px-4 py-6 text-center text-[0.875rem] leading-snug text-mut`}>{mails === null ? "Okunuyor…" : !ready ? "Gmail bağlı değil." : from ? "Bu gönderenden mail yok." : "Henüz mail gelmedi."}</p>
+        <p className={`${card} px-4 py-6 text-center text-[0.875rem] leading-snug text-mut`}>{mails === null ? tr("Okunuyor…") : !ready ? tr("Gmail bağlı değil.") : from ? tr("Bu gönderenden mail yok.") : tr("Henüz mail gelmedi.")}</p>
       )}
     </section>
   );
@@ -103,9 +104,9 @@ function MailRow({ m, today, head }) {
             <b className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{who}</b>
             <time className="shrink-0 text-[0.75rem] tabular-nums text-mut">{hm(m.at)}</time>
           </span>
-          <span className="block truncate text-[0.875rem]">{m.subject || "(Konu yok)"}</span>
+          <span className="block truncate text-[0.875rem]">{m.subject || tr("(Konu yok)")}</span>
           <span className="flex items-center gap-1.5 text-[0.8125rem] text-mut">
-            <span className="min-w-0 flex-1 truncate">{previewOf(m, money) || "İçerik yok"}</span>
+            <span className="min-w-0 flex-1 truncate">{previewOf(m, money) || tr("İçerik yok")}</span>
             {m.files?.length > 0 && <span className="shrink-0 rounded bg-bg px-1.5 text-[0.6875rem] font-semibold">Ek {m.files.length}</span>}
           </span>
         </span>
@@ -115,7 +116,7 @@ function MailRow({ m, today, head }) {
           {sheets.length ? (
             sheets.map((s, i) => <Statement key={i} s={s} m={m} />)
           ) : (
-            <p className="mx-4 mb-3 whitespace-pre-wrap rounded-xl bg-bg px-3.5 py-3 text-[0.875rem] leading-snug text-fg/85">{m.text || "İçerik yok"}</p>
+            <p className="mx-4 mb-3 whitespace-pre-wrap rounded-xl bg-bg px-3.5 py-3 text-[0.875rem] leading-snug text-fg/85">{m.text || tr("İçerik yok")}</p>
           )}
           {(m.rawFiles || m.raw)?.length > 0 && (
             <div className="flex flex-wrap gap-1.5 px-4 pb-3">
@@ -184,14 +185,14 @@ function Statement({ s, m }) {
     <div className="px-4 pb-3">
       <button type="button" onClick={() => setOpen((v) => !v)} className="block w-full rounded-xl bg-bg px-3.5 py-3 text-left active:scale-[.99]" aria-expanded={open}>
         <span className="flex items-center justify-between gap-2 text-[0.75rem] text-mut">
-          <span className="truncate">{[sum.product || "Hesap", sum.last4 && `·${sum.last4}`].filter(Boolean).join(" ")}</span>
+          <span className="truncate">{[sum.product || tr("Hesap"), sum.last4 && `·${sum.last4}`].filter(Boolean).join(" ")}</span>
           <Icon name="chev" className={`size-4 shrink-0 transition ${open ? "rotate-90" : ""}`} />
         </span>
         <b className="mt-0.5 block text-[1.375rem] font-bold tracking-tight">
           {balanceOf(s) === null ? "—" : money(balanceOf(s))} <span className="text-[0.875rem] font-semibold text-mut">{cur}</span>
         </b>
         <span className="mt-1.5 flex flex-wrap gap-1.5 text-[0.75rem] font-semibold">
-          <span className="rounded-full bg-card px-2 py-0.5 text-mut">{sum.count ? `${sum.count} hareket` : "Hareket yok"}</span>
+          <span className="rounded-full bg-card px-2 py-0.5 text-mut">{sum.count ? tr("{n} hareket", { n: sum.count }) : "Hareket yok"}</span>
           {sum.inSum > 0 && <span className="rounded-full bg-ok/10 px-2 py-0.5 text-ok">+{money(sum.inSum)}</span>}
           {sum.outSum < 0 && <span className="rounded-full bg-rec/10 px-2 py-0.5 text-rec">−{money(-sum.outSum)}</span>}
         </span>
@@ -205,7 +206,7 @@ function Statement({ s, m }) {
                 return (
                   <li key={i} className="flex items-start gap-3 py-2.5">
                     <span className="min-w-0 flex-1">
-                      <b className="block text-[0.875rem] font-medium leading-snug">{(c.desc >= 0 && v[c.desc]) || (c.type >= 0 && v[c.type]) || "İşlem"}</b>
+                      <b className="block text-[0.875rem] font-medium leading-snug">{(c.desc >= 0 && v[c.desc]) || (c.type >= 0 && v[c.type]) || tr("İşlem")}</b>
                       <small className="block text-[0.75rem] text-mut">{[c.date >= 0 && v[c.date], c.type >= 0 && c.desc >= 0 && v[c.type]].filter(Boolean).join(" · ")}</small>
                     </span>
                     <span className="shrink-0 text-right">
@@ -234,7 +235,7 @@ function Statement({ s, m }) {
             onClick={() => download(`${(m.rule || "hesap").replace(/\s+/g, "-")}_${sum.currency || ""}_${localDate(m.at)}.csv`, statementCsv(s, m.subject))}
             data-press className="btn btn-secondary btn-sm mt-2 w-full text-acc"
           >
-            <Icon name="up" className="size-4 rotate-180" /> Excel olarak indir
+            <Icon name="up" className="size-4 rotate-180" /> {tr("Excel olarak indir")}
           </button>
         </div>
       )}

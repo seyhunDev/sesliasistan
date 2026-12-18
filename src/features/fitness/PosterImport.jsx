@@ -8,6 +8,7 @@ import { authFetch } from "@/lib/authFetch";
 import { compressImage } from "@/lib/image";
 import { libList } from "@/lib/fitness/library";
 import { MEDIA_MAX, prepMedia, saveMedia } from "./fitMedia";
+import { t as tr } from "@/lib/i18n";
 
 // Afişten hareket fotoğrafları (Hareketler › "Afişten"; Seyhun 2026-11-25): bütün hareketlerin gösterildiği bir afiş yüklenir,
 // yapay zeka her hareketin fotoğraf alanını ve kütüphanedeki karşılığını bulur (/api/fitness-poster). Fotoğraflar telefonda
@@ -58,7 +59,7 @@ export function PosterImport({ open, onClose, orgId, lib, setMedia }) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setBusy("Afiş okunuyor…");
+    setBusy(tr("Afiş okunuyor…"));
     let url = "";
     try {
       const small = await compressImage(file, 2200, 0.85);
@@ -91,14 +92,14 @@ export function PosterImport({ open, onClose, orgId, lib, setMedia }) {
     try {
       for (const x of chosen) {
         n++;
-        setBusy(`Ekleniyor ${n} / ${chosen.length}`);
+        setBusy(tr("Ekleniyor {n} / {m}", { n: n, m: chosen.length }));
         const e = all.find((y) => y.key === x.to);
         if (!e) continue;
         const m = await prepMedia(new File([x.blob], `${x.name}.jpg`, { type: "image/jpeg" }));
         const meta = await saveMedia(orgId, m);
         await setMedia({ ex: e.ex, name: e.name, kind: e.kind }, (cur) => ({ yt: cur.yt, media: [...(cur.media || []), meta].slice(-MEDIA_MAX) }));
       }
-      toast(`${chosen.length} fotoğraf eklendi`);
+      toast(tr("{n} fotoğraf eklendi", { n: chosen.length }));
       setRows([]);
       onClose();
     } catch (x) {
@@ -109,12 +110,12 @@ export function PosterImport({ open, onClose, orgId, lib, setMedia }) {
   };
 
   return createPortal(
-    <div role="dialog" aria-label="Afişten fotoğraf" className="fixed inset-0 z-[46] flex flex-col bg-bg">
+    <div role="dialog" aria-label={tr("Afişten fotoğraf")} className="fixed inset-0 z-[46] flex flex-col bg-bg">
       <div className="mx-auto flex h-14 w-full max-w-[30rem] items-center justify-between px-4 pt-[env(safe-area-inset-top)]">
         <button type="button" onClick={close} data-press className="btn btn-text btn-sm -ml-1 text-acc">
-          Vazgeç
+          {tr("Vazgeç")}
         </button>
-        <b className="text-[1.0625rem] font-semibold">Afişten fotoğraf</b>
+        <b className="text-[1.0625rem] font-semibold">{tr("Afişten fotoğraf")}</b>
         <span className="w-16" />
       </div>
       <div className="mx-auto min-h-0 w-full max-w-[30rem] flex-1 overflow-y-auto px-4 pb-4">
@@ -128,7 +129,7 @@ export function PosterImport({ open, onClose, orgId, lib, setMedia }) {
             <span className="grid size-16 place-items-center rounded-full bg-acc/10">
               {busy ? <span className="size-7 animate-spin rounded-full border-[3px] border-acc/25 border-t-acc" /> : <Icon name="plus" className="size-8" />}
             </span>
-            {busy || "Afişi seç"}
+            {busy || tr("Afişi seç")}
           </button>
         ) : (
           <ul className="mt-2 divide-y divide-line">
@@ -140,11 +141,11 @@ export function PosterImport({ open, onClose, orgId, lib, setMedia }) {
                   <small className="block truncate text-[0.8125rem] text-mut">{x.name}</small>
                   <select
                     value={x.to}
-                    aria-label={`${x.name} hangi harekete`}
+                    aria-label={tr("{n} hangi harekete", { n: x.name })}
                     onChange={(e) => setRows((o) => o.map((y, k) => (k === i ? { ...y, to: e.target.value } : y)))}
                     className={`mt-1 h-11 w-full min-w-0 rounded-xl bg-card px-2.5 text-[0.9375rem] font-semibold ring-1 ring-line ${x.to ? "" : "text-mut"}`}
                   >
-                    <option value="">Ekleme</option>
+                    <option value="">{tr("Ekleme")}</option>
                     {all.map((y) => (
                       <option key={y.key} value={y.key}>
                         {y.name}
@@ -161,7 +162,7 @@ export function PosterImport({ open, onClose, orgId, lib, setMedia }) {
       {rows.length > 0 && (
         <div className="mx-auto w-full max-w-[30rem] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
           <button type="button" disabled={!chosen.length || !!busy} onClick={save} data-press className="btn btn-primary h-14 w-full">
-            {busy || (chosen.length ? `${chosen.length} fotoğrafı ekle` : "Hareket seç")}
+            {busy || (chosen.length ? tr("{n} fotoğrafı ekle", { n: chosen.length }) : tr("Hareket seç"))}
           </button>
         </div>
       )}
