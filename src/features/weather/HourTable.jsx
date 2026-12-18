@@ -130,7 +130,7 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
                   )}
                   {anyObs && (
                     <Cell className="whitespace-nowrap text-[0.75rem] font-bold tracking-[-.02em] text-[color:var(--ht-obs)]">
-                      {c.ob ? (c.ob.gust != null && c.ob.gust > c.ob.wind ? `${c.ob.wind}–${c.ob.gust}` : c.ob.wind) : ""}
+                      {c.ob ? (c.ob.gust != null && c.ob.gust > c.ob.wind ? `${c.ob.wind}·s${c.ob.gust}` : c.ob.wind) : ""}
                     </Cell>
                   )}
                   {lines.length > 0 && <Cell />}
