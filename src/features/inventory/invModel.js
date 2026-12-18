@@ -12,6 +12,8 @@
 //   log [{ at, op add|remove|edit|delete, no, name, qty, text, by }]   hareketler, en yenisi önde
 // }
 import { storedOf } from "@/lib/storedFile";
+// Yazı işlevleri isteğe bağlı çevirmen alır (varsayılan Türkçe; Excel, asistan Türkçe kalır)
+const fillTr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
 
 export const KINDS = [
   ["normal", "Normal", "box"],
@@ -52,7 +54,7 @@ export const SERVICE_KINDS = [
   ["ariza", "Arıza / onarım"],
   ["diger", "Diğer"],
 ];
-export const serviceLabel = (k) => SERVICE_KINDS.find(([x]) => x === k)?.[1] || "Bakım";
+export const serviceLabel = (k, t = fillTr) => t(SERVICE_KINDS.find(([x]) => x === k)?.[1] || "Bakım");
 // Kategoriye göre önerilen ek bilgi başlıkları (kullanıcı istediğini yazar)
 export const EXTRA_HINTS = {
   bot: ["Motor gücü", "Dümen", "Boy", "Gövde", "Bağlama limanı", "Ruhsat no"],
@@ -99,10 +101,10 @@ const yearOf = (v) => {
   return n >= 1950 && n <= 2100 ? n : 0;
 };
 // "3 yıllık" (alım yılından)
-export const ageText = (year, today = new Date().toISOString()) => {
+export const ageText = (year, today = new Date().toISOString(), t = fillTr) => {
   if (!year) return "";
   const n = Number(today.slice(0, 4)) - year;
-  return n <= 0 ? "bu yıl alındı" : `${n} yıllık`;
+  return n <= 0 ? t("bu yıl alındı") : t("{n} yıllık", { n });
 };
 export const newId = () => Math.random().toString(36).slice(2, 10);
 const okId = (x) => /^[\w-]{1,20}$/.test(x || "");
@@ -145,7 +147,7 @@ export const cleanService = (e = {}) => ({
 const sortService = (list) => [...list].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 export const lastService = (x) => (x?.service || [])[0] || null;
 // "12.04.2026 · Yaz bakımı"
-export const serviceText = (e) => (e ? [e.date ? e.date.split("-").reverse().join(".") : "", serviceLabel(e.kind)].filter(Boolean).join(" · ") : "");
+export const serviceText = (e, t = fillTr) => (e ? [e.date ? e.date.split("-").reverse().join(".") : "", serviceLabel(e.kind, t)].filter(Boolean).join(" · ") : "");
 
 const cleanFile = (f) =>
   okId(f?.id)
@@ -252,10 +254,10 @@ export function invStats(inv) {
     own: items.filter((x) => x.owner === "private").reduce((n, x) => n + x.qty, 0),
   };
 }
-export function statsText(inv) {
+export function statsText(inv, t = fillTr) {
   const s = invStats(inv);
-  if (!s.items) return "Henüz ürün yok";
-  return [`${s.items} ürün`, `${s.qty} adet`, s.bad ? `${s.bad} sorunlu` : "", s.own ? `${s.own} özel` : ""].filter(Boolean).join(" · ");
+  if (!s.items) return t("Henüz ürün yok");
+  return [t("{n} ürün", { n: s.items }), t("{n} adet", { n: s.qty }), s.bad ? t("{n} sorunlu", { n: s.bad }) : "", s.own ? t("{n} özel", { n: s.own }) : ""].filter(Boolean).join(" · ");
 }
 
 // Kategoriye göre gruplar (envanterin kategori sırası; listede olmayanlar sonda)
@@ -505,9 +507,9 @@ export function countOf(list) {
   return { total: q(() => true), club: q((x) => x.owner !== "private"), own: q((x) => x.owner === "private"), onBoat: q((x) => !!x.parent), free: q((x) => !x.parent) };
 }
 // "8 adet · kulübün 6 · özel 2 · 3 teknede"
-export function countText(list, part = false) {
+export function countText(list, part = false, t = fillTr) {
   const c = countOf(list);
-  return [`${c.total} adet`, c.own ? `kulübün ${c.club} · özel ${c.own}` : "", part && c.onBoat ? `${c.onBoat} teknede` : ""].filter(Boolean).join(" · ");
+  return [t("{n} adet", { n: c.total }), c.own ? t("kulübün {n} · özel {m}", { n: c.club, m: c.own }) : "", part && c.onBoat ? t("{n} teknede", { n: c.onBoat }) : ""].filter(Boolean).join(" · ");
 }
 
 // Teknenin takımı: bağlı parçalar ve eksik takım kategorileri
@@ -517,10 +519,10 @@ export function kitOf(inv, boat) {
   return { parts, missing: PART_CATS.filter((c) => !have.has(fold(c))) };
 }
 // "Tam takım" ya da "Eksik: dümen, bumba"
-export function kitText(inv, boat) {
+export function kitText(inv, boat, t = fillTr) {
   const k = kitOf(inv, boat);
   if (!k.parts.length) return "";
-  return k.missing.length ? `Eksik: ${k.missing.map((c) => c.toLocaleLowerCase("tr-TR")).join(", ")}` : "Tam takım";
+  return k.missing.length ? t("Eksik: {list}", { list: k.missing.map((c) => t(c).toLocaleLowerCase(t === fillTr ? "tr-TR" : undefined)).join(", ") }) : t("Tam takım");
 }
 // Eksik takım parçalarını oluşturur, tekneye bağlar (sahibi teknenin sahibi). cats: hangi kategoriler (boşsa tüm eksikler)
 export function addKit(inv, boatId, opts = {}, cats = null) {
