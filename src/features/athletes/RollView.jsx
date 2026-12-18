@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
+import { locale, t as tr } from "@/lib/i18n";
 
 // Yoklama ekranının görünümü (veri ve kayıt sayfada, attendance/page.jsx). Üstte yalnız gün satırı; sınıf seçimi kapalı
 // bir düğme (dokununca liste), toplu işaretlerle aynı satırda; sporcu listesi hemen başlar.
@@ -16,7 +17,7 @@ export const shift = (d, n) => {
   x.setDate(x.getDate() + n);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 };
-export const dayLabel = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+export const dayLabel = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
 
 export function RollView({ date, today, onDate, list, classes, usedClasses, cls, onCls, stateOf, onTap, onBulk, after }) {
   const empty = list.filter((a) => !stateOf(a)).length;
@@ -25,14 +26,14 @@ export function RollView({ date, today, onDate, list, classes, usedClasses, cls,
     <>
       {/* Gün: tek ince satır */}
       <section className="raised mt-1 flex items-center px-1 py-1">
-        <button data-press onClick={() => onDate(shift(date, -1))} aria-label="Önceki gün" className="grid size-9 place-items-center rounded-full">
+        <button data-press onClick={() => onDate(shift(date, -1))} aria-label={tr("Önceki gün")} className="grid size-9 place-items-center rounded-full">
           <Icon name="back" className="size-5" />
         </button>
         <button data-press onClick={() => onDate(today)} className="min-w-0 flex-1 truncate text-center text-[0.9375rem] font-semibold capitalize">
           {dayLabel(date)}
-          {date !== today && <span className="ml-1.5 text-[0.75rem] font-medium normal-case text-acc">· Bugüne dön</span>}
+          {date !== today && <span className="ml-1.5 text-[0.75rem] font-medium normal-case text-acc">{tr("· Bugüne dön")}</span>}
         </button>
-        <button data-press onClick={() => onDate(shift(date, 1))} disabled={date >= today} aria-label="Sonraki gün" className="grid size-9 place-items-center rounded-full disabled:opacity-30">
+        <button data-press onClick={() => onDate(shift(date, 1))} disabled={date >= today} aria-label={tr("Sonraki gün")} className="grid size-9 place-items-center rounded-full disabled:opacity-30">
           <Icon name="chev" className="size-5" />
         </button>
       </section>
@@ -41,10 +42,10 @@ export function RollView({ date, today, onDate, list, classes, usedClasses, cls,
       <div className="mt-3 flex items-center gap-2 px-1">
         <ClassMenu classes={usedClasses} cls={cls} onCls={onCls} count={list.length} />
         <button data-press onClick={() => onBulk("present")} disabled={!list.length} className="btn btn-secondary btn-sm h-8 shrink-0 px-3 text-[0.8125rem] text-ok">
-          Hepsi geldi
+          {tr("Hepsi geldi")}
         </button>
         <button data-press onClick={() => onBulk("absent")} disabled={!empty} className="btn btn-secondary btn-sm h-8 shrink-0 px-3 text-[0.8125rem] text-rec">
-          Kalanlar yok
+          {tr("Kalanlar yok")}
         </button>
       </div>
 
@@ -78,7 +79,7 @@ export function RollRows({ list, classes, cls, stateOf, onTap, className = "", p
                   aria-pressed={s === k}
                   className={`h-9 w-[3.25rem] rounded-[0.625rem] text-[0.8125rem] ${plain ? "font-normal" : "font-semibold"} ${s === k ? v.on : "text-mut"}`}
                 >
-                  {v.short}
+                  {tr(k === "absent" ? "Gelmedi" : v.short)}
                 </button>
               ))}
             </span>
@@ -92,7 +93,7 @@ export function RollRows({ list, classes, cls, stateOf, onTap, className = "", p
 // Sınıf seçimi: kapalı düğme, dokununca liste (yoklama ve yoklama raporu)
 export function ClassMenu({ classes, cls, onCls, count }) {
   const [menu, setMenu] = useState(false);
-  const name = classes.find((c) => c.id === cls)?.name || "Tümü";
+  const name = classes.find((c) => c.id === cls)?.name || tr("Tümü");
   useEffect(() => {
     if (!menu) return;
     const close = (e) => !e.target.closest?.("[data-cls-menu]") && setMenu(false);
@@ -112,7 +113,7 @@ export function ClassMenu({ classes, cls, onCls, count }) {
       )}
       {menu && (
         <ul className="absolute left-0 top-10 z-20 max-h-72 min-w-[11rem] overflow-y-auto rounded-2xl bg-card py-1 shadow-[0_8px_24px_rgba(38,40,44,.18)] ring-1 ring-line">
-          {[{ id: "", name: "Tümü" }, ...classes].map((c) => (
+          {[{ id: "", name: tr("Tümü") }, ...classes].map((c) => (
             <li key={c.id || "all"}>
               <button
                 onClick={() => {
