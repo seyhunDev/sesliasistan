@@ -3,6 +3,7 @@
 import { useToast } from "@/components/ui/ToastProvider";
 import { useData } from "@/features/data/DataProvider";
 import { noteDonePatch, noteReopenPatch, noteText } from "@/lib/noteState";
+import { t as tr } from "@/lib/i18n";
 
 const btn = "h-11 min-w-0 flex-1 truncate rounded-xl px-2 text-[0.9375rem] font-semibold transition active:scale-[.97]";
 const plain = `${btn} bg-card text-fg ring-1 ring-line`;
@@ -52,12 +53,12 @@ export function NoteActions({ rec, by, onDone, onDelete }) {
     <div className="flex w-full gap-2">
       {off ? (
         <button type="button" onClick={reopen} className={`${btn} flex-[1.4] bg-acc text-white`}>
-          Notlara al
+          {tr("Notlara al")}
         </button>
       ) : (
         <>
           <button type="button" onClick={done} className={`${btn} bg-acc text-white`}>
-            Yapıldı
+            {tr("Yapıldı")}
           </button>
           <button type="button" onClick={pin} aria-pressed={!!rec.pinned} className={`${plain} ${rec.pinned ? "!text-amber-600" : ""}`}>
             {rec.pinned ? "Sabitli" : "Sabitle"}
@@ -65,11 +66,11 @@ export function NoteActions({ rec, by, onDone, onDelete }) {
         </>
       )}
       <button type="button" onClick={share} className={plain}>
-        Paylaş
+        {tr("Paylaş")}
       </button>
       {onDelete && (
         <button type="button" onClick={onDelete} className={`${plain} !text-rec`}>
-          Sil
+          {tr("Sil")}
         </button>
       )}
     </div>

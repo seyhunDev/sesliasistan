@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "./Icon";
+import { t as tr } from "@/lib/i18n";
 
 // Yeni tasarımın ortak parçaları (ana sayfadaki "akıllı akış" ile aynı dil)
 
@@ -62,7 +63,7 @@ export function DelBadge({ rec }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rec/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-rec">
       <Icon name="trash" className="size-3" />
-      Silme onayı bekliyor
+      {tr("Silme onayı bekliyor")}
     </span>
   );
 }
@@ -72,12 +73,12 @@ export function DelBadge({ rec }) {
 export function Empty({ icon, title, sub, add, onAdd }) {
   return (
     <div className={`${card} mt-4 flex flex-col items-center gap-3 px-6 py-7 text-center`}>
-      <b className="text-[0.9375rem] font-semibold text-mut">{title}</b>
-      {sub && <p className="-mt-2 text-[0.8125rem] leading-snug text-mut">{sub}</p>}
+      <b className="text-[0.9375rem] font-semibold text-mut">{tr(title)}</b>
+      {sub && <p className="-mt-2 text-[0.8125rem] leading-snug text-mut">{tr(sub)}</p>}
       {add && onAdd && (
         <button type="button" onClick={onAdd} data-press className="btn btn-primary btn-sm px-4">
           <Icon name="plus" className="size-4" />
-          {add}
+          {tr(add)}
         </button>
       )}
     </div>
