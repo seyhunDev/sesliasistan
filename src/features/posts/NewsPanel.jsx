@@ -14,6 +14,7 @@ import { dikiliAuth } from "@/features/athletes/dikili";
 import { todayStr } from "@/lib/utils/format";
 import { NEWS_MAX_PHOTOS, newsBody, newsDraft, newsTitle } from "./newsModel";
 import { addNews, editNews, findNews, newsAccess, newsError, publishNews, removeNews } from "./clubNews";
+import { t as tr } from "@/lib/i18n";
 
 const area =
   "mt-1.5 w-full resize-none rounded-xl border border-transparent bg-bg px-3.5 py-3 text-base text-fg outline-none transition placeholder:text-mut/70 focus:border-acc focus:bg-card";
@@ -170,34 +171,34 @@ export const NewsPanel = forwardRef(function NewsPanel({ show, post, pid, poster
 
   return (
     <div className={`${card} mt-2 space-y-3 px-4 py-4 ${show ? "" : "hidden"}`}>
-      <p className="text-[0.8125rem] leading-snug text-mut">Afiş, Dikili Yelken sitesindeki “Kulüpten haberler”e eklenir: başlık, metin ve afişin kendisi (istersen birkaç fotoğraf daha).</p>
-      <p className={`text-[0.875rem] font-semibold ${item?.published ? "text-acc" : ""}`}>{status}</p>
+      <p className="text-[0.8125rem] leading-snug text-mut">{tr("Afiş, Dikili Yelken sitesindeki “Kulüpten haberler”e eklenir: başlık, metin ve afişin kendisi (istersen birkaç fotoğraf daha).")}</p>
+      <p className={`text-[0.875rem] font-semibold ${item?.published ? "text-acc" : ""}`}>{tr(status)}</p>
       {acc && !ok && (
         <>
           <p className="rounded-xl bg-bg px-3 py-2.5 text-[0.8125rem] leading-snug">{acc.user ? `${acc.user.email} yönetici değil. ${LOGIN}.` : `${LOGIN}.`}</p>
-          {!acc.user && (login ? <DikiliLogin onDone={() => setLogin(false)} /> : <button type="button" onClick={() => setLogin(true)} className={`${small} w-full`}>Kulüp hesabıyla giriş yap</button>)}
+          {!acc.user && (login ? <DikiliLogin onDone={() => setLogin(false)} /> : <button type="button" onClick={() => setLogin(true)} className={`${small} w-full`}>{tr("Kulüp hesabıyla giriş yap")}</button>)}
         </>
       )}
       {!item ? (
         <Button onClick={openForm} disabled={!ok || item === undefined || !!busy}>
           <Icon name="plus" className="size-5" />
-          Haber olarak ekle
+          {tr("Haber olarak ekle")}
         </Button>
       ) : (
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={openForm} disabled={!ok || !!busy} className={small}>
               <Icon name="edit" className="size-[1.125rem]" />
-              Haberi düzenle
+              {tr("Haberi düzenle")}
             </button>
             <button type="button" onClick={() => toggle().catch(() => {})} disabled={!ok || !!busy} className={small}>
               <Icon name={item.published ? "x" : "check"} className="size-[1.125rem]" />
-              {busy === "pub" ? "…" : item.published ? "Yayından al" : "Yayınla"}
+              {busy === "pub" ? "…" : item.published ? tr("Yayından al") : tr("Yayınla")}
             </button>
           </div>
           <button type="button" onClick={() => remove().catch(() => {})} disabled={!ok || !!busy} className={`${small} w-full text-rec`}>
             <Icon name="trash" className="size-[1.125rem]" />
-            {busy === "del" ? "Kaldırılıyor…" : "Haberden kaldır"}
+            {busy === "del" ? tr("Kaldırılıyor…") : tr("Haberden kaldır")}
           </button>
         </div>
       )}
@@ -209,21 +210,21 @@ export const NewsPanel = forwardRef(function NewsPanel({ show, post, pid, poster
             <Field label="Başlık (en çok 70 harf)" value={form.title} maxLength={90} onChange={(e) => set("title", e.target.value)} />
             {form.title && newsTitle(form.title) !== form.title.trim() && <p className="-mt-1.5 text-[0.75rem] text-mut">Sitede: {newsTitle(form.title)}</p>}
             <label className="block">
-              <span className="text-[0.8125rem] font-medium text-mut">Metin</span>
-              <textarea value={form.body} onChange={(e) => set("body", e.target.value)} rows={8} className={area} placeholder="Haber metni" />
-              <span className="mt-1 block text-[0.75rem] text-mut">Etiketler (#), emoji ve “linki biyografide” gibi sözler sitede çıkarılır.</span>
+              <span className="text-[0.8125rem] font-medium text-mut">{tr("Metin")}</span>
+              <textarea value={form.body} onChange={(e) => set("body", e.target.value)} rows={8} className={area} placeholder={tr("Haber metni")} />
+              <span className="mt-1 block text-[0.75rem] text-mut">{tr("Etiketler (#), emoji ve “linki biyografide” gibi sözler sitede çıkarılır.")}</span>
             </label>
             <Field label="Tarih" type="date" value={form.date} onChange={(e) => set("date", e.target.value)} />
             <label className="flex items-center justify-between gap-3 rounded-xl bg-bg px-3.5 py-3">
-              <span className="text-[0.9375rem] font-semibold">Sitede yayında</span>
+              <span className="text-[0.9375rem] font-semibold">{tr("Sitede yayında")}</span>
               <input type="checkbox" checked={form.published} onChange={(e) => set("published", e.target.checked)} className="size-5 accent-[var(--acc)]" />
             </label>
             <div className="rounded-xl bg-bg px-3.5 py-3">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[0.9375rem] font-semibold">Fotoğraflar</span>
+                <span className="text-[0.9375rem] font-semibold">{tr("Fotoğraflar")}</span>
                 {item && (
                   <label className="flex items-center gap-2 text-[0.8125rem]">
-                    Yenile
+                    {tr("Yenile")}
                     <input type="checkbox" checked={form.redo} onChange={(e) => set("redo", e.target.checked)} className="size-5 accent-[var(--acc)]" />
                   </label>
                 )}
@@ -240,7 +241,7 @@ export const NewsPanel = forwardRef(function NewsPanel({ show, post, pid, poster
                   ))}
                   {form.extras.length < NEWS_MAX_PHOTOS - 1 && (
                     <button type="button" onClick={() => fileRef.current?.click()} data-press className="btn btn-secondary btn-sm">
-                      <Icon name="plus" className="size-3.5" /> Fotoğraf ekle
+                      <Icon name="plus" className="size-3.5" /> {tr("Fotoğraf ekle")}
                     </button>
                   )}
                 </div>
@@ -249,7 +250,7 @@ export const NewsPanel = forwardRef(function NewsPanel({ show, post, pid, poster
             </div>
             {err && <p className="text-[0.8125rem] leading-snug text-rec">{err}</p>}
             <Button onClick={submit} loading={busy === "save"} disabled={!!busy}>
-              {item ? "Kaydet" : "Haberlere ekle"}
+              {item ? tr("Kaydet") : tr("Haberlere ekle")}
             </Button>
           </div>
         )}

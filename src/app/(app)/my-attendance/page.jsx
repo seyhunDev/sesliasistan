@@ -13,11 +13,15 @@ import { liveHead } from "@/features/liveScreen/fonts";
 import { isAthleteSide } from "@/lib/kinds";
 import { attPeriod } from "@/lib/attendancePeriod";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr, locale } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 const LABEL = { present: "Geldi", absent: "Gelmedi", excused: "İzinli" };
-const MONTH = new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric" });
-const MON = new Intl.DateTimeFormat("tr-TR", { month: "short" });
-const WDAY = new Intl.DateTimeFormat("tr-TR", { weekday: "long" });
+// Seçili dilde (locale() her çizimde okunur)
+const dtf = (o) => ({ format: (d) => new Intl.DateTimeFormat(locale(), o).format(d) });
+const MONTH = dtf({ month: "long", year: "numeric" });
+const MON = dtf({ month: "short" });
+const WDAY = dtf({ weekday: "long" });
 // İlk açılışta son 6 antrenman, "Daha fazla göster" her basışta 10 tane daha (Seyhun 2026-11-25).
 // Yoklamanın hepsi tek belgede (athleteAtt/{uid}): okuma tek, sınır yalnız ekrana çizilen satır sayısı.
 const FIRST = 6;
@@ -47,7 +51,7 @@ function Ring({ m }) {
       </svg>
       <span className="ya-ring-in">
         <b className="sh-c num">{m.present}</b>
-        <small>geldi</small>
+        <small>{tr("geldi")}</small>
       </span>
     </div>
   );
@@ -68,7 +72,7 @@ function Bars({ p, wide }) {
     <div className="ya-chart" data-wide={wide ? "" : undefined}>
       <div className="ya-bars">
         {p.months.map((m, i) => (
-          <div key={m.ym} className="ya-bar" data-now={i === last ? "" : undefined} title={`${MONTH.format(dayOf(`${m.ym}-15`))}: ${m.present} geldi, ${m.absent} gelmedi, ${m.excused} izinli`}>
+          <div key={m.ym} className="ya-bar" data-now={i === last ? "" : undefined} title={`${MONTH.format(dayOf(`${m.ym}-15`))}: ${tr("{n} geldi, {m} gelmedi, {k} izinli", { n: m.present, m: m.absent, k: m.excused })}`}>
             {["present", "absent", "excused"].map((s) => (
               <span key={s} data-s={s} style={{ height: h(m[s]) }} />
             ))}
@@ -97,10 +101,10 @@ function Card({ rec }) {
   return (
     <div className="ya-two">
       <div className="ya-col">
-        <div className="ya-seg" role="group" aria-label="Dönem">
+        <div className="ya-seg" role="group" aria-label={tr("Dönem")}>
           {PERIODS.map(([k, t]) => (
             <button key={k} type="button" data-press aria-pressed={per === k} onClick={() => setPer(k)}>
-              {t}
+              {tr(t)}
             </button>
           ))}
         </div>
@@ -108,11 +112,11 @@ function Card({ rec }) {
           <div className="ya-sum">
             <Ring m={m} />
             <div className="ya-leg">
-              <span className="ya-k">{per === "m" ? MONTH.format(dayOf(`${ym}-15`)) : `Son ${count} ay`}</span>
+              <span className="ya-k">{per === "m" ? MONTH.format(dayOf(`${ym}-15`)) : tr("Son {n} ay", { n: count })}</span>
               {["present", "absent", "excused"].map((s) => (
                 <span key={s} className="ya-lr" data-s={s}>
                   <i />
-                  <small>{LABEL[s]}</small>
+                  <small>{tr(LABEL[s])}</small>
                   <b className="num">{m[s]}</b>
                 </span>
               ))}
@@ -123,7 +127,7 @@ function Card({ rec }) {
               <div className="ya-chart">
                 <div className="ya-days">
                   {month.map(([d, v]) => (
-                    <span key={d} data-s={v} title={LABEL[v] || v} className="num">
+                    <span key={d} data-s={v} title={tr(LABEL[v] || v)} className="num">
                       {dayOf(d).getDate()}
                     </span>
                   ))}
@@ -136,9 +140,9 @@ function Card({ rec }) {
         </section>
       </div>
       <div className="ya-col">
-        <h2 className="ya-sec m-0">Son antrenmanlar</h2>
+        <h2 className="ya-sec m-0">{tr("Son antrenmanlar")}</h2>
         {days.length === 0 ? (
-          <p className="ya-none">Henüz yoklama kaydı yok.</p>
+          <p className="ya-none">{tr("Henüz yoklama kaydı yok.")}</p>
         ) : (
           <>
             <ul className="ya-ls">
@@ -149,13 +153,13 @@ function Card({ rec }) {
                     <small>{MON.format(dayOf(d))}</small>
                   </span>
                   <span className="ya-wd">{WDAY.format(dayOf(d))}</span>
-                  <span className="ya-tg" data-s={v}>{LABEL[v] || v}</span>
+                  <span className="ya-tg" data-s={v}>{tr(LABEL[v] || v)}</span>
                 </li>
               ))}
             </ul>
             {days.length > n && (
               <button type="button" data-press className="ya-more" onClick={() => setN((x) => x + STEP)}>
-                Daha fazla göster
+                {tr("Daha fazla göster")}
               </button>
             )}
           </>
@@ -168,6 +172,7 @@ function Card({ rec }) {
 // Yoklamam: sporcu kendi yoklamasını, veli bağlı olduğu sporcuların yoklamasını görür (salt okunur).
 // Yalnızca sporcu, öğrenci ve veli açar; diğerleri (ana hesap, çalışan, aile) ana sayfaya yönlenir.
 export default function MyAttendance() {
+  useT();
   const kind = useKind();
   const router = useRouter();
   const allowed = isAthleteSide(kind);
@@ -190,10 +195,10 @@ function Attendance({ kind }) {
   return (
     <main data-theme="dark" className={`sh ya-sh dz dzp ${liveHead.variable}`}>
       <header className="sh-top">
-        <BackLink href="/" aria-label="Geri" data-press className="sh-rb">
+        <BackLink href="/" aria-label={tr("Geri")} data-press className="sh-rb">
           <Icon name="back" className="size-5" />
         </BackLink>
-        <h1 className="sh-date m-0">{parent ? "Yoklama" : "Yoklamam"}</h1>
+        <h1 className="sh-date m-0">{parent ? tr("Yoklama") : tr("Yoklamam")}</h1>
         <span className="w-10 shrink-0" />
       </header>
       {!recs ? (
@@ -208,7 +213,7 @@ function Attendance({ kind }) {
           ))}
         </div>
       ) : (
-        <p className="ya-none mt-10 text-center">{err || "Henüz yoklama bilgisi yok."}</p>
+        <p className="ya-none mt-10 text-center">{err || tr("Henüz yoklama bilgisi yok.")}</p>
       )}
     </main>
   );

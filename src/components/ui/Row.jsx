@@ -37,7 +37,13 @@ function Tile({ href, onClick, title, sub, right, warn, label }) {
   return <div className={cls}>{body}</div>;
 }
 
+// Yazılar seçili dilde: sözlükte karşılığı olan ad, alt satır, değer çevrilir; olmayan (kişi adı vb.) aynen kalır
 export function Row({ href, onClick, lead, title, sub, right, warn = false, chev = true, label }) {
+  const t = useT();
+  title = t(title);
+  sub = t(sub);
+  right = t(right);
+  label = t(label);
   const tile = useContext(TileCtx);
   if (tile) return <Tile href={href} onClick={onClick} title={title} sub={sub} right={right} warn={warn} label={label} />;
   const body = (

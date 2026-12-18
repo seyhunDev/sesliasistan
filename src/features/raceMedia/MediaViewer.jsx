@@ -6,6 +6,7 @@ import { dayOf } from "@/lib/raceLive";
 import { dayLabel } from "@/lib/agenda";
 import { Icon } from "@/components/ui/Icon";
 import { MomentPicker } from "./MomentPicker";
+import { t as tr } from "@/lib/i18n";
 
 // Tam ekran görüntüleyici, iPhone Fotoğraflar gibi sade (Seyhun 2026-10-22: "çok karma karışık, daha sade, iPhone tasarım"; örnek
 // yaris-tasarim/medya/izleme-sade.png): siyah zemin, görüntü ekrana sığar. Üstte yuvarlak X (2026-11-12 Apple gibi; önce geri oku), ortada başlık (yarış/start adı) ve altında
@@ -91,17 +92,17 @@ function Clip({ m, bar, onTap, tools = null }) {
   };
   const mute1 = () => (v.current && (v.current.muted = !mute), setMute(!mute));
   const playB = (c, ic) => (
-    <button type="button" onClick={toggle} aria-label={play ? "Durdur" : "Oynat"} className={`${GLASS} ${c}`}>
+    <button type="button" onClick={toggle} aria-label={play ? tr("Durdur") : tr("Oynat")} className={`${GLASS} ${c}`}>
       <Icon name={play ? "pause" : "play"} className={ic} />
     </button>
   );
   const skipB = (c) => (
-    <button type="button" onClick={() => skip(-10)} aria-label="10 saniye geri" className={`${GLASS} ${c}`}>
+    <button type="button" onClick={() => skip(-10)} aria-label={tr("10 saniye geri")} className={`${GLASS} ${c}`}>
       <Skip back />
     </button>
   );
   const skipF = (c) => (
-    <button type="button" onClick={() => skip(10)} aria-label="10 saniye ileri" className={`${GLASS} ${c}`}>
+    <button type="button" onClick={() => skip(10)} aria-label={tr("10 saniye ileri")} className={`${GLASS} ${c}`}>
       <Skip />
     </button>
   );
@@ -133,13 +134,13 @@ function Clip({ m, bar, onTap, tools = null }) {
             <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="4" />
             <circle cx="22" cy="22" r="18" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeDasharray="113.1" strokeDashoffset={113.1 * (1 - (pct > 0 ? Math.max(0.04, pct) : 0.25))} transform="rotate(-90 22 22)" className="transition-[stroke-dashoffset] duration-300" />
           </svg>
-          <p className="mt-1.5 text-[0.75rem] tabular-nums text-white/75">{pct > 0 ? `Açılıyor %${Math.round(pct * 100)}` : "Açılıyor"}</p>
+          <p className="mt-1.5 text-[0.75rem] tabular-nums text-white/75">{pct > 0 ? `${tr("Açılıyor")} %${Math.round(pct * 100)}` : tr("Açılıyor")}</p>
         </div>
       )}
       {bar && (
         <>
           {/* Ses sağ üstte (iPhone/iPad oynatıcısı gibi; Seyhun 2026-11-12 "Apple tarzı") */}
-          <button type="button" onClick={mute1} aria-label={mute ? "Sesi aç" : "Sesi kapat"} className={`${GLASS} absolute right-[calc(1rem+env(safe-area-inset-right))] top-[calc(0.5rem+env(safe-area-inset-top))] z-20 size-10`}>
+          <button type="button" onClick={mute1} aria-label={mute ? tr("Sesi aç") : tr("Sesi kapat")} className={`${GLASS} absolute right-[calc(1rem+env(safe-area-inset-right))] top-[calc(0.5rem+env(safe-area-inset-top))] z-20 size-10`}>
             <Icon name={mute ? "mute" : "volume"} className="size-5" />
           </button>
           {/* Telefon: ortada 10 sn geri · oynat/durdur · 10 sn ileri */}
@@ -163,7 +164,7 @@ function Clip({ m, bar, onTap, tools = null }) {
                   onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && seek(e)}
                   className="flex h-7 cursor-pointer touch-none items-center"
                   role="slider"
-                  aria-label="Süre"
+                  aria-label={tr("Süre")}
                   aria-valuemin={0}
                   aria-valuemax={Math.round(d)}
                   aria-valuenow={Math.round(t)}
@@ -238,7 +239,7 @@ function View({ items, id, onPick, onClose, label, ours = [], onTag, onShare, on
       {acts.map(([l, ic, f]) => (
         <button key={l} type="button" onClick={f} className="flex min-w-16 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[0.6875rem] font-semibold active:bg-white/15">
           <Icon name={ic} className="size-6" />
-          {l}
+          {tr(l)}
         </button>
       ))}
     </div>
@@ -251,7 +252,7 @@ function View({ items, id, onPick, onClose, label, ours = [], onTag, onShare, on
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {m.thumb && <img src={m.thumb} alt="" className="absolute inset-0 size-full object-contain opacity-50" />}
-          <p className="absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-[1rem] font-semibold">Bu video yalnız çekildiği telefonda</p>
+          <p className="absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-[1rem] font-semibold">{tr("Bu video yalnız çekildiği telefonda")}</p>
           {ui && !panel && tools && <div className={`absolute inset-x-0 bottom-0 pb-[calc(0.5rem+env(safe-area-inset-bottom))] ${side}`}>{tools}</div>}
         </>
       ) : m.kind === "video" ? (
@@ -269,13 +270,13 @@ function View({ items, id, onPick, onClose, label, ours = [], onTag, onShare, on
       )}
       {ui && (
         <div className={`absolute inset-x-0 top-0 z-10 flex items-center gap-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] ${side}`}>
-          <button type="button" onClick={onClose} aria-label="Kapat" className={`${GLASS} size-10`}>
+          <button type="button" onClick={onClose} aria-label={tr("Kapat")} className={`${GLASS} size-10`}>
             <Icon name="x" className="size-5" />
           </button>
           <div className="min-w-0 flex-1 text-center leading-tight [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">
             <p className="truncate text-[0.9375rem] font-semibold">{title || when}</p>
             {items.length > 1 ? <p className="text-[0.75rem] tabular-nums text-white/60">{`${i + 1} / ${items.length}`}</p> : null}
-            {m.up != null ? <p className="truncate text-[0.75rem] text-white/60">{m.up < 0 ? "Telefonda · buluta gönderilemedi" : `Buluta gönderiliyor %${Math.round(m.up * 100)}`}</p> : m.ph && <p className="truncate text-[0.75rem] text-white/60">Yalnız telefonda</p>}
+            {m.up != null ? <p className="truncate text-[0.75rem] text-white/60">{m.up < 0 ? tr("Telefonda · buluta gönderilemedi") : `${tr("Buluta gönderiliyor")} %${Math.round(m.up * 100)}`}</p> : m.ph && <p className="truncate text-[0.75rem] text-white/60">{tr("Yalnız telefonda")}</p>}
           </div>
           <span className="size-10 shrink-0" />
         </div>
@@ -289,11 +290,11 @@ function View({ items, id, onPick, onClose, label, ours = [], onTag, onShare, on
               ["Sessiz paylaş", true],
             ].map(([l, muted]) => (
               <button key={l} type="button" onClick={() => (setAsk(false), onShare(m, muted))} className="h-14 w-full rounded-2xl bg-[#2C2C2E] text-[1.0625rem] font-semibold active:bg-[#3A3A3C]">
-                {l}
+                {tr(l)}
               </button>
             ))}
             <button type="button" onClick={() => setAsk(false)} className="h-14 w-full rounded-2xl bg-[#1C1C1E] text-[1.0625rem] active:bg-[#2C2C2E]">
-              Vazgeç
+              {tr("Vazgeç")}
             </button>
           </div>
         </div>
@@ -314,7 +315,7 @@ function View({ items, id, onPick, onClose, label, ours = [], onTag, onShare, on
             </div>
           )}
           <button type="button" onClick={() => setPanel(null)} className="mt-2 h-10 w-full text-[1.0625rem] font-semibold">
-            Tamam
+            {tr("Tamam")}
           </button>
         </div>
       )}

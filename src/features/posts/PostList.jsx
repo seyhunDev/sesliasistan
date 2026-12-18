@@ -3,8 +3,9 @@
 import { Icon } from "@/components/ui/Icon";
 import { Empty } from "@/components/ui/Page";
 import { kindOf } from "./postModel";
+import { t as tr, locale } from "@/lib/i18n";
 
-const when = (ms) => (ms ? new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : "");
+const when = (ms) => (ms ? new Date(ms).toLocaleDateString(locale(), { day: "numeric", month: "short" }) : "");
 
 // Kaydedilen gönderiler (yeni tasarım, 2026-11-03: düz kart, ince çizgi): küçük görsel, başlık, tür · tarih. Köşedeki düğme: listede arşive kaldır, arşivde geri al
 export function PostList({ posts, onOpen, onArchive, archive = false }) {
@@ -24,14 +25,14 @@ export function PostList({ posts, onOpen, onArchive, archive = false }) {
               </span>
             )}
             <span className="block px-3 py-2.5">
-              <b className="block truncate text-[0.875rem] font-semibold">{p.headline.replace(/\n/g, " ") || p.race?.name || "Adsız gönderi"}</b>
-              <span className="block truncate text-[0.75rem] text-mut">{[kindOf(p.kind)[1], when(p.at)].filter(Boolean).join(" · ")}</span>
+              <b className="block truncate text-[0.875rem] font-semibold">{p.headline.replace(/\n/g, " ") || p.race?.name || tr("Adsız gönderi")}</b>
+              <span className="block truncate text-[0.75rem] text-mut">{[tr(kindOf(p.kind)[1]), when(p.at)].filter(Boolean).join(" · ")}</span>
             </span>
           </button>
           {onArchive && (
-            <button type="button" onClick={() => onArchive(p)} aria-label={archive ? "Arşivden çıkar" : "Arşive kaldır"} className="absolute right-2 top-2 flex h-8 items-center gap-1 rounded-full bg-black/55 px-2.5 text-[0.6875rem] font-semibold text-white backdrop-blur active:scale-95">
+            <button type="button" onClick={() => onArchive(p)} aria-label={archive ? tr("Arşivden çıkar") : tr("Arşive kaldır")} className="absolute right-2 top-2 flex h-8 items-center gap-1 rounded-full bg-black/55 px-2.5 text-[0.6875rem] font-semibold text-white backdrop-blur active:scale-95">
               <Icon name={archive ? "back" : "archive"} className="size-4" />
-              {archive ? "Geri al" : "Arşivle"}
+              {archive ? tr("Geri al") : tr("Arşivle")}
             </button>
           )}
         </li>

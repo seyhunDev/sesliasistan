@@ -14,9 +14,11 @@ import { planState } from "@/lib/agenda";
 import { assigneesOf } from "@/lib/people";
 import { noteReopenPatch, noteStateText } from "@/lib/noteState";
 import { planReopenPatch } from "@/lib/planActions";
+import { t as tr, locale } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 const KIND = { plan: "Plan", task: "Görev", note: "Not" };
-const MON = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+
 // Kaydın günü (yerel saat): "2026-11-03" ya da tam zaman; okunamazsa null
 const dayOf = (v) => {
   const s = String(v || "");
@@ -32,6 +34,7 @@ const fmt = (iso) => {
 };
 
 export default function ArchivePage() {
+  useT();
   return (
     <Suspense fallback={null}>
       <Archive />
@@ -96,9 +99,9 @@ function Archive() {
   const months = [...new Set(shown.map(ymOf))];
   const short = (x) => {
     const d = dayOf(x.date);
-    return d ? `${d.getDate()} ${MON[d.getMonth()]}` : "";
+    return d ? d.toLocaleDateString(locale(), { day: "numeric", month: "short" }) : "";
   };
-  const monthName = (ym) => (ym ? new Date(`${ym}-01T12:00:00`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" }) : "Tarihsiz");
+  const monthName = (ym) => (ym ? new Date(`${ym}-01T12:00:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" }) : tr("Tarihsiz"));
   // Geri alma: görev yeniden açılır, biten plan Planlar'a, not Notlar'a döner (geçmiş planda yok)
   const back = (x) =>
     x.kind === "task" ? ["Yeniden aç", () => toggleTask(x.r.id)] : x.kind === "plan" && x.r.done ? ["Planlara geri al", () => updateRecord("plan", x.r.id, planReopenPatch(), by)] : x.kind === "note" ? ["Notlara geri al", () => updateRecord("note", x.r.id, noteReopenPatch(), by)] : null;
@@ -107,17 +110,17 @@ function Archive() {
     const done = x.kind === "task" || x.r.done;
     const status = x.status.split(" · ")[0];
     const doers = x.status.split(" · ").slice(1).join(" · ");
-    const sub = [KIND[x.kind], short(x), doers || x.assignees, x.creator && `Ekleyen ${x.creator}`, x.detail].filter(Boolean).join(" · ");
+    const sub = [tr(KIND[x.kind]), short(x), doers || x.assignees, x.creator && tr("Ekleyen {n}", { n: x.creator }), x.detail].filter(Boolean).join(" · ");
     return (
       <div key={`${x.kind}-${x.r.id}`} className="flex min-h-[3.5rem] items-center gap-2 border-t border-line py-2.5 first:border-t-0">
         <button type="button" onClick={() => openAdd({ edit: { kind: x.kind, id: x.r.id } })} data-press="row" className="min-w-0 flex-1 text-left">
-          <b className="block truncate text-[0.9375rem] font-semibold">{x.r.title || "Başlıksız"}</b>
+          <b className="block truncate text-[0.9375rem] font-semibold">{x.r.title || tr("Başlıksız")}</b>
           <small className="block truncate text-[0.8125rem] text-mut">{sub}</small>
         </button>
-        <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-semibold ${done ? "bg-ok/10 text-ok" : "bg-line text-mut"}`}>{status}</span>
+        <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-semibold ${done ? "bg-ok/10 text-ok" : "bg-line text-mut"}`}>{tr(status)}</span>
         {b && (
-          <button type="button" onClick={b[1]} aria-label={b[0]} data-press className="btn btn-text btn-sm shrink-0">
-            Geri al
+          <button type="button" onClick={b[1]} aria-label={tr(b[0])} data-press className="btn btn-text btn-sm shrink-0">
+            {tr("Geri al")}
           </button>
         )}
       </div>
@@ -127,15 +130,15 @@ function Archive() {
 
   return (
     <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Arşiv">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Arşiv")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Arşiv</h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{rows.length ? `${rows.length} kayıt` : "Kayıt yok"}</p>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Arşiv")}</h1>
+            <p className="truncate text-[0.8125rem] text-white/65">{rows.length ? tr("{n} kayıt", { n: rows.length }) : tr("Kayıt yok")}</p>
           </div>
           <button type="button" onClick={exportCsv} disabled={!shown.length} data-press className="btn btn-secondary btn-sm shrink-0">
-            Excel
+            {tr("Excel")}
           </button>
         </header>
 
@@ -144,12 +147,12 @@ function Archive() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             type="search"
-            placeholder="Arşivde ara"
+            placeholder={tr("Arşivde ara")}
             enterKeyHint="search"
             className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/50"
           />
           {q && (
-            <button type="button" onClick={() => setQ("")} aria-label="Aramayı temizle" data-press className="grid size-7 place-items-center rounded-full text-white/70">
+            <button type="button" onClick={() => setQ("")} aria-label={tr("Aramayı temizle")} data-press className="grid size-7 place-items-center rounded-full text-white/70">
               <Icon name="x" className="size-4" />
             </button>
           )}
@@ -162,7 +165,7 @@ function Archive() {
             ["note", "Notlar", count("note")],
           ].map(([k, label, n]) => (
             <button key={k} type="button" onClick={() => setType(k)} aria-pressed={type === k} data-press className={`${pill0} ${type === k ? "border-white bg-white text-deep" : "ck-glass text-white"}`}>
-              {label}
+              {tr(label)}
               <span className="ml-1.5 tabular-nums opacity-70">{n}</span>
             </button>
           ))}
@@ -181,7 +184,7 @@ function Archive() {
             );
           })
         ) : (
-          <Empty icon="archive" title={q ? `“${q}” bulunamadı` : "Arşiv boş"} />
+          <Empty icon="archive" title={q ? tr("“{n}” bulunamadı", { n: q }) : "Arşiv boş"} />
         )}
       </div>
     </main>
