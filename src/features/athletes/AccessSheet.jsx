@@ -11,6 +11,7 @@ import { authFetch } from "@/lib/authFetch";
 import { db } from "@/lib/firebase/clientApp";
 import { cleanLogin, suggestUsername, validUsername } from "@/lib/kinds";
 import { linkParent, syncAthleteAtt } from "./mirror";
+import { t as tr } from "@/lib/i18n";
 
 const digits = (s) => String(s || "").replace(/\D/g, "").replace(/^90/, "").replace(/^0/, "");
 const low = (s) => String(s || "").toLocaleLowerCase("tr-TR").trim();
@@ -101,7 +102,7 @@ export function AccessSheet({ open, onClose, athletes }) {
   const close = () => onClose(!!done, done ? password.trim() : "");
   const single = one && done?.length && !done[0].error && done.filter((d) => d.role === "Sporcu").length === 1 && done.length === 1 ? done[0] : null;
   return (
-    <Sheet open={open} onClose={close} title={done ? (single ? "Hesap açıldı" : `${athletes.length} sporcu · uygulama`) : one ? `${first?.studentName} · uygulama` : `${athletes.length} sporcu · uygulama`}>
+    <Sheet open={open} onClose={close} title={done ? (single ? tr("Hesap açıldı") : `${tr("{n} sporcu", { n: athletes.length })} · ${tr("uygulama")}`) : one ? `${first?.studentName} · ${tr("uygulama")}` : `${tr("{n} sporcu", { n: athletes.length })} · ${tr("uygulama")}`}>
       {done ? (
         single ? (
           <LoginResult name={first.studentName} login={single.login} password={password.trim()} phone={first.studentPhone || first.parentPhone} forName={!first.studentPhone && first.parentPhone ? first.studentName : ""} onDone={close} />
@@ -112,7 +113,7 @@ export function AccessSheet({ open, onClose, athletes }) {
         <form onSubmit={go} className="space-y-3.5 pb-2">
           {one && (
             <label className="block">
-              <span className="text-[0.8125rem] font-medium text-mut">Kullanıcı adı</span>
+              <span className="text-[0.8125rem] font-medium text-mut">{tr("Kullanıcı adı")}</span>
               <input value={login} onChange={(e) => setLogin(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} className="mt-1 h-11 w-full rounded-xl bg-bg px-3 text-base font-semibold outline-none ring-1 ring-line focus:ring-acc" />
             </label>
           )}
@@ -123,11 +124,11 @@ export function AccessSheet({ open, onClose, athletes }) {
           {hasParent && (
             <label className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5 ring-1 ring-line">
               <input type="checkbox" checked={parentAccount} onChange={(e) => setParentAccount(e.target.checked)} className="size-5 accent-deep" />
-              <span className="text-[0.9375rem]">Veliye de hesap aç</span>
+              <span className="text-[0.9375rem]">{tr("Veliye de hesap aç")}</span>
             </label>
           )}
           <button type="submit" disabled={busy} data-press className="btn btn-primary h-12 w-full">
-            {busy ? "Açılıyor…" : one ? "Hesabı aç" : `${athletes.length} hesap aç`}
+            {busy ? tr("Açılıyor…") : one ? tr("Hesabı aç") : tr("{n} hesap aç", { n: athletes.length })}
           </button>
         </form>
       )}

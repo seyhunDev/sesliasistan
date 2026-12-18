@@ -23,6 +23,8 @@ import { NewAthlete } from "@/features/athletes/NewAthlete";
 import { isCoach } from "@/lib/kinds";
 import { KulupListe, KulupSporcu } from "@/features/havuz/KulupSporcu";
 import { repairLinks } from "@/features/athletes/memberSync";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Arama ve karşılaştırma için: küçük harf, Türkçe
 const low = (s) => String(s || "").toLocaleLowerCase("tr-TR");
@@ -35,6 +37,7 @@ function birthParts(iso) {
 
 // Sporcular (kulübün diğer projesinden; yeni tasarım 2026-10-21: lacivert üstte ekle, Yoklama/Yarışlar, arama ve sınıflar; altta belge uyarısı ve liste). Ekleme burada, arşiv ve silme sporcunun sayfasında. Yalnızca izinli hesap görür.
 export default function AthletesPage() {
+  useT(); // dil değişince sayfa yeniden çizilir
   const { profile } = useAuth();
   const router = useRouter();
   const allowed = canSeeAthletes(profile?.email);
@@ -98,7 +101,7 @@ function AthleteList() {
     birthdays.some((x) => x.athleteId === a.id || (low(x.name) === low(a.studentName) && x.month === b.month && x.day === b.day));
   const addBday = (a, b) => {
     saveBirthday({ name: a.studentName, ...b, note: "Sporcu", athleteId: a.id, phone: a.parentPhone || "" });
-    toast(`${a.studentName.split(" ")[0]} · doğum günü takvime eklendi`);
+    toast(`${a.studentName.split(" ")[0]} · ${tr("doğum günü takvime eklendi")}`);
   };
 
   const all = data?.athletes || [];
@@ -115,16 +118,16 @@ function AthleteList() {
   );
   const activeCount = all.filter(isActive).length;
 
-  const sub = err ? "Kulüp verisi" : data ? `${activeCount} aktif${linked.size ? ` · ${[...linked.values()].filter((m) => m.account !== false).length} uygulamada` : ""}` : "Yükleniyor…";
+  const sub = err ? tr("Kulüp verisi") : data ? `${tr("{n} aktif", { n: activeCount })}${linked.size ? ` · ${tr("{n} uygulamada", { n: [...linked.values()].filter((m) => m.account !== false).length })}` : ""}` : tr("Yükleniyor…");
   const pill0 = "flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[0.8125rem] font-semibold";
 
   return (
     <main className={`sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 ${sel ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"}`}>
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Sporcular">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Sporcular")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Sporcular</h1>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Sporcular")}</h1>
             <p className="truncate text-[0.8125rem] text-white/65">{sub}</p>
           </div>
           {data && !err && (
@@ -135,22 +138,22 @@ function AthleteList() {
               else setAdding(true);
             }} data-press className="btn btn-primary btn-sm shrink-0 gap-1">
               <Icon name="plus" className="size-4" />
-              Sporcu
+              {tr("Sporcu")}
             </button>
           )}
         </header>
 
         <div className={`mt-4 grid gap-2 ${profile?.kulupHesap ? "grid-cols-3" : "grid-cols-2"}`}>
           <Link href="/athletes/attendance" data-press className="btn btn-secondary h-10 text-[0.9375rem]">
-            Yoklama
+            {tr("Yoklama")}
           </Link>
           <Link href="/athletes/races" data-press className="btn btn-secondary h-10 text-[0.9375rem]">
-            Yarışlar
+            {tr("Yarışlar")}
           </Link>
           {/* Kulüp hesabı (2026-12-07): antrenör ekler, sporcularını atar */}
           {profile?.kulupHesap && (
             <Link href="/kulup/antrenorler" data-press className="btn btn-secondary h-10 text-[0.9375rem]">
-              Antrenörler
+              {tr("Antrenörler")}
             </Link>
           )}
         </div>
@@ -162,12 +165,12 @@ function AthleteList() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Ad, T.C. ya da veli"
+            placeholder={tr("Ad, T.C. ya da veli")}
             inputMode="search"
             className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-white outline-none placeholder:text-white/55"
           />
           {q && (
-            <button onClick={() => setQ("")} aria-label="Temizle" data-press className="grid size-7 place-items-center rounded-full text-white/70">
+            <button onClick={() => setQ("")} aria-label={tr("Temizle")} data-press className="grid size-7 place-items-center rounded-full text-white/70">
               <Icon name="x" className="size-4" />
             </button>
           )}
@@ -176,7 +179,7 @@ function AthleteList() {
         {/* Sınıf filtresi */}
         {data && !err && usedClasses.length > 1 && (
           <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none]">
-            {[{ id: "", name: "Tümü" }, ...usedClasses].map((c) => (
+            {[{ id: "", name: tr("Tümü") }, ...usedClasses].map((c) => (
               <button key={c.id || "all"} type="button" onClick={() => setCls(c.id)} aria-pressed={cls === c.id} data-press className={`${pill0} ${cls === c.id ? "border-white bg-white text-[#0b1a33]" : "ck-glass text-white"}`}>
                 {c.name}
               </button>
@@ -190,7 +193,7 @@ function AthleteList() {
       {err && !isCoach(profile) && (
         <button onClick={reload} className="w-full rounded-[1.25rem] border border-line bg-card px-4 py-4 text-left text-[0.875rem]">
           <b className="block font-semibold text-rec">{err.text}</b>
-          <span className="text-mut">Tekrar denemek için dokun</span>
+          <span className="text-mut">{tr("Tekrar denemek için dokun")}</span>
         </button>
       )}
       {!data && !err && <Loading label="Sporcular yükleniyor" />}
@@ -201,10 +204,10 @@ function AthleteList() {
           <section>
           <div className="mb-1.5 flex items-center justify-between gap-3 px-1">
             <h2 className="text-[0.8125rem] font-bold tracking-[.04em] text-mut">
-              SPORCU <span className="ml-0.5 font-semibold tabular-nums">{list.length}</span>
+              {tr("SPORCU")} <span className="ml-0.5 font-semibold tabular-nums">{list.length}</span>
             </h2>
             <button type="button" onClick={() => setSel((s) => (s ? null : new Set()))} className="text-[0.8125rem] font-semibold text-acc">
-              {sel ? "Seçimi bitir" : "Uygulamaya ekle"}
+              {tr(sel ? "Seçimi bitir" : "Uygulamaya ekle")}
             </button>
           </div>
           {list.length === 0 ? (
@@ -245,21 +248,21 @@ function AthleteList() {
                     <span className="min-w-0 flex-1">
                       <b className={`block truncate text-[0.9375rem] font-semibold ${isActive(a) ? "" : "text-mut"}`}>{a.studentName}</b>
                       <small className="block truncate text-[0.8125rem] text-mut">
-                        {[classes[a.currentClassId], coaches[a.currentCoachId], kulup && !a.tyfNo && !a.licenseNo && "Lisanssız", !isActive(a) && "Arşivde"].filter(Boolean).join(" · ") || "Sınıf atanmamış"}
+                        {[classes[a.currentClassId], coaches[a.currentCoachId], kulup && !a.tyfNo && !a.licenseNo && tr("Lisanssız"), !isActive(a) && tr("Arşivde")].filter(Boolean).join(" · ") || tr("Sınıf atanmamış")}
                       </small>
                     </span>
                     {isActive(a) && alertsOf(a, todayStr()).some((x) => x.state === "expired") ? (
-                      <span className="shrink-0 rounded-full bg-warnbg px-2 py-0.5 text-[0.75rem] font-semibold text-warn">Belge bitti</span>
+                      <span className="shrink-0 rounded-full bg-warnbg px-2 py-0.5 text-[0.75rem] font-semibold text-warn">{tr("Belge bitti")}</span>
                     ) : (
-                      inApp && <span className="shrink-0 rounded-full bg-accbg px-2 py-0.5 text-[0.75rem] font-semibold text-acc">Uygulamada</span>
+                      inApp && <span className="shrink-0 rounded-full bg-accbg px-2 py-0.5 text-[0.75rem] font-semibold text-acc">{tr("Uygulamada")}</span>
                     )}
                   </Link>
                   {canAdd && (
                     <button
                       type="button"
                       onClick={() => addBday(a, b)}
-                      title="Doğum gününü takvime ekle"
-                      aria-label={`${a.studentName} doğum gününü takvime ekle (${b.day}.${String(b.month).padStart(2, "0")})`}
+                      title={tr("Doğum gününü takvime ekle")}
+                      aria-label={`${a.studentName} · ${tr("Doğum gününü takvime ekle")} (${b.day}.${String(b.month).padStart(2, "0")})`}
                       className="-ml-1 mr-2 grid size-10 shrink-0 place-items-center rounded-full text-pink-600 transition hover:bg-pink-500/10 active:scale-90"
                     >
                       <Icon name="cake" className="size-5" />
@@ -272,7 +275,7 @@ function AthleteList() {
           )}
           {all.length > activeCount && (
             <button type="button" onClick={() => setPassive((v) => !v)} aria-pressed={passive} className="mt-3 block w-full text-center text-[0.875rem] font-semibold text-acc">
-              {passive ? "Arşivi gizle" : `Arşiv (${all.length - activeCount})`}
+              {passive ? tr("Arşivi gizle") : `${tr("Arşiv")} (${all.length - activeCount})`}
             </button>
           )}
           </section>
@@ -284,7 +287,7 @@ function AthleteList() {
                   onClick={() => setSel(new Set(list.filter((a) => isActive(a) && !(linked.get(a.id)?.account !== false && linked.has(a.id))).map((a) => a.id)))}
                   data-press className="btn btn-secondary text-acc"
                 >
-                  Tümünü seç
+                  {tr("Tümünü seç")}
                 </button>
                 <button
                   type="button"
@@ -292,7 +295,7 @@ function AthleteList() {
                   onClick={() => setAccess(all.filter((a) => sel.has(a.id)))}
                   className="h-12 flex-1 rounded-xl bg-deep text-[0.9375rem] font-semibold text-white disabled:opacity-40"
                 >
-                  {sel.size ? `${sel.size} sporcuya hesap aç` : "Sporcu seç"}
+                  {sel.size ? tr("{n} sporcuya hesap aç", { n: sel.size }) : tr("Sporcu seç")}
                 </button>
               </div>
             </div>
