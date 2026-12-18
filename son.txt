@@ -1,8 +1,8 @@
-Commit: f93985f · İngilizce çalışma sayfaları hep Türkçe kalsın (#1922)
-Zaman: 2026-12-18-1501 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/50287079953
+Commit: c80c144 · Hava: veri kaynağı etiketleri (#1923)
+Zaman: 2026-12-18-1651 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/50304575392
 
-TAM TEST · 18.12.2026 14:36:25
+TAM TEST · 18.12.2026 16:25:45
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1286/1319 geçti · 33 kalan · 1496 sn
+SONUÇ: 1286/1319 geçti · 33 kalan · 1566 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -203,10 +203,10 @@ SONUÇ: 1286/1319 geçti · 33 kalan · 1496 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 90/sn · yerleşim 90/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×18205, polyline×2700, text×1575, path×75
+          olan:     stil 86.8/sn · yerleşim 86.8/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×18428, polyline×2736, text×1596, path×76
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 90/sn · yerleşim 90/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×18468, polyline×2736, text×1596, path×76
+          olan:     stil 83.6/sn · yerleşim 83.6/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×18225, polyline×2700, text×1575, path×75
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
