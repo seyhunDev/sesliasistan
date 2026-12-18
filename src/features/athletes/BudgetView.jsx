@@ -17,18 +17,19 @@ import { PdfViewer } from "@/components/ui/PdfViewer";
 import { loadFonts } from "./raceDocs";
 import { askBudget, mergeBudget } from "./raceBudgetAi";
 import { raceHotels } from "./races";
+import { t as tr } from "@/lib/i18n";
 
 const CAT_ICON = { Kayıt: "receipt", Konaklama: "home", Ulaşım: "nav", Yemek: "utensils", "Tekne/Ekipman": "anchor", Diğer: "wallet" };
 
 function Stepper({ label, value, onChange, max }) {
   return (
     <div className="flex items-center gap-3 px-4 py-2.5">
-      <span className="flex-1 text-[0.9375rem]">{label}</span>
-      <button type="button" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label} azalt`} data-press className="btn btn-round btn-sm size-8 text-acc">
+      <span className="flex-1 text-[0.9375rem]">{tr(label)}</span>
+      <button type="button" onClick={() => onChange(Math.max(0, value - 1))} aria-label={tr("{n} azalt", { n: tr(label) })} data-press className="btn btn-round btn-sm size-8 text-acc">
         <Icon name="minus" className="size-4" />
       </button>
       <b className="w-6 text-center text-[1rem] tabular-nums">{value}</b>
-      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} aria-label={`${label} artır`} data-press className="btn btn-round btn-sm size-8 text-acc">
+      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} aria-label={tr("{n} artır", { n: tr(label) })} data-press className="btn btn-round btn-sm size-8 text-acc">
         <Icon name="plus" className="size-4" />
       </button>
     </div>
@@ -69,7 +70,7 @@ export function BudgetView({ r, athletes, onChange }) {
       if (!p.items?.length && p.staff == null && p.nights == null) toast(p.message || "Eklenecek bir tutar bulamadım");
       else {
         onChange(mergeBudget({ ...r, budget: b }, p, athletes));
-        toast(p.message || `${p.items.length} kalem eklendi`);
+        toast(p.message || tr("{n} kalem eklendi", { n: p.items.length }));
         // Tutarı boş ya da tahmini gelen tek kalem: kontrol için hemen açılır
         const check = p.items.filter((x) => !x.amount || x.est);
         if (check.length === 1) setEdit(check[0]);
@@ -103,7 +104,7 @@ export function BudgetView({ r, athletes, onChange }) {
     try {
       const bytes = await buildAthleteSheet({ ...r, budget: b }, [a], await loadFonts(), athletes.length, BUDGET_ONLY);
       const base = `${r.name.trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "yaris"}`;
-      setViewTitle(`${a.studentName} · bütçe`);
+      setViewTitle(`${a.studentName} · ${tr("bütçe")}`);
       setView(new File([bytes], `${base}-${a.studentName.replace(/[^\p{L}\p{N}]+/gu, "-")}-butce.pdf`, { type: "application/pdf" }));
     } catch (e) {
       toast(e?.message || "Çıktı hazırlanamadı");
@@ -119,7 +120,7 @@ export function BudgetView({ r, athletes, onChange }) {
   return (
     <>
       <Hero className="mt-4">
-        <span className="block text-[0.6875rem] font-semibold tracking-[.1em] text-white/70">TOPLAM BÜTÇE</span>
+        <span className="block text-[0.6875rem] font-semibold tracking-[.1em] text-white/70">{tr("TOPLAM BÜTÇE")}</span>
         <b className="mt-1 block text-[1.75rem] font-semibold leading-tight tabular-nums">{tl(t.total)}</b>
         <div className="mt-3 flex gap-2">
           <Stat n={t.athletes ? tl(t.perAthlete) : "-"} label={t.varies ? "Herkesin payı" : "Sporcu başı"} />
@@ -127,12 +128,12 @@ export function BudgetView({ r, athletes, onChange }) {
         </div>
       </Hero>
 
-      <Label right={spent.length ? `${spent.length} fiş` : ""}>HARCANAN</Label>
+      <Label right={spent.length ? tr("{n} fiş", { n: spent.length }) : ""}>{tr("HARCANAN")}</Label>
       <div className={`${card} px-4 py-3`}>
         <div className="flex items-baseline justify-between gap-3">
           <b className="text-[1.125rem] font-semibold tabular-nums">{tl(used)}</b>
           <span className={`text-[0.8125rem] tabular-nums ${t.total && used > t.total ? "font-semibold text-rec" : "text-mut"}`}>
-            {t.total ? `planlanan ${tl(t.total)}${used > t.total ? ` · ${tl(used - t.total)} aştı` : ` · ${tl(t.total - used)} kaldı`}` : "plan yok"}
+            {t.total ? `${tr("planlanan {x}", { x: tl(t.total) })} · ${used > t.total ? tr("{x} aştı", { x: tl(used - t.total) }) : tr("{x} kaldı", { x: tl(t.total - used) })}` : tr("plan yok")}
           </span>
         </div>
         {t.total > 0 && (
@@ -141,11 +142,11 @@ export function BudgetView({ r, athletes, onChange }) {
           </div>
         )}
         <button type="button" onClick={() => setLink(true)} data-press className="btn btn-text btn-sm mt-2 text-acc">
-          {near.length ? "Fiş bağla" : "Yarış tarihlerine yakın fiş yok"}
+          {tr(near.length ? "Fiş bağla" : "Yarış tarihlerine yakın fiş yok")}
         </button>
       </div>
       <Sheet open={link} onClose={() => setLink(false)} title="Bu yarışın fişleri">
-        <p className="mb-2 text-[0.8125rem] text-mut">Yarıştan 7 gün önce ile 3 gün sonrası arasındaki fişler. Seçtiklerin harcanan tutara girer.</p>
+        <p className="mb-2 text-[0.8125rem] text-mut">{tr("Yarıştan 7 gün önce ile 3 gün sonrası arasındaki fişler. Seçtiklerin harcanan tutara girer.")}</p>
         <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-bg">
           {near.map((x) => {
             const on = spent.includes(x.id);
@@ -163,21 +164,21 @@ export function BudgetView({ r, athletes, onChange }) {
             );
           })}
         </ul>
-        {!near.length && <p className="py-6 text-center text-[0.875rem] text-mut">Bağlanacak fiş yok. Fişler sayfasından fiş ekle.</p>}
+        {!near.length && <p className="py-6 text-center text-[0.875rem] text-mut">{tr("Bağlanacak fiş yok. Fişler sayfasından fiş ekle.")}</p>}
       </Sheet>
 
-      <Label>KİŞİLER</Label>
+      <Label>{tr("KİŞİLER")}</Label>
       <div className={`${card} divide-y divide-line overflow-hidden`}>
         <div className="flex items-center gap-3 px-4 py-3">
-          <span className="flex-1 text-[0.9375rem]">Sporcu</span>
+          <span className="flex-1 text-[0.9375rem]">{tr("Sporcu")}</span>
           <b className="tabular-nums">{athletes.length}</b>
         </div>
         <Stepper label="Antrenör / refakatçi" value={b.staff} max={50} onChange={(v) => set({ staff: v })} />
         <Stepper label="Gece" value={b.nights} max={60} onChange={(v) => set({ nights: v })} />
       </div>
-      {!athletes.length && <p className="mt-2 px-1 text-[0.75rem] text-mut">Sporcu başı tutar için Sporcu sekmesinden sporcuları seç.</p>}
+      {!athletes.length && <p className="mt-2 px-1 text-[0.75rem] text-mut">{tr("Sporcu başı tutar için Sporcu sekmesinden sporcuları seç.")}</p>}
 
-      <Label right={b.items.length ? `${b.items.length} kalem` : ""}>KALEMLER</Label>
+      <Label right={b.items.length ? tr("{n} kalem", { n: b.items.length }) : ""}>{tr("KALEMLER")}</Label>
       {groups.map(([c, lines]) => (
         <div key={c} className={`${card} mb-2 divide-y divide-line overflow-hidden`}>
           {lines.map((l) => (
@@ -188,11 +189,11 @@ export function BudgetView({ r, athletes, onChange }) {
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-[0.9375rem] font-semibold">
                   {l.title}
-                  {l.club && <span className="ml-1.5 rounded-md bg-ok/10 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-ok">kulüp</span>}
+                  {l.club && <span className="ml-1.5 rounded-md bg-ok/10 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-ok">{tr("kulüp")}</span>}
                   {!l.amount ? (
-                    <span className="ml-1.5 rounded-md bg-rec/10 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-rec">tutar gir</span>
+                    <span className="ml-1.5 rounded-md bg-rec/10 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-rec">{tr("tutar gir")}</span>
                   ) : (
-                    l.est && <span className="ml-1.5 rounded-md bg-acc/10 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-acc">tahmini</span>
+                    l.est && <span className="ml-1.5 rounded-md bg-acc/10 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-acc">{tr("tahmini")}</span>
                   )}
                 </b>
                 <span className="block break-words text-[0.8125rem] text-mut">
@@ -208,29 +209,29 @@ export function BudgetView({ r, athletes, onChange }) {
       ))}
       {inRooms && (
         <p className={`mb-2 px-1 text-[0.75rem] ${roomGap ? "font-semibold text-rec" : "text-mut"}`}>
-          Odalarda bizden {inRooms.athlete} sporcu, {inRooms.staff} antrenör kalıyor
-          {roomGap ? ` · yarışta ${athletes.length} sporcu, ${b.staff} antrenör var` : "."}
+          {tr("Odalarda bizden {a} sporcu, {b} antrenör kalıyor", { a: inRooms.athlete, b: inRooms.staff })}
+          {roomGap ? ` · ${tr("yarışta {a} sporcu, {b} antrenör var", { a: athletes.length, b: b.staff })}` : "."}
         </p>
       )}
       <div className="flex gap-2">
         <button type="button" onClick={() => setEdit({ cat: "Kayıt", title: "", amount: "", unit: "athlete", qty: 1, club: false })} className={`${card} flex h-12 flex-1 items-center justify-center gap-1.5 text-[0.875rem] font-semibold text-acc`}>
           <Icon name="plus" className="size-5" />
-          Kalem ekle
+          {tr("Kalem ekle")}
         </button>
         <button type="button" onClick={() => setEdit(newRoom(b.nights))} className={`${card} flex h-12 flex-1 items-center justify-center gap-1.5 text-[0.875rem] font-semibold text-acc`}>
           <Icon name="home" className="size-5" />
-          Otel odası ekle
+          {tr("Otel odası ekle")}
         </button>
       </div>
       {hasNoticeFees && (
         <button type="button" disabled={busy} onClick={() => runAi("Talimattaki kayıt ücretlerini ve otel fiyatlarını bütçeye ekle.")} className="mt-2 w-full rounded-xl px-4 py-2.5 text-left text-[0.8125rem] font-semibold text-acc ring-1 ring-line disabled:opacity-50">
-          {busy ? "Hazırlanıyor…" : "Talimattaki ücretleri ve otelleri ekle"}
+          {tr(busy ? "Hazırlanıyor…" : "Talimattaki ücretleri ve otelleri ekle")}
         </button>
       )}
 
       {athletes.length > 0 && b.items.length > 0 && (
         <>
-          <Label right={`${athletes.filter((a) => b.paid?.[a.id]).length}/${athletes.length} ödedi`}>SPORCU ÖDEMELERİ</Label>
+          <Label right={`${athletes.filter((a) => b.paid?.[a.id]).length}/${athletes.length} ödedi`}>{tr("SPORCU ÖDEMELERİ")}</Label>
           <ul className={`${card} divide-y divide-line overflow-hidden`}>
             {athletes.map((a) => {
               const on = !!b.paid?.[a.id];
@@ -247,7 +248,7 @@ export function BudgetView({ r, athletes, onChange }) {
                     <span className="shrink-0 text-[0.875rem] tabular-nums text-mut">{tl(forAthlete(t, a.id))}</span>
                   </button>
                   <button type="button" onClick={() => onePdf(a)} disabled={!!oneBusy} data-press className="btn btn-text btn-sm mr-2 shrink-0 text-acc">
-                    {oneBusy === a.id ? "…" : "Çıktı"}
+                    {oneBusy === a.id ? "…" : tr("Çıktı")}
                   </button>
                 </li>
               );
@@ -261,11 +262,11 @@ export function BudgetView({ r, athletes, onChange }) {
         <div className="mx-auto flex max-w-[26rem] gap-2">
           <button type="button" disabled={pdfBusy || !b.items.length} onClick={() => pdf(false)} data-press className="btn btn-secondary text-acc">
             <Icon name="print" className="size-5" />
-            Aç
+            {tr("Aç")}
           </button>
           <button type="button" disabled={pdfBusy || !b.items.length} onClick={() => pdf(true)} className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.9375rem] font-semibold text-white disabled:opacity-50">
             <Icon name="up" className="size-5" />
-            {pdfBusy ? "Hazırlanıyor…" : "Bütçe çıktısı"}
+            {tr(pdfBusy ? "Hazırlanıyor…" : "Bütçe çıktısı")}
           </button>
         </div>
       </div>
@@ -286,12 +287,12 @@ function Count({ label, value, min = 1, max, onChange }) {
   const v = Number(value) || min;
   return (
     <div className="flex items-center gap-3">
-      <span className="flex-1 text-[0.9375rem]">{label}</span>
-      <button type="button" onClick={() => onChange(Math.max(min, v - 1))} aria-label={`${label} azalt`} data-press className="btn btn-round btn-sm text-acc">
+      <span className="flex-1 text-[0.9375rem]">{tr(label)}</span>
+      <button type="button" onClick={() => onChange(Math.max(min, v - 1))} aria-label={tr("{n} azalt", { n: tr(label) })} data-press className="btn btn-round btn-sm text-acc">
         <Icon name="minus" className="size-4" />
       </button>
       <b className="w-6 text-center text-[1rem] tabular-nums">{v}</b>
-      <button type="button" onClick={() => onChange(Math.min(max, v + 1))} aria-label={`${label} artır`} data-press className="btn btn-round btn-sm text-acc">
+      <button type="button" onClick={() => onChange(Math.min(max, v + 1))} aria-label={tr("{n} artır", { n: tr(label) })} data-press className="btn btn-round btn-sm text-acc">
         <Icon name="plus" className="size-4" />
       </button>
     </div>
@@ -319,29 +320,31 @@ function ItemForm({ item, athletes, nights, hotels, onSave, onRemove }) {
             aria-pressed={x.cat === c}
             className={`rounded-full px-3 py-1.5 text-[0.8125rem] font-semibold ${x.cat === c ? "bg-acc text-white" : "bg-bg text-mut"}`}
           >
-            {c}
+            {tr(c)}
           </button>
         ))}
       </div>
-      <input value={x.title} onChange={(e) => put("title")(e.target.value)} placeholder="Kalem adı (ör. Kayıt ücreti)" className={field} />
-      <input value={x.note || ""} onChange={(e) => put("note")(e.target.value)} maxLength={140} placeholder="Not" className={field} />
+      <input value={x.title} onChange={(e) => put("title")(e.target.value)} placeholder={tr("Kalem adı (ör. Kayıt ücreti)")} className={field} />
+      <input value={x.note || ""} onChange={(e) => put("note")(e.target.value)} maxLength={140} placeholder={tr("Not")} className={field} />
       <div className="flex items-center gap-2">
-        <input value={x.amount} onChange={(e) => put("amount")(e.target.value.replace(/[^\d.,]/g, ""))} inputMode="decimal" placeholder={room ? "Odanın gecelik fiyatı (oda toplamı)" : "Tutar"} className={`${field} flex-1`} />
+        <input value={x.amount} onChange={(e) => put("amount")(e.target.value.replace(/[^\d.,]/g, ""))} inputMode="decimal" placeholder={tr(room ? "Odanın gecelik fiyatı (oda toplamı)" : "Tutar")} className={`${field} flex-1`} />
         <span className="text-[0.9375rem] font-semibold text-mut">₺</span>
       </div>
       <Seg value={x.unit} onChange={(u) => setX((p) => (u === "room" ? { ...newRoom(nights), ...p, unit: u, cap: p.cap || 3, beds: p.beds || 1, rooms: p.rooms || 1, who: p.who || "athlete" } : { ...p, unit: u }))} options={UNITS} />
       <p className="-mt-2 px-1 text-[0.75rem] text-mut">
-        {x.unit === "athlete"
-          ? "Her sporcu için (kayıt ücreti)."
-          : x.unit === "person"
-            ? "Antrenör dahil herkes için (otel, yemek)."
-            : room
-              ? "Otel odası: odanın gecelik toplam fiyatını gir; yalnız bizden kalan kişilerin payı ödenir."
-              : "Toplam tutar; sporculara bölünür (minibüs, yakıt)."}
+        {tr(
+          x.unit === "athlete"
+            ? "Her sporcu için (kayıt ücreti)."
+            : x.unit === "person"
+              ? "Antrenör dahil herkes için (otel, yemek)."
+              : room
+                ? "Otel odası: odanın gecelik toplam fiyatını gir; yalnız bizden kalan kişilerin payı ödenir."
+                : "Toplam tutar; sporculara bölünür (minibüs, yakıt).",
+        )}
       </p>
       {room && offers.length > 0 && (
         <div>
-          <span className="mb-1.5 block text-[0.8125rem] text-mut">Talimattaki odalar · seç, fiyat dolsun</span>
+          <span className="mb-1.5 block text-[0.8125rem] text-mut">{tr("Talimattaki odalar · seç, fiyat dolsun")}</span>
           <div className="flex flex-col gap-1.5">
             {offers.map(({ h, x: o }, i) => {
               const on = o.amount > 0 && o.cap === cap && amount === roomFromNotice(h, o).amount;
@@ -365,32 +368,32 @@ function ItemForm({ item, athletes, nights, hotels, onSave, onRemove }) {
       {room && (
         <div className="space-y-3 rounded-2xl bg-bg/60 p-3">
           <div>
-            <span className="mb-1.5 block text-[0.8125rem] text-mut">Oda kaç kişilik?</span>
+            <span className="mb-1.5 block text-[0.8125rem] text-mut">{tr("Oda kaç kişilik?")}</span>
             <Seg value={String(cap)} onChange={(v) => setX((p) => ({ ...p, cap: Number(v), beds: Math.min(Number(v), Number(p.beds) || 1) }))} options={[["1", "Tek"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]]} />
           </div>
           <div>
-            <span className="mb-1.5 block text-[0.8125rem] text-mut">Odada kim kalıyor?</span>
+            <span className="mb-1.5 block text-[0.8125rem] text-mut">{tr("Odada kim kalıyor?")}</span>
             <Seg value={x.who || "athlete"} onChange={put("who")} options={WHO} />
           </div>
           <Count label="Odada bizden kaç kişi" value={beds} max={cap} onChange={put("beds")} />
           <Count label="Bu odadan kaç tane" value={x.rooms} max={30} onChange={put("rooms")} />
           {amount > 0 && (
             <p className="px-1 text-[0.8125rem] text-mut">
-              Kişi başı gecelik <b className="text-fg">{tl(amount / cap)}</b> · bu satır toplam <b className="text-fg">{tl((amount / cap) * beds * (Number(x.rooms) || 1) * (Number(x.qty) || 1))}</b>
+              {tr("Kişi başı gecelik")} <b className="text-fg">{tl(amount / cap)}</b> {tr("· bu satır toplam")} <b className="text-fg">{tl((amount / cap) * beds * (Number(x.rooms) || 1) * (Number(x.qty) || 1))}</b>
             </p>
           )}
         </div>
       )}
       <div className="flex items-center gap-3">
-        <span className="flex-1 text-[0.9375rem]">{x.cat === "Konaklama" || room ? "Gece" : "Adet"}</span>
+        <span className="flex-1 text-[0.9375rem]">{tr(x.cat === "Konaklama" || room ? "Gece" : "Adet")}</span>
         <input type="number" min="1" value={x.qty} onChange={(e) => put("qty")(e.target.value)} className="h-11 w-24 rounded-xl bg-bg px-3 text-center text-[0.9375rem] outline-none" />
       </div>
       {athletes.length > 1 && (
         <div>
-          <span className="mb-1.5 block text-[0.8125rem] text-mut">Kimin için</span>
+          <span className="mb-1.5 block text-[0.8125rem] text-mut">{tr("Kimin için")}</span>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" onClick={() => put("only")([])} aria-pressed={!x.only?.length} className={`rounded-full px-3 py-1.5 text-[0.8125rem] font-semibold ${!x.only?.length ? "bg-acc text-white" : "bg-bg text-mut"}`}>
-              Hepsi
+              {tr("Hepsi")}
             </button>
             {athletes.map((a) => {
               const on = !!x.only?.includes(a.id);
@@ -405,7 +408,7 @@ function ItemForm({ item, athletes, nights, hotels, onSave, onRemove }) {
               );
             })}
           </div>
-          {x.only?.length > 0 && <p className="mt-1.5 px-1 text-[0.75rem] text-mut">Yalnız seçilen sporcuların payına girer.</p>}
+          {x.only?.length > 0 && <p className="mt-1.5 px-1 text-[0.75rem] text-mut">{tr("Yalnız seçilen sporcuların payına girer.")}</p>}
         </div>
       )}
       <button type="button" onClick={() => put("club")(!x.club)} aria-pressed={x.club} className="flex w-full items-center gap-3 text-left">
@@ -415,11 +418,11 @@ function ItemForm({ item, athletes, nights, hotels, onSave, onRemove }) {
       <div className="flex gap-2 pt-1">
         {onRemove && (
           <button type="button" onClick={onRemove} data-press className="btn btn-danger">
-            Sil
+            {tr("Sil")}
           </button>
         )}
         <button type="button" disabled={!amount} onClick={() => onSave({ ...x, amount, est: false })} data-press className="btn btn-primary flex-1">
-          Kaydet
+          {tr("Kaydet")}
         </button>
       </div>
     </div>

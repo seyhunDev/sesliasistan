@@ -23,9 +23,10 @@ import { RaceSeg } from "./raceUi";
 import { NoticeRows } from "./NoticeView";
 import { raceNames } from "./raceNames";
 import { setRaceDraft } from "./raceDraft";
+import { t as tr } from "@/lib/i18n";
 
 const ayak = (s) => String(s || "").replace(/AYAK/i, "Ayak");
-const dm = (at) => new Date(`${String(at).slice(0, 10)}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+const dm = (at) => new Date(`${String(at).slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 
 // site: Listeden seç sekmesi (2026-12-17'den beri yarış ekleyebilen her hesapta; sunucu /api/race-site çalışanı geri çevirir)
 export function RaceAddSheet({ site = false, open, onClose, orgId, uid, races, onAdded }) {
@@ -245,7 +246,7 @@ function Manual({ onDone }) {
     <div className="ra-form">
       <RaceSeg tabs={[["in", "Yurt içi"], ["out", "Yurt dışı"]]} value={f.abroad ? "out" : "in"} onChange={(v) => abroad(v === "out")} className="mt-3" />
       <label className="ra-f">
-        <span>Yarışın adı</span>
+        <span>{tr("Yarışın adı")}</span>
         <input value={f.name} onChange={set("name")} list="ra-names" autoComplete="off" />
         <datalist id="ra-names">
           {known.map((n) => (
@@ -255,26 +256,26 @@ function Manual({ onDone }) {
       </label>
       <div className="ra-2">
         <label className="ra-f">
-          <span>Başlangıç</span>
+          <span>{tr("Başlangıç")}</span>
           <input type="date" value={f.startDate} onChange={set("startDate")} />
         </label>
         <label className="ra-f">
-          <span>Bitiş</span>
+          <span>{tr("Bitiş")}</span>
           <input type="date" value={f.endDate} onChange={set("endDate")} />
         </label>
       </div>
       <div className="ra-2">
         <label className="ra-f">
-          <span>{f.abroad ? "Ülke" : "İl"}</span>
+          <span>{tr(f.abroad ? "Ülke" : "İl")}</span>
           <input value={f.city} onChange={set("city")} />
         </label>
         <label className="ra-f">
-          <span>{f.abroad ? "Şehir" : "İlçe"}</span>
+          <span>{tr(f.abroad ? "Şehir" : "İlçe")}</span>
           <input value={f.district} onChange={set("district")} />
         </label>
       </div>
       <button type="button" disabled={!f.name.trim()} onClick={() => onDone({ ...f, name: f.name.trim() })} data-press className="ra-big">
-        Yarışı ekle
+        {tr("Yarışı ekle")}
       </button>
     </div>
   );

@@ -3,20 +3,22 @@
 import { useState } from "react";
 import { todayStr } from "@/lib/utils/format";
 import { stepsOf } from "./races";
+import { t as tr, locale } from "@/lib/i18n";
 
-const MON = ["OCA", "ŞUB", "MAR", "NİS", "MAY", "HAZ", "TEM", "AĞU", "EYL", "EKİ", "KAS", "ARA"];
+// Kısa ay adı seçili dilde (Türkçede OCA, ŞUB… aynı)
+const MON = { at: (i) => new Date(2026, i, 15).toLocaleDateString(locale(), { month: "short" }).replace(".", "").slice(0, 3).toLocaleUpperCase(locale()) };
 const day = (s) => new Date(`${s}T12:00:00`);
 const diff = (s) => Math.round((day(s) - day(todayStr())) / 864e5);
 
 // "12 gün kaldı", "Yarın", "Sürüyor", "Bitti"
 export function leftText(r) {
-  if (!r.startDate) return "Tarih yok";
+  if (!r.startDate) return tr("Tarih yok");
   const a = diff(r.startDate);
   const b = diff(r.endDate || r.startDate);
-  if (a > 1) return `${a} gün kaldı`;
-  if (a === 1) return "Yarın";
-  if (a === 0) return "Bugün başlıyor";
-  return b >= 0 ? "Sürüyor" : "Bitti";
+  if (a > 1) return tr("{n} gün kaldı", { n: a });
+  if (a === 1) return tr("Yarın");
+  if (a === 0) return tr("Bugün başlıyor");
+  return tr(b >= 0 ? "Sürüyor" : "Bitti");
 }
 export const isPast = (r) => !!r.startDate && diff(r.endDate || r.startDate) < 0;
 export const placeText = (r) => [r.district, r.city].filter(Boolean).join(", ");
@@ -28,7 +30,7 @@ export function DateBadge({ r, light }) {
   const e = r.endDate && r.endDate !== r.startDate ? day(r.endDate) : null;
   return (
     <span className={`flex w-[3.75rem] shrink-0 flex-col items-center justify-center rounded-2xl py-2 ${light ? "bg-white/10 text-white" : "bg-rose-500/10 text-rose-700"}`}>
-      <span className="text-[0.625rem] font-bold tracking-[.1em]">{s ? MON[s.getMonth()] : "—"}</span>
+      <span className="text-[0.625rem] font-bold tracking-[.1em]">{s ? MON.at(s.getMonth()) : "—"}</span>
       <b className="text-[1.0625rem] font-semibold leading-tight tabular-nums">
         {s ? s.getDate() : "?"}
         {e && <span className="text-[0.8125rem] font-medium">–{e.getDate()}</span>}
@@ -41,9 +43,9 @@ export function DateBadge({ r, light }) {
 function soonText(r) {
   if (!r.startDate) return "";
   const a = diff(r.startDate);
-  if (a > 59) return `${Math.round(a / 30)} ay`;
-  if (a > 1) return `${a} gün`;
-  return a === 1 ? "Yarın" : a === 0 ? "Bugün" : "Sürüyor";
+  if (a > 59) return tr("{n} ay", { n: Math.round(a / 30) });
+  if (a > 1) return tr("{n} gün", { n: a });
+  return tr(a === 1 ? "Yarın" : a === 0 ? "Bugün" : "Sürüyor");
 }
 
 // Liste satırı (ortak Row): solda gün ve haftanın günü, ortada ad ve yer (eksik varsa sarı), sağda kalan süre
@@ -62,7 +64,7 @@ const shortRange = (r) => {
   if (!r.startDate) return "";
   const a = day(r.startDate);
   const b = r.endDate && r.endDate !== r.startDate ? day(r.endDate) : null;
-  const m = (d) => MON[d.getMonth()].charAt(0) + MON[d.getMonth()].slice(1).toLocaleLowerCase("tr-TR");
+  const m = (d) => MON.at(d.getMonth()).charAt(0) + MON.at(d.getMonth()).slice(1).toLocaleLowerCase(locale());
   if (!b) return `${a.getDate()} ${m(a)}`;
   return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)}–${b.getDate()} ${m(b)}`;
 };
@@ -72,7 +74,7 @@ const bestPlace = (r) => {
   const ps = (r.athleteIds || []).map((id) => rows[id]?.place || 0).filter((x) => x > 0);
   return ps.length ? Math.min(...ps) : 0;
 };
-const monShort = (d) => MON[d.getMonth()].charAt(0) + MON[d.getMonth()].slice(1).toLocaleLowerCase("tr-TR");
+const monShort = (d) => MON.at(d.getMonth()).charAt(0) + MON.at(d.getMonth()).slice(1).toLocaleLowerCase(locale());
 // Satır (Sahne, Seyhun 2026-11-26 "yarışlar sayfasını yeni uygulama tasarımına uygun yap"): solda dar büyük gün, altında ay; ortada ad,
 // altında yer · sporcu; sağda limon kalan gün ("23 GÜN"), eksikte kehribar "Sporcu seç" / "N iş eksik"; geçmişte "3. EN İYİ"
 // Başka kulübün herkese açık yarışı (other: sharedRaces belgesi): altında yer · açan kulüp, sağda yalnız kalan süre
@@ -82,14 +84,14 @@ function RaceRow({ r, past, onOpen }) {
   const n = other ? 0 : r.athleteIds.length;
   const todo = other ? 0 : stepsOf(r).length;
   const close = r.startDate && diff(r.startDate) <= 7;
-  const sub = (other ? [placeText(r), r.byName] : [placeText(r), r.abroad && "Yurt dışı", n && `${n} sporcu`]).filter(Boolean).join(" · ") || shortRange(r);
+  const sub = (other ? [placeText(r), r.byName] : [placeText(r), r.abroad && tr("Yurt dışı"), n && tr("{n} sporcu", { n })]).filter(Boolean).join(" · ") || shortRange(r);
   const best = past && !other ? bestPlace(r) : 0;
   const a = r.startDate ? diff(r.startDate) : null;
   let right = null;
-  if (past) right = best ? <span className="rsl-n rsl-best"><b className="rsh-c">{best}.</b><small>en iyi</small></span> : null;
-  else if (!n && !other) right = <span className="rsl-warn">Sporcu seç</span>;
-  else if (close && todo) right = <span className="rsl-warn">{todo} iş eksik</span>;
-  else if (a != null && a > 1 && a <= 59) right = <span className="rsl-n"><b className="rsh-c">{a}</b><small>gün</small></span>;
+  if (past) right = best ? <span className="rsl-n rsl-best"><b className="rsh-c">{best}.</b><small>{tr("en iyi")}</small></span> : null;
+  else if (!n && !other) right = <span className="rsl-warn">{tr("Sporcu seç")}</span>;
+  else if (close && todo) right = <span className="rsl-warn">{tr("{n} iş eksik", { n: todo })}</span>;
+  else if (a != null && a > 1 && a <= 59) right = <span className="rsl-n"><b className="rsh-c">{a}</b><small>{tr("gün")}</small></span>;
   else if (a != null) right = <span className="rsl-n"><b className="rsh-c">{soonText(r)}</b></span>;
   return (
     <button type="button" onClick={() => onOpen(r)} data-press="row" className="rsl-row">
@@ -98,7 +100,7 @@ function RaceRow({ r, past, onOpen }) {
         <small>{s ? monShort(s) : "—"}</small>
       </span>
       <span className="rsl-k">
-        <b>{r.name || "Adsız yarış"}</b>
+        <b>{r.name || tr("Adsız yarış")}</b>
         {sub && <small>{sub}</small>}
       </span>
       {right}
@@ -114,13 +116,13 @@ function NextCard({ r, onOpen }) {
   const todo = stepsOf(r).length;
   const n = r.athleteIds.length;
   const where = [shortRange(r), placeText(r)].filter(Boolean).join(" · ");
-  const cnt = on ? null : a > 1 ? [a, "gün kaldı"] : [a === 1 ? "Yarın" : "Bugün", ""];
+  const cnt = on ? null : a > 1 ? [a, tr("gün kaldı")] : [tr(a === 1 ? "Yarın" : "Bugün"), ""];
   return (
-    <button type="button" onClick={() => onOpen(r)} data-press="row" className="rsh-hero rsl-hero" aria-label={`Sıradaki yarış: ${r.name || ""}`}>
-      {on ? <span className="rsl-on">Yarışta · {1 - a}. gün</span> : <span className="rsh-k">Sıradaki</span>}
-      <b className={`rsh-c rsh-tt ${cnt ? "rsh-pr" : ""}`}>{r.name || "Adsız yarış"}</b>
+    <button type="button" onClick={() => onOpen(r)} data-press="row" className="rsh-hero rsl-hero" aria-label={tr("Sıradaki yarış: {n}", { n: r.name || "" })}>
+      {on ? <span className="rsl-on">{tr("Yarışta · {n}. gün", { n: 1 - a })}</span> : <span className="rsh-k">{tr("Sıradaki")}</span>}
+      <b className={`rsh-c rsh-tt ${cnt ? "rsh-pr" : ""}`}>{r.name || tr("Adsız yarış")}</b>
       {where && <span className="rsh-sub">{where}</span>}
-      {!r.gizli && <span className="rsl-tag">Herkese açık</span>}
+      {!r.gizli && <span className="rsl-tag">{tr("Herkese açık")}</span>}
       {cnt && (
         <span className="rsh-cnt">
           <b className={`rsh-c ${cnt[1] ? "" : "rsl-cnt-w"}`}>{cnt[0]}</b>
@@ -129,16 +131,16 @@ function NextCard({ r, onOpen }) {
       )}
       <span className="rsh-now rsl-facts">
         <span>
-          <span>Sporcu</span>
-          <b className={`rsh-c ${n ? "" : "rsl-amber"}`}>{n || "Seç"}</b>
+          <span>{tr("Sporcu")}</span>
+          <b className={`rsh-c ${n ? "" : "rsl-amber"}`}>{n || tr("Seç")}</b>
         </span>
         <span>
-          <span>Evrak</span>
-          <b className="rsh-c">{r.docsAt ? "Hazır" : "Yok"}</b>
+          <span>{tr("Evrak")}</span>
+          <b className="rsh-c">{tr(r.docsAt ? "Hazır" : "Yok")}</b>
         </span>
         <span>
-          <span>Yapılacak</span>
-          <b className={`rsh-c ${todo ? "rsl-amber" : ""}`}>{todo ? `${todo} iş` : "Tamam"}</b>
+          <span>{tr("Yapılacak")}</span>
+          <b className={`rsh-c ${todo ? "rsl-amber" : ""}`}>{todo ? tr("{n} iş", { n: todo }) : tr("Tamam")}</b>
         </span>
       </span>
     </button>
@@ -161,29 +163,29 @@ export function RaceList({ races, others = [], onOpen, head, title = false, extr
 
   return (
     <>
-      <section className="rsl-head pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Yarışlar">
+      <section className="rsl-head pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Yarışlar")}>
         {head}
         {title && (
           <>
-            <h1 className="rsl-title">Yarışlar</h1>
-            {races && list.length > 0 && <p className="rsl-sub">{[up.length && `${up.length} yaklaşan`, past.length && `${past.length} geçmiş`].filter(Boolean).join(" · ")}</p>}
+            <h1 className="rsl-title">{tr("Yarışlar")}</h1>
+            {races && list.length > 0 && <p className="rsl-sub">{[up.length && tr("{n} yaklaşan", { n: up.length }), past.length && tr("{n} geçmiş", { n: past.length })].filter(Boolean).join(" · ")}</p>}
           </>
         )}
       </section>
       {children}
-      {races && !list.length && !hidden && <p className="py-8 text-center text-[0.9375rem] text-mut">Henüz yarış yok</p>}
+      {races && !list.length && !hidden && <p className="py-8 text-center text-[0.9375rem] text-mut">{tr("Henüz yarış yok")}</p>}
       <div className="rsl-cols">
         <div>
           {next && (
             <section>
-              {!title && <h2 className="rsl-h">Sıradaki</h2>}
+              {!title && <h2 className="rsl-h">{tr("Sıradaki")}</h2>}
               <NextCard r={next} onOpen={onOpen} />
             </section>
           )}
-          {races && list.length > 0 && !up.length && <p className="py-6 text-center text-[0.9375rem] text-mut">Yaklaşan yarış yok</p>}
+          {races && list.length > 0 && !up.length && <p className="py-6 text-center text-[0.9375rem] text-mut">{tr("Yaklaşan yarış yok")}</p>}
           {rest.length > 0 && (
             <section>
-              <h2 className="rsl-h">Yaklaşan</h2>
+              <h2 className="rsl-h">{tr("Yaklaşan")}</h2>
               <div className="fs-list">
                 {rest.map((r) => (
                   <RaceRow key={r.id} r={r} onOpen={onOpen} />
@@ -196,10 +198,10 @@ export function RaceList({ races, others = [], onOpen, head, title = false, extr
           {past.length > 0 && (
             <section>
               <div className="rsl-h">
-                <h2>Geçmiş</h2>
+                <h2>{tr("Geçmiş")}</h2>
                 {past.length > PAST_N && (
                   <button type="button" onClick={() => setShowPast((v) => !v)} aria-expanded={showPast} data-press className="rsl-all">
-                    {showPast ? "Az" : "Tümü"}
+                    {tr(showPast ? "Az" : "Tümü")}
                   </button>
                 )}
               </div>

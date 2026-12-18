@@ -18,6 +18,7 @@ import { forecastFrom, lastForecastDay, loadRaceDay, raceDays, wxDays } from "./
 import { RacePlaceSheet } from "./RacePlace";
 import { saveRaceSpot } from "./races";
 import { useToast } from "@/components/ui/ToastProvider";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Yarışın havası, hava sayfasıyla aynı tasarım (Seyhun 2026-10-26: "bizim hava durumu sayfamızda kullandığımız tasarımın aynısı"):
 // üstte sıcaklık, gök, rüzgâr; altında aynı saat saat tablo (HourTable; yarış yerinin ölçümüyle; Seyhun 2026-11-03 "her yerde ortak tasarım"). Veri loadRaceDay (antrenman günü › Hava ile ortak).
@@ -62,11 +63,11 @@ export function DayChart({ rows: fcRows, day, at, marks = [] }) {
         </span>
         <span className="shrink-0 text-right leading-tight">
           <small className="block text-[0.75rem] text-white/65">
-            {windName(v.dir)[0]} {dirDeg(v.dir)} · {isToday && v !== top ? "şimdi" : `en sert ${top.hh}:00`}
+            {windName(v.dir)[0]} {dirDeg(v.dir)} · {isToday && v !== top ? tr("şimdi") : tr("en sert {h}:00", { h: top.hh })}
           </small>
           <b className="text-[1.375rem] font-bold tracking-[-.02em] tabular-nums">
             {kn(Math.round(v.wind), Math.round(v.gust))}
-            <span className="text-[0.8125rem] font-medium text-white/60"> kn</span>
+            <span className="text-[0.8125rem] font-medium text-white/60"> {tr("kn")}</span>
           </b>
         </span>
       </div>
@@ -81,7 +82,7 @@ export function DayChart({ rows: fcRows, day, at, marks = [] }) {
 // soluk kutular; üstlerinden ince ışık geçer (.ck-shim). Bir gün açıldıktan sonra başka güne geçerken alan son yüksekliğini korur.
 export function Wait() {
   return (
-    <div role="status" aria-label="Hava yükleniyor">
+    <div role="status" aria-label={tr("Hava yükleniyor")}>
       <div className="flex h-[2.6875rem] items-center gap-3">
         <span className="ck-shim h-9 w-16 rounded-xl" />
         <span className="flex-1 space-y-1.5">
@@ -127,7 +128,7 @@ export function RaceWx({ r, day = "", mini = false, pinned = "", onDay = null, m
   const ob = useWindObs(d.at, late ? "" : sel, today, true);
   if (!first || first > lastForecastDay(today)) return null;
   return (
-    <section className={fill ? "mt-4 flex flex-1 flex-col" : "mt-4"} aria-label="Yarış havası">
+    <section className={fill ? "mt-4 flex flex-1 flex-col" : "mt-4"} aria-label={tr("Yarış havası")}>
       {/* Gün değiştirme (Seyhun 2026-11-04 "bugün seçili, yarın / sonraki gün ileri geri"): tek satır ‹ Dün · Bugün · Yarın ›; kaydırmayla gün değişmez, tablo yalnız yana kayar.
           pinned: gün dışarıdan seçilir (Saha), satır çizilmez */}
       {!pinned && days.length > 1 && <DayNav sel={sel} days={days} today={today} onStep={step} />}
@@ -138,7 +139,7 @@ export function RaceWx({ r, day = "", mini = false, pinned = "", onDay = null, m
         ) : d.rows?.length ? (
           <DayChart rows={d.rows} day={sel} at={d.at} marks={marks} />
         ) : d.err ? (
-          <p className="m-auto text-center text-[0.875rem] text-white/70">Hava tahmini alınamadı.</p>
+          <p className="m-auto text-center text-[0.875rem] text-white/70">{tr("Hava tahmini alınamadı.")}</p>
         ) : (
           <Wait />
         )}
@@ -197,8 +198,8 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
   const cur = fc && (real ? { ...fc, wind: real.wind, gust: real.gust ?? fc.gust, dir: real.dir ?? fc.dir } : fc);
   const ts = rows ? rows.map((h) => h.t).filter((t) => t != null) : [];
   const rain = rows ? rainText(rows, isToday ? nowH : -1, isToday ? radar : null) : "";
-  const dname = (x) => new Date(`${x}T12:00:00`).toLocaleDateString("tr-TR", { weekday: "short", day: "numeric" }).replace(".", "");
-  const label = real ? `Ölçülen ${real.hh}:00` : isToday ? "Tahmin" : fc && fc === top ? `Tahmin · ${dname(sel)} · en sert ${top.hh}:00` : `Tahmin · ${dname(sel)}`;
+  const dname = (x) => new Date(`${x}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric" }).replace(".", "");
+  const label = real ? tr("Ölçülen {h}:00", { h: real.hh }) : isToday ? tr("Tahmin") : fc && fc === top ? `${tr("Tahmin")} · ${dname(sel)} · ${tr("en sert {h}:00", { h: top.hh })}` : `${tr("Tahmin")} · ${dname(sel)}`;
   const rid0 = !!r.id;
   const guess = !r.spot && !r.around?.venue; // yer ilçeden tahmin edildi: doğru mu diye sorulur
   const pickSpot = (x) => {
@@ -211,7 +212,7 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
   const mapOk = !late && !!d.at;
   const tools = rid0 || mapOk;
   return (
-    <section className="rsh-wx" aria-label="Yarış havası">
+    <section className="rsh-wx" aria-label={tr("Yarış havası")}>
       <div className="sh-wxp">
         {(cur || tools) && (
           <div className="rsh-wx-top">
@@ -226,31 +227,31 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
             </span>
             {rid0 && (
               <button type="button" onClick={() => setSheet(true)} data-press className={`rsh-wx-b ${guess || d.err ? "rsh-wx-b-ask" : ""}`}>
-                Yer
+                {tr("Yer")}
               </button>
             )}
             {mapOk && (
               <button type="button" onClick={() => flip("map")} aria-pressed={open.map} data-press className="rsh-wx-b">
-                Harita
+                {tr("Harita")}
               </button>
             )}
           </div>
         )}
         {late ? (
-          <p className="sh-wx-wait">Tahmin {new Date(`${forecastFrom(sel)}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} sonra çıkar</p>
+          <p className="sh-wx-wait">{tr("Tahmin {d} sonra çıkar", { d: new Date(`${forecastFrom(sel)}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" }) })}</p>
         ) : cur ? (
-          <button type="button" onClick={() => flip("wx")} aria-expanded={open.wx} className="sh-wx-now" aria-label="Saat saat hava">
+          <button type="button" onClick={() => flip("wx")} aria-expanded={open.wx} className="sh-wx-now" aria-label={tr("Saat saat hava")}>
             <span className="sh-wx-row">
               <WindArrow dir={cur.dir} size={34} color="var(--sh-lime)" className="sh-wx-ar" />
               <b className="sh-c sh-wx-big">
                 {Math.round(cur.wind ?? 0)}
-                <small>KN</small>
+                <small>{tr("KN")}</small>
               </b>
               <span className="sh-wx-info">
                 <b>
                   {windName(cur.dir)?.[0] || ""} {dirDeg(cur.dir)}
                 </b>
-                <span>sağanak {Math.round(cur.gust ?? cur.wind ?? 0)}</span>
+                <span>{tr("sağanak {n}", { n: Math.round(cur.gust ?? cur.wind ?? 0) })}</span>
               </span>
               {cur.t != null && (
                 <span className="sh-wx-t">
@@ -264,7 +265,7 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
             </span>
           </button>
         ) : (
-          <p className="sh-wx-wait">{d.err ? "Hava tahmini alınamadı" : "Hava yükleniyor…"}</p>
+          <p className="sh-wx-wait">{tr(d.err ? "Hava tahmini alınamadı" : "Hava yükleniyor…")}</p>
         )}
         {open.map && mapOk ? (
           <div className="rsh-wx-map">
@@ -273,7 +274,7 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
         ) : (
           rows && <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={() => flip("wx")} obs={near ? obs : []} radar={isToday ? radar : null} />
         )}
-        {rain && <p className="sh-wx-rain">Yağış · {rain}</p>}
+        {rain && <p className="sh-wx-rain">{tr("Yağış")} · {rain}</p>}
         {open.wx && rows && !open.map && (
           <div className="rsh-wx-open">
             <HourTable key={sel} rows={rows} date={sel} place={d.at} far className="mt-1" />
@@ -282,7 +283,7 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
         )}
       </div>
       {chips.length > 1 && (
-        <div className="sh-days rsh-days" role="tablist" aria-label="Yarış günleri">
+        <div className="sh-days rsh-days" role="tablist" aria-label={tr("Yarış günleri")}>
           {chips.map((x) => (
             <DayChip key={x} r={r} day={x} on={x === sel} today={today} onSel={() => setSel(x)} />
           ))}
@@ -303,7 +304,7 @@ function DayChip({ r, day, on, today, onSel }) {
   const x = new Date(`${day}T12:00:00`);
   return (
     <button type="button" role="tab" aria-selected={on} data-press onClick={onSel} className={`sh-day ${on ? "sh-day-on" : ""}`}>
-      {day === today ? "BUGÜN" : x.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "").toLocaleUpperCase("tr-TR")}
+      {day === today ? tr("BUGÜN") : x.toLocaleDateString(locale(), { weekday: "short" }).replace(".", "").toLocaleUpperCase(locale())}
       <b>{x.getDate()}</b>
       {rows.length > 0 && (
         <span className="sh-day-w" aria-hidden="true">
