@@ -9,6 +9,7 @@ import { denseArrows, regionSteps, regionUrl, shapeRegion, mmColor, pTone, rainS
 import { colorOf } from "@/lib/windMap";
 import { km } from "@/lib/windObs";
 import { PLACE, dirDeg, kn as knTxt, pointName, windName } from "./weather";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Bölge haritası (Seyhun 2026-10-28 "Evet, böyle yap", örnek bolge-haritasi): Yemek'teki gibi akıcı vektör harita (MapLibre, OpenFreeMap)
 // koyu "Fiord" görünümde; bulunduğun yer ortada. Üstte Rüzgâr · Yağış. Rüzgâr: ~5 km'de bir renkli oklar (renk şiddet, yön rüzgârın estiği yön)
@@ -26,9 +27,9 @@ const HM = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit"
 function dayName(day, today) {
   const t = Date.parse(`${today}T12:00:00Z`);
   const k = Math.round((Date.parse(`${day}T12:00:00Z`) - t) / 864e5);
-  if (k === -1) return "Dün";
-  if (k === 1) return "Yarın";
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" });
+  if (k === -1) return tr("Dün");
+  if (k === 1) return tr("Yarın");
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString(locale(), { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" });
 }
 
 async function loadGrid(p, day = "") {
@@ -256,62 +257,62 @@ export function RegionMap({ place, station, obs, day, onPick, startOpen = false,
 
   if (!full && !inline && mini)
     return (
-      <button type="button" onClick={() => (setErr(false), setFull(true))} aria-label="Bölge haritasını aç" className={`relative block w-full overflow-hidden rounded-[1.125rem] bg-[color:var(--rg-bg,#0f1f38)] active:scale-[.98] ${className || "h-24"}`}>
+      <button type="button" onClick={() => (setErr(false), setFull(true))} aria-label={tr("Bölge haritasını aç")} className={`relative block w-full overflow-hidden rounded-[1.125rem] bg-[color:var(--rg-bg,#0f1f38)] active:scale-[.98] ${className || "h-24"}`}>
         {/* maplibre kabı kendine position:relative verir (absolute ezilir, yükseklik 0 kalıyordu): kap, sabit boyutlu sarmalın içinde h-full */}
         <div className="pointer-events-none absolute inset-0">
           <div ref={box} className="h-full w-full" />
         </div>
-        {err && <span className="absolute inset-0 grid place-items-center text-[0.8125rem] text-[color:var(--rg-mut,rgba(255,255,255,.7))]">Harita açılamadı</span>}
+        {err && <span className="absolute inset-0 grid place-items-center text-[0.8125rem] text-[color:var(--rg-mut,rgba(255,255,255,.7))]">{tr("Harita açılamadı")}</span>}
       </button>
     );
   if (!full && !inline)
     return (
-      <button type="button" onClick={() => (setErr(false), setFull(true))} aria-label="Bölge haritasını aç" className="flex h-12 w-full items-center justify-center gap-2 rounded-[1.125rem] bg-[color:var(--rg-bg,#0f1f38)] text-[0.9375rem] font-semibold text-[color:var(--rg-fg,#fff)] active:scale-[.98]">
+      <button type="button" onClick={() => (setErr(false), setFull(true))} aria-label={tr("Bölge haritasını aç")} className="flex h-12 w-full items-center justify-center gap-2 rounded-[1.125rem] bg-[color:var(--rg-bg,#0f1f38)] text-[0.9375rem] font-semibold text-[color:var(--rg-fg,#fff)] active:scale-[.98]">
         <Icon name="map" className="size-[1.125rem]" />
-        Harita
+        {tr("Harita")}
       </button>
     );
   if (err)
     return (
-      <button type="button" onClick={() => (setErr(false), setFull(false))} aria-label="Bölge haritası" className="grid h-24 w-full place-items-center rounded-[1.125rem] bg-[color:var(--rg-bg,#0f1f38)] px-4 text-center text-[0.8125rem] text-[color:var(--rg-mut,rgba(255,255,255,.7))]">
-        Harita açılamadı. İnterneti kontrol et.
+      <button type="button" onClick={() => (setErr(false), setFull(false))} aria-label={tr("Bölge haritası")} className="grid h-24 w-full place-items-center rounded-[1.125rem] bg-[color:var(--rg-bg,#0f1f38)] px-4 text-center text-[0.8125rem] text-[color:var(--rg-mut,rgba(255,255,255,.7))]">
+        {tr("Harita açılamadı. İnterneti kontrol et.")}
       </button>
     );
   const here = grid ? nearest(grid.spots, place) : null;
   const ob = !other && step && step.kind !== "fc" && obs?.find((o) => o.hh === step.hh);
   let info = "";
   if (step && here) {
-    if (mode === "wind") info = step.i >= 0 ? `${windName(here.d[step.i])[0]} ${dirDeg(here.d[step.i])} ${knTxt(here.w[step.i], here.g[step.i])} kn${ob ? ` · ölçüm ${station?.name || ""} ${Math.round(ob.wind)} kn` : ""}` : "";
+    if (mode === "wind") info = step.i >= 0 ? `${tr(windName(here.d[step.i])[0])} ${dirDeg(here.d[step.i])} ${knTxt(here.w[step.i], here.g[step.i])} kn${ob ? ` · ${tr("ölçüm")} ${station?.name || ""} ${Math.round(ob.wind)} kn` : ""}` : "";
     else if (step.kind === "radar") info = "Radar";
     else {
       const top = Math.max(0, ...grid.spots.map((s) => s.mm[step.i] ?? 0));
       const pc = here.p?.[step.i];
       const share = rainShare(grid.spots, step.i);
-      info = top >= 0.1 ? `${pc != null ? `Burada %${pc} · ` : ""}çevrenin %${share}'inde yağış, en çok ${top >= 1 ? Math.round(top) : "<1"} mm/sa` : `Yağış yok${pc ? ` (ihtimal %${pc})` : ""}`;
+      info = top >= 0.1 ? `${pc != null ? `${tr("Burada %{p}", { p: pc })} · ` : ""}${tr("çevrenin %{s}'inde yağış, en çok {m} mm/sa", { s: share, m: top >= 1 ? Math.round(top) : "<1" })}` : `${tr("Yağış yok")}${pc ? ` (${tr("ihtimal %{p}", { p: pc })})` : ""}`;
     }
   }
   const nowPct = steps.length > 1 ? (Math.max(0, nowIx) / (steps.length - 1)) * 100 : 0;
   return (
-    <div className={inline ? `relative flex flex-col overflow-hidden rounded-[1.125rem] bg-[color:var(--rg-bg,#0f1f38)] text-[color:var(--rg-fg,#fff)] ${className}` : "fixed inset-0 z-[60] flex flex-col bg-[color:var(--rg-bg,#0f1f38)] pt-[env(safe-area-inset-top)]"} aria-label="Bölge haritası">
+    <div className={inline ? `relative flex flex-col overflow-hidden rounded-[1.125rem] bg-[color:var(--rg-bg,#0f1f38)] text-[color:var(--rg-fg,#fff)] ${className}` : "fixed inset-0 z-[60] flex flex-col bg-[color:var(--rg-bg,#0f1f38)] pt-[env(safe-area-inset-top)]"} aria-label={tr("Bölge haritası")}>
       <div className={inline ? "relative h-[18rem] min-h-[14rem] flex-1" : "relative min-h-0 flex-1"}>
         <div ref={box} className="h-full w-full" />
-        <div className="absolute left-2.5 top-2.5 flex rounded-full bg-[rgba(15,31,56,.78)] p-[3px] backdrop-blur" role="group" aria-label="Katman">
+        <div className="absolute left-2.5 top-2.5 flex rounded-full bg-[rgba(15,31,56,.78)] p-[3px] backdrop-blur" role="group" aria-label={tr("Katman")}>
           {[["wind", "Rüzgâr"], ["rain", "Yağış"]].map(([k, t]) => (
             <button key={k} type="button" aria-pressed={mode === k} onClick={() => (setMode(k), setSel(null), setPlay(false))} className={`h-7 rounded-full px-3 text-[0.8125rem] font-semibold ${mode === k ? "bg-white text-[#0b1a33]" : "text-white/75"}`}>
-              {t}
+              {tr(t)}
             </button>
           ))}
         </div>
         {mode === "rain" && step?.kind === "fc" && (
-          <div className="absolute left-2.5 top-12 flex rounded-full bg-[rgba(15,31,56,.78)] p-[3px] backdrop-blur" role="group" aria-label="Yağış gösterimi">
+          <div className="absolute left-2.5 top-12 flex rounded-full bg-[rgba(15,31,56,.78)] p-[3px] backdrop-blur" role="group" aria-label={tr("Yağış gösterimi")}>
             {[["p", "İhtimal"], ["mm", "Miktar"]].map(([k, t]) => (
               <button key={k} type="button" aria-pressed={by === k} onClick={() => setBy(k)} className={`h-7 rounded-full px-3 text-[0.8125rem] font-semibold ${by === k ? "bg-white text-[#0b1a33]" : "text-white/75"}`}>
-                {t}
+                {tr(t)}
               </button>
             ))}
           </div>
         )}
-        {!inline && <button type="button" onClick={() => (setFull(false), setPlay(false), setSel(null), onClose?.())} aria-label="Haritayı kapat" className="absolute right-2.5 top-2.5 grid size-9 place-items-center rounded-full bg-[rgba(15,31,56,.78)] text-white">
+        {!inline && <button type="button" onClick={() => (setFull(false), setPlay(false), setSel(null), onClose?.())} aria-label={tr("Haritayı kapat")} className="absolute right-2.5 top-2.5 grid size-9 place-items-center rounded-full bg-[rgba(15,31,56,.78)] text-white">
           <Icon name="x" className="size-4" />
         </button>}
       </div>
@@ -324,7 +325,7 @@ export function RegionMap({ place, station, obs, day, onPick, startOpen = false,
             <div className="absolute inset-x-0 top-[9px] h-1 rounded-full bg-[color:var(--rg-track,rgba(255,255,255,.18))]" />
             {!other && <div className="absolute left-0 top-[9px] h-1 rounded-full bg-[color:var(--rg-fg,#fff)]" style={{ width: `${nowPct}%` }} />}
             {!other && <div className="absolute top-1 h-3.5 w-0.5 bg-[#ff6b6b]" style={{ left: `${nowPct}%` }} />}
-            <input type="range" min={0} max={Math.max(0, steps.length - 1)} value={ix} onChange={(e) => (setPlay(false), setSel(+e.target.value))} aria-label="Zaman" className="ck-range absolute inset-x-0 top-0 h-6 w-full" />
+            <input type="range" min={0} max={Math.max(0, steps.length - 1)} value={ix} onChange={(e) => (setPlay(false), setSel(+e.target.value))} aria-label={tr("Zaman")} className="ck-range absolute inset-x-0 top-0 h-6 w-full" />
             {other ? (
               <div className="absolute inset-x-0 top-[1.15rem] text-[0.625rem] text-[color:var(--rg-mut,rgba(255,255,255,.6))]">
                 <span className="absolute left-0">00</span>
@@ -334,15 +335,15 @@ export function RegionMap({ place, station, obs, day, onPick, startOpen = false,
             ) : (
             <div className="absolute inset-x-0 top-[1.15rem] text-[0.625rem] text-[color:var(--rg-mut,rgba(255,255,255,.6))]">
               {/* "Şimdi" başa yakınken "−2 sa" ile üst üste biniyordu (Seyhun 2026-11-04): o zaman başlangıç yazısı yazılmaz */}
-              {nowPct >= 20 && <span className="absolute left-0">−2 sa</span>}
-              <span className="absolute whitespace-nowrap" style={{ left: `${nowPct}%`, transform: `translateX(-${nowPct < 20 ? Math.round(nowPct * 2.5) : 50}%)` }}>Şimdi</span>
+              {nowPct >= 20 && <span className="absolute left-0">{tr("−2 sa")}</span>}
+              <span className="absolute whitespace-nowrap" style={{ left: `${nowPct}%`, transform: `translateX(-${nowPct < 20 ? Math.round(nowPct * 2.5) : 50}%)` }}>{tr("Şimdi")}</span>
               <span className="absolute right-0">+24</span>
             </div>
             )}
           </div>
         </div>
         <p className="mt-1.5 truncate text-[0.8125rem] font-semibold">
-          {step ? (other ? `${dayName(other, today)} ${HM.format(step.at)}` : step.now ? `Şimdi ${HM.format(step.at)}` : HM.format(step.at)) : "…"}
+          {step ? (other ? `${dayName(other, today)} ${HM.format(step.at)}` : step.now ? `${tr("Şimdi")} ${HM.format(step.at)}` : HM.format(step.at)) : "…"}
           {info && <span className="font-medium text-[color:var(--rg-mut,rgba(255,255,255,.65))]"> · {info}</span>}
         </p>
       </div>

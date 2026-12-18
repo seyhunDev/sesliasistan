@@ -8,7 +8,7 @@ import { RegionMap } from "@/features/weather/RegionMap";
 import { NowRain } from "@/features/weather/NowRain";
 import { useRainRadar } from "@/features/weather/useRainRadar";
 import { radarRows } from "@/features/weather/rainLine";
-import { dirDeg, kn, sky, windName } from "@/features/weather/weather";
+import { dirDeg, kn, sky, skyLabel, windName } from "@/features/weather/weather";
 import { SkyIcon, WindArrow, WindChart, rainText } from "@/features/weather/WxPanel";
 import { todayStr } from "@/lib/utils/format";
 import "@/features/home/sporcu.css";
@@ -58,12 +58,12 @@ export function DayChart({ rows: fcRows, day, at, marks = [] }) {
       <div className="flex items-center gap-3">
         {v.t != null && <span className="shrink-0 text-[2.25rem] font-bold leading-none tracking-[-.04em] tabular-nums">{Math.round(v.t)}°</span>}
         <span className="min-w-0 flex-1 leading-tight">
-          <b className="block truncate text-[0.9375rem] font-semibold">{v.code != null ? sky(v.code, v.day).label : ""}</b>
+          <b className="block truncate text-[0.9375rem] font-semibold">{v.code != null ? skyLabel(v.code, v.day) : ""}</b>
           {ts.length > 0 && <small className="block truncate text-[0.8125rem] tabular-nums text-white/65">{Math.round(Math.min(...ts))}° / {Math.round(Math.max(...ts))}°</small>}
         </span>
         <span className="shrink-0 text-right leading-tight">
           <small className="block text-[0.75rem] text-white/65">
-            {windName(v.dir)[0]} {dirDeg(v.dir)} · {isToday && v !== top ? tr("şimdi") : tr("en sert {h}:00", { h: top.hh })}
+            {tr(windName(v.dir)[0])} {dirDeg(v.dir)} · {isToday && v !== top ? tr("şimdi") : tr("en sert {h}:00", { h: top.hh })}
           </small>
           <b className="text-[1.375rem] font-bold tracking-[-.02em] tabular-nums">
             {kn(Math.round(v.wind), Math.round(v.gust))}
@@ -253,7 +253,7 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
               </b>
               <span className="sh-wx-info">
                 <b>
-                  {windName(cur.dir)?.[0] || ""} {dirDeg(cur.dir)}
+                  {tr(windName(cur.dir)?.[0] || "")} {dirDeg(cur.dir)}
                 </b>
                 <span>{tr("sağanak {n}", { n: Math.round(cur.gust ?? cur.wind ?? 0) })}</span>
               </span>

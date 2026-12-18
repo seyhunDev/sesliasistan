@@ -9,6 +9,7 @@ import { rainSpan } from "./WindRibbon";
 import { WindArrow, WindChart, rainText, useObsRows } from "./WxPanel";
 import { dayWeather } from "@/lib/homeTiles";
 import "./havaKagit.css";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Hava kutusu, kâğıt görünümü (Seyhun 2026-12-08 "ana sayfada hava durumunu herkes için grafik olarak göstermeliyiz, gerçekleşeni de, konuma göre;
 // ana sayfa ve Hava sayfası tasarımı yenilensin"; örnek https://claude.ai/artifact/8scn6LYxRJhbb6Hp5sX6RC). Ana sayfa (her hesap türü) ve Hava
@@ -36,35 +37,35 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
   const open = onOpen || (() => (w ? router.push("/weather") : own.refresh(true)));
   // Ana sayfada (compact) Hava satırı açılınca grafik hemen görünür, altında 3 saatlik sade gösterge ve gün kareleri (Seyhun 2026-12-09 "Yap",
   // örnek https://claude.ai/artifact/Urer8zki5zYt6vzSV5pbpb: Windguru tarzı sade; kareye dokununca grafik o güne geçer)
-  const dname = isToday ? "" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric" });
+  const dname = isToday ? "" : new Date(`${date}T12:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric" });
   return (
-    <section className={`hk ${className}`} data-c={compact ? "1" : undefined} aria-label="Hava">
+    <section className={`hk ${className}`} data-c={compact ? "1" : undefined} aria-label={tr("Hava")}>
       <div className="hk-loc">
         <span className="hk-where">
           <i data-auto={place?.auto ? "1" : undefined} aria-hidden="true" />
-          {place ? `${place.auto ? "Konumun" : "Seçili yer"} · ${placeLabel(place)}` : ""}
+          {place ? `${tr(place.auto ? "Konumun" : "Seçili yer")} · ${placeLabel(place)}` : ""}
         </span>
         <button type="button" onClick={() => setPick(true)} data-press className="hk-chg">
-          Değiştir
+          {tr("Değiştir")}
         </button>
       </div>
       {cur ? (
-        <button type="button" onClick={compact ? () => setMore((v) => !v) : open} className="hk-now" aria-label={compact ? "Hava grafiği" : "Hava ayrıntısı"} aria-expanded={compact ? more : undefined}>
+        <button type="button" onClick={compact ? () => setMore((v) => !v) : open} className="hk-now" aria-label={tr(compact ? "Hava grafiği" : "Hava ayrıntısı")} aria-expanded={compact ? more : undefined}>
           <span className="hk-live">
-            {real ? `Ölçülen ${real.hh}:00` : "Tahmin"}
+            {real ? tr("Ölçülen {h}:00", { h: real.hh }) : tr("Tahmin")}
             {dname ? ` · ${dname}` : ""}
           </span>
           <span className="hk-row">
             <b className="hk-big num">
               {Math.round(cur.wind ?? 0)}
-              <small>kn</small>
+              <small>{tr("kn")}</small>
             </b>
             <span className="hk-info">
               <b>
-                <WindArrow dir={cur.dir} size={12} color="currentColor" /> {windName(cur.dir)?.[0] || ""} {dirDeg(cur.dir)}
+                <WindArrow dir={cur.dir} size={12} color="currentColor" /> {tr(windName(cur.dir)?.[0] || "")} {dirDeg(cur.dir)}
               </b>
               <span>
-                sağanak {Math.round(cur.gust ?? cur.wind ?? 0)}
+                {tr("sağanak {n}", { n: Math.round(cur.gust ?? cur.wind ?? 0) })}
               </span>
             </span>
             {cur.t != null && (
@@ -76,7 +77,7 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
           </span>
         </button>
       ) : (
-        <div className="hk-sk" role="status" aria-label="Hava yükleniyor">
+        <div className="hk-sk" role="status" aria-label={tr("Hava yükleniyor")}>
           <i className="shimmer hk-sk-a" />
           <i className="shimmer hk-sk-b" />
         </div>
@@ -84,9 +85,9 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
       {rows.length > 0 && <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} radar={isToday ? radar : null} maxKn={windTop(w)} colored bands={false} />}
       {rows.length > 0 && (
         <p className="hk-lg">
-          <span>tahmin</span>
-          <span data-k="g">sağanak</span>
-          {day.rows.length > 0 && <span data-k="o">ölçülen</span>}
+          <span>{tr("tahmin")}</span>
+          <span data-k="g">{tr("sağanak")}</span>
+          {day.rows.length > 0 && <span data-k="o">{tr("ölçülen")}</span>}
         </p>
       )}
       {compact && rows.length > 0 && <HourGauge rows={rows} />}
@@ -94,7 +95,7 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
       {rain && <p className="hk-rain">Yağış · {rain}</p>}
       {compact && (
         <button type="button" onClick={open} data-press className="hk-pg">
-          Hava sayfası
+          {tr("Hava sayfası")}
         </button>
       )}
       <PlacePicker open={pick} onClose={() => setPick(false)} />
@@ -109,32 +110,32 @@ export function HourGauge({ rows }) {
   const hs = GH.filter((h) => by[h]);
   if (!hs.length) return null;
   return (
-    <div className="hk-gg" style={{ gridTemplateColumns: `3.4rem repeat(${hs.length}, minmax(0, 1fr))` }} aria-label="Saat saat">
+    <div className="hk-gg" style={{ gridTemplateColumns: `3.4rem repeat(${hs.length}, minmax(0, 1fr))` }} aria-label={tr("Saat saat")}>
       <span />
       {hs.map((h) => (
         <span key={h} className="hk-gh">
           {h}
         </span>
       ))}
-      <span className="hk-gl">yön</span>
+      <span className="hk-gl">{tr("yön")}</span>
       {hs.map((h) => (
         <span key={h} className="hk-ga">
           <WindArrow dir={by[h].dir} size={13} color="currentColor" />
         </span>
       ))}
-      <span className="hk-gl">rüzgâr</span>
+      <span className="hk-gl">{tr("rüzgâr")}</span>
       {hs.map((h) => (
         <span key={h} className="hk-gk num" style={{ background: knColor(by[h].wind ?? 0) }}>
           {Math.round(by[h].wind ?? 0)}
         </span>
       ))}
-      <span className="hk-gl">sağanak</span>
+      <span className="hk-gl">{tr("sağanak")}</span>
       {hs.map((h) => (
         <span key={h} className="hk-gv num">
           {by[h].gust != null ? Math.round(by[h].gust) : "–"}
         </span>
       ))}
-      <span className="hk-gl">°C</span>
+      <span className="hk-gl">{tr("°C")}</span>
       {hs.map((h) => (
         <span key={h} className="hk-gv num">
           {by[h].t != null ? `${Math.round(by[h].t)}°` : "–"}
@@ -165,7 +166,7 @@ function Mini({ rows, top, hi }) {
 export function DaySquares({ w, days, date, today, onSel, scroll = false, boxRef = null }) {
   const top = Math.max(20, windTop(w) || 0);
   return (
-    <div ref={boxRef} className={`hk-sq ${scroll ? "hk-sq-x" : ""}`} style={scroll ? undefined : { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} aria-label="Günler">
+    <div ref={boxRef} className={`hk-sq ${scroll ? "hk-sq-x" : ""}`} style={scroll ? undefined : { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} aria-label={tr("Günler")}>
       {days.map((d) => {
         const all = dayHours(w, d) || [];
         const rows = all.filter((r) => r.hh >= "06" && r.hh <= "21");
@@ -178,20 +179,20 @@ export function DaySquares({ w, days, date, today, onSel, scroll = false, boxRef
         const tmax = ts.length ? Math.round(Math.max(...ts)) : null;
         const wet = rows.length > 0 && rainSpan(rows)?.here;
         const x = new Date(`${d}T12:00`);
-        const name = d === today ? "Bugün" : x.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "");
+        const name = d === today ? tr("Bugün") : x.toLocaleDateString(locale(), { weekday: "short" }).replace(".", "");
         return (
-          <button key={d} type="button" aria-pressed={d === date} data-press onClick={() => onSel?.(d)} className={`hk-sqd ${d === date ? "on" : ""} ${d < today ? "old" : ""}`} aria-label={x.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}>
+          <button key={d} type="button" aria-pressed={d === date} data-press onClick={() => onSel?.(d)} className={`hk-sqd ${d === date ? "on" : ""} ${d < today ? "old" : ""}`} aria-label={x.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}>
             <span className="hk-sqn">
               <b>{name}</b>
-              {wet ? <u aria-label="yağmur" /> : d !== today && <small className="num">{x.getDate()}</small>}
+              {wet ? <u aria-label={tr("yağmur")} /> : d !== today && <small className="num">{x.getDate()}</small>}
             </span>
             {rows.length > 1 ? <Mini rows={rows} top={top} hi={hi} /> : <span className="hk-sqc" />}
             <span className="hk-sqw num">
               {lo != null ? `${lo}–${hi}` : "–"}
-              <small> kn</small>
+              <small> {tr("kn")}</small>
             </span>
             <span className="hk-sqs num">
-              <span>{g != null ? `s ${g}` : ""}</span>
+              <span>{g != null ? `${tr("s")} ${g}` : ""}</span>
               <span>{tmax != null ? `${tmax}°` : ""}</span>
             </span>
           </button>
