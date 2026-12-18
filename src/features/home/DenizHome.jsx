@@ -292,7 +292,7 @@ export function Deniz({ inbox, onInbox }) {
         {admin && <Hesaplar />}
         <section className="dz-t dz-apps" aria-label={T("Uygulamalar")} style={{ "--i": 8 }}>
           <span className="dz-k">{T("Uygulamalar")}</span>
-          <Vitrin kare yonet={h.owner || h.coach} profile={h.profile} />
+          <Vitrin kare yonet={h.owner || h.coach} profile={h.profile} en={h.owner} />
         </section>
       </div>
     </div>

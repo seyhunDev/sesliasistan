@@ -34,3 +34,7 @@
 ## Ana sayfa animasyonları gerçekçi (örnek QL8poBRpiMA4XTcwyqomn8, "Yap")
 - public/vitrin/sail/live.js (Velora dosyası): SailLive.sail = hazır senaryo gerçek hızda, hepsi Optimist, iz + "kn"; SailLive.yonet = orsa-pupa antrenmanı (start hattı, şamandıra, laylinelar, tramolada yavaşlama, salınan rüzgâr, "1302 · 3,6 kn"). Ekranda değilken durur.
 - SailDay kare ve Vitrin YonetCard kare bunu kullanır; eski 7 sn'lik hızlandırılmış ön izleme ve üçgenli YonetArt yalnız eski geniş kartta kaldı. Sailing klasörü yeniden kopyalanırsa live.js silinmemeli.
+
+## Ana hesap: İngilizce kaldığın yer (örnek KYLnymoACYN1aSBXQ6XGML, "Yap" 2026-12-18)
+- EnKare ayrı dosya (features/home/EnKare.jsx; sporcu ana sayfası da onu kullanır). `genis`: Uygulamalar'da telefonda tam genişlik kart (kalıp, Türkçesi, Devam), iPad'de üç sütun (Uygulamalar 3/4 genişlik). Vitrin `en` (DenizHome h.owner).
+- Kalıp içi örnek ilerlemesi (on çizgi) yok: destede kalıp başına örnek sayısı tutulmuyor.

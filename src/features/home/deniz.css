@@ -135,3 +135,26 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
   .dz-t, .dz-dot, .dz-bub i, .dz-pl .on::before { animation: none; }
   .dz-bar i, .dz-ring .fg, .dz-wl svg { transition: none; }
 }
+
+/* İNGİLİZCE kaldığın yer (ana hesap Uygulamalar; EnKare genis, Seyhun 2026-12-18): telefonda iki animasyon karesinin altında tam genişlik,
+   iPad'de üçüncü sütun. Kalıp büyük ve ince, boşluk turuncu tonunda dolar, altında Türkçesi, Devam turuncu düğme. */
+.dz-apps .kg-apps-en .kg-app-en { grid-column: 1 / -1; }
+.dz-apps .kg-app-en .kg-app-t { display: none; }
+.dz-apps .kg-art.kg-en-w { aspect-ratio: auto; min-height: 10.5rem; padding: 2.4rem .95rem .9rem; gap: .4rem; justify-content: flex-end; }
+.kg-en-k { position: absolute; top: .75rem; left: .95rem; font-style: normal; font-size: .75rem; color: var(--dz-mut, rgba(235, 242, 250, .62)); }
+.dz-apps .kg-en-w > .kg-en-s { font-size: 1.3rem; font-weight: 300; line-height: 1.25; letter-spacing: -.01em; }
+.dz-apps .kg-art-en .sp-sl { color: #ffb38a; }
+.dz-apps .kg-art-en .sp-sl > span { border-bottom-color: rgba(255, 179, 138, .45); }
+.dz-apps .kg-en-tr { font-size: .82rem; color: var(--dz-mut, rgba(235, 242, 250, .62)); }
+.kg-en-go { align-self: flex-start; margin-top: .3rem; display: inline-flex; align-items: center; height: 2.1rem; padding: 0 .9rem; border-radius: 999px; background: #ff6b4a; color: #fff; font-weight: 600; font-size: .875rem; box-shadow: 0 3px 0 #c9472b; }
+.kg-en-w:active .kg-en-go { transform: translateY(3px); box-shadow: none; }
+@media (min-width: 48rem) {
+  .dz-grid .dz-apps:has(.kg-apps-en) { grid-column: span 3; }
+  .dz-apps .kg-apps.kg-apps-en { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dz-apps .kg-apps-en .kg-app-en { grid-column: auto; }
+  .dz-apps .kg-art.kg-en-w { aspect-ratio: 16 / 10; min-height: 0; padding: 2rem .85rem .75rem; gap: .3rem; }
+  .dz-apps .kg-en-w > .kg-en-s { font-size: 1.05rem; }
+  .dz-apps .kg-en-w .kg-en-k, .dz-apps .kg-en-w .kg-en-tr { display: none; }
+  .dz-apps .kg-app-en .kg-app-t { display: block; }
+  .kg-en-go { height: 1.85rem; font-size: .8rem; }
+}

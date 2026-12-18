@@ -6,7 +6,7 @@ import "./sporcu.css";
 import "./pano.css";
 import "./kagit.css";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useHesap } from "@/features/auth/useHesap";
 import { useBilgiDoc } from "@/features/bilgi/bilgiStore";
@@ -20,8 +20,6 @@ import "@/features/fitness/athleteFit.css";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { useNow } from "@/hooks/useNow";
 import { athleteNext, statusOf } from "@/lib/fitness/model";
-import { nextChunk, pathStats } from "@/lib/englishChunkStudy";
-import { DECK_KEY, cachedDeck } from "@/lib/englishWords";
 import { dayPlans } from "@/lib/homeTiles";
 import { weekdayOf } from "@/lib/agenda";
 import { isTraining } from "@/lib/trainingLog";
@@ -34,7 +32,7 @@ import { useTakipState } from "@/features/liveScreen/Takip";
 import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { SailDay } from "./SailDay";
 import { OtoKatil } from "./OtoKatil";
-import { lastChunk } from "@/features/words/EnHome";
+import { EnKare } from "./EnKare";
 import { useT } from "@/features/i18n/LangProvider";
 import { locale, t } from "@/lib/i18n";
 
@@ -53,14 +51,6 @@ import { locale, t } from "@/lib/i18n";
 // Katıl kartında yazı yok (Seyhun "her yerde antrenman yazıyor… sadece katıl, güzel bir butonla"): arkada sakin tekne videosu
 // (public/vitrin/katil.mp4, Sailing'in tekne çizimleriyle 20 sn döngü), ortada tek düğme. Yönet günü başlattıysa "Katıl", yalnız antrenman varsa "Tekne ekranı".
 const pad = (n) => String(n).padStart(2, "0");
-const noSub = () => () => {};
-const readDeck = () => {
-  try {
-    return localStorage.getItem(DECK_KEY) || "";
-  } catch {
-    return "";
-  }
-};
 const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const durText = (m) => (!m ? "" : m >= 60 ? t("{n} sa", { n: Math.round((m / 60) * 10) / 10 }) : t("{n} dk", { n: m }));
 
@@ -390,47 +380,6 @@ export function FitWide({ fit }) {
       </span>
       <span className="sh-wide-b">{T(fit.fin ? "Sonuç" : "Başla")}</span>
     </button>
-  );
-}
-
-// İngilizce: sıradaki kalıp büyük, boşluğu birkaç saniyede bir kendiliğinden dolar (ilk üç örnek), altında Türkçesi; sağ üstte bölüm ilerlemesi,
-// altta on çizgi ve Başla (doğrudan o kalıp: /english?k=kimlik). Sıradaki = kaldığın kalıp (öğrenilmediyse), yoksa Kalıplar'ın sıradakisi.
-// Sporcunun destesi kendi cihazında (wordData: ana hesap dışındakiler localStorage), ana hesabın destesine karışmaz.
-const tailOf = (c) => (c.tail ? (/^[?.!,]/.test(c.tail) ? c.tail : ` ${c.tail}`) : ".");
-function EnKare() {
-  const T = useT();
-  const raw = useSyncExternalStore(noSub, readDeck, () => null); // sunucuda yok; cihazda deste metni
-  const v = useMemo(() => {
-    if (raw === null) return null;
-    const deck = cachedDeck();
-    const last = lastChunk();
-    const c = last && deck?.chunks?.[last.id]?.st !== "known" ? last : nextChunk(deck, { today: todayStr(), path: "kalip" });
-    if (!c) return null;
-    return { c, fills: (c.fills || []).slice(0, 3), st: pathStats(deck, c.path || "kalip") };
-  }, [raw]);
-  if (!v) return null;
-  const { c, fills, st } = v;
-  return (
-    <div className="kg-app">
-      <Link href={`/english?k=${c.id}`} data-press className="kg-art kg-art-en" aria-label={T("İngilizce, sıradaki kalıp")}>
-        <em className="num">
-          {st.done} / {st.total}
-        </em>
-        <span lang="en">
-          {c.head}{" "}
-          <span className="kg-nw">
-            <span className="sp-sl" data-n={fills.length}>
-              {fills.length ? fills.map((f) => <span key={f[0]}>{f[0]}</span>) : <span>…</span>}
-            </span>
-            {tailOf(c)}
-          </span>
-        </span>
-      </Link>
-      <Link href={`/english?k=${c.id}`} className="kg-app-t">
-        <b>{T("İngilizce")}</b>
-        <small>{fills[0]?.[2] || c.tr}</small>
-      </Link>
-    </div>
   );
 }
 
