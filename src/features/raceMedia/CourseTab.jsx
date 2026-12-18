@@ -311,7 +311,7 @@ function AddBody({ at, c, onAdd, pick0 = 0, onVoice = null }) {
   const use = () => (live !== null && setDeg(live), setComp(false));
   const row = (name, val, minus, plus, off = false) => (
     <div className="flex h-14 items-center border-t border-line pl-3.5 pr-1.5 first:border-t-0">
-      <span className="flex-1 text-[0.9375rem] font-semibold text-fg2">{name}</span>
+      <span className="flex-1 text-[0.9375rem] font-semibold text-fg2">{tr(name)}</span>
       <button type="button" aria-label={`${name} azalt`} onClick={minus} data-press className={`${step} w-11`}>−</button>
       <b className={`min-w-[5.5rem] text-center tabular-nums ${off ? "text-[0.9375rem] font-semibold text-mut" : "text-[1.375rem] font-bold"}`}>{val}</b>
       <button type="button" aria-label={`${name} artır`} onClick={plus} data-press className={`${step} w-11`}>+</button>
@@ -363,9 +363,9 @@ function AddBody({ at, c, onAdd, pick0 = 0, onVoice = null }) {
         <div className="min-w-0">
           {wind && (
             <div className="mt-4 overflow-hidden rounded-2xl bg-bg/60">
-              {row(tr("Hız"), tr("{n} kn", { n: kn }), () => setKn((v) => Math.max(0, v - 1)), () => setKn((v) => Math.min(60, v + 1)))}
-              {row(tr("Sağanak"), gust === null ? tr("Yok") : tr("{n} kn", { n: gust }), () => setGust((v) => (v === null || v - 1 <= kn ? null : v - 1)), () => setGust((v) => Math.min(60, v === null ? kn + 4 : v + 1)), gust === null)}
-              {row(tr("Aralık"), span ? `${deg}–${norm(deg + span)}°` : tr("Yok"), () => setSpan((v) => Math.max(0, v - 5)), () => setSpan((v) => Math.min(90, v + 5)), !span)}
+              {row("Hız", tr("{n} kn", { n: kn }), () => setKn((v) => Math.max(0, v - 1)), () => setKn((v) => Math.min(60, v + 1)))}
+              {row("Sağanak", gust === null ? tr("Yok") : tr("{n} kn", { n: gust }), () => setGust((v) => (v === null || v - 1 <= kn ? null : v - 1)), () => setGust((v) => Math.min(60, v === null ? kn + 4 : v + 1)), gust === null)}
+              {row("Aralık", span ? `${deg}–${norm(deg + span)}°` : tr("Yok"), () => setSpan((v) => Math.max(0, v - 5)), () => setSpan((v) => Math.min(90, v + 5)), !span)}
             </div>
           )}
           <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-bg/60 p-1">
