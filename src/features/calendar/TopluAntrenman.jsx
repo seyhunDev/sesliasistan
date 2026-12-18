@@ -10,6 +10,7 @@ import { todayStr } from "@/lib/utils/format";
 import { KimlerPick, useKimler } from "./Kimler";
 import { audLabel } from "@/lib/kimler";
 import { WEEKDAYS, bulkGroups, groupLine, bulkDrafts, bulkPlan, bulkSummary, monthLabel, monthsAhead } from "@/lib/topluAntrenman";
+import { locale, t as tr } from "@/lib/i18n";
 
 // Toplu antrenman penceresi (Seyhun 2026-11-26; örnek project-files/toplu-antrenman/ornek.html):
 // aylar · Hafta sonu / Hafta içi / Gün seç · "Bayram ve resmi tatiller de" · saat · ad · yer → "N antrenman ekle".
@@ -42,7 +43,7 @@ export function TopluAntrenman({ open, onClose, prefill, month }) {
   const put = (p) => setF((x) => ({ ...x, ...p }));
   const flip = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const r = useMemo(() => bulkPlan({ ...f, from: today }, plans), [f, plans, today]);
-  const sum = bulkSummary(r);
+  const sum = bulkSummary(r, tr, locale());
   const n = r.add.length;
 
   const save = async () => {
@@ -52,21 +53,21 @@ export function TopluAntrenman({ open, onClose, prefill, month }) {
     onClose();
     const sid = res.seriesId;
     navigator.vibrate?.(10);
-    toast(`${n} antrenman eklendi${f.aud ? ` · ${audLabel(f.aud)}` : ""}`, sid ? { duration: 8000, action: { label: "Geri al", onClick: () => deleteSeries(sid, "").then((k) => k && toast("Geri alındı")) } } : undefined);
+    toast(`${tr("{n} antrenman eklendi", { n })}${f.aud ? ` · ${audLabel(f.aud, tr)}` : ""}`, sid ? { duration: 8000, action: { label: "Geri al", onClick: () => deleteSeries(sid, "").then((k) => k && toast("Geri alındı")) } } : undefined);
   };
 
   return (
     <SheetTone.Provider value="sahne">
-      <Sheet open={open} onClose={onClose} title="Toplu antrenman" footer={tab === "new" ? <SheetActions onCancel={onClose} yes={n ? `${n} antrenman ekle` : "Ekle"} onYes={save} disabled={!n} /> : null}>
+      <Sheet open={open} onClose={onClose} title="Toplu antrenman" footer={tab === "new" ? <SheetActions onCancel={onClose} yes={n ? tr("{n} antrenman ekle", { n }) : "Ekle"} onYes={save} disabled={!n} /> : null}>
         {groups.length > 0 && (
           <div className="tb mb-3">
             <div className="tb-seg tb-seg2" role="radiogroup">
               {[
                 ["new", "Yeni"],
-                ["list", `Eklenenler · ${groups.length}`],
+                ["list", `${tr("Eklenenler")} · ${groups.length}`],
               ].map(([k, l]) => (
                 <button key={k} type="button" role="radio" aria-checked={tab === k} onClick={() => setTab(k)}>
-                  {l}
+                  {tr(l)}
                 </button>
               ))}
             </div>
@@ -77,21 +78,21 @@ export function TopluAntrenman({ open, onClose, prefill, month }) {
         ) : (
         <div className="tb">
           <div>
-            <div className="tb-k">Aylar</div>
+            <div className="tb-k">{tr("Aylar")}</div>
             <div className="tb-chips">
               {all.map((m) => (
                 <button key={m} type="button" data-press aria-pressed={f.months.includes(m)} className="tb-chip" onClick={() => put({ months: flip(f.months, m) })}>
-                  {monthLabel(m)}
+                  {monthLabel(m, locale())}
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <div className="tb-k">Günler</div>
+            <div className="tb-k">{tr("Günler")}</div>
             <div className="tb-seg" role="radiogroup">
               {MODES.map(([k, l]) => (
                 <button key={k} type="button" role="radio" aria-checked={f.mode === k} onClick={() => put({ mode: k })}>
-                  {l}
+                  {tr(l)}
                 </button>
               ))}
             </div>
@@ -99,7 +100,7 @@ export function TopluAntrenman({ open, onClose, prefill, month }) {
               <div className="tb-chips mt-2">
                 {WEEKDAYS.map(([d, l]) => (
                   <button key={d} type="button" data-press aria-pressed={f.days.includes(d)} className="tb-chip" onClick={() => put({ days: flip(f.days, d) })}>
-                    {l}
+                    {tr(l)}
                   </button>
                 ))}
               </div>
@@ -107,23 +108,23 @@ export function TopluAntrenman({ open, onClose, prefill, month }) {
           </div>
           <KimlerPick value={f.aud} onChange={(aud) => put({ aud })} classes={kim.classes} />
           <button type="button" role="switch" aria-checked={f.holidays} className="tb-row" onClick={() => put({ holidays: !f.holidays })}>
-            <span>Bayram ve resmi tatiller de</span>
+            <span>{tr("Bayram ve resmi tatiller de")}</span>
             <i className="tb-tg" />
           </button>
           <div className="tb-row">
-            <span>Saat</span>
+            <span>{tr("Saat")}</span>
             <span className="tb-tm">
-              <input type="time" aria-label="Başlama saati" value={f.time} onChange={(e) => put({ time: e.target.value })} />
+              <input type="time" aria-label={tr("Başlama saati")} value={f.time} onChange={(e) => put({ time: e.target.value })} />
               <span>–</span>
-              <input type="time" aria-label="Bitiş saati" value={f.endTime} onChange={(e) => put({ endTime: e.target.value })} />
+              <input type="time" aria-label={tr("Bitiş saati")} value={f.endTime} onChange={(e) => put({ endTime: e.target.value })} />
             </span>
           </div>
           <label className="tb-row">
-            <span>Ad</span>
+            <span>{tr("Ad")}</span>
             <input value={f.title} onChange={(e) => put({ title: e.target.value })} maxLength={80} />
           </label>
           <label className="tb-row">
-            <span>Yer</span>
+            <span>{tr("Yer")}</span>
             <input value={f.place} onChange={(e) => put({ place: e.target.value })} maxLength={80} />
           </label>
           <div className="tb-sum" aria-live="polite">
@@ -149,7 +150,7 @@ function Eklenenler({ groups }) {
             <button type="button" data-press="row" className="tb-row tb-grp" aria-expanded={open === g.id} onClick={() => setOpen(open === g.id ? "" : g.id)}>
               <span className="tb-rn">
                 {g.title}
-                <small>{[groupLine(g), g.aud && audLabel(g.aud)].filter(Boolean).join(" · ")}</small>
+                <small>{[groupLine(g, tr, locale()), g.aud && audLabel(g.aud, tr)].filter(Boolean).join(" · ")}</small>
               </span>
             </button>
             {open === g.id && <GroupEdit key={g.id} g={g} onDone={() => setOpen("")} />}
@@ -175,33 +176,33 @@ function GroupEdit({ g, onDone }) {
   const drop = async () => {
     if (!ask) return setAsk(true);
     const k = await deleteSeries(g.id, "");
-    if (k) toast(`${k} antrenman silindi`);
+    if (k) toast(tr("{n} antrenman silindi", { n: k }));
     onDone();
   };
   return (
     <div className="tb tb-ge">
       <div className="tb-row">
-        <span>Saat</span>
+        <span>{tr("Saat")}</span>
         <span className="tb-tm">
-          <input type="time" aria-label="Başlama saati" value={f.time} onChange={(e) => put({ time: e.target.value })} />
+          <input type="time" aria-label={tr("Başlama saati")} value={f.time} onChange={(e) => put({ time: e.target.value })} />
           <span>–</span>
-          <input type="time" aria-label="Bitiş saati" value={f.endTime} onChange={(e) => put({ endTime: e.target.value })} />
+          <input type="time" aria-label={tr("Bitiş saati")} value={f.endTime} onChange={(e) => put({ endTime: e.target.value })} />
         </span>
       </div>
       <label className="tb-row">
-        <span>Ad</span>
+        <span>{tr("Ad")}</span>
         <input value={f.title} onChange={(e) => put({ title: e.target.value })} maxLength={80} />
       </label>
       <label className="tb-row">
-        <span>Yer</span>
+        <span>{tr("Yer")}</span>
         <input value={f.place} onChange={(e) => put({ place: e.target.value })} maxLength={80} />
       </label>
       <div className="tb-acts">
         <button type="button" data-press className="tb-btn tb-del" onClick={drop}>
-          {ask ? `Emin misin? ${g.n} antrenmanı sil` : "Hepsini sil"}
+          {ask ? tr("Emin misin? {n} antrenmanı sil", { n: g.n }) : tr("Hepsini sil")}
         </button>
         <button type="button" data-press className="tb-btn tb-ok" disabled={!changed} onClick={save}>
-          Hepsine kaydet
+          {tr("Hepsine kaydet")}
         </button>
       </div>
     </div>

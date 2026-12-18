@@ -8,14 +8,16 @@ const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz"
 const DAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 const D = (s) => new Date(`${s}T12:00:00`);
 const hm = (t) => (/^\d{1,2}:\d{2}/.test(t || "") ? t.slice(0, 5).padStart(5, "0") : "");
-export const monthTitle = (ym) => `${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
-export const periodTitle = (months) => {
+// loc verilirse ay adı o dilde (ekran); PDF Türkçe
+const monName = (ym, loc) => (loc ? D(`${ym}-15`).toLocaleDateString(loc, { month: "long" }) : MONTHS[+ym.slice(5) - 1]);
+export const monthTitle = (ym, loc) => `${monName(ym, loc)} ${ym.slice(0, 4)}`;
+export const periodTitle = (months, loc) => {
   const s = [...months].sort();
   if (!s.length) return "";
-  if (s.length === 1) return monthTitle(s[0]);
+  if (s.length === 1) return monthTitle(s[0], loc);
   const a = s[0];
   const b = s.at(-1);
-  return a.slice(0, 4) === b.slice(0, 4) ? `${MONTHS[+a.slice(5) - 1]} – ${monthTitle(b)}` : `${monthTitle(a)} – ${monthTitle(b)}`;
+  return a.slice(0, 4) === b.slice(0, 4) ? `${monName(a, loc)} – ${monthTitle(b, loc)}` : `${monthTitle(a, loc)} – ${monthTitle(b, loc)}`;
 };
 
 // Seçilen kitle (sel) bu planın kitlesini kapsıyor mu: kitlesiz plan herkese; planın belirttiği takım/sınıf, seçimde o boyut
@@ -234,10 +236,12 @@ export function fitLines(fit) {
   return out.map((x) => ({ label: x.dows.map((n) => WK[n - 1]).join(", "), name: x.main ? x.name : `${x.name} · yardımcı`, main: x.main }));
 }
 // Kısa özet: "her gün", "Pzt–Cum", "Sal, Per"
-export function fitSpan(fit) {
+// t: ekranda seçili dil (lib/i18n t); verilmezse Türkçe (PDF)
+export function fitSpan(fit, t = (s) => s) {
   const ds = (fit?.days || []).map((d) => d.dow);
   if (!ds.length) return "";
-  if (ds.length === 7) return "her gün";
+  if (ds.length === 7) return t("her gün");
   const run = ds.every((n, i) => !i || n === ds[i - 1] + 1);
-  return run && ds.length > 2 ? `${WK[ds[0] - 1]}–${WK[ds.at(-1) - 1]}` : ds.map((n) => WK[n - 1]).join(", ");
+  const w = (n) => t(WK[n - 1]);
+  return run && ds.length > 2 ? `${w(ds[0])}–${w(ds.at(-1))}` : ds.map(w).join(", ");
 }
