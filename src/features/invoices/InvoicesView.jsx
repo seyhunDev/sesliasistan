@@ -15,6 +15,7 @@ import { input } from "@/features/inventory/ItemForm";
 import { todayStr } from "@/lib/utils/format";
 import { STATE, TL, amountText, cleanIban, payText, shortDay, stateOf, summaryOf, taskDone } from "@/lib/invoices";
 import { bankCheck, createInvoice, deleteInvoice, ensureTask, loadInvoices, openInvoiceFile, prepFile, readInvoice, replaceFile, setPaid, shareInvoiceFile, syncIndex, updateInvoice } from "./invoiceData";
+import { t as tr, locale } from "@/lib/i18n";
 
 const lab = "block text-[0.75rem] font-medium text-mut";
 const dateFix = "appearance-none [&::-webkit-date-and-time-value]:text-left";
@@ -117,7 +118,7 @@ export function useInvoiceDesk(orgId) {
     try {
       prepared = await prepFile(file);
     } catch (err) {
-      return toast(err.message || "Dosya okunamadı");
+      return toast(err.message || tr("Dosya okunamadı"));
     }
     setAdd({ form: blank(), prepared, reading: true, assignee: "" });
     try {
@@ -138,9 +139,9 @@ export function useInvoiceDesk(orgId) {
       const inv = await createInvoice(orgId, f, add.prepared, me, add.assignee);
       setList((p) => [inv, ...(p || []).filter((x) => x.id !== inv.id)]);
       setAdd(null);
-      toast(add.assignee ? `Kaydedildi, ${nameOf?.(add.assignee) || "görevliye"} bildirim gitti` : "Kaydedildi, görevlere de eklendi");
+      toast(add.assignee ? tr("Kaydedildi, {n} bildirim gitti", { n: nameOf?.(add.assignee) || tr("görevliye") }) : tr("Kaydedildi, görevlere de eklendi"));
     } catch (err) {
-      toast(err.message || "Kaydedilemedi");
+      toast(err.message || tr("Kaydedilemedi"));
     }
     setSaving(false);
   }
@@ -153,15 +154,15 @@ export function useInvoiceDesk(orgId) {
       setGuesses(r.guesses);
       toast(
         !r.sources
-          ? "Banka maili bulunamadı (Gmail betiği kurulu mu?)"
+          ? tr("Banka maili bulunamadı (Gmail betiği kurulu mu?)")
           : r.paid.length
             ? `${r.paid.length} fatura bankada ödenmiş görünüyor, ödendi yazıldı`
             : r.guesses.length
-              ? "Kesin eşleşme yok, aşağıdaki önerilere bak"
-              : "Bankada açık faturalara uyan ödeme bulunamadı",
+              ? tr("Kesin eşleşme yok, aşağıdaki önerilere bak")
+              : tr("Bankada açık faturalara uyan ödeme bulunamadı"),
       );
     } catch (err) {
-      toast(err.message || "Banka hareketleri okunamadı");
+      toast(err.message || tr("Banka hareketleri okunamadı"));
     }
     setChecking(false);
   }
@@ -194,8 +195,8 @@ export function useInvoiceDesk(orgId) {
                 <Icon name={icon} className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <b className="block text-[0.9375rem] font-semibold">{title}</b>
-                <small className="block text-[0.8125rem] text-mut">{sub}</small>
+                <b className="block text-[0.9375rem] font-semibold">{tr(title)}</b>
+                <small className="block text-[0.8125rem] text-mut">{tr(sub)}</small>
               </span>
             </button>
           ))}
@@ -207,16 +208,16 @@ export function useInvoiceDesk(orgId) {
           <div className="pb-4">
             {add.reading ? (
               <div className="flex items-center gap-3 rounded-2xl bg-bg px-4 py-4 text-[0.875rem]">
-                <Icon name="load" className="size-5 animate-spin text-acc" /> Fatura okunuyor…
+                <Icon name="load" className="size-5 animate-spin text-acc" /> {tr("Fatura okunuyor…")}
               </div>
             ) : (
               <>
                 {add.error && <p className="mb-3 rounded-xl bg-rec/10 px-3 py-2 text-[0.8125rem] text-rec">{add.error}</p>}
                 <InvoiceForm form={add.form} set={(form) => setAdd((a) => ({ ...a, form }))} />
                 <Assignee members={members} value={add.assignee} onChange={(assignee) => setAdd((a) => ({ ...a, assignee }))} />
-                <p className="mt-2 text-[0.75rem] leading-snug text-mut">Görevlere &quot;Fatura öde&quot; olarak eklenir. Görevli seçersen ona tutar, son gün ve IBAN ile bildirim gider; sonra da seçebilirsin.</p>
+                <p className="mt-2 text-[0.75rem] leading-snug text-mut">{tr("Görevlere “Fatura öde” olarak eklenir. Görevli seçersen ona tutar, son gün ve IBAN ile bildirim gider; sonra da seçebilirsin.")}</p>
                 <Button className="mt-4" onClick={save} loading={saving}>
-                  Kaydet
+                  {tr("Kaydet")}
                 </Button>
               </>
             )}
@@ -240,11 +241,11 @@ export function useInvoiceDesk(orgId) {
               let inv = current;
               if (!taskOf(inv)) inv = await ensureTask(orgId, inv, me).then((n) => (replace(n), n));
               await updateRecord("task", inv.taskId, { assignees: uid ? [uid] : [] }, { name: me.name });
-              toast(uid ? `${nameOf?.(uid) || "Görevliye"} bildirim gitti` : "Görevli kaldırıldı");
+              toast(uid ? tr("{n} bildirim gitti", { n: nameOf?.(uid) || tr("Görevliye") }) : tr("Görevli kaldırıldı"));
             }}
             onReplaceFile={() => replaceRef.current?.click()}
             onDelete={async () => {
-              if (!(await confirmAsk({ title: "Fatura silinsin mi?", text: "Dosyası ve görevi de silinir." }))) return;
+              if (!(await confirmAsk({ title: tr("Fatura silinsin mi?"), text: tr("Dosyası ve görevi de silinir.") }))) return;
               await deleteInvoice(orgId, current).catch(() => toast("Silinemedi"));
               setList((p) => p.filter((x) => x.id !== current.id));
               setOpenId("");
@@ -264,7 +265,7 @@ export function useInvoiceDesk(orgId) {
               replace(await replaceFile(orgId, current, await prepFile(file)));
               toast("Dosya eklendi");
             } catch (err) {
-              toast(err.message || "Dosya eklenemedi");
+              toast(err.message || tr("Dosya eklenemedi"));
             }
           }}
         />
@@ -296,10 +297,10 @@ export function InvoicePanel({ desk, tab = "open" }) {
                 </p>
                 <div className="mt-2.5 flex gap-2">
                   <button onClick={() => confirmGuess(g, false)} data-press className="btn btn-secondary btn-sm h-10 flex-1">
-                    Değil
+                    {tr("Değil")}
                   </button>
                   <button onClick={() => confirmGuess(g, true)} data-press className="btn btn-primary btn-sm h-10 flex-1">
-                    Ödendi
+                    {tr("Ödendi")}
                   </button>
                 </div>
               </div>
@@ -311,10 +312,10 @@ export function InvoicePanel({ desk, tab = "open" }) {
       {!list ? (
         <Loading />
       ) : !shown.length ? (
-        <Empty icon="receipt" title={list.length ? "Bu listede fatura yok" : "Henüz fatura yok"} />
+        <Empty icon="receipt" title={list.length ? tr("Bu listede fatura yok") : tr("Henüz fatura yok")} />
       ) : (
         <section>
-          <ListHead title={{ open: "Ödenmedi", paid: "Ödendi", all: "Faturalar" }[tab] || "Faturalar"} count={shown.length} />
+          <ListHead title={{ open: "Ödenmedi", paid: "Ödendi", all: "Faturalar" }[tab] || tr("Faturalar")} count={shown.length} />
           <div className="divide-y divide-line overflow-hidden rounded-[1.25rem] border border-line bg-card">
             {shown.map((inv) => (
               <InvoiceRow key={inv.id} inv={inv} desk={desk} />
@@ -337,14 +338,14 @@ export function InvoiceRow({ inv, desk, badge }) {
     <button onClick={() => desk.open(inv.id)} data-press="row" className="flex min-h-[3.5rem] w-full items-center gap-3 bg-card px-3.5 py-2.5 text-left">
       <span className={`w-[3px] self-stretch rounded-full ${BAR[st] || "bg-line"}`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <b className="block truncate text-[0.9375rem] font-semibold">{inv.seller || "Fatura"}</b>
+        <b className="block truncate text-[0.9375rem] font-semibold">{inv.seller || tr("Fatura")}</b>
         <small className="block truncate text-[0.8125rem] text-mut">
-          {[badge && "Fatura", st === "paid" ? inv.paidAt && `Ödendi ${shortDay(inv.paidAt)}` : inv.due && `Son gün ${shortDay(inv.due)}`, who ? `Görevli: ${who}` : st !== "paid" && "Görevli yok", inv.desc].filter(Boolean).join(" · ")}
+          {[badge && tr("Fatura"), st === "paid" ? inv.paidAt && tr("Ödendi {n}", { n: shortDay(inv.paidAt, locale()) }) : inv.due && tr("Son gün {n}", { n: shortDay(inv.due, locale()) }), who ? tr("Görevli: {n}", { n: who }) : st !== "paid" && tr("Görevli yok"), inv.desc].filter(Boolean).join(" · ")}
         </small>
       </span>
       <span className="shrink-0 text-right">
         <b className="block text-[0.9375rem] font-bold tabular-nums">{amountText(inv)}</b>
-        <small className={`block text-[0.75rem] font-semibold ${STATE_TX[st] || "text-mut"}`}>{STATE[st]}</small>
+        <small className={`block text-[0.75rem] font-semibold ${STATE_TX[st] || "text-mut"}`}>{tr(STATE[st])}</small>
       </span>
     </button>
   );
@@ -355,37 +356,37 @@ function InvoiceForm({ form, set }) {
   return (
     <div className="space-y-3">
       <label className={lab}>
-        Firma
+        {tr("Firma")}
         <input {...f("seller")} maxLength={120} className={`mt-1.5 ${input}`} />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className={lab}>
-          Tutar ({form.currency || "TL"})
+          {tr("Tutar ({n})", { n: form.currency || "TL" })}
           <input {...f("amount")} inputMode="decimal" placeholder="0,00" className={`mt-1.5 ${input} tabular-nums`} />
         </label>
         <label className={lab}>
-          Fatura no
+          {tr("Fatura no")}
           <input {...f("no")} maxLength={40} className={`mt-1.5 ${input}`} />
         </label>
         <label className={lab}>
-          Fatura tarihi
+          {tr("Fatura tarihi")}
           <input type="date" {...f("date")} className={`mt-1.5 ${input} ${dateFix}`} />
         </label>
         <label className={lab}>
-          Son ödeme
+          {tr("Son ödeme")}
           <input type="date" {...f("due")} className={`mt-1.5 ${input} ${dateFix}`} />
         </label>
       </div>
       <label className={lab}>
-        IBAN
-        <input {...f("iban")} maxLength={40} placeholder="TR.." className={`mt-1.5 ${input} tabular-nums`} />
+        {tr("IBAN")}
+        <input {...f("iban")} maxLength={40} placeholder={tr("TR..")} className={`mt-1.5 ${input} tabular-nums`} />
       </label>
       <label className={lab}>
-        Ne için
+        {tr("Ne için")}
         <input {...f("desc")} maxLength={80} className={`mt-1.5 ${input}`} />
       </label>
       <label className={lab}>
-        Not
+        {tr("Not")}
         <input {...f("note")} maxLength={500} className={`mt-1.5 ${input}`} />
       </label>
     </div>
@@ -395,9 +396,9 @@ function InvoiceForm({ form, set }) {
 function Assignee({ members, value, onChange }) {
   return (
     <label className={`${lab} mt-3`}>
-      Görevli (ödemeyi yapacak kişi)
+      {tr("Görevli (ödemeyi yapacak kişi)")}
       <select value={value || ""} onChange={(e) => onChange(e.target.value)} className={`mt-1.5 ${input}`}>
-        <option value="">Şimdilik yok</option>
+        <option value="">{tr("Şimdilik yok")}</option>
         {members.map((m) => (
           <option key={m.uid} value={m.uid}>
             {m.name || m.email}
@@ -419,78 +420,78 @@ function Detail({ inv, orgId, task, members, today, onChange, onAssign, onReplac
     try {
       await fn();
     } catch (e) {
-      toast(e?.message || "Yapılamadı");
+      toast(e?.message || tr("Yapılamadı"));
     }
     setBusy("");
   };
   const paidInfo =
     inv.status === "paid" &&
-    [inv.paidAt && shortDay(inv.paidAt), { bank: "bankadan görüldü", hand: "elle işaretlendi", task: "görevli tamamladı", cash: "nakit · kasadan düştü" }[inv.paidVia]].filter(Boolean).join(" · ");
+    [inv.paidAt && shortDay(inv.paidAt, locale()), tr({ bank: "bankadan görüldü", hand: "elle işaretlendi", task: "görevli tamamladı", cash: "nakit · kasadan düştü" }[inv.paidVia] || "")].filter(Boolean).join(" · ");
   return (
     <div className="pb-4">
       <div className={`rounded-2xl px-4 py-3 ${st === "paid" ? "bg-ok/10" : st === "late" ? "bg-rec/10" : "bg-bg"}`}>
         <div className="flex items-baseline justify-between gap-3">
           <b className="text-[1.375rem] font-bold tabular-nums">{amountText(inv)}</b>
-          <span className={`text-[0.8125rem] font-semibold ${st === "paid" ? "text-ok" : st === "late" ? "text-rec" : ""}`}>{STATE[st]}</span>
+          <span className={`text-[0.8125rem] font-semibold ${st === "paid" ? "text-ok" : st === "late" ? "text-rec" : ""}`}>{tr(STATE[st])}</span>
         </div>
-        <p className="mt-0.5 text-[0.8125rem] text-mut">{paidInfo || (inv.due ? `Son ödeme ${shortDay(inv.due)}` : "Son ödeme tarihi yok")}</p>
+        <p className="mt-0.5 text-[0.8125rem] text-mut">{paidInfo || (inv.due ? tr("Son ödeme {n}", { n: shortDay(inv.due, locale()) }) : tr("Son ödeme tarihi yok"))}</p>
         {inv.paidMov?.desc && <p className="mt-1 text-[0.75rem] leading-snug text-mut">Banka: {inv.paidMov.date} · {inv.paidMov.desc}</p>}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {inv.status === "paid" ? (
-          <Button variant="ghost" loading={busy === "pay"} onClick={() => run("pay", async () => (onChange(await setPaid(orgId, inv, false)), toast(inv.paidVia === "cash" ? "Ödenmedi yapıldı, kasaya geri eklendi" : "Ödenmedi olarak işaretlendi")))}>
-            Ödenmedi yap
+          <Button variant="ghost" loading={busy === "pay"} onClick={() => run("pay", async () => (onChange(await setPaid(orgId, inv, false)), toast(inv.paidVia === "cash" ? tr("Ödenmedi yapıldı, kasaya geri eklendi") : tr("Ödenmedi olarak işaretlendi"))))}>
+            {tr("Ödenmedi yap")}
           </Button>
         ) : (
           <>
             <Button loading={busy === "pay"} onClick={() => run("pay", async () => (onChange(await setPaid(orgId, inv, true, "hand")), toast("Ödendi (EFT), görev de tamamlandı")))}>
-              Ödendi (EFT)
+              {tr("Ödendi (EFT)")}
             </Button>
             <Button variant="ghost" loading={busy === "cash"} onClick={() => run("cash", async () => (onChange(await setPaid(orgId, inv, true, "cash")), toast("Nakit ödendi, kasadan düştü")))}>
-              Nakit ödendi
+              {tr("Nakit ödendi")}
             </Button>
           </>
         )}
         <Button variant="ghost" className={inv.status === "paid" ? "" : "col-span-2"} onClick={() => navigator.clipboard?.writeText(payText(inv)).then(() => toast("Ödeme bilgisi kopyalandı"), () => toast("Kopyalanamadı"))}>
-          <Icon name="copy" className="size-4" /> Kopyala
+          <Icon name="copy" className="size-4" /> {tr("Kopyala")}
         </Button>
       </div>
 
       {inv.file ? (
         <div className="mt-2 grid grid-cols-2 gap-2">
           <Button variant="ghost" loading={busy === "open"} onClick={() => run("open", () => openInvoiceFile(orgId, inv.file))}>
-            <Icon name="note" className="size-4" /> Faturayı aç
+            <Icon name="note" className="size-4" /> {tr("Faturayı aç")}
           </Button>
           <Button variant="ghost" loading={busy === "share"} onClick={() => run("share", () => shareInvoiceFile(orgId, inv.file).catch((e) => e?.name !== "AbortError" && Promise.reject(e)))}>
-            <Icon name="share" className="size-4" /> Paylaş
+            <Icon name="share" className="size-4" /> {tr("Paylaş")}
           </Button>
         </div>
       ) : (
         <Button variant="ghost" className="mt-2" onClick={onReplaceFile}>
-          <Icon name="paperclip" className="size-4" /> Dosya ekle
+          <Icon name="paperclip" className="size-4" /> {tr("Dosya ekle")}
         </Button>
       )}
 
       <Assignee members={members} value={task?.assignees?.[0] || ""} onChange={(uid) => run("who", () => onAssign(uid))} />
-      {!task && inv.taskId && <p className="mt-1 text-[0.75rem] text-mut">Görevi silinmiş; görevli seçince yeniden açılır.</p>}
+      {!task && inv.taskId && <p className="mt-1 text-[0.75rem] text-mut">{tr("Görevi silinmiş; görevli seçince yeniden açılır.")}</p>}
 
       <div className="mt-4">
         <InvoiceForm form={form} set={setForm} />
       </div>
       {dirty && (
         <Button className="mt-3" loading={busy === "save"} onClick={() => run("save", async () => (onChange(await updateInvoice(orgId, inv, fieldsOf(form))), toast("Kaydedildi")))}>
-          Değişiklikleri kaydet
+          {tr("Değişiklikleri kaydet")}
         </Button>
       )}
       <div className="mt-4 flex gap-2">
         {inv.file && (
           <button onClick={onReplaceFile} data-press className="btn btn-secondary btn-sm h-10 flex-1">
-            Dosyayı değiştir
+            {tr("Dosyayı değiştir")}
           </button>
         )}
         <button onClick={onDelete} data-press className="btn btn-danger btn-sm h-10 flex-1">
-          Faturayı sil
+          {tr("Faturayı sil")}
         </button>
       </div>
     </div>

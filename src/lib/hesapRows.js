@@ -5,9 +5,11 @@ const AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "A
 const AY3 = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 const thisYear = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 4);
 // "2026-10" → "Ekim" (bu yıl) ya da "Ekim 2025"
-export const monthText = (ym) => (ym ? `${AY[Number(ym.slice(5, 7)) - 1]}${ym.slice(0, 4) === thisYear() ? "" : ` ${ym.slice(0, 4)}`}` : "Tarihsiz");
+// loc verilirse ay adı o dilde (ekran); verilmezse Türkçe
+const monName = (m, loc, month) => new Date(2000, m - 1, 15).toLocaleDateString(loc, { month });
+export const monthText = (ym, loc) => (ym ? `${loc ? monName(Number(ym.slice(5, 7)), loc, "long") : AY[Number(ym.slice(5, 7)) - 1]}${ym.slice(0, 4) === thisYear() ? "" : ` ${ym.slice(0, 4)}`}` : "Tarihsiz");
 // "2026-10-17" → "17 Eki"
-export const dayText = (d) => (/^\d{4}-\d{2}-\d{2}/.test(d || "") ? `${Number(d.slice(8, 10))} ${AY3[Number(d.slice(5, 7)) - 1]}` : "");
+export const dayText = (d, loc) => (/^\d{4}-\d{2}-\d{2}/.test(d || "") ? `${Number(d.slice(8, 10))} ${loc ? monName(Number(d.slice(5, 7)), loc, "short").replace(".", "") : AY3[Number(d.slice(5, 7)) - 1]}` : "");
 // Tutar: 1.200 (kuruş varsa 1.200,50)
 export const para = (n) => money(n || 0).replace(/,00$/, "");
 // İşaretli tutar: +1.200 / −300

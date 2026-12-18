@@ -7,9 +7,9 @@ import { INCOME_CATS, words } from "@/lib/dues";
 import { OUT_CATS, PERSONAL_CATS } from "@/lib/cashbook";
 import { money } from "@/lib/bankSheet";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr, locale } from "@/lib/i18n";
 
-const AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-const monthName = (ym) => `${AY[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}`;
+const monthName = (ym) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)) - 1, 15).toLocaleDateString(locale(), { month: "long", year: "numeric" });
 // Son 12 ay + gelecek 2 ay, en yeni önce
 const monthsAround = (today) => {
   const [y, m] = today.slice(0, 7).split("-").map(Number);
@@ -110,31 +110,31 @@ export function AddIncome({ open, onClose, roster = [], cfg = {}, onSave, book =
         <div className={`grid gap-1 rounded-xl bg-line/50 p-1 ${DIRS[book].length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
           {DIRS[book].map(([k, l]) => (
             <button key={k} type="button" onClick={() => pickDir(k)} aria-pressed={dir === k} className={`h-9 rounded-lg text-[0.875rem] font-semibold ${dir === k ? (k === "in" ? "bg-card text-ok shadow-[0_1px_2px_rgba(38,40,44,.08)]" : "bg-card text-rec shadow-[0_1px_2px_rgba(38,40,44,.08)]") : "text-mut"}`}>
-              {l}
+              {tr(l)}
             </button>
           ))}
         </div>
         {dir !== "debt" && (
         <div>
-          <span className={label}>Tür</span>
+          <span className={label}>{tr("Tür")}</span>
           <div className="flex flex-wrap gap-1.5">
             {catsOf(book, dir).filter((c) => !edit || c !== "Aidat").map((c) => (
               <button key={c} type="button" onClick={() => setCat(c)} aria-pressed={cat === c} className={`h-9 rounded-full px-3.5 text-[0.8125rem] font-semibold ${cat === c ? "bg-acc text-white" : "bg-bg text-fg"}`}>
-                {c}
+                {tr(c)}
               </button>
             ))}
           </div>
-          {cat === "Diğer" && <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="Türü yaz (ör. Tekne kiralama)" className={`${field} mt-2`} />}
+          {cat === "Diğer" && <input value={other} onChange={(e) => setOther(e.target.value)} placeholder={tr("Türü yaz (ör. Tekne kiralama)")} className={`${field} mt-2`} />}
         </div>
         )}
 
         {isDues ? (
           <>
             <div>
-              <span className={label}>Sporcu</span>
+              <span className={label}>{tr("Sporcu")}</span>
               {roster.length ? (
                 <>
-                  <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Sporcu ara" className={field} />
+                  <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={tr("Sporcu ara")} className={field} />
                   <ul className="mt-2 max-h-48 divide-y divide-line overflow-y-auto rounded-xl bg-bg">
                     {shown.map((a) => (
                       <li key={a.id}>
@@ -145,15 +145,15 @@ export function AddIncome({ open, onClose, roster = [], cfg = {}, onSave, book =
                         </button>
                       </li>
                     ))}
-                    {!shown.length && <li className="px-3.5 py-3 text-[0.875rem] text-mut">Bulunamadı.</li>}
+                    {!shown.length && <li className="px-3.5 py-3 text-[0.875rem] text-mut">{tr("Bulunamadı.")}</li>}
                   </ul>
                 </>
               ) : (
-                <p className="rounded-xl bg-bg px-3.5 py-3 text-[0.875rem] leading-snug text-mut">Sporcu listesi yok. Aidatlar sayfasını bir kez açınca sporcular buraya gelir.</p>
+                <p className="rounded-xl bg-bg px-3.5 py-3 text-[0.875rem] leading-snug text-mut">{tr("Sporcu listesi yok. Aidatlar sayfasını bir kez açınca sporcular buraya gelir.")}</p>
               )}
             </div>
             <label className="block">
-              <span className={label}>Hangi ayın aidatı</span>
+              <span className={label}>{tr("Hangi ayın aidatı")}</span>
               <select value={ym} onChange={(e) => setYm(e.target.value)} className={`${field} appearance-none`}>
                 {monthsAround(today).map((m) => (
                   <option key={m} value={m}>
@@ -165,8 +165,8 @@ export function AddIncome({ open, onClose, roster = [], cfg = {}, onSave, book =
           </>
         ) : (
           <div>
-            <span className={label}>{WHO[book][dir]}</span>
-            <input value={who} onChange={(e) => setWho(e.target.value)} placeholder={needWho ? "Ad Soyad" : ""} aria-label={WHO[book][dir]} className={field} />
+            <span className={label}>{tr(WHO[book][dir])}</span>
+            <input value={who} onChange={(e) => setWho(e.target.value)} placeholder={needWho ? tr("Ad Soyad") : ""} aria-label={tr(WHO[book][dir])} className={field} />
             {opts.length > 0 && (
               <div className="mt-2 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
                 {opts.slice(0, 30).map((o) => (
@@ -188,22 +188,22 @@ export function AddIncome({ open, onClose, roster = [], cfg = {}, onSave, book =
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block min-w-0">
-            <span className={label}>Tutar (TL)</span>
+            <span className={label}>{tr("Tutar (TL)")}</span>
             <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" className={`${field} tabular-nums`} />
           </label>
           <label className="block min-w-0">
-            <span className={label}>Tarih</span>
+            <span className={label}>{tr("Tarih")}</span>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value || today)} className={`${field} appearance-none`} />
           </label>
         </div>
 
         <label className="block">
-          <span className={label}>Not (isteğe bağlı)</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={isDues ? "" : dir === "out" ? "ör. tekne yakıtı" : dir === "debt" ? "ör. ay sonu ödenecek" : "ör. 4 kişilik grup, 2 ders"} className={field} />
+          <span className={label}>{tr("Not (isteğe bağlı)")}</span>
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={isDues ? "" : dir === "out" ? tr("ör. tekne yakıtı") : dir === "debt" ? tr("ör. ay sonu ödenecek") : tr("ör. 4 kişilik grup, 2 ders")} className={field} />
         </label>
 
         <button type="button" disabled={!ok} onClick={save} data-press className="btn btn-primary w-full">
-          {busy ? "Kaydediliyor…" : edit ? "Kaydet" : amt > 0 ? `${money(amt)} TL · ${TITLE[book][dir]} ekle` : "Ekle"}
+          {busy ? tr("Kaydediliyor…") : edit ? tr("Kaydet") : amt > 0 ? `${money(amt)} TL · ${tr("{n} ekle", { n: tr(TITLE[book][dir]) })}` : tr("Ekle")}
         </button>
       </div>
     </Sheet>

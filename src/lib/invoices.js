@@ -20,7 +20,8 @@ const MON = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "E
 
 export const TL = (n) => `${new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0).replace(/,00$/, "")} TL`;
 export const amountText = (inv) => (inv?.currency && inv.currency !== "TL" ? `${TL(inv.amount).replace(/ TL$/, "")} ${inv.currency}` : TL(inv?.amount));
-export const shortDay = (d) => (DATE.test(d || "") ? `${+d.slice(8, 10)} ${MON[+d.slice(5, 7) - 1]}` : "");
+// loc verilirse ay adı o dilde (ekran); verilmezse Türkçe
+export const shortDay = (d, loc) => (DATE.test(d || "") ? `${+d.slice(8, 10)} ${loc ? new Date(2000, +d.slice(5, 7) - 1, 15).toLocaleDateString(loc, { month: "short" }).replace(".", "") : MON[+d.slice(5, 7) - 1]}` : "");
 const dayMs = (d) => (DATE.test(d || "") ? Date.parse(`${d}T12:00:00Z`) : NaN);
 
 // Firma adındaki genel kelimeler eşleştirmede sayılmaz

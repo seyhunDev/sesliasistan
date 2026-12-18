@@ -9,9 +9,12 @@ import { Loading } from "@/components/ui/Loader";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { EventList, isPast } from "@/features/events/EventList";
 import { eventsNow, loadEvents } from "@/features/events/events";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Etkinlikler: kamp, balık, gezi, konser… her biri için ihtiyaç listesi, bütçe, yapılacaklar (yalnız ana hesap)
 export default function EventsPage() {
+  useT();
   const { profile } = useAuth();
   const router = useRouter();
   const owner = !!profile && profile.role !== "staff";
@@ -29,7 +32,7 @@ function Events({ orgId }) {
   const [error, setError] = useState("");
   const [tab, setTab] = useState("up"); // up | past
   useEffect(() => {
-    loadEvents(orgId).then(setEvents, (e) => (setEvents((l) => l || []), setError(e?.message || "Etkinlikler alınamadı.")));
+    loadEvents(orgId).then(setEvents, (e) => (setEvents((l) => l || []), setError(e?.message || tr("Etkinlikler alınamadı."))));
   }, [orgId]);
   const up = events?.filter((e) => !isPast(e)).length || 0;
   const past = (events?.length || 0) - up;
@@ -37,16 +40,16 @@ function Events({ orgId }) {
 
   return (
     <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Etkinlikler">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Etkinlikler")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Etkinlikler</h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{events ? (up ? `${up} yaklaşan` : "Yaklaşan yok") : "Yükleniyor…"}</p>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Etkinlikler")}</h1>
+            <p className="truncate text-[0.8125rem] text-white/65">{events ? (up ? tr("{n} yaklaşan", { n: up }) : tr("Yaklaşan yok")) : tr("Yükleniyor…")}</p>
           </div>
           <Link href="/events/new" data-press className="btn btn-primary btn-sm shrink-0 gap-1">
             <Icon name="plus" className="size-4" />
-            Etkinlik
+            {tr("Etkinlik")}
           </Link>
         </header>
         {events?.length > 0 && (
@@ -56,7 +59,7 @@ function Events({ orgId }) {
               ["past", "Geçmiş", past],
             ].map(([k, l, c]) => (
               <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k} data-press className={`${pill0} ${tab === k ? "border-white bg-white text-deep" : "ck-glass text-white"}`}>
-                {l}
+                {tr(l)}
                 <span className="ml-1.5 tabular-nums opacity-70">{c}</span>
               </button>
             ))}

@@ -11,6 +11,7 @@ import { useT } from "@/features/i18n/LangProvider";
 export function Group({ title, footer, children }) {
   const t = useT();
   title = t(title);
+  footer = t(footer);
   return (
     <section className="mt-5">
       {title && <h2 className="mb-1.5 px-4 text-[0.875rem] font-semibold text-mut">{title}</h2>}
