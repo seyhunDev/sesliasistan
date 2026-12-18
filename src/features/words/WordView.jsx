@@ -122,16 +122,48 @@ export function prepareEn(texts, vid = "") {
   });
 }
 const clean = (text) => String(text || "").replace(/\s+/g, " ").trim().slice(0, 400);
+// Cihazdaki kalıcı ses önbelleği (Seyhun 2026-12-18 "yeniden açınca ses gelmiyor"): önceden okunan sesler yalnız bellekteydi,
+// uygulama kapanınca gidiyor, her açılışta sunucudan yeniden isteniyordu (yavaşsa 8 sn sonra telefonun sesine düşüyor, iPhone'da
+// dokunuşsuz o da çalmıyordu). Artık her İngilizce satırın sesi Cache Storage'da ("en-tts", service worker yeni sürümde silmez)
+// saklanır: bir kez inen cümle bir daha sunucuya gitmeden ve internetsiz okunur. En çok EN_MAX satır, eskiler atılır.
+export const EN_CACHE = "en-tts";
+const EN_MAX = 1500;
+const keyOf = (t) => `/__en-tts/${encodeURIComponent(t)}`;
+async function fromDevice(t) {
+  try {
+    const c = await caches.open(EN_CACHE);
+    const r = await c.match(keyOf(t));
+    return r ? URL.createObjectURL(await r.blob()) : null;
+  } catch {
+    return null;
+  }
+}
+async function toDevice(t, blob) {
+  try {
+    const c = await caches.open(EN_CACHE);
+    await c.put(keyOf(t), new Response(blob, { headers: { "content-type": blob.type || "audio/mpeg" } }));
+    const keys = await c.keys();
+    for (const k of keys.slice(0, Math.max(0, keys.length - EN_MAX))) await c.delete(k);
+  } catch {
+    /* depolama yok ya da dolu: yalnız bu oturumda bellekte kalır */
+  }
+}
 function fetchEn(t) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  const url = authFetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: "en", rate: 0.95, cache: true }), signal: ctrl.signal })
-    .then(async (r) => {
-      if (r.status === 501) server = false;
-      if (!r.ok) throw new Error(String(r.status));
-      return URL.createObjectURL(await r.blob());
-    })
-    .finally(() => clearTimeout(timer));
+  const url = fromDevice(t).then((hit) => {
+    if (hit) return hit;
+    const ctrl = new AbortController();
+    // Sunucu sesi ilk kez üretiyorsa (Gemini) 8 sn yetmeyebiliyordu; 15 sn bekler
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    return authFetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: "en", rate: 0.95, cache: true }), signal: ctrl.signal })
+      .then(async (r) => {
+        if (r.status === 501) server = false;
+        if (!r.ok) throw new Error(String(r.status));
+        const blob = await r.blob();
+        toDevice(t, blob);
+        return URL.createObjectURL(blob);
+      })
+      .finally(() => clearTimeout(timer));
+  });
   got.set(t, url);
   if (got.size > 80) got.delete(got.keys().next().value);
   url.catch(() => got.delete(t));
