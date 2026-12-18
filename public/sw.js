@@ -29,11 +29,12 @@ self.addEventListener("install", (e) => {
   e.waitUntil((CACHE_ON ? Promise.all(PAGES.map((p) => cachePage(p).catch(() => {}))) : Promise.resolve()).then(() => self.skipWaiting()));
 });
 
+// İngilizce ses önbelleği "en-tts" (features/words/WordView.jsx) sürümden bağımsızdır, yeni sürümde silinmez
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION) || !CACHE_ON).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== "en-tts" && (!k.startsWith(VERSION) || !CACHE_ON)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

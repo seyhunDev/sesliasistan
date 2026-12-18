@@ -2,7 +2,9 @@
 
 import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
-import { allPathStats, chunkById, chunkState, chunkStats, exDone, patternText, pathStats } from "@/lib/englishChunkStudy";
+import { useEffect } from "react";
+import { allPathStats, chunkById, chunkState, chunkStats, exDone, fillText, patternText, pathStats } from "@/lib/englishChunkStudy";
+import { preloadEn } from "./WordView";
 import { PATHS, SIT_INFO, pathById } from "@/lib/englishPaths";
 import { enHead } from "./fonts";
 import { trOnly as tr } from "@/lib/i18n";
@@ -64,6 +66,12 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
   const st = chunkStats(deck, today);
   const last = lastChunk();
   const rows = allPathStats(deck);
+  // Kaldığın kalıbın örnek sesleri açılışta arkada iner (cihazda saklanır; Başla'ya basınca hemen okunur, internetsiz de)
+  const lastId = last?.id || "";
+  useEffect(() => {
+    const c = chunkById(lastId);
+    if (c) preloadEn(c.fills.map((f) => fillText(c, f)));
+  }, [lastId]);
   return (
     <Shell title="VELORA ENGLISH">
       <div className="relative flex flex-1 flex-col gap-4 py-5 md:gap-6 md:py-8">
