@@ -57,6 +57,8 @@ export function translate(lang, text, vars) {
 }
 
 export const t = (text, vars) => translate(current, text, vars);
+// Hep Türkçe (Seyhun 2026-12-18): İngilizce çalışma sayfaları Türkçe konuşanlar için; dil İngilizce olsa da Türkçe kalır
+export const trOnly = (text, vars) => translate("tr", text, vars);
 
 // Tarih ve sayı biçimi için yerel ayar (toLocaleDateString, Intl): Türkçe "tr-TR", İngilizce "en-GB" (gün ay sırası, 24 saat)
 export const locale = (l = current) => (l === "en" ? "en-GB" : "tr-TR");

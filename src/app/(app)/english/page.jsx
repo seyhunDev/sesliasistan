@@ -21,9 +21,10 @@ import { pathById } from "@/lib/englishPaths";
 import { chunkById, chunkState, chunkTopics, finishChunk, knowChunk, setExDone, knownChunkRows, nextChunk, patternText, resetChunk, studyChunkRows } from "@/lib/englishChunkStudy";
 import { cachedDeck, findWord, hasMore, knowWord, knownList, missWord, pageCard, quizFor, reviewWord, sentencesOf, setMore, studyRows, studyWord, topicStats } from "@/lib/englishWords";
 import { todayStr } from "@/lib/utils/format";
-import { t as tr, locale } from "@/lib/i18n";
-import { useT } from "@/features/i18n/LangProvider";
+import { trOnly as tr } from "@/lib/i18n";
+import { TurkishOnly, useT } from "@/features/i18n/LangProvider";
 
+const locale = () => "tr-TR";
 const DAYS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 const at = (d) => new Date(`${d}T12:00:00`);
 // Tekrar günü: "Bugün", "Yarın", hafta içindeyse gün adı, sonra "17 Eki"
@@ -175,6 +176,14 @@ function Quiz({ qs, step, picked, onPick }) {
 // Sına (3 soru: hepsi doğruysa Öğrendiklerim'e, değilse yarın yeniden). Listeler, konular ve Ekle "⋯" içinde.
 // Deste kelime kartıyla aynı (orgs/{orgId}/english/deck, features/words/wordData.js).
 export default function EnglishPage() {
+  return (
+    <TurkishOnly>
+      <EnglishInner />
+    </TurkishOnly>
+  );
+}
+
+function EnglishInner() {
   useT();
   const { profile, isOwner } = useAuth();
   const orgId = isOwner ? profile?.orgId || "" : "";

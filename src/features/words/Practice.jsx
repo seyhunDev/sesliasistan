@@ -6,7 +6,7 @@ import { chunkVid } from "@/lib/englishAnims";
 import { chunkPoster } from "@/lib/englishAnimPosters";
 import { EnLoad, ExampleRun, Frame } from "./ChunkStudy";
 import { prepareEn, stopEn } from "./WordView";
-import { t as tr } from "@/lib/i18n";
+import { trOnly as tr } from "@/lib/i18n";
 
 // Pratik (Seyhun 2026-12-01, örnek /mnt/project-files/ingilizce-ornekler/akis-2.html onaylandı): çalışılan kalıplardan karışık
 // 10 örnek. Önce Velora English yüklemesi, sonra Örnekler ile aynı ekran ve düğmeler (ExampleRun): Türkçesi görünür, İngilizcesi

@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { allPathStats, chunkById, chunkState, chunkStats, exDone, patternText, pathStats } from "@/lib/englishChunkStudy";
 import { PATHS, SIT_INFO, pathById } from "@/lib/englishPaths";
 import { enHead } from "./fonts";
-import { t as tr } from "@/lib/i18n";
+import { trOnly as tr } from "@/lib/i18n";
 
 // İngilizce açılışı ve bölüm sayfası (Seyhun 2026-11-26, örnek /mnt/project-files/ingilizce-hatirla/acilis.html onaylandı).
 // Açılış: "Bugün ne çalışalım?", sarı "Kaldığın yer" kartı (son açılan kalıp, bu cihazda), altında bölümler (lib/englishPaths.js PATHS)

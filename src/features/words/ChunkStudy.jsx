@@ -19,7 +19,7 @@ import { LoopVid } from "./LoopVid";
 import { SayLine } from "./SayLine";
 import { enHead } from "./fonts";
 import { MARK_DISC, MARK_V } from "@/components/ui/AppLogo";
-import { t as tr } from "@/lib/i18n";
+import { trOnly as tr } from "@/lib/i18n";
 
 // Kalıp bloklama (Seyhun 2026-11-02: "kalıplarla kelimeleri öğreneceğim… tek tek kelime öğrenmek istemiyorum").
 // Akış (Seyhun 2026-11-30, örnek /mnt/project-files/ingilizce-akis/ornek.html onaylandı; Değiştir ve Kur kalktı), dört adım:

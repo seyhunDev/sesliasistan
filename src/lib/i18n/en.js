@@ -4225,6 +4225,9 @@ const EN = {
   "Konum bekleniyor": "Waiting for location",
   "Bu telefon konum vermiyor.": "This phone doesn't give location.",
   "{n} · Başla": "{n} · Start",
+  // ---- Ana sayfa İngilizce kartı ----
+  "İngilizce, kaldığın yerden devam": "English, continue where you left off",
+  "İngilizce · kaldığın yer": "English · where you left off",
 };
 
 export default EN;

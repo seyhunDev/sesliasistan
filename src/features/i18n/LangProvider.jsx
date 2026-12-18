@@ -64,5 +64,13 @@ export function LangProvider({ children }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+// İçindeki ortak parçalar (Row, Button, Sheet…) dil ne olursa olsun Türkçe yazar: İngilizce çalışma sayfaları (Seyhun 2026-12-18)
+const TR_ONLY = { lang: "tr", setLang: () => {}, t: (s, v) => translate("tr", s, v) };
+export function TurkishOnly({ children }) {
+  const { setLang } = useContext(Ctx);
+  const value = useMemo(() => ({ ...TR_ONLY, setLang }), [setLang]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
 export const useLang = () => useContext(Ctx);
 export const useT = () => useContext(Ctx).t;
