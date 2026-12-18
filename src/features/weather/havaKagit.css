@@ -87,3 +87,5 @@ html .rsh-wx .sh-day-on b { color: var(--k-acc, #2f6f5e); }
 .hk-sqw { margin-top: .15rem; font-size: .92rem; white-space: nowrap; }
 .hk-sqw small { font-size: .62rem; color: var(--k-mut, #8a877e); }
 .hk-sqs { display: flex; justify-content: space-between; font-size: .66rem; color: var(--k-mut, #8a877e); }
+/* Kaynak satırı: gün karelerinin altında "Tahmin · ECMWF 9 km · 06–21" */
+.hk-src { margin: .4rem 0 0; font-size: .7rem; color: #8a877e; }

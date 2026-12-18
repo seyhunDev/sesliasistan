@@ -7,6 +7,7 @@ import { colorOf } from "@/lib/windMap";
 import { PLACE, getPlace, knColor, mmTone, sky, skyTone } from "./weather";
 import { STEP, hourCols, markAt, mmText } from "./hourCols";
 import { useWindObs } from "./useWindObs";
+import { WX_MODEL_LABEL } from "@/lib/wxModel";
 import { t as tr } from "@/lib/i18n";
 
 const YMD = new Intl.DateTimeFormat("en-CA", { timeZone: PLACE.tz });
@@ -144,14 +145,18 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
           </div>
         </div>
       </div>
-      {anyObs && (
-        <p className="mt-1.5 flex flex-nowrap gap-3 whitespace-nowrap px-1 text-[0.6875rem] text-[color:var(--ht-mut)]" aria-label={tr("Tablo açıklaması")}>
+      <p className="mt-1.5 flex flex-nowrap gap-3 whitespace-nowrap px-1 text-[0.6875rem] text-[color:var(--ht-mut)]" aria-label="Tablo açıklaması">
+        <span className="inline-flex items-center gap-1.5">
+          <i className="inline-block size-2 rounded-full bg-[color:var(--ht-mut)]" />
+          {`Tahmin: ${WX_MODEL_LABEL}`}
+        </span>
+        {anyObs && (
           <span className="inline-flex items-center gap-1.5">
             <i className="inline-block size-2 rounded-full bg-[color:var(--ht-obs)]" />
-            {`${tr("Ölçülen")}: ${ob?.station?.name ? tr("{n} istasyonu", { n: ob.station.name }) : tr("en yakın istasyon")}`}
+            {`Ölçülen: ${ob?.station?.name ? `${ob.station.name} istasyonu` : "en yakın istasyon"}`}
           </span>
-        </p>
-      )}
+        )}
+      </p>
     </div>
   );
 }

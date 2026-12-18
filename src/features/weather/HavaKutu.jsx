@@ -10,6 +10,7 @@ import { WindArrow, WindChart, rainText, useObsRows } from "./WxPanel";
 import { dayWeather } from "@/lib/homeTiles";
 import "./havaKagit.css";
 import { t as tr, locale } from "@/lib/i18n";
+import { WX_MODEL_LABEL } from "@/lib/wxModel";
 
 // Hava kutusu, kâğıt görünümü (Seyhun 2026-12-08 "ana sayfada hava durumunu herkes için grafik olarak göstermeliyiz, gerçekleşeni de, konuma göre;
 // ana sayfa ve Hava sayfası tasarımı yenilensin"; örnek https://claude.ai/artifact/8scn6LYxRJhbb6Hp5sX6RC). Ana sayfa (her hesap türü) ve Hava
@@ -52,7 +53,7 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
       {cur ? (
         <button type="button" onClick={compact ? () => setMore((v) => !v) : open} className="hk-now" aria-label={tr(compact ? "Hava grafiği" : "Hava ayrıntısı")} aria-expanded={compact ? more : undefined}>
           <span className="hk-live">
-            {real ? tr("Ölçülen {h}:00", { h: real.hh }) : tr("Tahmin")}
+            {real ? `${tr("Ölçülen {h}:00", { h: real.hh })}${nowObs.station?.name ? ` · ${nowObs.station.name}` : ""}` : `${tr("Tahmin")} · ${WX_MODEL_LABEL}`}
             {dname ? ` · ${dname}` : ""}
           </span>
           <span className="hk-row">
@@ -85,7 +86,7 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
       {rows.length > 0 && <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} radar={isToday ? radar : null} maxKn={windTop(w)} colored bands={false} />}
       {rows.length > 0 && (
         <p className="hk-lg">
-          <span>{tr("tahmin")}</span>
+          <span>{`${tr("tahmin")} · ${WX_MODEL_LABEL}`}</span>
           <span data-k="g">{tr("sağanak")}</span>
           {day.rows.length > 0 && <span data-k="o">{tr("ölçülen")}</span>}
         </p>
@@ -166,6 +167,7 @@ function Mini({ rows, top, hi }) {
 export function DaySquares({ w, days, date, today, onSel, scroll = false, boxRef = null }) {
   const top = Math.max(20, windTop(w) || 0);
   return (
+    <>
     <div ref={boxRef} className={`hk-sq ${scroll ? "hk-sq-x" : ""}`} style={scroll ? undefined : { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} aria-label={tr("Günler")}>
       {days.map((d) => {
         const all = dayHours(w, d) || [];
@@ -199,5 +201,7 @@ export function DaySquares({ w, days, date, today, onSel, scroll = false, boxRef
         );
       })}
     </div>
+    <p className="hk-src">{`${tr("Tahmin")} · ${WX_MODEL_LABEL} · 06–21`}</p>
+    </>
   );
 }
