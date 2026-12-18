@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
-import { locale, t as tr } from "@/lib/i18n";
+import { getLang, locale, t as tr } from "@/lib/i18n";
 
 // Yoklama ekranının görünümü (veri ve kayıt sayfada, attendance/page.jsx). Üstte yalnız gün satırı; sınıf seçimi kapalı
 // bir düğme (dokununca liste), toplu işaretlerle aynı satırda; sporcu listesi hemen başlar.
@@ -79,7 +79,7 @@ export function RollRows({ list, classes, cls, stateOf, onTap, className = "", p
                   aria-pressed={s === k}
                   className={`h-9 w-[3.25rem] rounded-[0.625rem] text-[0.8125rem] ${plain ? "font-normal" : "font-semibold"} ${s === k ? v.on : "text-mut"}`}
                 >
-                  {tr(k === "absent" ? "Gelmedi" : v.short)}
+                  {getLang() === "en" && k === "absent" ? tr("Gelmedi") : tr(v.short)}
                 </button>
               ))}
             </span>
