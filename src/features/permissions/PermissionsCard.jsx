@@ -5,13 +5,14 @@ import { Icon } from "@/components/ui/Icon";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSpeech } from "@/hooks/useSpeech";
 import { PERM_NAMES, appAllowed, dismissPrompt, promptDismissed } from "@/lib/permissions";
+import { t as tr } from "@/lib/i18n";
 
 // Mikrofon testi: uygulamanın gerçek ses yolunu çalıştırır; yöntemi, seviyeyi, metni ya da hatayı gösterir
 export function MicTest() {
   const [res, setRes] = useState(null); // { ok, text }
   const sp = useSpeech({ onFinal: (t) => setRes({ ok: true, text: t }), onFail: (m) => setRes({ ok: false, text: m }) });
   const on = sp.status === "listening";
-  const how = sp.provider === "webspeech" ? "Tarayıcının ses tanıması (canlı yazı)" : sp.provider === "server" ? "Kayıt + sunucuda çeviri" : "Desteklenmiyor";
+  const how = sp.provider === "webspeech" ? tr("Tarayıcının ses tanıması (canlı yazı)") : sp.provider === "server" ? tr("Kayıt + sunucuda çeviri") : tr("Desteklenmiyor");
   return (
     <div className="mt-2 rounded-lg bg-bg p-2.5 text-[0.8125rem]">
       <div className="flex items-center gap-2">
@@ -20,7 +21,7 @@ export function MicTest() {
           disabled={sp.status === "transcribing"}
           className={`rounded-full px-3 py-1.5 text-[0.8125rem] font-semibold active:scale-95 disabled:opacity-50 ${on ? "bg-rec text-white" : "border border-line bg-card"}`}
         >
-          {on ? "Durdur ve çevir" : sp.status === "transcribing" ? "Çevriliyor…" : "Mikrofonu test et"}
+          {on ? tr("Durdur ve çevir") : sp.status === "transcribing" ? tr("Çevriliyor…") : tr("Mikrofonu test et")}
         </button>
         {on && (
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
@@ -56,11 +57,11 @@ export function PermissionPrompt() {
         <Icon name={need.includes("camera") ? "camera" : "mic"} className="size-[1.125rem]" />
       </span>
       <p className="min-w-0 flex-1 text-[0.875rem] leading-snug">
-        {need.length > 1 ? "Fiş için kamera, konuşmak için mikrofon izni ver." : need[0] === "camera" ? "Fiş fotoğrafı için kamera izni ver." : "Konuşmak için mikrofon izni ver."}
+        {need.length > 1 ? tr("Fiş için kamera, konuşmak için mikrofon izni ver.") : need[0] === "camera" ? tr("Fiş fotoğrafı için kamera izni ver.") : tr("Konuşmak için mikrofon izni ver.")}
       </p>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <button onClick={allow} data-press className="btn btn-primary btn-sm">İzin ver</button>
-        <button onClick={close} data-press className="btn btn-text btn-sm text-mut">Sonra</button>
+        <button onClick={allow} data-press className="btn btn-primary btn-sm">{tr("İzin ver")}</button>
+        <button onClick={close} data-press className="btn btn-text btn-sm text-mut">{tr("Sonra")}</button>
       </div>
     </div>
   );

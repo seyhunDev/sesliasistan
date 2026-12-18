@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
+import { t as tr } from "@/lib/i18n";
 
 // Uygulama içi PDF görüntüleyici (tam ekran). Dosya yeni sekmede açılmaz: iPhone'da ana ekrana eklenen uygulama,
 // dosya internetten/cihazdan geldikten sonra açılan yeni sekmeyi engelliyordu (dokunuştan sonra beklendiği için),
@@ -67,7 +68,7 @@ export function PdfViewer({ title, load, onClose }) {
           if (!off) setFrame(url);
         }
       } catch (e) {
-        if (!off) setErr(e?.message || "Dosya açılamadı");
+        if (!off) setErr(e?.message || tr("Dosya açılamadı"));
       }
     })();
     return () => {
@@ -111,16 +112,16 @@ export function PdfViewer({ title, load, onClose }) {
   const ui = (
     <div className="fixed inset-0 z-[90] flex flex-col bg-bg" role="dialog" aria-modal="true" aria-label={title}>
       <header className="flex shrink-0 items-center gap-1 border-b border-line bg-card px-1.5 pb-1.5 pt-[calc(.375rem+env(safe-area-inset-top))]">
-        <button type="button" onClick={onClose} aria-label="Kapat" data-press className="btn btn-icon text-fg">
+        <button type="button" onClick={onClose} aria-label={tr("Kapat")} data-press className="btn btn-icon text-fg">
           <Icon name="x" className="size-5" />
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-[0.9375rem] font-semibold">{title}</p>
         {pages && (
-          <button type="button" onClick={() => setZoom((z) => (z >= 2 ? 1 : z + 0.5))} aria-label="Büyüt" data-press className="btn btn-text btn-sm text-acc">
-            {zoom === 1 ? "Büyüt" : `%${zoom * 100}`}
+          <button type="button" onClick={() => setZoom((z) => (z >= 2 ? 1 : z + 0.5))} aria-label={tr("Büyüt")} data-press className="btn btn-text btn-sm text-acc">
+            {zoom === 1 ? tr("Büyüt") : `%${zoom * 100}`}
           </button>
         )}
-        <button type="button" onClick={share} disabled={!file} aria-label="Paylaş" data-press className="btn btn-icon text-acc">
+        <button type="button" onClick={share} disabled={!file} aria-label={tr("Paylaş")} data-press className="btn btn-icon text-acc">
           <Icon name="up" className="size-5" />
         </button>
       </header>
@@ -130,13 +131,13 @@ export function PdfViewer({ title, load, onClose }) {
         ) : frame ? (
           <iframe src={frame} title={title} className="size-full border-0 bg-white" />
         ) : !pages ? (
-          <div className="grid place-items-center py-24 text-acc" role="status" aria-label="Açılıyor">
+          <div className="grid place-items-center py-24 text-acc" role="status" aria-label={tr("Açılıyor")}>
             <span className="loader" aria-hidden="true">
               <i />
               <i />
               <i />
             </span>
-            <p className="mt-3 text-[0.8125rem] text-mut">Açılıyor…</p>
+            <p className="mt-3 text-[0.8125rem] text-mut">{tr("Açılıyor…")}</p>
           </div>
         ) : (
           <div className="mx-auto space-y-3 px-2 py-3" style={{ width: `${zoom * 100}%`, maxWidth: zoom === 1 ? "60rem" : undefined }}>

@@ -2,6 +2,7 @@
 
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { loadMapLibre } from "@/lib/maplibre";
+import { t as tr } from "@/lib/i18n";
 
 // Yönet Sahne (Seyhun 2026-11-25): koyu harita, parkur çizgisi limon
 const DARK_STYLE = "https://tiles.openfreemap.org/styles/dark";
@@ -193,7 +194,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
       const pen = el.querySelector(".tkm-pen");
       pen.textContent = b.pen ? `${b.pen} ✕` : "";
       pen.setAttribute("role", "button");
-      pen.setAttribute("aria-label", b.pen ? `${b.name || "Sporcu"}: cezayı kaldır` : "");
+      pen.setAttribute("aria-label", b.pen ? tr("{n}: cezayı kaldır", { n: b.name || "Sporcu" }) : "");
       el.dataset.pen = b.penK || "";
       el.style.setProperty("--c", b.color || "");
       el.classList.toggle("old", !b.keep && now - (b.t || 0) > STALE);
@@ -220,7 +221,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
     if (!meMk.current) {
       const d = document.createElement("div");
       d.className = "tkm-me";
-      d.innerHTML = `<span class="tkm-l">Sen</span><span class="tkm-mr"><span class="tkm-mb">${RIB}</span></span>`;
+      d.innerHTML = `<span class="tkm-l">{tr("Sen")}</span><span class="tkm-mr"><span class="tkm-mb">${RIB}</span></span>`;
       meMk.current = new lib.Marker({ element: d, anchor: "bottom" }).setLngLat([mePos.lon, mePos.lat]).addTo(m);
     }
     meMk.current.setLngLat([mePos.lon, mePos.lat]);
@@ -335,7 +336,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
 
   if (err && !full) return null;
   return (
-    <div ref={box} className={`tkm-map${full ? " tkm-full" : ""}`} aria-label="Tekneler haritası">
+    <div ref={box} className={`tkm-map${full ? " tkm-full" : ""}`} aria-label={tr("Tekneler haritası")}>
       {pick && <div className="tkm-pick" aria-hidden="true" />}
     </div>
   );

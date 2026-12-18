@@ -1,4 +1,5 @@
 // Ses dalgası (konuşma göstergesi; Yönet'teki tekne balonu da aynı biçim)
+import { t as tr } from "@/lib/i18n";
 export function Wave() {
   return (
     <span className="bz-wave" aria-hidden="true">
@@ -18,7 +19,7 @@ export function PttCancel({ on, className = "bzy-pcx" }) {
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M6 6l12 12M18 6L6 18" />
       </svg>
-      {on ? "Bırak: iptal" : "İptal için kaydır"}
+      {on ? tr("Bırak: iptal") : tr("İptal için kaydır")}
     </div>
   );
 }

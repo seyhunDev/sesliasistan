@@ -9,6 +9,7 @@ import { dropSheet, resultLine } from "@/lib/resultSheet";
 import { dropNoticeFile, loadNoticeFile } from "./noticeFile";
 import { importResults, importToast } from "./resultsImport";
 import { dropSheetDoc } from "./raceLiveStore";
+import { t as tr } from "@/lib/i18n";
 
 const box = "h-10 w-16 rounded-lg bg-bg px-2 text-center text-[0.9375rem] tabular-nums outline-none focus:ring-1 focus:ring-acc";
 
@@ -60,15 +61,15 @@ export function RaceResults({ orgId, race, athletes, club = [], onChange, onAddA
   const sorted = [...athletes].sort((a, b) => (res.rows?.[a.id]?.place || 999) - (res.rows?.[b.id]?.place || 999));
   return (
     <>
-      {canUpload && <Label right={files.length ? `${files.length} belge` : ""}>SONUÇLAR</Label>}
+      {canUpload && <Label right={files.length ? `${files.length} belge` : ""}>{tr("SONUÇLAR")}</Label>}
       <section className={`${card} overflow-hidden`}>
         {files.map((m) => (
           <div key={m.id} className="flex items-center gap-1 border-b border-line pl-4 pr-1.5">
             <button type="button" onClick={() => open(m)} data-press="row" className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rec/10 text-[0.625rem] font-bold text-rec">PDF</span>
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rec/10 text-[0.625rem] font-bold text-rec">{tr("PDF")}</span>
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-[0.9375rem] font-semibold">{m.name}</b>
-                <span className="block truncate text-[0.8125rem] text-mut">Sonuç belgesi · her cihazdan açılır</span>
+                <span className="block truncate text-[0.8125rem] text-mut">{tr("Sonuç belgesi · her cihazdan açılır")}</span>
               </span>
             </button>
             <button type="button" onClick={() => drop(m)} aria-label={`${m.name} sil`} data-press className="btn btn-icon size-10 shrink-0 text-mut">
@@ -83,7 +84,7 @@ export function RaceResults({ orgId, race, athletes, club = [], onChange, onAddA
           </span>
           <span className="min-w-0 flex-1">
             <b className="block text-[0.9375rem] font-semibold">{files.length ? "Başka sonuç ekle" : "Sonuç PDF'i yükle"}</b>
-            <span className="block text-[0.8125rem] text-mut">Sporcularımızı bulur, genel, Junior ve kızlar sırasını yazar</span>
+            <span className="block text-[0.8125rem] text-mut">{tr("Sporcularımızı bulur, genel, Junior ve kızlar sırasını yazar")}</span>
           </span>
         </button>
         )}
@@ -104,7 +105,7 @@ export function RaceResults({ orgId, race, athletes, club = [], onChange, onAddA
                     <b className="block truncate text-[0.9375rem] font-semibold">{a.studentName}</b>
                     <span className="block truncate text-[0.8125rem] text-mut">{line || (files.length && !x?.place ? "Sonuç listesinde bulunamadı" : x?.note || "")}</span>
                   </span>
-                  {!x?.cls && <input inputMode="numeric" value={x?.place || ""} onChange={(e) => put(a.id, "place", e.target.value.replace(/\D/g, ""))} placeholder="sıra" aria-label={`${a.studentName} sıra`} className={box} />}
+                  {!x?.cls && <input inputMode="numeric" value={x?.place || ""} onChange={(e) => put(a.id, "place", e.target.value.replace(/\D/g, ""))} placeholder={tr("sıra")} aria-label={`${a.studentName} sıra`} className={box} />}
                 </li>
               );
             })}
@@ -112,12 +113,12 @@ export function RaceResults({ orgId, race, athletes, club = [], onChange, onAddA
         )}
         {!files.length && sorted.length > 0 && (
           <label className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-[0.8125rem] text-mut">
-            <span className="flex-1">Belge yoksa sırayı elle yaz · tekne sayısı</span>
-            <input inputMode="numeric" value={res.fleet || ""} onChange={(e) => onChange({ ...res, fleet: e.target.value.replace(/\D/g, "") })} className={box} aria-label="Tekne sayısı" />
+            <span className="flex-1">{tr("Belge yoksa sırayı elle yaz · tekne sayısı")}</span>
+            <input inputMode="numeric" value={res.fleet || ""} onChange={(e) => onChange({ ...res, fleet: e.target.value.replace(/\D/g, "") })} className={box} aria-label={tr("Tekne sayısı")} />
           </label>
         )}
       </section>
-      {canUpload && <p className="mt-2 px-1 text-[0.75rem] text-mut">Önce genel sıra; Junior ve Bambino ayrıca kendi içinde, kızlar da kendi içinde sıralanır. Kızlar sırası için sporcu kartındaki cinsiyet kullanılır. Sonuçlar sporcu kartında da görünür.</p>}
+      {canUpload && <p className="mt-2 px-1 text-[0.75rem] text-mut">{tr("Önce genel sıra; Junior ve Bambino ayrıca kendi içinde, kızlar da kendi içinde sıralanır. Kızlar sırası için sporcu kartındaki cinsiyet kullanılır. Sonuçlar sporcu kartında da görünür.")}</p>}
     </>
   );
 }

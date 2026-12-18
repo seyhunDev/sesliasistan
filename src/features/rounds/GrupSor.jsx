@@ -6,6 +6,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/ToastProvider";
 import { groupColor } from "@/lib/roundScore";
 import { splitGroups } from "./roundsStore";
+import { t as tr } from "@/lib/i18n";
 
 // Kayıt listesi okununca grupları sor (Seyhun 2026-12-10, örnek PKvcgGxVKJ1Fcf1GFCnDat): listede renk/final grubu yok ama sınıflar
 // ayrıysa öneri (Optimist, Optimist Junior, Bambino ve sayıları) → Böyle grupla / Tek grup / Değiştir. Değiştir'de yazılan gruplara
@@ -42,7 +43,7 @@ export function GrupSor({ open, rows, suggest, onClose, onSave }) {
   };
   const total = plan ? plan.groups.reduce((a, x) => a + x.n, 0) : 0;
   return (
-    <Sheet open={open} onClose={onClose} title={edit ? "Gruplar ne olacak?" : `${plan?.groups.length || 0} grup buldum`}>
+    <Sheet open={open} onClose={onClose} title={edit ? tr("Gruplar ne olacak?") : tr("{n} grup buldum", { n: plan?.groups.length || 0 })}>
       {edit ? (
         <div className="space-y-3">
           <textarea
@@ -50,20 +51,20 @@ export function GrupSor({ open, rows, suggest, onClose, onSave }) {
             onChange={(e) => setText(e.target.value)}
             rows={2}
             autoFocus
-            placeholder="Optimist, Optimist Junior, Bambino"
+            placeholder={tr("Optimist, Optimist Junior, Bambino")}
             className="w-full resize-none rounded-xl border border-line bg-card px-3 py-2.5 text-[0.9375rem] outline-none [field-sizing:content] placeholder:text-mut"
           />
           <Button loading={busy} disabled={!text.trim()} onClick={split}>
-            Grupla
+            {tr("Grupla")}
           </Button>
           <Button variant="secondary" disabled={busy} onClick={() => (plan ? setEdit(false) : onClose())}>
-            Vazgeç
+            {tr("Vazgeç")}
           </Button>
         </div>
       ) : plan ? (
         <div className="space-y-3">
           <p className="text-[0.875rem] text-mut">
-            {total} yarışmacı · {plan.by === "cls" ? "listedeki sınıfa göre" : "söylediğine göre"}
+            {tr("{n} yarışmacı", { n: total })} · {plan.by === "cls" ? tr("listedeki sınıfa göre") : tr("söylediğine göre")}
             {plan.left ? ` · ${plan.left} kişi gruba girmedi` : ""}
           </p>
           <div className="border-y border-line">
@@ -76,14 +77,14 @@ export function GrupSor({ open, rows, suggest, onClose, onSave }) {
             ))}
           </div>
           <Button loading={busy} onClick={save}>
-            Böyle grupla
+            {tr("Böyle grupla")}
           </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" disabled={busy} onClick={onClose}>
-              Tek grup
+              {tr("Tek grup")}
             </Button>
             <Button variant="secondary" disabled={busy} onClick={() => setEdit(true)}>
-              Değiştir
+              {tr("Değiştir")}
             </Button>
           </div>
         </div>

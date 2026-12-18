@@ -227,12 +227,12 @@ function View({ items, id, onPick, onClose, label, ours = [], onTag, onShare, on
   // Yalnız telefonda duran video (m.ph): bu telefonda varsa (m.local) izlenir, paylaşılır, "Buluta yükle"; yoksa yalnız bilgi
   const away = m.ph && !m.local;
   const acts = m.up != null ? [] : [
-    m.ph && m.local && onCloud && ["Buluta yükle", "cloud", () => onCloud(m)],
-    !away && onShare && ["Paylaş", "share", () => shareIt(m)],
-    !away && onSave && ["İndir", "download", () => onSave(m)],
-    ours.length > 0 && onTag && ["Kimler", "users", () => setPanel("tag")],
-    onFix && ["Düzelt", "edit", () => setPanel("fix")],
-    onDrop && ["Sil", "trash", () => onDrop(m)],
+    m.ph && m.local && onCloud && [tr("Buluta yükle"), "cloud", () => onCloud(m)],
+    !away && onShare && [tr("Paylaş"), "share", () => shareIt(m)],
+    !away && onSave && [tr("İndir"), "download", () => onSave(m)],
+    ours.length > 0 && onTag && [tr("Kimler"), "users", () => setPanel("tag")],
+    onFix && [tr("Düzelt"), "edit", () => setPanel("fix")],
+    onDrop && [tr("Sil"), "trash", () => onDrop(m)],
   ].filter(Boolean);
   const tools = acts.length > 0 && (
     <div className="mt-1 flex justify-around">
@@ -286,8 +286,8 @@ function View({ items, id, onPick, onClose, label, ours = [], onTag, onShare, on
         <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/50 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" onClick={() => setAsk(false)}>
           <div className="w-full max-w-[22rem] space-y-2" onClick={(e) => e.stopPropagation()}>
             {[
-              ["Sesli paylaş", false],
-              ["Sessiz paylaş", true],
+              [tr("Sesli paylaş"), false],
+              [tr("Sessiz paylaş"), true],
             ].map(([l, muted]) => (
               <button key={l} type="button" onClick={() => (setAsk(false), onShare(m, muted))} className="h-14 w-full rounded-2xl bg-[#2C2C2E] text-[1.0625rem] font-semibold active:bg-[#3A3A3C]">
                 {tr(l)}

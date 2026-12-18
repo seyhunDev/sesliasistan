@@ -11,6 +11,7 @@ import { COURSES, FLAGS, VOIDS, addBuoy, atOf, dropBuoy, finishRace, nextBuoy, u
 import { Button } from "@/components/ui/Button";
 import { FinishTap } from "@/features/training/TrainFlow";
 import { raceFinish, readTimer } from "@/features/training/Countdown";
+import { t as T, locale } from "@/lib/i18n";
 
 // Süre (Seyhun 2026-10-18): yarış akışı (useRaceFlow: Başlat · İptal · Yarışı bitir, sebep sorma, Geri al). Yarışlar bütün seri boyunca
 // numaralanır (2. gün 4. yarıştan devam eder); adı, saatleri ve iptal durumu dokununca değişir. Yarış günü sayfa bu sekmeyle açılır.
@@ -34,7 +35,7 @@ export function TimerTab(props) {
   return (
     <>
       {L.marks}
-      <Label right={L.today.length || ""}>Yarışlar</Label>
+      <Label right={L.today.length || ""}>{T("Yarışlar")}</Label>
       <ul className={`${card} divide-y divide-line overflow-hidden`}>
         {L.empty}
         {[...L.today].reverse().map((s) => (
@@ -68,7 +69,7 @@ export function useStartList({ orgId, race, day, live, onChange, rf, ours = [] }
     undo(`${b} · ${mmss(sec)}`, before);
   };
   const setBuoys = (next) => onChange({ buoys: next }, () => saveBuoys(orgId, race.id, next));
-  const state = (s) => (s.void ? "" : s.fin ? `${raceTime(s)} sürdü` : cur?.id === s.id ? (tr.up ? "yarışta" : "geri sayım") : "");
+  const state = (s) => (s.void ? "" : s.fin ? T("{n} sürdü", { n: raceTime(s) }) : cur?.id === s.id ? (tr.up ? T("yarışta") : T("geri sayım")) : "");
 
   const today = startsOn(live.starts, day);
   // Bitiren kim? (yeni akış, Seyhun 2026-11-01): bu yarıştaki sporcularımız; dokununca sıra ve süre start satırına (fins) yazılır,
@@ -112,7 +113,7 @@ export function useStartList({ orgId, race, day, live, onChange, rf, ours = [] }
     ),
     add: (
       <button type="button" onClick={add} data-press="row" className="w-full px-4 py-3 text-left text-[0.9375rem] font-semibold text-acc">
-        Yarış ekle
+        {T("Yarış ekle")}
       </button>
     ),
     sheet: (
@@ -149,43 +150,43 @@ function StartForm({ s, onSave, onDrop }) {
   return (
     <div className="pb-2">
       <label className="flex items-center justify-between gap-3 border-b border-line py-3 text-[0.9375rem]">
-        <span className="shrink-0 text-mut">Ad</span>
+        <span className="shrink-0 text-mut">{T("Ad")}</span>
         <input value={x.name} placeholder={`${s.n}. yarış`} onChange={(e) => setX((o) => ({ ...o, name: e.target.value }))} className="min-w-0 flex-1 bg-transparent text-right font-semibold outline-none placeholder:text-fg2" />
       </label>
       <label className="flex items-center justify-between border-b border-line py-3 text-[0.9375rem]">
-        <span className="text-mut">Bitiş saati</span>
+        <span className="text-mut">{T("Bitiş saati")}</span>
         <input type="time" value={x.finTime} onChange={(e) => setX((o) => ({ ...o, finTime: e.target.value }))} className="bg-transparent text-right font-semibold tabular-nums outline-none" />
       </label>
       <label className="flex items-center justify-between border-b border-line py-3 text-[0.9375rem]">
-        <span className="text-mut">Start saati</span>
+        <span className="text-mut">{T("Start saati")}</span>
         <input type="time" value={x.time} onChange={(e) => setX((o) => ({ ...o, time: e.target.value }))} className="bg-transparent text-right font-semibold tabular-nums outline-none" />
       </label>
-      <p className="mb-2 mt-4 text-[0.875rem] font-semibold text-fg2">Parkur</p>
+      <p className="mb-2 mt-4 text-[0.875rem] font-semibold text-fg2">{T("Parkur")}</p>
       <div className="flex flex-wrap gap-2">
         {COURSES.map((c) => (
           <button key={c} type="button" onClick={() => put("course")(c)} className={chip(x.course === c)}>{c}</button>
         ))}
       </div>
-      <p className="mb-2 mt-4 text-[0.875rem] font-semibold text-fg2">İptal</p>
+      <p className="mb-2 mt-4 text-[0.875rem] font-semibold text-fg2">{T("İptal")}</p>
       <div className="flex flex-wrap gap-2">
         {VOIDS.map((c) => (
           <button key={c} type="button" onClick={() => put("void")(c)} className={chip(x.void === c)}>{c}</button>
         ))}
       </div>
-      <p className="mb-2 mt-4 text-[0.875rem] font-semibold text-fg2">Bayrak</p>
+      <p className="mb-2 mt-4 text-[0.875rem] font-semibold text-fg2">{T("Bayrak")}</p>
       <div className="flex flex-wrap gap-2">
         {FLAGS.map((c) => (
           <button key={c} type="button" onClick={() => put("flag")(c)} className={chip(x.flag === c)}>{c}</button>
         ))}
       </div>
-      <p className="mb-2 mt-4 text-[0.875rem] font-semibold text-fg2">Not</p>
+      <p className="mb-2 mt-4 text-[0.875rem] font-semibold text-fg2">{T("Not")}</p>
       <textarea value={x.note} onChange={(e) => setX((o) => ({ ...o, note: e.target.value }))} rows={2} className="w-full rounded-xl bg-bg px-3 py-2.5 text-[0.9375rem] outline-none focus:ring-1 focus:ring-acc" />
       <button type="button" onClick={() => onSave({ ...x, at: atOf(x.day, x.time), fin: x.finTime ? atOf(x.day, x.finTime) : "", time: undefined, finTime: undefined })} data-press className="btn btn-primary mt-4 h-14 w-full">
-        Kaydet
+        {T("Kaydet")}
       </button>
       {onDrop && (
         <button type="button" onClick={onDrop} data-press className="btn btn-danger mt-2 w-full">
-          Sil
+          {T("Sil")}
         </button>
       )}
     </div>
@@ -218,8 +219,8 @@ export function Marks({ buoys, s, on, onMark, onBuoys }) {
         })}
       </div>
       <div className="flex w-9 shrink-0 flex-col gap-1.5">
-        <button type="button" aria-label="Şamandıra ekle" disabled={buoys.length >= 8} onClick={() => onBuoys(addBuoy(buoys))} className={small}>+</button>
-        <button type="button" aria-label="Şamandıra çıkar" disabled={buoys.length <= 2} onClick={() => onBuoys(dropBuoy(buoys))} className={small}>−</button>
+        <button type="button" aria-label={T("Şamandıra ekle")} disabled={buoys.length >= 8} onClick={() => onBuoys(addBuoy(buoys))} className={small}>+</button>
+        <button type="button" aria-label={T("Şamandıra çıkar")} disabled={buoys.length <= 2} onClick={() => onBuoys(dropBuoy(buoys))} className={small}>−</button>
       </div>
     </div>
   );

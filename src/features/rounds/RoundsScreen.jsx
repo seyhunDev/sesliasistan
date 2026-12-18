@@ -14,6 +14,7 @@ import { applySay, checkLeg, cleanRoute, entriesOf, entryClasses, localSay, notY
 import { loadEntryDoc, sayOps } from "./roundsStore";
 import { GROUP_PICK, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
 import { EntriesView } from "./EntriesView";
+import { t as tr } from "@/lib/i18n";
 
 // Şamandıra dönüşlerini sesle girme (Seyhun 2026-11-01, örnek /mnt/project-files/samandira-donus/ornek2.png): tam ekran.
 // "Konuş" ile numaralar sırayla söylenir ("24, 3542, 2"), düzeltme de sesle ("7. sırayı 512 yap", "7'yi sil", "5'ten sonra 88 ekle",
@@ -170,10 +171,10 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
     const r = applySay({ legs: base.legs, k: Math.min(k, base.route.length - 1), route: base.route, grp: entry.grp, pen: entry.pen }, ops.filter((o) => o.op !== "route"), known);
     const notes = [];
     if (r.dup.length) notes.push(`${r.dup.join(", ")} zaten yazılı`);
-    if (r.skip.length) notes.push("bir kısmı uygulanamadı");
+    if (r.skip.length) notes.push(tr("bir kısmı uygulanamadı"));
     if (r.k !== k) notes.unshift(markName(base.route[r.k]));
     if (r.grp && r.grp !== entry.grp) notes.unshift(`${r.grp} grup`);
-    for (const o of ops) if (o.op === "pen" && o.sails?.length) notes.unshift(o.code === "-" ? `${o.sails.join(", ")} cezası kalktı` : `${o.code} ${o.sails.join(", ")}`);
+    for (const o of ops) if (o.op === "pen" && o.sails?.length) notes.unshift(o.code === "-" ? tr("{n} cezası kalktı", { n: o.sails.join(", ") }) : `${o.code} ${o.sails.join(", ")}`);
     setK(r.k);
     if (!r.done && !routeOp) return toast(notes.join(", ") || "Değişiklik yok");
     await commit({ route: base.route, legs: r.legs, grp: r.grp || entry.grp || "", pen: r.pen }, notes.join(", "));
@@ -235,14 +236,14 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
       {!L ? (
         <div className="flex-1" />
       ) : !st ? (
-        <p className="px-5 py-6 text-mut">Önce yarışı başlat; dönüşler o yarışa yazılır.</p>
+        <p className="px-5 py-6 text-mut">{tr("Önce yarışı başlat; dönüşler o yarışa yazılır.")}</p>
       ) : (
         <>
           {classes.length > 1 && (
             <div className="flex gap-1.5 overflow-x-auto px-4 pb-2">
               {classes.map((c) => (
                 <button key={c.cls} type="button" onClick={() => chooseCls(c.cls)} className={`shrink-0 rounded-full border px-3 py-1.5 text-[0.875rem] font-semibold ${c.cls === pickCls ? "border-acc bg-acc text-white" : "border-line bg-card"}`}>
-                  {c.cls || "Sınıfsız"}
+                  {c.cls || tr("Sınıfsız")}
                 </button>
               ))}
             </div>
@@ -251,7 +252,7 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
             {GROUP_PICK.map((g) => {
               const on = entry.grp === g;
               return (
-                <button key={g} type="button" onClick={() => commit({ ...entry, grp: on ? "" : g }, on ? "Grup kaldırıldı" : `${g} grup`)} className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.875rem] font-semibold ${on ? "border-acc bg-acc text-white" : "border-line bg-card"}`}>
+                <button key={g} type="button" onClick={() => commit({ ...entry, grp: on ? "" : g }, on ? tr("Grup kaldırıldı") : tr("{n} grup", { n: g }))} className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.875rem] font-semibold ${on ? "border-acc bg-acc text-white" : "border-line bg-card"}`}>
                   <span className="size-2.5 rounded-full" style={{ background: groupColor(g) }} />
                   {g}
                 </button>
@@ -260,9 +261,9 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
           </div>
           {routeText !== null ? (
             <div className="flex gap-2 px-4 pb-2">
-              <input value={routeText} onChange={(e) => setRouteText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveRoute()} placeholder="Parkur: 1 4 1 2 3 F" inputMode="numeric" className="min-w-0 flex-1 rounded-xl border border-line bg-card px-3 py-2.5 outline-none" />
+              <input value={routeText} onChange={(e) => setRouteText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveRoute()} placeholder={tr("Parkur: 1 4 1 2 3 F")} inputMode="numeric" className="min-w-0 flex-1 rounded-xl border border-line bg-card px-3 py-2.5 outline-none" />
               <Button full={false} onClick={saveRoute}>
-                Kaydet
+                {tr("Kaydet")}
               </Button>
             </div>
           ) : (
@@ -276,7 +277,7 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
             </div>
           )}
           <div className="flex justify-between px-5 pb-1.5 pt-1 text-[0.875rem] text-mut">
-            <span>Geçenler</span>
+            <span>{tr("Geçenler")}</span>
             <span className="tabular-nums">{total ? `${leg.length}/${k > 0 ? entry.legs[k - 1]?.length || total : total}` : leg.length}</span>
           </div>
           <div ref={listRef} className="mx-4 min-h-0 flex-1 overflow-y-auto rounded-2xl border border-line bg-card">
@@ -290,7 +291,7 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
                     <span className="w-14 text-[1.1875rem] font-semibold tabular-nums">{c.sail}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{warn ? "Listede yok" : w?.name || "–"}</span>
-                      <span className={`block truncate text-[0.8125rem] ${warn ? "text-warn" : "text-mut"}`}>{warn ? (c.near.length ? `${c.near.join(" ya da ")} mü?` : "Benzeri yok") : w?.club || ""}</span>
+                      <span className={`block truncate text-[0.8125rem] ${warn ? "text-warn" : "text-mut"}`}>{warn ? (c.near.length ? tr("{n} mü?", { n: c.near.join(" ya da ") }) : tr("Benzeri yok")) : w?.club || ""}</span>
                     </span>
                     {warn &&
                       c.near.slice(0, 2).map((n) => (
@@ -308,13 +309,13 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
                   {openRow === i && (
                     <div className="grid grid-cols-3 gap-2 px-3 pb-2.5">
                       <Button variant="secondary" size="sm" disabled={i === 0} onClick={() => edit((l) => l.splice(i - 1, 0, ...l.splice(i, 1)))}>
-                        Yukarı
+                        {tr("Yukarı")}
                       </Button>
                       <Button variant="secondary" size="sm" disabled={i === leg.length - 1} onClick={() => edit((l) => l.splice(i + 1, 0, ...l.splice(i, 1)))}>
-                        Aşağı
+                        {tr("Aşağı")}
                       </Button>
                       <Button variant="danger" size="sm" onClick={() => edit((l) => l.splice(i, 1))}>
-                        Sil
+                        {tr("Sil")}
                       </Button>
                     </div>
                   )}
@@ -337,13 +338,13 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
       )}
 
       <div className="flex items-center gap-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
-        <Button variant="secondary" full={false} className="size-13 shrink-0 !px-0 text-xl" aria-label="Geri al" disabled={!hist.length || busy} onClick={undo}>
+        <Button variant="secondary" full={false} className="size-13 shrink-0 !px-0 text-xl" aria-label={tr("Geri al")} disabled={!hist.length || busy} onClick={undo}>
           ↶
         </Button>
         <button type="button" data-press disabled={!st || busy} onClick={talk} className={`h-16 min-w-0 flex-1 rounded-full text-[1.125rem] font-semibold text-white disabled:opacity-50 ${listening ? "bg-rec" : "bg-acc"}`}>
-          {listening ? "Bitti" : busy ? "Anlaşılıyor…" : "Konuş"}
+          {listening ? tr("Bitti") : busy ? tr("Anlaşılıyor…") : tr("Konuş")}
         </button>
-        <Button variant="secondary" full={false} className="size-13 shrink-0 !px-0 text-xl" aria-label="Diğer" onClick={() => setMenu(true)}>
+        <Button variant="secondary" full={false} className="size-13 shrink-0 !px-0 text-xl" aria-label={tr("Diğer")} onClick={() => setMenu(true)}>
           ⋯
         </Button>
       </div>
@@ -353,10 +354,10 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
           <div className="rounded-t-[1.5rem] bg-bg px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-4" onClick={(e) => e.stopPropagation()}>
             <div className="overflow-hidden rounded-[1.25rem] border border-line bg-card">
               {[
-                ["Kayıt listesi", () => setList(true), entries.length ? `${entries.length}` : "Yok"],
-                ["Parkuru değiştir", () => setRouteText(entry.route.join(" ")), entry.route.join(" · ") || ""],
-                [missing ? "Geçmeyenleri gizle" : "Henüz geçmeyenler", () => setMissing((x) => !x), st ? `${rest.length}` : ""],
-                ["Bu şamandırayı temizle", () => leg.length && edit((l) => l.splice(0)), ""],
+                [tr("Kayıt listesi"), () => setList(true), entries.length ? `${entries.length}` : tr("Yok")],
+                [tr("Parkuru değiştir"), () => setRouteText(entry.route.join(" ")), entry.route.join(" · ") || ""],
+                [missing ? tr("Geçmeyenleri gizle") : tr("Henüz geçmeyenler"), () => setMissing((x) => !x), st ? `${rest.length}` : ""],
+                [tr("Bu şamandırayı temizle"), () => leg.length && edit((l) => l.splice(0)), ""],
               ].map(([t, fn, v]) => (
                 <button key={t} type="button" disabled={!st && t !== "Kayıt listesi"} onClick={() => (setMenu(false), fn())} className="flex w-full items-center gap-3 border-b border-line px-4 py-3.5 text-left text-[0.9375rem] font-semibold last:border-0 disabled:opacity-40">
                   <span className="min-w-0 flex-1">{t}</span>
@@ -365,7 +366,7 @@ function Body({ orgId, raceId, startId = "", onStart = null, onClose }) {
               ))}
             </div>
             <Button variant="secondary" full className="mt-2" onClick={() => setMenu(false)}>
-              Kapat
+              {tr("Kapat")}
             </Button>
           </div>
         </div>
