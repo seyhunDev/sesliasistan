@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CHUNKS } from "@/lib/englishChunks";
 import { loadPics, makePic } from "./chunkPics";
-import { t as tr } from "@/lib/i18n";
+import { trOnly as tr } from "@/lib/i18n";
 
 // İngilizce › Kalıplar › ⋯ › Resimler (yalnız ana hesap): 37 kalıbın resmi. Eksikleri sırayla çizer; resme dokununca büyür,
 // orada "Yeniden çiz" ve "Çalış". Resimler bir kez çizilir, kaydedilir (chunkPics.js).

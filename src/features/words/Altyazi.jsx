@@ -7,7 +7,7 @@ import { enHead } from "./fonts";
 import { Snd, usePlayingLine } from "./SayLine";
 import { LoopVid } from "./LoopVid";
 import { ListenWave } from "@/features/speech/ListenWave";
-import { t as tr } from "@/lib/i18n";
+import { trOnly as tr } from "@/lib/i18n";
 
 // Kalıplar › Hatırla, "Altyazı" tasarımı (Seyhun 2026-11-25 A seçti; örnek /mnt/project-files/ingilizce-hatirla/ornek.html):
 // kalıbın resmi bütün ekranı kaplar, cümle film altyazısı gibi altta belirir, en altta tek büyük Konuş çubuğu.

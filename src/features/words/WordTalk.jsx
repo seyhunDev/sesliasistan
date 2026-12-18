@@ -10,7 +10,7 @@ import { primeEn, sayEn } from "./WordView";
 import { useEnMic } from "./useEnMic";
 import { pillLabel, SpeakPill } from "./Altyazi";
 import { enHead } from "./fonts";
-import { t as tr } from "@/lib/i18n";
+import { trOnly as tr } from "@/lib/i18n";
 
 const TURNS = 5;
 const CYAN = "text-[#ffe14d]";

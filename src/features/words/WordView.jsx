@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { release, silentWav } from "@/features/speech/TtsProvider";
 import { authFetch } from "@/lib/authFetch";
 import { playbackMark } from "@/lib/speech/playback";
-import { t as tr } from "@/lib/i18n";
+import { trOnly as tr } from "@/lib/i18n";
 
 // Şu an okunan satır (Seyhun 2026-11-30: "seslendirme animasyonları belli olması lazım"): { text, p (0..1), on }.
 // SayLine çalarken çizgileri dalgalandırır, okunan kelimeyi renklendirir.
