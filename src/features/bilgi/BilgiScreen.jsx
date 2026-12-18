@@ -19,6 +19,7 @@ import { Bayraklar } from "@/features/yarisYonet/Bayraklar";
 import { nameKey } from "@/lib/havuz";
 import "@/features/yarisYonet/bayraklar.css";
 import "./bilgi.css";
+import { t as tr } from "@/lib/i18n";
 
 // Sporcu bilgi ekranı (Seyhun 2026-11-15, örnek 4): başlıksız tek ekran, dokunulmaz. Üstte en büyük pusula derecesi (telefonun
 // baktığı yön) + kayan şerit, ortada parkur, start sürerken altta mavi süre, sağ altta küçük soluk saat (rüzgâr şimdilik 0) ve gelen mesaj (sesli okunur) / bas-konuş ses. İlk açılışta bir kez "Başlat":
@@ -393,12 +394,12 @@ function KorPick() {
   return (
     <>
       <div className="bz-kor-t" id="bz-kor-t">
-        Koruyucu mod
+        {tr("Koruyucu mod")}
       </div>
       <div className="bz-seg" role="group" aria-labelledby="bz-kor-t">
         {KOR.map(([k, t]) => (
           <button key={k || "off"} type="button" aria-pressed={v === k} onClick={() => korSet(k)}>
-            {t}
+            {tr(t)}
           </button>
         ))}
       </div>
@@ -410,22 +411,22 @@ function KorPick() {
 function IzleCard({ race, onGo, onClose }) {
   return (
     <div className="bz-go">
-      <button type="button" className="btn btn-round bz-x" onClick={onClose} aria-label="Kapat" data-press>
+      <button type="button" className="btn btn-round bz-x" onClick={onClose} aria-label={tr("Kapat")} data-press>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
       </button>
       {race === undefined ? null : race === null ? (
         <div className="bz-card bz-none" role="status">
-          <b>Yarış takipte değil</b>
-          <span>Yarış takibe açılınca burada izlenir.</span>
+          <b>{tr("Yarış takipte değil")}</b>
+          <span>{tr("Yarış takibe açılınca burada izlenir.")}</span>
         </div>
       ) : (
         <div className="bz-card">
           <div className="bz-ch">{race.name || "Yarış"}</div>
           <span className="bz-izl">{race.label || "Pusula ve yarış süresi"}</span>
           <button type="button" className="btn btn-primary" onClick={onGo} data-press>
-            İzle
+            {tr("İzle")}
           </button>
         </div>
       )}
@@ -485,10 +486,10 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
       <div className="bz-go">
         {x}
         <div className="bz-card bz-none" role="status">
-          {WHY[why] || (
+          {tr(WHY[why]) || (
             <>
-              <b>Kanal açık değil</b>
-              <span>Antrenörün kanalı açtığında bu ekran kendiliğinden hazır olur.</span>
+              <b>{tr("Kanal açık değil")}</b>
+              <span>{tr("Antrenörün kanalı açtığında bu ekran kendiliğinden hazır olur.")}</span>
             </>
           )}
         </div>
@@ -518,24 +519,24 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
                   <span>{acct.name}</span>
                 </div>
                 <label>
-                  Yelken no
+                  {tr("Yelken no")}
                   <input className="num" value={sail} maxLength={12} inputMode="text" autoCapitalize="characters" onChange={(e) => setSail(e.target.value)} />
                 </label>
               </>
             )}
             <KorPick />
             <button type="submit" className="btn btn-primary" disabled={!acct.sail && !sail.trim()}>
-              Katıl ve başlat
+              {tr("Katıl ve başlat")}
             </button>
           </>
         ) : edit ? (
           <>
             <label>
-              Yelken no
+              {tr("Yelken no")}
               <input className="num" value={sail} maxLength={12} inputMode="text" autoCapitalize="characters" onChange={(e) => setSail(e.target.value)} />
             </label>
             <label>
-              İsim
+              {tr("İsim")}
               <input value={name} maxLength={30} autoCapitalize="words" onChange={(e) => setName(e.target.value)} />
             </label>
           </>
@@ -548,12 +549,12 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
         {!acct && <KorPick />}
         {!acct && (
           <button type="submit" className="btn btn-primary" disabled={edit && !sail.trim() && !name.trim()}>
-            Katıl ve başlat
+            {tr("Katıl ve başlat")}
           </button>
         )}
         {!acct && !edit && (
           <button type="button" className="bz-chg" onClick={change}>
-            Değiştir
+            {tr("Değiştir")}
           </button>
         )}
       </form>
@@ -761,19 +762,19 @@ function TalkTile({ ptt, now }) {
   const ok = !rec && ptt.done && now - ptt.done.at < 2500;
   const st = rec ? "rec" : ptt.arm ? "arm" : ptt.sending ? "send" : ok ? "ok" : "";
   const left = ptt.max - sec;
-  const label = { rec: `Konuşuyor · ${Math.floor(sec / 60)}:${pad(sec % 60)}`, arm: "Mikrofon açılıyor", send: "Gönderiliyor", ok: "Gönderildi" }[st] || "Dokun, konuş";
+  const label = { rec: `${tr("Konuşuyor")} · ${Math.floor(sec / 60)}:${pad(sec % 60)}`, arm: tr("Mikrofon açılıyor"), send: tr("Gönderiliyor"), ok: tr("Gönderildi") }[st] || tr("Dokun, konuş");
   return (
     <>
       {rec && (
         <button type="button" className="bz-ttx" onClick={ptt.cancel} data-press>
-          ✕ Vazgeç
+          {tr("✕ Vazgeç")}
         </button>
       )}
       <button
       type="button"
       className="bz-ptt bz-tt"
       data-st={st || undefined}
-      aria-label={rec ? "Bitir ve gönder" : "Konuş"}
+      aria-label={rec ? tr("Bitir ve gönder") : tr("Konuş")}
       aria-pressed={!!rec}
       onPointerDown={(e) => ptt.flip(e, "y", null)}
       onContextMenu={(e) => e.preventDefault()}
@@ -793,7 +794,7 @@ function TalkTile({ ptt, now }) {
           <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
         </svg>
       )}
-      <em>{rec ? (left <= 10 ? `${left} sn kaldı` : "Gönder") : "Antrenöre"}</em>
+      <em>{rec ? (left <= 10 ? tr("{n} sn kaldı", { n: left }) : tr("Gönder")) : tr("Antrenöre")}</em>
       {rec && (
         <span className="bz-send" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="currentColor">
@@ -833,7 +834,7 @@ function PenAlert({ pen, now }) {
   if (left > 0)
     return (
       <button type="button" className="bz-penb" data-k={big.k} onClick={() => setSeen((x) => x && { ...x, until: 0 })} aria-live="assertive">
-        <small>Antrenör</small>
+        <small>{tr("Antrenör")}</small>
         {/* Ad büyük, açıklama altında soluk; derece ve Fransızca yok (Seyhun 2026-11-29) */}
         <b className="pn">{p.name}</b>
         {p.deg ? <i>{p.deg}</i> : null}
@@ -879,11 +880,11 @@ function Notlar({ org, pub, dev, now }) {
         Notlar{n ? <b className="num">{n}</b> : null}
       </button>
       {open && (
-        <div className="bz-notl" role="dialog" aria-label="Antrenörün notları">
+        <div className="bz-notl" role="dialog" aria-label={tr("Antrenörün notları")}>
           <div className="bz-notl-in">
             <div className="bz-notl-h">
-              <b>Antrenörün notları</b>
-              <button type="button" onClick={() => (AUDIO?.pause(), setOpen(false))} aria-label="Kapat" data-press>
+              <b>{tr("Antrenörün notları")}</b>
+              <button type="button" onClick={() => (AUDIO?.pause(), setOpen(false))} aria-label={tr("Kapat")} data-press>
                 ✕
               </button>
             </div>
@@ -971,9 +972,9 @@ function WindDial({ wind, head }) {
                 <em className="num">{r.deg}°</em> {r.side}
               </>
             ) : r.rel === 0 ? (
-              "tam burundan"
+              tr("tam burundan")
             ) : (
-              "tam kıçtan"
+              tr("tam kıçtan")
             )}
           </span>
         )}
@@ -993,10 +994,10 @@ function geoHelp() {
   const ua = navigator.userAgent || "";
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const app = !!window.Capacitor?.isNativePlatform?.();
-  if (app && ios) return "iPhone Ayarlar › Velora › Konum › Uygulamayı Kullanırken";
-  if (app) return "Telefon Ayarlar › Uygulamalar › Velora › İzinler › Konum › İzin ver";
-  if (ios) return "iPhone Ayarlar › Gizlilik › Konum Servisleri açık olsun; Safari'de adres çubuğundaki aA › Web Sitesi Ayarları › Konum › İzin Ver";
-  return "Adres çubuğunun solundaki simge › İzinler › Konum › İzin ver, sonra sayfayı yenile";
+  if (app && ios) return tr("iPhone Ayarlar › Velora › Konum › Uygulamayı Kullanırken");
+  if (app) return tr("Telefon Ayarlar › Uygulamalar › Velora › İzinler › Konum › İzin ver");
+  if (ios) return tr("iPhone Ayarlar › Gizlilik › Konum Servisleri açık olsun; Safari'de adres çubuğundaki aA › Web Sitesi Ayarları › Konum › İzin Ver");
+  return tr("Adres çubuğunun solundaki simge › İzinler › Konum › İzin ver, sonra sayfayı yenile");
 }
 function useMyPos(on) {
   const [pos, setPos] = useState({ me: null, trail: [], err: "", denied: false, help: "" });
@@ -1009,7 +1010,7 @@ function useMyPos(on) {
           setPos((o) => ({ ...o, err: "", denied: false, help: "" }));
           setRun((n) => n + 1);
         },
-        (e) => setPos((o) => (e?.code === 1 ? { ...o, help: geoHelp() } : { ...o, err: GEO_ERR[e?.code] || "Konum alınamadı", denied: false })),
+        (e) => setPos((o) => (e?.code === 1 ? { ...o, help: geoHelp() } : { ...o, err: tr(GEO_ERR[e?.code] || "Konum alınamadı"), denied: false })),
         { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 },
       );
     } catch {}
@@ -1032,7 +1033,7 @@ function useMyPos(on) {
         return { me, cog, err: "", trail: add ? [...o.trail.filter((x) => t - x.t < 600e3), { ...me, t }] : o.trail };
       });
     };
-    const bad = (e) => !got && setPos((o) => ({ ...o, err: GEO_ERR[e?.code] || "Konum alınamadı", denied: e?.code === 1 }));
+    const bad = (e) => !got && setPos((o) => ({ ...o, err: tr(GEO_ERR[e?.code] || "Konum alınamadı"), denied: e?.code === 1 }));
     const w1 = navigator.geolocation.watchPosition(ok, bad, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     let w2 = null;
     const slow = setTimeout(() => {
@@ -1045,14 +1046,14 @@ function useMyPos(on) {
     };
   }, [on, run]);
   const none = useSyncExternalStore(noSub, noGeo, () => false);
-  return none ? { ...pos, err: "Bu tarayıcı konum vermiyor, linki Chrome ya da Safari'de aç", ask } : { ...pos, ask };
+  return none ? { ...pos, err: tr("Bu tarayıcı konum vermiyor, linki Chrome ya da Safari'de aç"), ask } : { ...pos, ask };
 }
 
 function GeoAsk({ pos }) {
   return (
     <span className="bz-geo">
       <button type="button" className="bz-geo-b" onClick={pos.ask}>
-        Konum iznini ver
+        {tr("Konum iznini ver")}
       </button>
       {pos.help && <span className="bz-geo-h">{pos.help}</span>}
     </span>
@@ -1229,7 +1230,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   const compass = (
     <div className="bz-cmp">
       {hh == null ? (
-        <div className="bz-hd bz-hd0 num" aria-label="Pusula bekleniyor">–</div>
+        <div className="bz-hd bz-hd0 num" aria-label={tr("Pusula bekleniyor")}>–</div>
       ) : (
         <div className="bz-hd num">{hh}°</div>
       )}
@@ -1244,9 +1245,9 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   // bayraklar, kendi grup süresi, diğer gruplar ve saat kalır
   const nav = !yaris;
   const showMap = nav && !izle && mode !== "last" && (mode !== "race" || show.parkur);
-  const mapNote = pos.me ? "" : big ? pos.denied ? <GeoAsk pos={pos} /> : pos.err || "Konum bekleniyor…" : pos.denied ? "Konum izni" : "Konum…";
+  const mapNote = pos.me ? "" : big ? pos.denied ? <GeoAsk pos={pos} /> : pos.err || tr("Konum bekleniyor…") : pos.denied ? tr("Konum izni") : tr("Konum…");
   const map = (
-    <div className={`bz-rt${big ? " big" : ""}`} role="button" tabIndex={0} aria-label={big ? "Haritayı küçült" : "Haritayı büyüt"} onClick={(e) => !e.target.closest("button") && setBig((x) => !x)}>
+    <div className={`bz-rt${big ? " big" : ""}`} role="button" tabIndex={0} aria-label={big ? tr("Haritayı küçült") : tr("Haritayı büyüt")} onClick={(e) => !e.target.closest("button") && setBig((x) => !x)}>
       <CourseMap course={course} me={pos.me} head={hh} trail={pos.trail} className="bz-map" note={mapNote} />
     </div>
   );
@@ -1257,14 +1258,14 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
       {otherGs.map((x) => (
         <div key={x.g}>
           <span>
-            {x.g} · {x.k === "cd" ? "start" : x.k === "run" ? "yarışta" : "tehir"}
+            {x.g} · {x.k === "cd" ? tr("start") : x.k === "run" ? tr("yarışta") : tr("tehir")}
           </span>
           {x.k !== "ap" && <b className="num">{x.k === "cd" ? mmssL(Math.ceil((x.at - now) / 1000)) : mmssL(Math.floor((now - x.at) / 1000))}</b>}
         </div>
       ))}
     </div>
   ) : null;
-  const myWait = myG && !myTimer ? (myG.k === "ap" ? "tehir" : "sırada") : "";
+  const myWait = myG && !myTimer ? (myG.k === "ap" ? tr("tehir") : tr("sırada")) : "";
   // Kendi sırası, grubu, grubunun startı (Seyhun 2026-11-19 örnek onaylandı): o günün yarışından, yelken numarasıyla; yalnız start öncesi
   // Veri gelene kadar bu telefonda saklı son satır gösterilir; alan sonradan "tık" diye gelmez (Seyhun 2026-11-26)
   const meKey = who?.sail ? `sa-bilgi-me-${who.sail}` : "";
@@ -1280,7 +1281,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
       <div className="bz-me num">
         {me.p !== "" && (
           <span>
-            <small>Genel</small>
+            <small>{tr("Genel")}</small>
             <b>
               {`${me.p}${/^\d+$/.test(String(me.p)) ? "." : ""}`}
               {me.n ? <em>/{me.n}</em> : null}
@@ -1289,7 +1290,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
         )}
         {me.g && (
           <span>
-            <small>{me.gday === "Bugün" ? "Grup" : me.gday}</small>
+            <small>{me.gday === "Bugün" ? tr("Grup") : me.gday}</small>
             <b>
               <i style={{ background: groupColor(me.g) || "#ffd23f" }} aria-hidden="true" />
               {me.g}
@@ -1298,7 +1299,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
         )}
         {me.at && (
           <span>
-            <small>{me.now ? "Yarışta" : "Start"}</small>
+            <small>{me.now ? tr("Yarışta") : tr("Start")}</small>
             <b>{me.at}</b>
           </span>
         )}
@@ -1309,13 +1310,13 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
     <main className={`bz dz dzp ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active && nav ? " bz-pton" : ""}${showMap ? " bz-mapon" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
       {active && (
         <button type="button" className="bz-out" data-ask={bye ? "1" : undefined} onClick={exit} disabled={bye === 2} data-press>
-          {bye === 2 ? "Çıkılıyor…" : bye ? "Çıkılsın mı?" : "Çıkış"}
+          {bye === 2 ? tr("Çıkılıyor…") : bye ? tr("Çıkılsın mı?") : tr("Çıkış")}
         </button>
       )}
       {active && <PenAlert pen={b?.ceza?.[dev]} now={now} />}
       {talk && (
         <span className="bz-talk" role="status">
-          Yönet
+          {tr("Yönet")}
           <Wave />
         </span>
       )}
@@ -1342,7 +1343,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
                 {show.sure && b?.label && <small>{b.label}</small>}
               </span>
               {show.saat && (
-                <span className="bz-fclk" aria-label="Saat">
+                <span className="bz-fclk" aria-label={tr("Saat")}>
                   {pad(d.getHours())}:{pad(d.getMinutes())}
                 </span>
               )}
@@ -1380,7 +1381,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
                   {b?.label && <span>{b.label}</span>}
                   {pFlag(sv.left, dur) && (
                     <span className="bz-flag">
-                      <i />P
+                      <i />{tr("P")}
                     </span>
                   )}
                 </div>
@@ -1395,13 +1396,13 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
             {pad(new Date(msg.at).getHours())}:{pad(new Date(msg.at).getMinutes())}
           </time>
           <p>
-            {msg.to && <em>Sana</em>}
+            {msg.to && <em>{tr("Sana")}</em>}
             {msg.text}
           </p>
         </div>
       )}
       {mode !== "race" && (
-        <span className="bz-clk num" aria-label="Saat">
+        <span className="bz-clk num" aria-label={tr("Saat")}>
           {pad(d.getHours())}:{pad(d.getMinutes())}
         </span>
       )}
@@ -1418,12 +1419,12 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
             setSesAc(false);
           }}
         >
-          Sesi aç
+          {tr("Sesi aç")}
         </button>
       )}
       {izle && on && (
         <button type="button" className="bz-out" onClick={leave} data-press>
-          Çıkış
+          {tr("Çıkış")}
         </button>
       )}
       {yaris && (izle ? on : active) && <Bayraklar list={ry?.flags} className="bf-bz" pens={izle ? null : myPens(ry?.pens, who, profile?.name)} />}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { delLog, hideMsg, offScreen, pinMsg, unpinMsg } from "./bilgiStore";
+import { t as tr } from "@/lib/i18n";
 
 // Mesajlar (Seyhun 2026-11-23 örnek onaylandı "gönderdiğim mesajları liste olarak görmeli, silmeli, gizlemeli, sabitlemeli"): Yönet'ten
 // giden yazılı mesajlar en yenisi üstte (bilgiLog kind "msg"). Satırda saat, mesaj, kime ve kimin gördüğü; durum etiketi Sabit / Ekranda / Gizli.
@@ -17,8 +18,8 @@ export function MsgList({ org, b, log, now, onChange }) {
   const [gone, setGone] = useState([]);
   const [busy, setBusy] = useState(false);
   const rows = (log || []).filter((r) => r.kind === "msg" && r.logId && !gone.includes(r.logId));
-  if (!log) return <p className="text-mut">Yükleniyor…</p>;
-  if (!rows.length) return <p className="text-mut">Mesaj yok</p>;
+  if (!log) return <p className="text-mut">{tr("Yükleniyor…")}</p>;
+  if (!rows.length) return <p className="text-mut">{tr("Mesaj yok")}</p>;
   const run = async (fn) => {
     setMenu("");
     setBusy(true);
@@ -54,8 +55,8 @@ export function MsgList({ org, b, log, now, onChange }) {
       {rows.map((r) => {
         const pinned = b?.pin?.id === r.id;
         const onScr = !pinned && !r.hid && b?.msg?.id === r.id && now - (b.msg.at || 0) < SHOW_MS;
-        const tag = pinned ? ["pin", "Sabit"] : r.hid ? ["off", "Gizli"] : onScr ? ["on", "Ekranda"] : null;
-        const seen = r.st === "seen" ? `✓✓${r.of > 1 ? ` ${r.seen}/${r.of}` : ""}` : r.st === "part" ? `${r.seen}/${r.of} gördü` : r.st === "sent" ? "✓" : r.st ? "Ulaşmadı" : "";
+        const tag = pinned ? ["pin", tr("Sabit")] : r.hid ? ["off", tr("Gizli")] : onScr ? ["on", tr("Ekranda")] : null;
+        const seen = r.st === "seen" ? `✓✓${r.of > 1 ? ` ${r.seen}/${r.of}` : ""}` : r.st === "part" ? tr("{n}/{m} gördü", { n: r.seen, m: r.of }) : r.st === "sent" ? "✓" : r.st ? tr("Ulaşmadı") : "";
         // Eski kayıtlarda tek sporcuya gidenin cihazı yazılmamış: o mesaj sabitlenemez (herkese gider)
         const canPin = !r.to || !!r.dev;
         return (
@@ -71,9 +72,9 @@ export function MsgList({ org, b, log, now, onChange }) {
                     </em>
                   )}
                 </b>
-                <span>{[r.to || "Hepsi", seen].filter(Boolean).join(" · ")}</span>
+                <span>{[r.to || tr("Hepsi"), seen].filter(Boolean).join(" · ")}</span>
               </div>
-              <button type="button" className="bzy-ic" onClick={() => setMenu((x) => (x === r.logId ? "" : r.logId))} aria-label="Diğer" aria-expanded={menu === r.logId} data-press>
+              <button type="button" className="bzy-ic" onClick={() => setMenu((x) => (x === r.logId ? "" : r.logId))} aria-label={tr("Diğer")} aria-expanded={menu === r.logId} data-press>
                 <svg viewBox="0 0 24 24">
                   <circle cx="5" cy="12" r="1" />
                   <circle cx="12" cy="12" r="1" />
@@ -85,20 +86,20 @@ export function MsgList({ org, b, log, now, onChange }) {
               <div className="bzy-kmenu">
                 {pinned ? (
                   <button type="button" disabled={busy} onClick={() => run(() => unpinMsg(org))} data-press>
-                    Sabitlemeyi kaldır
+                    {tr("Sabitlemeyi kaldır")}
                   </button>
                 ) : canPin ? (
                   <button type="button" disabled={busy} onClick={() => run(() => Promise.all([pinMsg(org, r), r.hid ? hideMsg(org, b, r, false) : null]))} data-press>
-                    Sabitle
+                    {tr("Sabitle")}
                   </button>
                 ) : null}
                 {!r.hid && (
                   <button type="button" disabled={busy} onClick={() => run(() => hideMsg(org, b, r, true))} data-press>
-                    Gizle
+                    {tr("Gizle")}
                   </button>
                 )}
                 <button type="button" className="del" onClick={() => del(r)} data-press>
-                  Sil
+                  {tr("Sil")}
                 </button>
               </div>
             )}

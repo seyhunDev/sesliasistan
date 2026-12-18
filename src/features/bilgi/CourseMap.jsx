@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { project } from "@/lib/bilgi";
 import { dist } from "@/lib/raceCourse";
 import { MAP_STYLE, loadMapLibre } from "@/lib/maplibre";
+import { t as tr } from "@/lib/i18n";
 
 // Sade parkur haritası (Seyhun 2026-11-15, örnek "Rüzgâr ve parkur"): kara, yol yok; yalnız ızgara, ölçek, şamandıralar, start hattı,
 // teknenin kendisi (yönüyle) ve son 10 dk izi. Parkur varsa rüzgâr hep yukarıdan (parkur ekseni), yoksa kuzey yukarı ve tekne ortada.
@@ -77,7 +78,7 @@ export function CourseMap({ course, me = null, head = null, trail = [], boats = 
   // Parkur uzaktaysa (hakem botu başka yerde girilmiş) sporcu yine haritada; altta parkura uzaklık yazılır
   const c1 = marks.length ? { lat: marks.reduce((a, p) => a + p.lat, 0) / marks.length, lon: marks.reduce((a, p) => a + p.lon, 0) / marks.length } : null;
   const far = me && c1 ? dist(c1, me) : 0;
-  const farTxt = far > 2000 ? `Parkura ${(far / 1000).toFixed(1).replace(".", ",")} km` : "";
+  const farTxt = far > 2000 ? tr("Parkura {n} km", { n: (far / 1000).toFixed(1).replace(".", ",") }) : "";
   const msg = note || farTxt ? <div className="bzm-note">{note || farTxt}</div> : null;
   if (!base.length)
     return (
@@ -121,7 +122,7 @@ export function CourseMap({ course, me = null, head = null, trail = [], boats = 
   return (
     <div ref={ref} className={`bzm ${className}`}>
       <MapBase c={c0} scale={scale} up={up} w={w} h={h} onReady={setTiles} />
-      <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-label="Parkur haritası">
+      <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-label={tr("Parkur haritası")}>
         {!tiles && <path d={grid.join("")} className="bzm-grid" />}
         {tiles && (
           <text x="8" y={h - 8} className="bzm-at">
