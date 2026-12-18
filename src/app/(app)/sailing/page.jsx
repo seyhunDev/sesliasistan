@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { goBack } from "@/lib/navTrail";
+import { leaveTo } from "@/lib/navTrail";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { SIMULATOR_URL, sailingToken } from "@/lib/externalLinks";
@@ -174,7 +174,11 @@ export default function Sailing() {
         setReady(true); // Sailing açılış ekranını çizdi: çerçeve görünür
       }
       if (e.data.event === "close") {
-        goBack(router, "/");
+        // Geri değil doğrudan önceki Velora sayfası (Seyhun 2026-12-18: "çıkış yapınca önce kaydol / giriş ekranı çıkıyor, sonra
+        // Velora'ya yönlendiriyor"). Çerçevenin içindeki gezinmeler (senaryo açma vb.) tarayıcı geçmişine girer; router.back önce
+        // onları geri alıyordu: çerçeve çıkış yapılmış eski Sailing sayfasına dönüp giriş ekranını gösteriyor, 0,6 sn sonra ana
+        // sayfaya gidiliyordu. Sailing bu arada "Velora'ya dönülüyor" örtüsünü gösterir.
+        leaveTo(router, "/");
       }
     };
     window.addEventListener("message", onMsg);
