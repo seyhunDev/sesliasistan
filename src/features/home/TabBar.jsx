@@ -27,6 +27,7 @@ import { miniText, pullAction } from "@/lib/miniOrb";
 import { ringOf } from "@/lib/assistRing";
 import { SideNav, useWide } from "./SideNav";
 import { useT } from "@/features/i18n/LangProvider";
+import { t as tr } from "@/lib/i18n";
 
 const HOLD_MS = 450; // basılı tutma: yazarak sor (bas-konuş olmayan küçük küreler)
 export const CHECK_MS = 1500; // iş bitince küredeki yeşil ✓ bu kadar görünür, sonra asistan düğmesi geri gelir
@@ -1225,7 +1226,7 @@ export function TabBar({ cfg, bar, slim = false, rec = false, sideNav = false })
         <div className="space-y-4">
           {sections.map(([title, list]) => (
             <section key={title}>
-              <h3 className="mb-1.5 px-1 text-[0.75rem] font-semibold uppercase tracking-wide text-mut">{title}</h3>
+              <h3 className="mb-1.5 px-1 text-[0.75rem] font-semibold uppercase tracking-wide text-mut">{tr(title)}</h3>
               <div className="grid grid-cols-2 gap-2">
                 {list.map(([icon, label, desc, onClick, hi]) => (
                   <button
@@ -1238,8 +1239,8 @@ export function TabBar({ cfg, bar, slim = false, rec = false, sideNav = false })
                       <Icon name={icon} className="size-5" />
                     </span>
                     <span className="min-w-0">
-                      <b className="block truncate text-[0.9375rem] font-semibold">{label}</b>
-                      <small className="block truncate text-[0.75rem] text-mut">{desc}</small>
+                      <b className="block truncate text-[0.9375rem] font-semibold">{tr(label)}</b>
+                      <small className="block truncate text-[0.75rem] text-mut">{tr(desc)}</small>
                     </span>
                   </button>
                 ))}
