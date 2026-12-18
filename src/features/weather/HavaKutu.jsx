@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useWeather, usePlace } from "./useWeather";
 import { PlacePicker } from "./PlacePicker";
-import { dayHours, dirDeg, knColor, nowOf, placeLabel, windName, windTop } from "./weather";
+import { dayHours, daySummary, dirDeg, knColor, nowOf, placeLabel, windName, windTop } from "./weather";
 import { rainSpan } from "./WindRibbon";
 import { WindArrow, WindChart, rainText, useObsRows } from "./WxPanel";
 import { dayWeather } from "@/lib/homeTiles";
@@ -34,6 +34,7 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
   const real = isToday && last && new Date().getHours() - +last.hh <= 2 ? last : null;
   const base = isToday ? n : rows.find((r) => r.hh === "12") || rows[0];
   const cur = base && (real ? { ...base, wind: Math.round(real.wind), gust: real.gust != null ? Math.round(real.gust) : base.gust, dir: real.dir ?? base.dir } : base);
+  const sum = daySummary(rows, day.rows, isToday);
   const rain = rainText(rows, isToday ? nowH : -1, isToday ? radar : null);
   const open = onOpen || (() => (w ? router.push("/weather") : own.refresh(true)));
   // Ana sayfada (compact) Hava satırı açılınca grafik hemen görünür, altında 3 saatlik sade gösterge ve gün kareleri (Seyhun 2026-12-09 "Yap",
@@ -52,13 +53,16 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
       </div>
       {cur ? (
         <button type="button" onClick={compact ? () => setMore((v) => !v) : open} className="hk-now" aria-label={tr(compact ? "Hava grafiği" : "Hava ayrıntısı")} aria-expanded={compact ? more : undefined}>
-          <span className="hk-live">
-            {real ? `${tr("Ölçülen {h}:00", { h: real.hh })}${nowObs.station?.name ? ` · ${nowObs.station.name}` : ""}` : `${tr("Tahmin")} · ${WX_MODEL_LABEL}`}
-            {dname ? ` · ${dname}` : ""}
+          <span className="hk-tag" data-o={real ? "1" : undefined}>
+            {isToday
+              ? real
+                ? `${tr("ŞİMDİ")} · ${tr("ölçülen")} · ${nowObs.station?.name ? `${nowObs.station.name} ` : ""}${real.hh}:00`
+                : `${tr("ŞİMDİ")} · ${tr("tahmin")} · ${WX_MODEL_LABEL}`
+              : `${dname} · ${tr("tahmin")} · ${WX_MODEL_LABEL}`}
           </span>
           <span className="hk-row">
             <b className="hk-big num">
-              {Math.round(cur.wind ?? 0)}
+              {isToday || !sum ? Math.round(cur.wind ?? 0) : `${sum.lo}–${sum.hi}`}
               <small>{tr("kn")}</small>
             </b>
             <span className="hk-info">
@@ -66,7 +70,7 @@ export function HavaKutu({ date, today, nowH, w: wIn, rows: rowsIn, radar = null
                 <WindArrow dir={cur.dir} size={12} color="currentColor" /> {tr(windName(cur.dir)?.[0] || "")} {dirDeg(cur.dir)}
               </b>
               <span>
-                {tr("sağanak {n}", { n: Math.round(cur.gust ?? cur.wind ?? 0) })}
+                {tr("sağanak {n}", { n: isToday || !sum ? Math.round(cur.gust ?? cur.wind ?? 0) : sum.gust })}
               </span>
             </span>
             {cur.t != null && (
@@ -166,17 +170,17 @@ function Mini({ rows, top, hi }) {
 }
 export function DaySquares({ w, days, date, today, onSel, scroll = false, boxRef = null }) {
   const top = Math.max(20, windTop(w) || 0);
+  const obsToday = useObsRows(today, today);
   return (
     <>
     <div ref={boxRef} className={`hk-sq ${scroll ? "hk-sq-x" : ""}`} style={scroll ? undefined : { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} aria-label={tr("Günler")}>
       {days.map((d) => {
         const all = dayHours(w, d) || [];
         const rows = all.filter((r) => r.hh >= "06" && r.hh <= "21");
-        const ws = rows.map((r) => r.wind ?? 0);
-        const lo = ws.length ? Math.round(Math.min(...ws)) : null;
-        const hi = ws.length ? Math.round(Math.max(...ws)) : null;
-        const gs = rows.map((r) => r.gust ?? r.wind ?? 0);
-        const g = gs.length ? Math.round(Math.max(...gs)) : null;
+        const sm = daySummary(rows, d === today ? obsToday.rows : [], d === today);
+        const lo = sm ? sm.lo : null;
+        const hi = sm ? sm.hi : null;
+        const g = sm ? sm.gust : null;
         const ts = all.map((r) => r.t).filter((v) => v != null);
         const tmax = ts.length ? Math.round(Math.max(...ts)) : null;
         const wet = rows.length > 0 && rainSpan(rows)?.here;
@@ -201,7 +205,7 @@ export function DaySquares({ w, days, date, today, onSel, scroll = false, boxRef
         );
       })}
     </div>
-    <p className="hk-src">{`${tr("Tahmin")} · ${WX_MODEL_LABEL} · 06–21`}</p>
+    <p className="hk-src">{`${tr("tahmin")} · ${WX_MODEL_LABEL} · 06–21 · ${tr("bugün: geçen saatler ölçülen")}`}</p>
     </>
   );
 }

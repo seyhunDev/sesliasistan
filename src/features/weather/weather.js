@@ -397,3 +397,14 @@ export function knColor(v) {
   for (const [t, x] of KN_RAMP) if ((v ?? 0) >= t) c = x;
   return c;
 }
+
+// Bir günün tek özeti (Seyhun 2026-12-18 "aynı gün için tek bir yerde tek sayı"): 06–21 arası en düşük–en yüksek rüzgâr ve en güçlü sağanak.
+// Büyük rakam, gün kartları ve tablo başlığı bunu kullanır. Bugünse geçen saatler istasyon ölçümünden (obs: {hh, wind, gust}), kalanlar tahminden.
+export function daySummary(rows, obs = [], today = false) {
+  const r = (rows || []).filter((h) => h.hh >= "06" && h.hh <= "21");
+  if (!r.length) return null;
+  const ob = today ? Object.fromEntries((obs || []).filter((o) => o.wind != null).map((o) => [o.hh, o])) : {};
+  const ws = r.map((h) => (ob[h.hh] ? ob[h.hh].wind : h.wind ?? 0));
+  const gs = r.map((h, i) => (ob[h.hh] ? ob[h.hh].gust ?? ob[h.hh].wind : h.gust ?? ws[i]));
+  return { lo: Math.round(Math.min(...ws)), hi: Math.round(Math.max(...ws)), gust: Math.round(Math.max(...gs, ...ws)) };
+}
