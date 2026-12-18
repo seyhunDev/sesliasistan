@@ -210,7 +210,8 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
   const flip = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const chips = race.filter((x) => x <= lastFc);
   const mapOk = !late && !!d.at;
-  const tools = rid0 || mapOk;
+  // Tahmin henüz çıkmadıysa yer seçimi yok, yalnız çıkış tarihi (Seyhun 2026-12-18)
+  const tools = (rid0 && !late) || mapOk;
   return (
     <section className="rsh-wx" aria-label={tr("Yarış havası")}>
       <div className="sh-wxp">
@@ -225,7 +226,7 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
                 </>
               )}
             </span>
-            {rid0 && (
+            {rid0 && !late && (
               <button type="button" onClick={() => setSheet(true)} data-press className={`rsh-wx-b ${guess || d.err ? "rsh-wx-b-ask" : ""}`}>
                 {tr("Yer")}
               </button>
@@ -238,7 +239,10 @@ export function RaceSahneWx({ r: race0, day = "", orgId = "" }) {
           </div>
         )}
         {late ? (
-          <p className="sh-wx-wait">{tr("Tahmin {d} sonra çıkar", { d: new Date(`${forecastFrom(sel)}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" }) })}</p>
+          <p className="rsh-wx-late">
+            <span>{tr("Rüzgâr tahmini çıkacak")}</span>
+            <b>{new Date(`${forecastFrom(sel)}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "long" })}</b>
+          </p>
         ) : cur ? (
           <button type="button" onClick={() => flip("wx")} aria-expanded={open.wx} className="sh-wx-now" aria-label={tr("Saat saat hava")}>
             <span className="sh-wx-row">

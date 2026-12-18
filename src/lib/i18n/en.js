@@ -1698,6 +1698,9 @@ const EN = {
   "Yarış yükleniyor": "Loading race",
   // ---- Yarışlar ek ----
   "Tamam": "Done",
+  // ---- Yarışlar ek 2 ----
+  "Çevre, ulaşım, harita": "Area, transport, map",
+  "Rüzgâr tahmini çıkacak": "Wind forecast available",
 };
 
 export default EN;

@@ -67,7 +67,7 @@ main.rsk .rak-steps { margin: .75rem 0 0; padding: 0; list-style: none; }
 main.rsk .rak-steps li { position: relative; }
 main.rsk .rak-steps li::before { content: ""; position: absolute; left: .7rem; top: 2rem; bottom: -.4rem; width: 1.5px; background: var(--line); }
 main.rsk .rak-steps li:last-child::before { display: none; }
-main.rsk .rak-steps button { display: flex; align-items: flex-start; gap: .625rem; width: 100%; padding: .45rem 0; text-align: left; }
+main.rsk .rak-steps > li > button { display: flex; align-items: flex-start; gap: .625rem; width: 100%; padding: .45rem 0; text-align: left; }
 main.rsk .rak-dot { position: relative; z-index: 1; display: grid; place-items: center; flex-shrink: 0; width: 1.45rem; height: 1.45rem; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .25); background: #0d1d33; font-size: .6875rem; color: var(--mut); }
 main.rsk .rak-steps .ok .rak-dot { background: #5fd3a8; border-color: #5fd3a8; color: #0b1424; }
 main.rsk .rak-steps .now .rak-dot { border-color: #ff6b4a; color: #ff6b4a; box-shadow: 0 0 0 4px rgba(255, 107, 74, .18); }
@@ -82,3 +82,26 @@ main.rsk .rak-ex > div > :first-child { display: none; }
 main.rsk .rak-ex > .rak-go { margin-top: .5rem; }
 main.rsk .rak-steps li.on::before { display: none; }
 main.rsk .rak-dosya { margin: 1.75rem .25rem .25rem; font-size: 1.0625rem; font-weight: 500; color: var(--fg); }
+/* Tahmin henüz çıkmadıysa tek kutu (Seyhun 2026-12-18, örnek 8Mt1sHRQ74FdeAVBUrHuBj "Yap"): yer seçimi yok */
+main.rsk .rsh-wx-late { margin-top: .25rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--line); background: rgba(255, 255, 255, .07); text-align: center; }
+main.rsk .rsh-wx-late span { display: block; font-size: .8125rem; color: var(--mut); }
+main.rsk .rsh-wx-late b { display: block; margin-top: .125rem; font-size: 1.375rem; font-weight: 300; color: var(--fg); }
+/* Yarış alanı ve Yarış satırları (aynı örnek): ad, altında kısa bilgi, sağda durum; iPad'de sütunu doldurur */
+main.rsk .rk-lb { margin: 1.5rem .25rem .4rem; font-size: .75rem; letter-spacing: .03em; color: var(--mut); }
+main.rsk .rk-card { border-radius: 1rem; border: 1px solid var(--line); background: rgba(255, 255, 255, .07); overflow: hidden; }
+main.rsk .rk-card > li, main.rsk .rk-card > div { list-style: none; border-bottom: 1px solid var(--line); }
+main.rsk .rk-card > :last-child { border-bottom: 0; }
+main.rsk .rk-row { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3.25rem; padding: .6875rem .8125rem; text-align: left; color: var(--fg); }
+main.rsk .rk-tx { flex: 1; min-width: 0; }
+main.rsk .rk-tx b { display: block; font-size: .9375rem; font-weight: 500; }
+main.rsk .rk-tx small { display: block; font-size: .78125rem; color: var(--mut); overflow-wrap: anywhere; }
+main.rsk .rk-v { flex-shrink: 0; max-width: 40%; text-align: right; font-size: .8125rem; color: var(--mut); overflow-wrap: anywhere; }
+main.rsk .rk-v.ok { color: #5fd3a8; }
+main.rsk .rk-v.or { color: #ff6b4a; font-weight: 600; }
+main.rsk .rk-ch { flex-shrink: 0; width: .45rem; height: .45rem; border-right: 1.5px solid var(--mut); border-bottom: 1.5px solid var(--mut); transform: rotate(-45deg); opacity: .7; }
+main.rsk .rk-ch.dn { transform: rotate(45deg); }
+main.rsk .rk-th { flex-shrink: 0; width: 2.375rem; height: 2.375rem; border-radius: .625rem; object-fit: cover; background: rgba(255, 255, 255, .1); }
+main.rsk .rk-map { flex-shrink: 0; width: 2.375rem; height: 2.375rem; border-radius: .625rem; background: radial-gradient(circle at 60% 40%, #ff6b4a 0 3px, transparent 4px), linear-gradient(160deg, #1f4b6e, #0f2a44); }
+main.rsk .rk-area { padding: .25rem .8125rem .8125rem; }
+main.rsk .rk-note { display: block; width: 100%; min-height: 3rem; padding: .75rem .8125rem; resize: none; background: transparent; font-size: .9375rem; line-height: 1.5; color: var(--fg); outline: none; }
+main.rsk .rk-note::placeholder { color: var(--mut); }

@@ -924,24 +924,32 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const flipFold = (k) => setFold((f) => (f === k ? "" : k));
   // Yarış kartının satırı: sol ad, sağda durum (ya da mor işlem), altında kısa bilgi
   // Tek satır (Seyhun 2026-10-26: "çok yer kaplıyor, liste gibi"): solda başlık, ortada değer, sağda kısa ek bilgi
-  const linkRow = ({ k, title, main, sub, act, onClick, href, right }) => {
+  // Yarış satırı (Seyhun 2026-12-18 "iPad'de çok bozuk", örnek 8Mt1sHRQ74FdeAVBUrHuBj "Yap"): ad, altında kısa bilgi, sağda durum;
+  // yapılacak iş (act) turuncu. Gönderinin küçük resmi solda.
+  const linkRow = ({ k, title, main, sub, act, onClick, href, right, thumb }) => {
+    const post = k === "post" && !act; // hazır gönderi: başlığı altta, "Hazırlandı · tarih" sağda
+    const status = act ? main : post ? sub : right || (sub ? main : "");
+    const info = post ? main : act ? right || sub || "" : right ? sub || main : sub || main;
     const body = (
       <>
-        <span className="w-[5.5rem] shrink-0 break-words text-[0.875rem] text-mut">{T(title)}</span>
-        <span className={`min-w-0 flex-1 break-words text-[0.9375rem] ${act ? "font-semibold text-acc" : "font-medium"}`}>{T(main)}</span>
-        {(right || sub) && <span className="max-w-[45%] shrink-0 break-words text-right text-[0.8125rem] text-mut">{T(right || sub)}</span>}
-        {!act && <Icon name="chev" className="size-4 shrink-0 text-mut/60" />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {thumb && <img src={thumb} alt="" className="rk-th" />}
+        <span className="rk-tx">
+          <b>{T(title)}</b>
+          {info && <small>{T(info)}</small>}
+        </span>
+        {status && <span className={`rk-v ${act ? "or" : status === "Planda" ? "ok" : ""}`}>{T(status)}</span>}
+        {!act && <span className="rk-ch" aria-hidden="true" />}
       </>
     );
-    const cls = "flex min-h-[2.875rem] w-full items-center gap-3 px-4 py-2 text-left active:bg-bg";
     return (
       <li key={k}>
         {href ? (
-          <Link href={href} onClick={onClick} className={cls}>
+          <Link href={href} onClick={onClick} className="rk-row">
             {body}
           </Link>
         ) : (
-          <button type="button" onClick={onClick} className={cls}>
+          <button type="button" onClick={onClick} className="rk-row">
             {body}
           </button>
         )}
@@ -1554,9 +1562,6 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
           <Fold label="Otel" value={raceHotels(r).map((h) => h.name).filter(Boolean).join(", ") || "Yok"} open={fold === "hotel"} onToggle={() => flipFold("hotel")}>
             <RaceHotels hotels={raceHotels(r)} onChange={(list) => put("hotels", list)} onRooms={r.noticeFile ? rereadRooms : null} roomsBusy={roomsBusy} />
           </Fold>
-          <Fold label="Yarış alanı" value={r.around?.venue?.name || r.notice?.venue || ""} open={fold === "area"} onToggle={() => flipFold("area")}>
-            <AroundView r={r} onChange={(a) => put("around", a)} />
-          </Fold>
 
         </div>
   );
@@ -1568,23 +1573,41 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             </Fold>
           </div>
   );
+  // Yarış alanı kendi satırı (Yolculuk'tan çıktı; Seyhun 2026-12-18): küçük harita, alan adı; dokununca çevre ekranı (AroundView) altında açılır
+  const areaName = r.around?.venue?.name || r.notice?.venue || "";
   const raceSec = (
         <div ref={raceRef} className="scroll-mt-4">
-          <Label>{tr("Yarış")}</Label>
-          <ul className={`${card} divide-y divide-line overflow-hidden`}>
-            {(flowOn ? raceRows.filter((x) => !(x.act && ["plan", "due", "notice"].includes(x.k))) : raceRows).map(linkRow)}
-            <li className="flex items-start gap-3 px-4 py-2">
-              <span className="w-[5.5rem] shrink-0 pt-[0.4375rem] text-[0.875rem] text-mut">{tr("Not")}</span>
-              <textarea
-                value={r.note}
-                onChange={(e) => put("note", e.target.value)}
-                aria-label={tr("Not")}
-                placeholder={tr("Not ekle")}
-                rows={Math.max(1, Math.min(8, (r.note || "").split("\n").length + (r.note ? 1 : 0)))}
-                className="block min-h-[1.875rem] min-w-0 flex-1 resize-none bg-transparent py-1 text-[0.9375rem] leading-relaxed outline-none placeholder:text-mut/60"
-              />
-            </li>
-          </ul>
+          <p className="rk-lb">{tr("Yarış alanı")}</p>
+          <div className="rk-card">
+            <div>
+              <button type="button" onClick={() => flipFold("area")} aria-expanded={fold === "area"} data-press="row" className="rk-row">
+                <span className="rk-map" aria-hidden="true" />
+                <span className="rk-tx">
+                  <b>{areaName || tr("Yarış alanı")}</b>
+                  <small>{[r.district, r.city].filter(Boolean).join(", ") || tr("Çevre, ulaşım, harita")}</small>
+                </span>
+                <span className={`rk-ch ${fold === "area" ? "dn" : ""}`} aria-hidden="true" />
+              </button>
+              {fold === "area" && (
+                <div className="rk-area">
+                  <AroundView r={r} onChange={(a) => put("around", a)} />
+                </div>
+              )}
+            </div>
+          </div>
+          <p className="rk-lb">{tr("Yarış")}</p>
+          <ul className="rk-card">{(flowOn ? raceRows.filter((x) => !(x.act && ["plan", "due", "notice"].includes(x.k))) : raceRows).map(linkRow)}</ul>
+          <p className="rk-lb">{tr("Not")}</p>
+          <div className="rk-card">
+            <textarea
+              value={r.note}
+              onChange={(e) => put("note", e.target.value)}
+              aria-label={tr("Not")}
+              placeholder={tr("Not ekle")}
+              rows={Math.max(1, Math.min(8, (r.note || "").split("\n").length + (r.note ? 1 : 0)))}
+              className="rk-note"
+            />
+          </div>
           {siteDocs && rid && (
             <div hidden={!trk} className="mt-3">
               <RaceTrack orgId={orgId} race={{ ...r, id: rid }} chosen={chosen} view={trk === "belge" ? "docs" : "track"} onAll={() => setTrk("belge")} more={siteDocs(!!trk)} onResultsFile={onResultsFile} />
