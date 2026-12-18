@@ -7,6 +7,7 @@ import { membersOf } from "@/lib/bilgi";
 import { bilgiOrg } from "@/lib/kinds";
 import { useNow } from "@/hooks/useNow";
 import { SailDay, loadSail } from "./SailDay";
+import { EnKare } from "./EnKare";
 import { useT } from "@/features/i18n/LangProvider";
 
 // VİTRİN KARTLARI (Seyhun 2026-11-28 "Velora Sailing'i sadece bir buton olarak değil, güzel bir tasarımla, telefonda yatayda full göstermek istiyorum;
@@ -138,12 +139,14 @@ function YonetCard({ profile, still, kare }) {
 }
 
 // kare: B tasarımı (2026-12-06) iki kare yan yana, çerçevesiz, altında ince yazı
-export function Vitrin({ yonet, profile, kare = false }) {
+// en: ana hesapta İngilizce kaldığın yer kartı (Seyhun 2026-12-18)
+export function Vitrin({ yonet, profile, kare = false, en = false }) {
   const still = useStill();
   return (
-    <div className={kare ? "kg-apps" : "vt-row"}>
+    <div className={kare ? `kg-apps${en ? " kg-apps-en" : ""}` : "vt-row"}>
       <SailDay kare={kare} />
       {yonet && <YonetCard profile={profile} still={still} kare={kare} />}
+      {kare && en && <EnKare genis />}
     </div>
   );
 }
