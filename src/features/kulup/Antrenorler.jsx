@@ -17,6 +17,7 @@ import { forget, isActive, loadAthletes, useDikili } from "@/features/athletes/d
 import { LimitSheet } from "@/features/paket/LimitSheet";
 import { useData } from "@/features/data/DataProvider";
 import { loginMessage, suggestUsername, validUsername } from "@/lib/kinds";
+import { t as tr } from "@/lib/i18n";
 
 // Kulübün antrenörleri (Seyhun 2026-12-07 kulüp sistemi; plan MPw1df6MxSQUgqmw9ZwVpR): kulüp hesabı antrenör ekler (ad, kullanıcı adı,
 // şifre; /api/staff çalışan hesabı, tür staff) ve sporcularını atar (/api/antrenor-ata; sporcu belgesinde antrenorlar = [uid]; paket kulübe bağlı). Antrenör kendi adı ve
@@ -70,11 +71,11 @@ function Antrenorler() {
         <header className="flex items-center gap-2.5">
           <BackButton href="/athletes" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="sahne-t truncate text-[2rem]">Antrenörler</h1>
-            <p className="mt-1 truncate text-[0.8125rem] text-mut">{coaches.length ? `${coaches.length} antrenör` : "Kulübün antrenörleri"}</p>
+            <h1 className="sahne-t truncate text-[2rem]">{tr("Antrenörler")}</h1>
+            <p className="mt-1 truncate text-[0.8125rem] text-mut">{coaches.length ? tr("{n} antrenör", { n: coaches.length }) : tr("Kulübün antrenörleri")}</p>
           </div>
           <AddButton onClick={() => setEkle(true)} label="Antrenör ekle">
-            Antrenör
+            {tr("Antrenör")}
           </AddButton>
         </header>
       </section>
@@ -92,18 +93,18 @@ function Antrenorler() {
                       <span className="block truncate text-[0.9375rem] font-medium">{c.name}</span>
                       <span className="block truncate text-[0.8125rem] text-mut">{c.loginName || ""}</span>
                     </span>
-                    <span className="shrink-0 text-[0.8125rem] text-mut">{n ? `${n} sporcu` : "Sporcu verilmedi"}</span>
+                    <span className="shrink-0 text-[0.8125rem] text-mut">{n ? tr("{n} sporcu", { n: n }) : tr("Sporcu verilmedi")}</span>
                     <span aria-hidden="true" className="text-mut md:hidden">›</span>
                   </button>
                 </li>
               );
             })}
-            {!coaches.length && <li className="py-4 text-[0.9375rem] text-mut">Henüz antrenör yok.</li>}
+            {!coaches.length && <li className="py-4 text-[0.9375rem] text-mut">{tr("Henüz antrenör yok.")}</li>}
           </ul>
           {arsiv.length > 0 && (
             <>
               <button type="button" onClick={() => setArsivAc((v) => !v)} className="mt-3 block w-full py-2 text-center text-[0.875rem] font-semibold text-acc">
-                {arsivAc ? "Arşivi gizle" : `Arşiv (${arsiv.length})`}
+                {arsivAc ? tr("Arşivi gizle") : tr("Arşiv ({n})", { n: arsiv.length })}
               </button>
               {arsivAc && (
                 <ul className="divide-y divide-line border-y border-line opacity-70">
@@ -112,7 +113,7 @@ function Antrenorler() {
                       <button type="button" onClick={() => git(c.uid)} data-press="row" className="flex min-h-[3.25rem] w-full items-center gap-3 py-2 text-left">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[0.9375rem] font-medium">{c.name}</span>
-                          <span className="block truncate text-[0.8125rem] text-mut">Arşivde · giriş kapalı</span>
+                          <span className="block truncate text-[0.8125rem] text-mut">{tr("Arşivde · giriş kapalı")}</span>
                         </span>
                         <span aria-hidden="true" className="text-mut">›</span>
                       </button>
@@ -135,7 +136,7 @@ function Antrenorler() {
           {coach ? (
             <AntrenorDetay key={coach.uid} coach={coach} athletes={athletes} geri={() => git("")} yenile={reload} onFull={(l) => setDolu(l || 3)} />
           ) : (
-            <p className="pt-24 text-center text-[0.9375rem] text-mut">{coaches.length ? "Bir antrenör seç." : ""}</p>
+            <p className="pt-24 text-center text-[0.9375rem] text-mut">{coaches.length ? tr("Bir antrenör seç.") : ""}</p>
           )}
         </div>
       </div>
@@ -149,7 +150,7 @@ const api = async (body) => {
   const { authFetch } = await import("@/lib/authFetch");
   const r = await authFetch("/api/kulup-antrenor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Olmadı, tekrar dene.");
+  if (!r.ok) throw new Error(j.error || tr("Olmadı, tekrar dene."));
   return j;
 };
 
@@ -200,16 +201,16 @@ function AntrenorDetay({ coach, athletes, geri, yenile, onFull }) {
   const cikar = (id) =>
     is(async () => {
       const r = await (await import("@/lib/authFetch")).authFetch("/api/antrenor-ata", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ coach: coach.uid, ids: onun.filter((a) => a.id !== id).map((a) => a.id) }) });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Kaydedilemedi");
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || tr("Kaydedilemedi"));
       forget();
       yenile();
-    }, "Çıkarıldı");
-  const arsivle = () => is(async () => api({ op: "arsiv", uid: coach.uid, on: !arsivde }), arsivde ? "Arşivden çıkarıldı" : "Arşivlendi");
+    }, tr("Çıkarıldı"));
+  const arsivle = () => is(async () => api({ op: "arsiv", uid: coach.uid, on: !arsivde }), arsivde ? tr("Arşivden çıkarıldı") : tr("Arşivlendi"));
   const sil = () =>
     confirm({
-      title: `${coach.name} silinsin mi?`,
-      text: "Kulübün listesinden kalkar, sporcuları elinden alınır, giriş yapamaz.",
-      yes: "Sil",
+      title: tr("{n} silinsin mi?", { n: coach.name }),
+      text: tr("Kulübün listesinden kalkar, sporcuları elinden alınır, giriş yapamaz."),
+      yes: tr("Sil"),
       run: async () => {
         await api({ op: "sil", uid: coach.uid });
         forget();
@@ -229,28 +230,28 @@ function AntrenorDetay({ coach, athletes, geri, yenile, onFull }) {
       <header className="flex items-center gap-2.5 md:hidden">
         <BackButton onClick={geri} />
         <span className="flex-1" />
-        <button type="button" onClick={() => setMenu(true)} aria-label="Antrenör işlemleri" data-press className="grid size-10 place-items-center rounded-full bg-black/[.05] text-[1.125rem] font-bold text-mut">⋯</button>
+        <button type="button" onClick={() => setMenu(true)} aria-label={tr("Antrenör işlemleri")} data-press className="grid size-10 place-items-center rounded-full bg-black/[.05] text-[1.125rem] font-bold text-mut">⋯</button>
       </header>
       <div className="mt-4 flex items-center gap-4 md:mt-[4.25rem]">
         <ProfilePhoto orgId={profile?.orgId || profile?.uid} uid={coach.uid} name={coach.name} photo={coach.photo} photoPath={coach.photoPath} size="size-16" text="text-[1.25rem]" />
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="sahne-t truncate text-[1.75rem]">{coach.name}</h2>
-          <p className="mt-1 truncate text-[0.8125rem] text-mut">{[arsivde && "Arşivde", coach.phone, `${onun.length} sporcu`].filter(Boolean).join(" · ")}</p>
-          <button type="button" onClick={() => setDuzen(true)} className="mt-1 text-[0.875rem] font-semibold text-acc">Düzenle</button>
+          <p className="mt-1 truncate text-[0.8125rem] text-mut">{[arsivde && tr("Arşivde"), coach.phone, tr("{n} sporcu", { n: onun.length })].filter(Boolean).join(" · ")}</p>
+          <button type="button" onClick={() => setDuzen(true)} className="mt-1 text-[0.875rem] font-semibold text-acc">{tr("Düzenle")}</button>
         </div>
-        <button type="button" onClick={() => setMenu(true)} aria-label="Antrenör işlemleri" data-press className="hidden size-10 place-items-center rounded-full bg-black/[.05] text-[1.125rem] font-bold text-mut md:grid">⋯</button>
+        <button type="button" onClick={() => setMenu(true)} aria-label={tr("Antrenör işlemleri")} data-press className="hidden size-10 place-items-center rounded-full bg-black/[.05] text-[1.125rem] font-bold text-mut md:grid">⋯</button>
       </div>
       <div className="md:grid md:grid-cols-2 md:gap-8">
         <section>
-          <p className="mb-1.5 mt-6 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-mut">Giriş bilgileri</p>
+          <p className="mb-1.5 mt-6 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-mut">{tr("Giriş bilgileri")}</p>
           <div className="border-t border-line">
-            {satir("Kullanıcı adı", giris?.login ?? coach.loginName ?? "")}
-            {satir("Şifre", !giris ? "…" : giris.sifre || "Kayıtlı değil", !giris?.sifre)}
+            {satir(tr("Kullanıcı adı"), giris?.login ?? coach.loginName ?? "")}
+            {satir(tr("Şifre"), !giris ? "…" : giris.sifre || tr("Kayıtlı değil"), !giris?.sifre)}
           </div>
           {giris?.sifre ? (
-            <button type="button" onClick={kopya} data-press className="btn btn-primary mt-3 w-full">Giriş bilgilerini kopyala</button>
+            <button type="button" onClick={kopya} data-press className="btn btn-primary mt-3 w-full">{tr("Giriş bilgilerini kopyala")}</button>
           ) : (
-            giris && !arsivde && <button type="button" disabled={bekle} onClick={yeniSifre} data-press className="btn btn-primary mt-3 w-full">Yeni şifre ver</button>
+            giris && !arsivde && <button type="button" disabled={bekle} onClick={yeniSifre} data-press className="btn btn-primary mt-3 w-full">{tr("Yeni şifre ver")}</button>
           )}
         </section>
         <section>
@@ -262,20 +263,20 @@ function AntrenorDetay({ coach, athletes, geri, yenile, onFull }) {
                   <span className="block truncate text-[0.9375rem]">{a.studentName}</span>
                   {(a.dogumYili || a.sinif) && <span className="block truncate text-[0.8125rem] text-mut">{[a.dogumYili, a.sinif].filter(Boolean).join(" · ")}</span>}
                 </span>
-                <button type="button" disabled={bekle} onClick={() => cikar(a.id)} className="shrink-0 px-1 py-2 text-[0.8125rem] font-semibold text-rec">Çıkar</button>
+                <button type="button" disabled={bekle} onClick={() => cikar(a.id)} className="shrink-0 px-1 py-2 text-[0.8125rem] font-semibold text-rec">{tr("Çıkar")}</button>
               </li>
             ))}
-            {!onun.length && <li className="py-3 text-[0.9375rem] text-mut">Sporcu verilmedi.</li>}
+            {!onun.length && <li className="py-3 text-[0.9375rem] text-mut">{tr("Sporcu verilmedi.")}</li>}
           </ul>
-          <button type="button" onClick={() => setVer(true)} data-press className="btn btn-secondary mt-3 w-full">+ Sporcu ver</button>
+          <button type="button" onClick={() => setVer(true)} data-press className="btn btn-secondary mt-3 w-full">{tr("+ Sporcu ver")}</button>
         </section>
       </div>
       <Sheet open={menu} onClose={() => setMenu(false)} title={coach.name}>
         <ul className="divide-y divide-line">
           {[
-            !arsivde && ["Yeni şifre ver", yeniSifre],
-            [arsivde ? "Arşivden çıkar" : "Arşivle", arsivle],
-            ["Sil", sil, true],
+            !arsivde && [tr("Yeni şifre ver"), yeniSifre],
+            [arsivde ? tr("Arşivden çıkar") : tr("Arşivle"), arsivle],
+            [tr("Sil"), sil, true],
           ]
             .filter(Boolean)
             .map(([l, fn, red]) => (
@@ -286,7 +287,7 @@ function AntrenorDetay({ coach, athletes, geri, yenile, onFull }) {
               </li>
             ))}
         </ul>
-        <p className="pb-2 pt-3 text-[0.8125rem] text-mut">Arşivlenen antrenör giriş yapamaz, sporcuları kalır. Silinen antrenör kulübün listesinden kalkar, sporcuları elinden alınır.</p>
+        <p className="pb-2 pt-3 text-[0.8125rem] text-mut">{tr("Arşivlenen antrenör giriş yapamaz, sporcuları kalır. Silinen antrenör kulübün listesinden kalkar, sporcuları elinden alınır.")}</p>
       </Sheet>
       {duzen && <Duzenle coach={coach} kapat={() => setDuzen(false)} />}
       {ver && <SporcuVer coach={coach} athletes={athletes} kapat={() => setVer(false)} bitti={yenile} onFull={onFull} />}
@@ -315,11 +316,11 @@ function Duzenle({ coach, kapat }) {
     <Sheet open onClose={kapat} title="Antrenörü düzenle" footer={<SheetActions onCancel={kapat} onYes={kaydet} yes={bekle ? "Kaydediliyor…" : "Kaydet"} disabled={bekle} />}>
       <div className="space-y-4 pb-2">
         <div className="space-y-1.5">
-          <label htmlFor="ant-d-ad" className="block text-[0.8125rem] font-medium text-mut">Ad soyad</label>
+          <label htmlFor="ant-d-ad" className="block text-[0.8125rem] font-medium text-mut">{tr("Ad soyad")}</label>
           <input id="ant-d-ad" className={inputCls} value={ad} onChange={(e) => setAd(e.target.value)} autoComplete="off" maxLength={40} />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="ant-d-tel" className="block text-[0.8125rem] font-medium text-mut">Telefon</label>
+          <label htmlFor="ant-d-tel" className="block text-[0.8125rem] font-medium text-mut">{tr("Telefon")}</label>
           <input id="ant-d-tel" className={inputCls} value={tel} onChange={(e) => setTel(e.target.value)} inputMode="tel" autoComplete="off" maxLength={20} />
         </div>
       </div>
@@ -367,8 +368,8 @@ function YeniAntrenor({ open, kapat, acildi }) {
       const { authFetch } = await import("@/lib/authFetch");
       const r = await authFetch("/api/staff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: ad.trim(), kind: "staff", login, password: sifre, auto: true, ...(tel.trim() ? { phone: tel.trim() } : {}) }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || "Hesap açılamadı.");
-      if (j.exists) throw new Error("Bu kişinin zaten hesabı var.");
+      if (!r.ok) throw new Error(j.error || tr("Hesap açılamadı."));
+      if (j.exists) throw new Error(tr("Bu kişinin zaten hesabı var."));
       const uid = j.member?.uid;
       if (foto && uid) await setPhoto(profile?.orgId || profile?.uid, uid, foto).catch(() => toast("Fotoğraf kaydedilemedi"));
       toast("Antrenör eklendi");
@@ -390,23 +391,23 @@ function YeniAntrenor({ open, kapat, acildi }) {
           ) : (
             <span className="grid size-14 place-items-center rounded-full bg-black/[.06] text-[1.5rem] text-mut">+</span>
           )}
-          <span className="text-[0.9375rem] font-semibold text-acc">{foto ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}</span>
+          <span className="text-[0.9375rem] font-semibold text-acc">{foto ? tr("Fotoğrafı değiştir") : tr("Fotoğraf ekle")}</span>
           <input type="file" accept="image/*" onChange={sec} className="sr-only" />
         </label>
         <div className="space-y-1.5">
-          <label htmlFor="ant-ad" className="block text-[0.8125rem] font-medium text-mut">Ad soyad</label>
+          <label htmlFor="ant-ad" className="block text-[0.8125rem] font-medium text-mut">{tr("Ad soyad")}</label>
           <input id="ant-ad" className={inputCls} value={ad} onChange={(e) => setAd(e.target.value)} autoComplete="off" maxLength={40} />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="ant-tel" className="block text-[0.8125rem] font-medium text-mut">Telefon</label>
+          <label htmlFor="ant-tel" className="block text-[0.8125rem] font-medium text-mut">{tr("Telefon")}</label>
           <input id="ant-tel" className={inputCls} value={tel} onChange={(e) => setTel(e.target.value)} inputMode="tel" autoComplete="off" maxLength={20} />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="ant-kullanici" className="block text-[0.8125rem] font-medium text-mut">Kullanıcı adı</label>
+          <label htmlFor="ant-kullanici" className="block text-[0.8125rem] font-medium text-mut">{tr("Kullanıcı adı")}</label>
           <input id="ant-kullanici" className={inputCls} value={login} onChange={(e) => (setElle(true), setKullanici(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "")))} autoComplete="off" autoCapitalize="none" maxLength={30} />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="ant-sifre" className="block text-[0.8125rem] font-medium text-mut">Şifre</label>
+          <label htmlFor="ant-sifre" className="block text-[0.8125rem] font-medium text-mut">{tr("Şifre")}</label>
           <input id="ant-sifre" className={inputCls} value={sifre} onChange={(e) => setSifre(e.target.value)} autoComplete="off" autoCapitalize="none" maxLength={40} />
         </div>
       </div>
@@ -444,7 +445,7 @@ function SporcuVer({ coach, athletes, kapat, bitti, onFull }) {
       const r = await authFetch("/api/antrenor-ata", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ coach: coach.uid, ids: [...sec] }) });
       const j = await r.json().catch(() => ({}));
       if (j.full) return onFull?.(j.limit);
-      if (!r.ok) throw new Error(j.error || "Kaydedilemedi");
+      if (!r.ok) throw new Error(j.error || tr("Kaydedilemedi"));
       forget();
       toast(j.n ? "Kaydedildi" : "Değişiklik yok");
       bitti?.();
@@ -456,9 +457,9 @@ function SporcuVer({ coach, athletes, kapat, bitti, onFull }) {
     }
   };
   return (
-    <Sheet open onClose={kapat} title={`${coach.name} · sporcuları`} footer={<SheetActions onCancel={kapat} onYes={kaydet} yes={bekle ? "Kaydediliyor…" : `Kaydet (${sec.size})`} disabled={bekle} />}>
+    <Sheet open onClose={kapat} title={tr("{n} · sporcuları", { n: coach.name })} footer={<SheetActions onCancel={kapat} onYes={kaydet} yes={bekle ? "Kaydediliyor…" : tr("Kaydet ({n})", { n: sec.size })} disabled={bekle} />}>
       <div className="space-y-3 pb-2">
-        <input type="search" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sporcu ara" autoComplete="off" />
+        <input type="search" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Sporcu ara")} autoComplete="off" />
         <ul className="divide-y divide-line">
           {list.map((a) => (
             <li key={a.id}>
@@ -469,7 +470,7 @@ function SporcuVer({ coach, athletes, kapat, bitti, onFull }) {
               </label>
             </li>
           ))}
-          {!list.length && <li className="py-3 text-[0.9375rem] text-mut">{athletes.length ? "Bulunamadı." : "Kulübün sporcu listesi boş."}</li>}
+          {!list.length && <li className="py-3 text-[0.9375rem] text-mut">{athletes.length ? tr("Bulunamadı.") : tr("Kulübün sporcu listesi boş.")}</li>}
         </ul>
       </div>
     </Sheet>

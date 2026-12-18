@@ -8,6 +8,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { ListLoading } from "@/components/ui/Loader";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { isCoach } from "@/lib/kinds";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Antrenörün sporcuları (Seyhun 2026-12-07 kulüp sistemi): kulübün bu antrenöre verdiği sporcular (sporcu belgesinde antrenorlar).
 // Kural: firestore.rules orgs/{org}/athletes okuma (çalışan, tür staff, antrenorlar içinde). Satıra dokununca ayrıntı açılır.
@@ -33,7 +34,7 @@ function Sporcularim({ org, uid }) {
     let on = true;
     getDocs(query(collection(db, "orgs", org, "athletes"), where("antrenorlar", "array-contains", uid))).then(
       (s) => on && setList(s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((a) => a.status !== "passive").sort((a, b) => String(a.studentName).localeCompare(String(b.studentName), "tr"))),
-      () => on && setHata("Sporcular alınamadı."),
+      () => on && setHata(tr("Sporcular alınamadı.")),
     );
     return () => {
       on = false;
@@ -41,16 +42,16 @@ function Sporcularim({ org, uid }) {
   }, [org, uid]);
   const t = low(q).trim();
   const shown = (list || []).filter((a) => !t || low(a.studentName).includes(t) || String(a.sailNo || "").includes(t));
-  const tarih = (v) => (v?.toDate ? v.toDate().toLocaleDateString("tr-TR") : "");
-  const eksik = (a) => [!a.studentBirthDate && !a.dogumYili && "doğum tarihi", !a.tyfNo && "TYF no", !a.parentPhone && "veli telefonu"].filter(Boolean);
+  const tarih = (v) => (v?.toDate ? v.toDate().toLocaleDateString(locale()) : "");
+  const eksik = (a) => [!a.studentBirthDate && !a.dogumYili && tr("doğum tarihi"), !a.tyfNo && tr("TYF no"), !a.parentPhone && tr("veli telefonu")].filter(Boolean);
   return (
     <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]">
       <section className="pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="sahne-t truncate text-[2rem]">Sporcularım</h1>
-            <p className="mt-1 truncate text-[0.8125rem] text-mut">{list ? `${list.length} sporcu` : "Kulübün sana verdiği sporcular"}</p>
+            <h1 className="sahne-t truncate text-[2rem]">{tr("Sporcularım")}</h1>
+            <p className="mt-1 truncate text-[0.8125rem] text-mut">{list ? tr("{n} sporcu", { n: list.length }) : tr("Kulübün sana verdiği sporcular")}</p>
           </div>
         </header>
       </section>
@@ -58,7 +59,7 @@ function Sporcularim({ org, uid }) {
       {!list && !hata && <ListLoading height="12rem" />}
       {list && (
         <>
-          {list.length > 8 && <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sporcu ara" className="mb-3 h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[0.9375rem] outline-none focus:border-acc" />}
+          {list.length > 8 && <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Sporcu ara")} className="mb-3 h-11 w-full rounded-xl border border-line bg-card px-3.5 text-[0.9375rem] outline-none focus:border-acc" />}
           <ul className="divide-y divide-line border-y border-line">
             {shown.map((a) => (
               <li key={a.id}>
@@ -72,9 +73,9 @@ function Sporcularim({ org, uid }) {
                 {acik === a.id && (
                   <div className="space-y-1 pb-3 text-[0.875rem]">
                     {[
-                      ["Doğum", tarih(a.studentBirthDate) || a.dogumYili],
-                      ["Cinsiyet", a.studentGender],
-                      ["Veli", [a.parentName, a.parentPhone].filter(Boolean).join(" · ")],
+                      [tr("Doğum"), tarih(a.studentBirthDate) || a.dogumYili],
+                      [tr("Cinsiyet"), a.studentGender],
+                      [tr("Veli"), [a.parentName, a.parentPhone].filter(Boolean).join(" · ")],
                     ]
                       .filter(([, v]) => v)
                       .map(([k, v]) => (
@@ -85,7 +86,7 @@ function Sporcularim({ org, uid }) {
                 )}
               </li>
             ))}
-            {!shown.length && <li className="py-4 text-[0.9375rem] text-mut">{list.length ? "Bulunamadı." : "Kulüp sana henüz sporcu vermedi."}</li>}
+            {!shown.length && <li className="py-4 text-[0.9375rem] text-mut">{list.length ? tr("Bulunamadı.") : tr("Kulüp sana henüz sporcu vermedi.")}</li>}
           </ul>
         </>
       )}

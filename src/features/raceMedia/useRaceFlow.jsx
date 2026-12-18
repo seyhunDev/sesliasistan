@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { writeTimer } from "@/features/training/Countdown";
 import { saveStarts } from "@/features/athletes/raceLiveStore";
 import { VOIDS, beginRace, dropRace, finishRace, nextRaceNo, raceName, raceTime, raceTitle, shiftRace, voidRace } from "@/lib/raceLive";
+import { t as tr } from "@/lib/i18n";
 
 // Yarış akışı (Seyhun 2026-10-18): Süre sekmesi ve uygulama içi kamera aynı akışı kullanır (RaceMedia'da bir kez).
 // "Başlat · 4. yarış" geri sayımı başlatır ve yarışı açar; +30 sn/+1 dk start anını kaydırır; "Yarışı bitir" bitiş saatini yazar.
@@ -25,13 +26,13 @@ export function useRaceFlow({ orgId, raceId, live, onChange, rdays = null, today
       const before = live.starts;
       const got = beginRace(live.starts, Date.now(), end, rdays, typeof nextGrp === "function" ? nextGrp() : nextGrp);
       save(got.starts);
-      undo(`${raceName(got.starts.find((x) => x.id === got.id))} ${end < Date.now() ? "açıldı" : "geri sayımı başladı"}`, before, prevT);
+      undo(`${raceName(got.starts.find((x) => x.id === got.id))} ${end < Date.now() ? tr("açıldı") : tr("geri sayımı başladı")}`, before, prevT);
     },
     onShift: (end, rid) => rid && save(shiftRace(live.starts, rid, end, rdays)),
     onCancel: (prevT) => {
       const id = ridOf(prevT);
       if (live.starts.some((x) => x.id === id)) setAsk({ id, prevT, canDrop: true, at: Date.now() });
-      else undo("Geri sayım iptal edildi", live.starts, prevT);
+      else undo(tr("Geri sayım iptal edildi"), live.starts, prevT);
     },
     onVoid: (prevT) => {
       const id = ridOf(prevT);
@@ -43,7 +44,7 @@ export function useRaceFlow({ orgId, raceId, live, onChange, rdays = null, today
       const next = id ? finishRace(live.starts, id, Date.now(), rdays) : live.starts;
       save(next);
       const s = next.find((x) => x.id === id);
-      undo(s ? `${raceName(s)} bitti${raceTime(s) ? ` · ${raceTime(s)}` : ""}` : "Yarış bitti", before, prevT);
+      undo(s ? `${raceName(s)} ${tr("bitti")}${raceTime(s) ? ` · ${raceTime(s)}` : ""}` : tr("Yarış bitti"), before, prevT);
     },
   };
   // reason: VOIDS'tan biri; boş: yarışı sil (yanlış başlatıldı)
@@ -53,7 +54,7 @@ export function useRaceFlow({ orgId, raceId, live, onChange, rdays = null, today
     setAsk(null);
     if (!reason) {
       save(dropRace(live.starts, ask.id, rdays));
-      return undo("Geri sayım iptal edildi, yarış silindi", before, ask.prevT);
+      return undo(tr("Geri sayım iptal edildi, yarış silindi"), before, ask.prevT);
     }
     const next = voidRace(live.starts, ask.id, reason, ask.at, rdays); // bitiş: İptal'e basılan an
     save(next);
@@ -79,12 +80,12 @@ export function VoidChoices({ ask, onChoose, dark = false }) {
       {/* Start'tan sonra tehir olmaz: Abandone (N) ya da genel geri; yarış sayılmaz, verisi kalır, numarası tekrar startına geçer */}
       {(ask.canDrop ? VOIDS : ["Abandone", "Genel geri çağırma"]).map((v) => (
         <button key={v} type="button" onClick={() => onChoose(v)} className={btn}>
-          {v === "Abandone" ? "Abandone · N bayrağı" : v}
+          {v === "Abandone" ? tr("Abandone · N bayrağı") : v}
         </button>
       ))}
       {ask.canDrop && (
         <button type="button" onClick={() => onChoose("")} className={`h-11 text-[0.9375rem] font-semibold ${dark ? "text-[#FF453A]" : "text-rec"}`}>
-          Yanlış başlattım · yarışı sil
+          {tr("Yanlış başlattım · yarışı sil")}
         </button>
       )}
     </div>
@@ -93,7 +94,7 @@ export function VoidChoices({ ask, onChoose, dark = false }) {
 
 export function VoidSheet({ ask, onChoose }) {
   return (
-    <Sheet open={!!ask} onClose={() => onChoose("Abandone")} title={ask && !ask.canDrop ? "Yarış sayılmasın" : "Neden iptal?"}>
+    <Sheet open={!!ask} onClose={() => onChoose(tr("Abandone"))} title={ask && !ask.canDrop ? tr("Yarış sayılmasın") : tr("Neden iptal?")}>
       {ask && <VoidChoices ask={ask} onChoose={onChoose} />}
     </Sheet>
   );

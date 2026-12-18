@@ -15,6 +15,7 @@ import { Icon } from "@/components/ui/Icon";
 import { deletePhotos, hasCamera } from "@/lib/nativeIos";
 import { clearKept, dropKept, dropPending, keepLocal, listKept, listPending, putPending } from "./pendingStore";
 import { setShooting, useShooting } from "./shooting";
+import { t as tr } from "@/lib/i18n";
 
 // Medya: alt sekmelerin yanındaki Kayıt iPhone'un kendi kamerasını açar (RecPick; Seyhun 2026-10-22: sarsıntısız,
 // net görüntü), dosyası olduğu gibi (prepRaceMedia). Başlıktaki ayar düğmesi (MediaSettingsButton): video kalitesi ve telefonda
@@ -35,10 +36,10 @@ const SET_EV = "sa-medya-ayar";
 export const openMediaSettings = () => window.dispatchEvent(new Event(SET_EV));
 export function MediaSettingsButton({ dark = false }) {
   const open = openMediaSettings;
-  if (!dark) return <Button variant="secondary" size="sm" onClick={open}>Çekim</Button>;
+  if (!dark) return <Button variant="secondary" size="sm" onClick={open}>{tr("Çekim")}</Button>;
   return (
     <button type="button" onClick={open} data-press className="h-10 shrink-0 rounded-full bg-white/15 px-3.5 text-[0.875rem] font-semibold text-white active:translate-y-px active:bg-white/25">
-      Çekim
+      {tr("Çekim")}
     </button>
   );
 }
@@ -107,7 +108,7 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
   const groups = mediaGroups([...mediaOf(live.media, pick), ...upItems], live.starts, day);
   const titleOf = new Map(groups.flatMap((g) => g.items.map((m) => [m.id, g.title])));
   const gallery = mediaByRace([...mediaOf(live.media, pick), ...upItems], live.starts, day);
-  const count = (xs) => [xs.filter((m) => m.kind === "video").length, xs.filter((m) => m.kind !== "video").length].map((n, k) => n && `${n} ${k ? "fotoğraf" : "video"}`).filter(Boolean).join(" · ");
+  const count = (xs) => [xs.filter((m) => m.kind === "video").length, xs.filter((m) => m.kind !== "video").length].map((n, k) => n && `${n} ${k ? tr("fotoğraf") : tr("video")}`).filter(Boolean).join(" · ");
   const app = useSyncExternalStore(noSub, hasCamera, () => false); // iPhone uygulaması: aslı Fotoğraflar'a gider (VeloraKamera)
   const first = (a) => (a.studentName || "").split(" ")[0];
 
@@ -115,7 +116,7 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
   // Her çekilen önce telefonda saklanır (pendingStore), sonra sırayla yüklenir; yüklenince telefondan silinir.
   // Yüklenemezse kaybolmaz: "telefonda bekliyor" kartı, sayfa açılınca ve internet gelince yeniden denenir.
   const errText = (e) =>
-    e?.code === "storage/unauthorized" ? "Storage kuralı yayınlanmamış olabilir (Firebase › Storage › Rules)." : /network|retry-limit|offline/i.test(`${e?.code} ${e?.message}`) || !navigator.onLine ? "İnternet yok." : e?.message || "Yüklenemedi.";
+    e?.code === "storage/unauthorized" ? tr("Storage kuralı yayınlanmamış olabilir (Firebase › Storage › Rules).") : /network|retry-limit|offline/i.test(`${e?.code} ${e?.message}`) || !navigator.onLine ? tr("İnternet yok.") : e?.message || tr("Yüklenemedi.");
   const send = async (rec) => {
     if (inflight.has(rec.id) || done.has(rec.id)) return; // aynı kayıt iki kez sıraya girdiyse bir kez yüklenir
     inflight.add(rec.id);
@@ -249,7 +250,7 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
     const at = t && dayOf(t) === day ? t : dayOf(now) === day ? now : new Date(`${day}T12:00:00`).toISOString();
     const mom = momentFor(at);
     try {
-      setBusy("Hazırlanıyor…");
+      setBusy(tr("Hazırlanıyor…"));
       const m = await prepRaceMedia(file, (p) => setBusy(`Küçültülüyor %${Math.round(p * 100)}`));
       setBusy("");
       // iPhone videosunun dosya zamanı kaydın bittiği an: an (startan beri) kaydın başına göre
@@ -302,7 +303,7 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
     try {
       let f = ready.current?.id === m.id ? ready.current.f : null;
       if (!f) {
-        setBusy("Hazırlanıyor");
+        setBusy(tr("Hazırlanıyor"));
         const blob = await (await fetch(m.local || m.url)).blob();
         const type = blob.type || m.type || (m.kind === "video" ? "video/mp4" : "image/jpeg");
         const ext = m.kind !== "video" ? "jpg" : type.includes("webm") ? "webm" : type.includes("quicktime") ? "mov" : "mp4";
@@ -329,7 +330,7 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
     const local = mine[m.id]?.url;
     if (!local) return toast("Video bu telefonda değil");
     try {
-      setBusy("Hazırlanıyor");
+      setBusy(tr("Hazırlanıyor"));
       const blob = await (await fetch(local)).blob();
       const c = await cloudCopy(blob, blob.type || m.type, (p) => setBusy(`Hazırlanıyor %${Math.round(p * 100)}`));
       const meta = await cloudMedia(orgId, race.id, m, c.blob, c.type, (p) => setBusy(`Buluta yükleniyor %${Math.round(p * 100)}`));
@@ -346,7 +347,7 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
     try {
       let blob = await (await fetch(m.local || m.url)).blob();
       if (muted) {
-        setBusy("Sessiz kopya hazırlanıyor");
+        setBusy(tr("Sessiz kopya hazırlanıyor"));
         blob = await mutedCopy(blob, (p) => setBusy(`Sessiz kopya hazırlanıyor %${Math.round(p * 100)}`));
         setBusy("");
       }
@@ -384,17 +385,17 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
   const nv = stock.filter((k) => k.kind === "video").length;
   const mb = stock.reduce((a, k) => a + (k.size || 0), 0) / 1e6;
   const size = mb >= 1000 ? `${(mb / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(mb))} MB`;
-  const stockText = !stock.length ? "Telefonda kayıt yok" : `Telefonda ${[nv && `${nv} video`, stock.length - nv && `${stock.length - nv} fotoğraf`].filter(Boolean).join(" · ")} · ${size}`;
+  const stockText = !stock.length ? tr("Telefonda kayıt yok") : tr("Telefonda {n}", { n: [nv && `${nv} ${tr("video")}`, stock.length - nv && `${stock.length - nv} ${tr("fotoğraf")}`].filter(Boolean).join(" · ") }) + ` · ${size}`;
   return (
     <>
       {((!online && (waiting.length > 0 || upItems.length > 0)) || (online && waiting.length > 0 && waitErr && waitErr !== "İnternet yok.")) && (
-        <p className="mt-3 px-1 text-[0.875rem] text-warn">{online ? waitErr : "Bağlantı yok · telefona kaydedildi"}</p>
+        <p className="mt-3 px-1 text-[0.875rem] text-warn">{online ? waitErr : tr("Bağlantı yok · telefona kaydedildi")}</p>
       )}
       {tagged.length > 0 && (
         <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
           {[{ id: "", studentName: "Hepsi" }, ...tagged].map((a) => (
             <button key={a.id || "all"} type="button" onClick={() => setWho(a.id)} aria-pressed={pick === a.id} className={`h-8 shrink-0 rounded-full px-3 text-[0.8125rem] font-semibold active:scale-95 ${pick === a.id ? "bg-acc text-white" : "bg-card ring-1 ring-line"}`}>
-              {a.id ? first(a) : "Hepsi"}
+              {a.id ? first(a) : tr("Hepsi")}
             </button>
           ))}
         </div>
@@ -403,7 +404,7 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
           alttaki sekmelerin hemen üstünde sabit durur (Seyhun 2026-10-23) */}
       {shooting && !going.length && (
         <p role="status" style={{ bottom: "calc(var(--bar-b, env(safe-area-inset-bottom)) + 0.5rem)" }} className="pointer-events-none fixed inset-x-0 z-30 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-full border border-line bg-card px-3.5 py-1.5 text-center text-[0.8125rem] font-semibold text-mut shadow-[0_2px_12px_rgba(38,40,44,.08)]">
-          {shooting.kind === "video" ? (app ? "Video Fotoğraflar'a kaydediliyor" : "Video hazırlanıyor") : "Fotoğraf hazırlanıyor"}
+          {shooting.kind === "video" ? (app ? tr("Video Fotoğraflar'a kaydediliyor") : tr("Video hazırlanıyor")) : tr("Fotoğraf hazırlanıyor")}
         </p>
       )}
       {(going.length > 0 || justDone) && (
@@ -413,13 +414,13 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
       {shooting && (
         <section>
           <div className="mb-1.5 mt-4 px-1">
-            <b className="text-[1.0625rem] font-semibold">Yeni çekim</b>
+            <b className="text-[1.0625rem] font-semibold">{tr("Yeni çekim")}</b>
           </div>
           <div className="grid grid-cols-4 gap-1">
             <div role="status" className="relative grid aspect-square place-items-center overflow-hidden rounded-lg bg-[#17171a] text-white">
               <span className="flex flex-col items-center gap-1.5">
                 <Icon name="load" className="size-6 animate-spin" />
-                <span className="text-[0.6875rem] font-semibold">Kaydediliyor</span>
+                <span className="text-[0.6875rem] font-semibold">{tr("Kaydediliyor")}</span>
               </span>
             </div>
           </div>
@@ -430,13 +431,13 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
           <div className="mx-auto mb-4 grid size-[4.75rem] place-items-center rounded-3xl bg-acc/10 text-acc">
             <Icon name="image" className="size-9" />
           </div>
-          <b className="block text-[1.1875rem] font-semibold">{day === dayOf(new Date().toISOString()) ? "Bugün kayıt yok" : "Bu günde kayıt yok"}</b>
-          <p className="mt-1.5 text-[0.9375rem] text-mut">Kayıt&apos;a dokununca iPhone kamerası açılır.</p>
+          <b className="block text-[1.1875rem] font-semibold">{day === dayOf(new Date().toISOString()) ? tr("Bugün kayıt yok") : tr("Bu günde kayıt yok")}</b>
+          <p className="mt-1.5 text-[0.9375rem] text-mut">{tr("Kayıt'a dokununca iPhone kamerası açılır.")}</p>
         </div>
       )}
       {list ? (
         <>
-          <Label right={list.today.length || ""}>Yarışlar</Label>
+          <Label right={list.today.length || ""}>{tr("Yarışlar")}</Label>
           <ul className={`${card} divide-y divide-line overflow-hidden`}>
             {list.empty}
             {[...list.today].reverse().map((s) => {
@@ -487,12 +488,12 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
             ? `Çektiğin video ve fotoğrafın aslı iPhone'un Fotoğraflar'ına kaydedilir. Buluta ${VIDEO_Q[vq].label} kopyası yüklenir, sen silene kadar kalır. ${PHONE_MB} MB'tan büyük video buluta gitmez, yalnız bu telefonda kalır (üstünde Telefonda yazar); istersen izlerken Buluta yükle. Velora'dan silince Fotoğraflar'daki aslı da silinir.`
             : `Safari'den çekince aslı Fotoğraflar'a kaydedilmez: telefonda 7 gün tutulur, buluta ${VIDEO_Q[vq].label} kopyası yüklenir. Aslını saklamak için 7 gün içinde İndir ile kaydet.`}
         </p>
-        <p className="mb-2 px-1 text-[0.9375rem] font-semibold">Video kalitesi</p>
+        <p className="mb-2 px-1 text-[0.9375rem] font-semibold">{tr("Video kalitesi")}</p>
         <Seg value={vq} onChange={(k) => (setVq(k), saveVideoQ(k))} options={[["hi", "1080p"], ["lo", "720p"]]} />
         <p className="mt-4 px-1 text-[0.9375rem] tabular-nums">{stockText}</p>
         {stock.length > 0 && (
           <Button variant="secondary" onClick={() => (setMore(false), clearPhone())} className="mt-2">
-            Telefondan sil
+            {tr("Telefondan sil")}
           </Button>
         )}
       </Sheet>
