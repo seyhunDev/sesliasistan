@@ -287,7 +287,7 @@ export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 
               <span key={b.h} className="flex min-w-0 flex-1 flex-col items-center">
                 <b className={`num flex items-center gap-0.5 whitespace-nowrap text-[clamp(0.6875rem,3.1vw,0.8125rem)] font-semibold ${colored ? "rounded-[3px] px-1" : ""}`} style={{ color: col, ...(colored ? { background: knColor(Math.max(b.wind, b.gust * 0.6)), outline: b.obs ? "1.5px solid var(--wx-obs)" : undefined } : {}) }}>
                   <WindArrow dir={b.dir} size={13} color={col} />
-                  {Math.round(b.wind)}–{Math.round(b.gust)}
+                  {Math.round(b.wind)} · s{Math.round(b.gust)}
                 </b>
                 <small className="num text-[0.6875rem] text-mut">{dirDeg(b.dir)}</small>
               </span>
