@@ -191,6 +191,25 @@ export async function disableReminders(p) {
   if (!left) await setDoc(ref, { ...ids(p), reminders: { on: false } }, { merge: true });
 }
 
+// Çıkışta: bu cihaz eski hesabın bildirimlerini artık almaz (anahtarı hesaptan silinir; web'de abonelik de kalkar).
+// "Bu cihazda kapalı" tercihi değişmez; sonra giren hesap bildirimi açıksa cihaz ona yeniden bağlanır.
+export async function forgetDevicePush(uid) {
+  if (!uid) return;
+  const ref = doc(db, "users", uid);
+  try {
+    if (isNativeApp()) {
+      const tok = (await nativePushReady()) ? await nativeToken().catch(() => "") : "";
+      if (tok) await updateDoc(ref, { [`push.${deviceKey(tok)}`]: deleteField() });
+    } else if (pushSupported()) {
+      const sub = await currentSub().catch(() => null);
+      if (sub) {
+        await updateDoc(ref, { [`push.${deviceKey(sub.endpoint)}`]: deleteField() }).catch(() => {});
+        await sub.unsubscribe().catch(() => {});
+      }
+    }
+  } catch {}
+}
+
 // Bu cihaza deneme bildirimi
 export async function testPush() {
   let body;

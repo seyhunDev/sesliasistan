@@ -90,10 +90,21 @@ export async function resetPassword(email) {
   await sendPasswordResetEmail(auth, email.trim().toLowerCase());
 }
 
+// Çıkış: önce bu cihazın bildirim anahtarı hesaptan silinir ve bekleyen yazılar gönderilir (oturum kapanınca izin kalmaz),
+// sonra cihazdaki her şey silinir (lib/deviceWipe.js: önbellekler, yerel kayıtlar, Firestore kopyası, iPhone widget'ı) ve
+// sayfa yeniden yüklenir (Firestore yeniden başlar, eski hesabın hiçbir kopyası bellekte kalmaz).
 export async function logout() {
+  const uid = auth.currentUser?.uid;
   clearWarm(); // anında açılış kopyası (lib/warmStart.js) başka hesaba kalmasın
   clearPlace();
+  const { dropFirestoreCache, wipeForLogout, writesSent } = await import("@/lib/deviceWipe");
+  const { forgetDevicePush } = await import("@/lib/push");
+  await Promise.race([forgetDevicePush(uid), new Promise((r) => setTimeout(r, 3000))]);
+  const sent = await writesSent(5000);
   await signOut(auth);
+  await wipeForLogout();
+  if (sent) await dropFirestoreCache(); // gönderilemeyen yazı varsa kopya kalır, internet gelince gider
+  if (typeof window !== "undefined") window.location.reload();
 }
 
 export const authErrorMessage = (e) => {
