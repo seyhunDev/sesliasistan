@@ -370,11 +370,15 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   // Tek sayfa (2026-12-07): eski sekme bağlantıları (?sec=, Evraka git, asistan) o bölüme kayar; Bütçe açılır, Takip/Belgeler Yarış'ta açılır
   const peopleRef = useRef(null);
   const raceRef = useRef(null);
+  const todoRef = useRef(null);
+  const [openK, setOpenK] = useState(null); // hazırlık akışında açık adım (null: sıradaki)
   useEffect(() => {
     if (tab === "sum") return;
     if (tab === "budget") setFold("budget");
+    // Akışta bitmemiş adım: o adım açılır, bölüm içinde görünür (?sec=, asistan, Evraka git)
+    if (["notice", "people", "docs", "plan", "trip", "budget", "todo"].includes(tab)) setOpenK(tab);
     if (tab === "site" || tab === "belge") setTrk(tab);
-    const ref = { budget: budgetRef, trip: tripRef, docs: docsRef, people: peopleRef, site: raceRef, belge: raceRef }[tab];
+    const ref = { budget: budgetRef, trip: tripRef, docs: docsRef, people: peopleRef, site: raceRef, belge: raceRef, todo: todoRef, plan: raceRef }[tab];
     const t = setTimeout(() => (ref?.current?.scrollIntoView({ behavior: "smooth", block: "start" }), setTab("sum")), 80);
     return () => clearTimeout(t);
   }, [tab]);
@@ -1041,283 +1045,9 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   // ya da "Yarışta · N. gün"); yarış günü altında Bugün (dayStats satırları) ve RaceDayTop (rüzgâr, sonuçlar, Kızlar, Genel sonuçlar)
   const now = raceDay && rid ? dayStats({ r, phase, races: dayRaces, dayAll }).filter(([k, v]) => k !== "Bugün" && v !== "" && v != null) : null;
   // "Bugün · N bitti · yarış" satırı yok (Seyhun 2026-12-12 "buna gerek var mı, kaldır"; sayı sayaç yoksa sonuç belgesinin yarış sayısıydı)
-  const top = (
-    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
-      {/* Üst çubuk A (Seyhun 2026-12-08): ad, tarih · yer ve kalan gün çubukta; ayrı büyük başlık yok */}
-      {head?.(<RaceBarMid r={r} />)}
-      {/* Yarış havası başlığın altında hep açık (Seyhun 2026-12-08 "yarış detayında hava durumumuz vardı, ne oldu?"; sade detayda Hava satırına
-          gizlenmişti): yarıştan önce yarış günlerinin tahmini ve harita, yarış günü Bugün'de (RaceDayTop) */}
-      {rid && !over && !raceDay && (
-        <div className="mt-4">
-          <RaceSahneWx orgId={orgId} r={{ ...r, id: rid }} />
-        </div>
-      )}
-      {now && (
-        <>
-          <Label>Bugün</Label>
-          {now.length > 0 && (
-            <div className="rz-list mb-3">
-              {now.map(([k, v, x]) => (
-                <div key={k} className="rz-row">
-                  <span className="rz-k">{k}</span>
-                  <span className="rz-v">{[v, x].filter(Boolean).join(" · ")}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          <RaceDayTop orgId={orgId} r={r} rid={rid} chosen={chosen} phase={phase} track={!!siteDocs} onResultsFile={onResultsFile} />
-        </>
-      )}
-    </section>
-  );
-  const navy = (body) => (
-    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
-      {head?.(<RaceBarMid r={{ ...r, name: r.name || title || "Yarış" }} />)}
-      {body}
-    </section>
-  );
-  const light = "rzc-body bg-bg pb-4";
-  const secWrap = (body) => (
-    <div className={`${light} race-body`}>
-      {body}
-    </div>
-  );
-
-  if (!begun) {
-    const form = !!r.notice;
-    return (
-      <>
-        {navy(null)}
-        <div className={light}>
-        {!form ? (
-          <>
-            {sharedList.length > 0 && !reading && <SharedPick list={sharedList} onPick={(s) => (setR((p) => ({ ...p, ...fromShared(s) })), setBegun(true), setTab("sum"))} />}
-            {/* Üç yol (Seyhun 2026-11-09 "TFF'den seç, manuel, talimatla"; "+ Yarış" penceresiyle aynı gövde, RaceAddSheet.RaceAdd) */}
-            <div className="ra-page mt-2">
-              <RaceAdd
-                site={isOwner}
-                orgId={orgId}
-                uid={uid}
-                races={racesNow(orgId) || []}
-                busy={reading}
-                onNotice={loadNotice}
-                onManual={(f) => (setR((p) => ({ ...p, ...f })), setBegun(true), setTab("sum"))}
-              />
-            </div>
-          </>
-        ) : (
-          <>
-            <h2 className="mt-6 px-1 text-[1.375rem] font-semibold leading-tight">Talimattan okundu</h2>
-            <Seg value={r.abroad ? "out" : "in"} onChange={(v) => setAbroad(v === "out")} options={[["in", "Yurt içi"], ["out", "Yurt dışı"]]} className="mt-4" />
-            <Group className="mt-3">
-              <Row label="Yarış adı">
-                <input value={r.name} onChange={(e) => set("name")(e.target.value)} placeholder="D’Azur Optimist Regatta" list="race-names" autoComplete="off" className={input} />
-                <datalist id="race-names">
-                  {known.map((n) => (
-                    <option key={n} value={n} />
-                  ))}
-                </datalist>
-              </Row>
-              <Pair>
-                <Row label="Başlangıç">{field("startDate", "", "date")}</Row>
-                <Row label="Bitiş">{field("endDate", "", "date")}</Row>
-              </Pair>
-              <Pair>
-                <Row label={r.abroad ? "Ülke" : "İl"}>{field("city", r.abroad ? "Fransa" : "İzmir")}</Row>
-                <Row label={r.abroad ? "Şehir" : "İlçe"}>{field("district", r.abroad ? "Cannes" : "Çeşme")}</Row>
-              </Pair>
-            </Group>
-            <button
-              type="button"
-              disabled={!r.name.trim()}
-              onClick={() => (setBegun(true), setTab("sum"))}
-              data-press className="btn btn-primary mt-5 w-full"
-            >
-              Devam
-              <Icon name="chev" className="size-4" />
-            </button>
-          </>
-        )}
-        </div>
-      </>
-    );
-  }
-
-  // Herkese açık anahtarı (Seyhun 2026-12-07): kulübün kendi yarışında (başka kulübün ortak yarışına bağlıysa yok)
-  const pubOk = isOwner && !!rid && (!r.shared || canPub);
-  const takip = !admin && r.name ? takipler.find((t) => t.startDate === r.startDate && t.name.trim().toLocaleLowerCase("tr-TR") === r.name.trim().toLocaleLowerCase("tr-TR")) : null;
-  return (
-    <>
-      {/* Sağ üstteki ⋯ (Seyhun 2026-10-20: "editleme, silme… bir ayarlar butonuyla ulaşabildiğimiz şeyler olmalı") */}
-      <Sheet open={menu} onClose={() => onMenu?.(false)} title="Yarış">
-        {/* Yayın ⋯ içinde (Seyhun 2026-11-09 "yayın butonuna şimdilik gerek yok, başka bir yerde buton olarak kullan"); Canlı başlıkta */}
-        {pubOk && (
-          <div className={`${card} mb-3 flex items-center gap-3 px-4 py-3`}>
-            <span className="min-w-0 flex-1 text-[1rem] font-medium">Herkese açık</span>
-            <button type="button" role="switch" aria-checked={!r.gizli} aria-label="Herkese açık" onClick={() => setR((p) => ({ ...p, gizli: !p.gizli }))} className={`relative h-7 w-12 shrink-0 rounded-full transition ${r.gizli ? "bg-line" : "bg-acc"}`}>
-              <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${r.gizli ? "left-0.5" : "left-[1.375rem]"}`} />
-            </button>
-          </div>
-        )}
-        <ul className={`${card} divide-y divide-line overflow-hidden`}>
-          {[
-            // Yayın yerine Yarış Yönet (Seyhun 2026-12-07 "yayın butonu artık yönet olsun"); Yayın kurulumu Yarış Yönet ⋯ içinde
-            // Yarışı yönet yalnız burada (Seyhun 2026-12-09 "ana sayfada değil sade ayarlarda"); sayfanın altındaki düğme kalktı
-            isOwner && start.id && admin && ["Yarışı yönet", () => router.push(`/yaris?r=${start.id}`)],
-            !admin && takip && ["Takip", () => router.push(`/canli/${takip.id}`)],
-            ["Bilgileri düzenle", () => setEdit(true)],
-            // Kendi açtığın yarışı sitedeki yarışa bağla (Seyhun 2026-11-07 "hem kendim oluşturabilmeliyim hem siteden ekleyebilmeliyim"); yalnız Velora sahibi
-            isOwner && admin && start.id && !r.site?.act && ["Siteden bağla", () => router.push(`/athletes/races/site?into=${start.id}`)],
-          ]
-            .filter(Boolean)
-            .map(([l, fn, red]) => (
-              <li key={l}>
-                <button type="button" data-press="row" onClick={() => (onMenu?.(false), fn())} className={`block w-full px-4 py-3.5 text-left text-[1rem] font-medium ${red ? "text-rec" : ""}`}>
-                  {l}
-                </button>
-              </li>
-            ))}
-        </ul>
-        {start.id && (
-          <div className={`${card} mt-3 overflow-hidden`}>
-            <button type="button" data-press="row" onClick={() => (onMenu?.(false), remove())} className="block w-full px-4 py-3.5 text-left text-[1rem] font-medium text-rec">
-              Yarışı sil
-            </button>
-          </div>
-        )}
-      </Sheet>
-
-      {/* Veli bilgi notu (2026-10-28: ayrı Veli sekmesi kalktı, Evrak'ta bir satır; içi bu pencerede) */}
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Veli bilgi notu">
-          <Label right={chosen.length ? `${sheetList.length}/${chosen.length}` : ""}>SPORCULAR</Label>
-          {!chosen.length ? (
-            <button type="button" onClick={() => (setSheetOpen(false), setTab("people"))} className={`${card} flex w-full items-center gap-3 px-4 py-3.5 text-left`}>
-              <Icon name="users" className="size-5 shrink-0 text-acc" />
-              <span className="flex-1 text-[0.9375rem] font-semibold">Önce sporcuları ekle</span>
-              <Icon name="chev" className="size-4 shrink-0 text-mut/60" />
-            </button>
-          ) : (
-            <ul className={`${card} divide-y divide-line overflow-hidden`}>
-              <li>
-                <button type="button" onClick={() => setSheetIds(sheetIds ? null : [])} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
-                  <Check on={!sheetIds} tone="acc" />
-                  <b className="flex-1 text-[0.9375rem] font-semibold">Hepsi</b>
-                </button>
-              </li>
-              {chosen.map((a) => {
-                const on = !sheetIds || sheetIds.includes(a.id);
-                const toggle = () => {
-                  const cur = sheetIds || chosen.map((x) => x.id);
-                  const next = on ? cur.filter((x) => x !== a.id) : [...cur, a.id];
-                  setSheetIds(next.length === chosen.length ? null : next);
-                };
-                return (
-                  <li key={a.id}>
-                    <button type="button" onClick={toggle} data-press="row" className="flex w-full items-center gap-3 px-4 py-2.5 text-left">
-                      <Check on={on} tone="acc" />
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-acc/10 text-[0.6875rem] font-semibold text-acc">{initials(a.studentName)}</span>
-                      <span className="min-w-0 flex-1 break-words text-[0.9375rem]">{a.studentName}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          <Label>NOTTA NELER OLSUN</Label>
-          <ul className={`${card} divide-y divide-line overflow-hidden`}>
-            {parts4.map(([title, sub, ok, to, key]) => {
-              const on = ok && sheetShow[key] !== false;
-              return (
-                <li key={key} className="flex items-center">
-                  <button type="button" onClick={() => ok && toggleShow(key)} disabled={!ok} data-press="row" className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left">
-                    <Check on={on} tone="acc" />
-                    <span className="min-w-0 flex-1">
-                      <b className={`block text-[0.9375rem] font-semibold ${on ? "" : "text-mut"}`}>{title}</b>
-                      <span className="block break-words text-[0.8125rem] text-mut">{sub}</span>
-                    </span>
-                  </button>
-                  {!ok && to !== "sum" && (
-                    <button type="button" onClick={() => (setSheetOpen(false), to === "notice" ? setNoticeMenu(true) : setTab(to))} data-press className="btn btn-text btn-sm shrink-0 text-acc">
-                      {to === "notice" ? "Talimat" : "Ekle"}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-2 px-1 text-[0.75rem] text-mut">İşaretli bölümler notta görünür. Son tarihler bilgi içindir, 7 gün ve daha az kalanlar vurgulanır.</p>
-
-          <button type="button" onClick={() => (setSheetOpen(false), makeSheet())} disabled={sheetBusy || !sheetList.length} data-press className="btn btn-primary mt-5 w-full">
-            {sheetBusy ? "Hazırlanıyor…" : `Bilgi notunu hazırla · ${sheetList.length} sayfa`}
-          </button>
-      </Sheet>
-
-      <Sheet open={noticeInfo && !!r.notice} onClose={() => setNoticeInfo(false)} title="Yarış talimatı">
-        <ul className={`${card} divide-y divide-line overflow-hidden`}>
-          {[
-            r.noticeFile && ["Talimatı aç", noticeOpen],
-            ["Değiştir", () => setNoticeMenu(true)],
-            ["Sil", dropNotice, true],
-          ]
-            .filter(Boolean)
-            .map(([l, fn, red]) => (
-              <li key={l}>
-                <button type="button" data-press="row" onClick={() => (setNoticeInfo(false), fn())} className={`block w-full px-4 py-3.5 text-left text-[1rem] font-medium ${red ? "text-rec" : ""}`}>
-                  {l}
-                </button>
-              </li>
-            ))}
-        </ul>
-        {r.notice && <NoticeDetails n={r.notice} />}
-      </Sheet>
-
-      <Sheet open={noticeMenu} onClose={() => setNoticeMenu(false)} title="Yarış talimatı">
-        <NoticeUpload
-          busy={reading}
-          onFile={(f) => (setNoticeMenu(false), loadNotice(f))}
-          onText={(t) => (setNoticeMenu(false), loadNotice(t))}
-          title={!r.notice ? "Talimat yükle" : r.noticeFile ? "Değiştir" : "Talimat dosyasını yükle"}
-          sub={!r.notice ? "Ad, tarih, program, son tarihler, ücret ve oteller kendiliğinden dolar." : r.noticeFile ? "Yeni talimatı yükle; fark varsa gösteririm." : "Bilgiler okundu ama dosya saklanmamış. Aynı talimatı yükle, saklayayım."}
-        />
-      </Sheet>
-
-      <Sheet open={edit} onClose={() => setEdit(false)} title="Yarış bilgisi">
-        <Seg value={r.abroad ? "out" : "in"} onChange={(v) => setAbroad(v === "out")} options={[["in", "Yurt içi"], ["out", "Yurt dışı"]]} />
-        <Group className="mt-3">
-          <Row label="Yarış adı">
-            <input value={r.name} onChange={(e) => set("name")(e.target.value)} placeholder="D’Azur Optimist Regatta" list="race-names" autoComplete="off" className={input} />
-            <datalist id="race-names">
-              {known.map((n) => (
-                <option key={n} value={n} />
-              ))}
-            </datalist>
-          </Row>
-          <Pair>
-            <Row label="Başlangıç">{field("startDate", "", "date")}</Row>
-            <Row label="Bitiş">{field("endDate", "", "date")}</Row>
-          </Pair>
-          <Pair>
-            <Row label={r.abroad ? "Ülke" : "İl"}>{field("city", r.abroad ? "Fransa" : "İzmir")}</Row>
-            <Row label={r.abroad ? "Şehir" : "İlçe"}>{field("district", r.abroad ? "Cannes" : "Çeşme")}</Row>
-          </Pair>
-          <Row label="Federasyon">{field("federation", "Yelken")}</Row>
-        </Group>
-        {r.abroad && <p className="mt-2 px-1 text-[0.75rem] text-mut">Yapılacaklara Türkiye’de yapılacaklar eklenir (pasaport, vize, izinler, sigorta, nakliye…).</p>}
-        <button type="button" onClick={() => setEdit(false)} data-press className="btn btn-primary mt-4 w-full">
-          Tamam
-        </button>
-      </Sheet>
-
-      {top}
-      {secWrap(<>
-        {alert}
-      {/* Tek sayfa (Seyhun 2026-12-07 "çok karışık, çok tekrar var"; örnek MA1rzRVH3aVuvk5vT7w1fz "Yap"): sekmeler yok; solda (iPad) Sporcular ve
-          Yapılacaklar, sağda Evrak, Yolculuk ve Yarış (hava, Takip, talimat, plan, not). Telefonda alt alta. */}
-        <div className="rsh-colA">
-          {over && <RaceDone r={r} chosen={chosen} money={money} steps={steps} doneCount={doneList.length} onTab={setTab} onMark={(st) => markStep(st, true)} resHref={rid ? `/athletes/races/${rid}/sonuclar` : ""} track={!!siteDocs} onResultsFile={onResultsFile} />}
-        {/* Sporcular (Seyhun 2026-12-07 "sporcu gösteriyoruz ama ekleme çıkarma yapıldığı anlaşılmıyor"; örnek MA1rzRVH3aVuvk5vT7w1fz):
-            başlıkta sayı ve açık "Ekle / çıkar"; satıra dokununca o sporcunun eksik bilgileri; uzun listede ilk dördü, gerisi "N sporcu daha" */}
+  // Yarıştan önce hazırlık akışı (aşağıda); bölümler ya akışın içinde ya alttaki Yarış dosyasında
+  const flowOn = !!rid && !over && !raceDay;
+  const peopleSec = (
         <div ref={peopleRef} className="scroll-mt-4">
           <div className="rsk-h">
             <h2>
@@ -1372,8 +1102,9 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
           )}
           {lost > 0 && <p className="mt-2 px-1 text-[0.75rem] text-mut">{lost} sporcu artık listede yok, belgeye girmez.</p>}
         </div>
-          {!over && (
-            <>
+  );
+  const todoSec = (
+            <div ref={todoRef} className="scroll-mt-4">
               <Label right={todoList.length ? `${todoList.length} iş` : ""}>Yapılacaklar</Label>
               <ul className={`${card} divide-y divide-line overflow-hidden`}>
                 {todoList.map(taskRow)}
@@ -1393,10 +1124,9 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                   Çıkarılanları geri getir ({hidden})
                 </button>
               )}
-            </>
-          )}
-        </div>
-        <div className="rsh-colB">
+            </div>
+  );
+  const docsSec = (
         <div ref={docsRef} className="scroll-mt-4">
           <Label>Evrak</Label>
           {/* Evrak tek satır (Seyhun 2026-11-12 "belgeleri hazırla butonu daha iyi bir yerde"; örnek ev-*.png "Yap"): alttaki yapışık çubuk
@@ -1795,6 +1525,8 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             </>
           )}
         </div>
+  );
+  const tripSec = (
         <div ref={tripRef} className="scroll-mt-4">
           <Label>Yolculuk</Label>
           <Fold label="Gidiş" value={[r.departDate && tripDay(r.departDate), r.departTime].filter(Boolean).join(" · ") || "Yazılmadı"} open={fold === "go"} onToggle={() => flipFold("go")}>
@@ -1822,17 +1554,21 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             <AroundView r={r} onChange={(a) => put("around", a)} />
           </Fold>
 
+        </div>
+  );
+  const budgetSec = (
           <div ref={budgetRef} className="scroll-mt-4">
             <div className="h-6" />
             <Fold label="Bütçe" value={[money.total ? tl(money.total) : "", chosen.length ? `${chosen.filter((a) => r.budget?.paid?.[a.id]).length}/${chosen.length} ödedi` : ""].filter(Boolean).join(" · ") || "Yok"} open={fold === "budget" || tab === "budget"} onToggle={() => (tab === "budget" ? setTab("trip") : flipFold("budget"))}>
               <BudgetView r={r} athletes={chosen} onChange={(b) => put("budget", b)} />
             </Fold>
           </div>
-        </div>
+  );
+  const raceSec = (
         <div ref={raceRef} className="scroll-mt-4">
           <Label>Yarış</Label>
           <ul className={`${card} divide-y divide-line overflow-hidden`}>
-            {raceRows.map(linkRow)}
+            {(flowOn ? raceRows.filter((x) => !(x.act && ["plan", "due", "notice"].includes(x.k))) : raceRows).map(linkRow)}
             <li className="flex items-start gap-3 px-4 py-2">
               <span className="w-[5.5rem] shrink-0 pt-[0.4375rem] text-[0.875rem] text-mut">Not</span>
               <textarea
@@ -1851,6 +1587,356 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             </div>
           )}
         </div>
+  );
+  // Hazırlık akışı (Seyhun 2026-12-17 "yarış detayına bir mantık getirelim"; örnek 4zsz7973PW6hPhreZYiWv2 "Yap") ve tek mantık (Seyhun
+  // 2026-12-17 "altta aynı şeyler tekrar var"; örnek NiV7rj8nFSAgGKxnJyFksc "Yap"): yarıştan önce ÜSTTE yapılacaklar, 7 adım; sıradaki adım
+  // yerinde açık durur, işi orada yapılır (bölümün kendisi adımın içinde). ALTTA "Yarış dosyası": yalnız biten adımların bölümleri
+  // (sporcular, evrak, yolculuk, bütçe) ve Yarış satırları (plan/son tarih/talimat "ekle" satırları olmadan). Yapılacaklar yalnız akışta.
+  // Plan = yarış + talimattaki son tarihler takvime. Yarış günü ve sonrasında akış yok, sayfa eskisi gibi.
+  const planDone = !!inPlan && (!dueOpen || !!r.notice?.planned || links.deadlines.length > 0);
+  const planAll = async () => {
+    if (!inPlan) await toPlan();
+    if (dueOpen && !r.notice?.planned && !links.deadlines.length) await noticePlan();
+  };
+  const btn = (label, fn) => (
+    <button type="button" onClick={fn} data-press className="rak-go">
+      {label}
+    </button>
+  );
+  const flow = [
+    { k: "notice", t: "Talimat", sub: r.notice ? (r.noticeFile ? "Yüklendi" : "Okundu") : "Program, son tarihler, ücret", ok: !!r.notice, body: btn("Talimat yükle", () => setNoticeMenu(true)), open: () => setNoticeInfo(true) },
+    { k: "people", t: "Sporcular", sub: chosen.length ? `${chosen.length} sporcu` : r.notice?.classes?.length ? `Talimat: ${r.notice.classes.join(", ")}` : "Kafileye sporcu ekle", ok: chosen.length > 0, body: peopleSec },
+    { k: "docs", t: "Bilgiler ve evrak", sub: !chosen.length ? "Eksik bilgi, izin belgeleri" : fixList.length ? `${fixList.length} sporcuda eksik` : docsReady ? "Evrak hazır" : "Evrak hazırlanmadı", ok: chosen.length > 0 && !fixList.length && docsReady, body: docsSec },
+    { k: "plan", t: "Plan", sub: planDone ? "Takvimde" : dueOpen ? `Yarış ve ${dueOpen} son tarih takvime` : "Yarış takvime", ok: planDone, body: btn("Takvime ekle", planAll), open: () => (links.main ? onOpenPlan?.(links.main.id) : go("plan")) },
+    { k: "trip", t: "Yolculuk ve otel", sub: trip.length ? [trip[0][1], hotelCount && `${hotelCount} otel`].filter(Boolean).join(" · ") : "Gidiş, dönüş, otel", ok: !!r.departDate, body: tripSec },
+    { k: "budget", t: "Bütçe", sub: money.lines.length ? `Sporcu başı ${tl(money.perAthlete)}` : "Kişi başı pay", ok: money.lines.length > 0, body: budgetSec },
+    { k: "todo", t: "Yapılacaklar", sub: todoList.length ? `${todoList.length} iş kaldı` : "Hepsi yapıldı", ok: !todoList.length, body: todoSec, keep: true },
+  ];
+  const flowOk = Object.fromEntries(flow.map((x) => [x.k, x.ok]));
+  const flowDone = flow.filter((x) => x.ok).length;
+  const nextI = flow.findIndex((x) => !x.ok);
+  const openNow = openK ?? flow[nextI]?.k ?? "";
+  // Alttaki Yarış dosyasında bölüm var mı (başlık yalnız o zaman)
+  const dosya = flowOk.people || flowOk.docs || flowOk.trip || flowOk.budget;
+  const akis = flowOn && (
+    <div className="rak">
+      <div className="rak-prog" aria-hidden="true">
+        <i style={{ width: `${(flowDone / flow.length) * 100}%` }} />
+      </div>
+      <div className="rak-pl">
+        <span>Hazırlık</span>
+        <span>
+          {flowDone}/{flow.length}
+        </span>
+      </div>
+      <ol className="rak-steps">
+        {flow.map((x, i) => {
+          // Biten adım açılmaz (içeriği altta, dosyada): dokununca oraya kayar ya da işi açar; Yapılacaklar her zaman açılır
+          const inline = !x.ok || x.keep;
+          const on = inline && openNow === x.k;
+          const tap = () => (inline ? setOpenK(on ? "" : x.k) : x.open ? x.open() : go(x.k));
+          return (
+            <li key={x.k} className={`${x.ok ? "ok" : i === nextI ? "now" : ""}${on ? " on" : ""}`}>
+              <button type="button" onClick={tap} aria-expanded={inline ? on : undefined} data-press="row">
+                <span className="rak-dot">{x.ok ? "✓" : i + 1}</span>
+                <span className="rak-tx">
+                  <b>{x.t}</b>
+                  <small>{x.sub}</small>
+                </span>
+                {i === nextI && <span className="rak-r">Şimdi</span>}
+              </button>
+              {on && <div className="rak-ex">{x.body}</div>}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+  const top = (
+    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
+      {/* Üst çubuk A (Seyhun 2026-12-08): ad, tarih · yer ve kalan gün çubukta; ayrı büyük başlık yok */}
+      {head?.(<RaceBarMid r={r} />)}
+      {/* Yarış havası başlığın altında hep açık (Seyhun 2026-12-08 "yarış detayında hava durumumuz vardı, ne oldu?"; sade detayda Hava satırına
+          gizlenmişti): yarıştan önce yarış günlerinin tahmini ve harita, yarış günü Bugün'de (RaceDayTop) */}
+      {akis}
+      {rid && !over && !raceDay && (
+        <div className="mt-4">
+          <RaceSahneWx orgId={orgId} r={{ ...r, id: rid }} />
+        </div>
+      )}
+      {now && (
+        <>
+          <Label>Bugün</Label>
+          {now.length > 0 && (
+            <div className="rz-list mb-3">
+              {now.map(([k, v, x]) => (
+                <div key={k} className="rz-row">
+                  <span className="rz-k">{k}</span>
+                  <span className="rz-v">{[v, x].filter(Boolean).join(" · ")}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <RaceDayTop orgId={orgId} r={r} rid={rid} chosen={chosen} phase={phase} track={!!siteDocs} onResultsFile={onResultsFile} />
+        </>
+      )}
+    </section>
+  );
+  const navy = (body) => (
+    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
+      {head?.(<RaceBarMid r={{ ...r, name: r.name || title || "Yarış" }} />)}
+      {body}
+    </section>
+  );
+  const light = "rzc-body bg-bg pb-4";
+  const secWrap = (body) => (
+    <div className={`${light} race-body`}>
+      {body}
+    </div>
+  );
+
+  if (!begun) {
+    const form = !!r.notice;
+    return (
+      <>
+        {navy(null)}
+        <div className={light}>
+        {!form ? (
+          <>
+            {sharedList.length > 0 && !reading && <SharedPick list={sharedList} onPick={(s) => (setR((p) => ({ ...p, ...fromShared(s) })), setBegun(true), setTab("sum"))} />}
+            {/* Üç yol (Seyhun 2026-11-09 "TFF'den seç, manuel, talimatla"; "+ Yarış" penceresiyle aynı gövde, RaceAddSheet.RaceAdd) */}
+            <div className="ra-page mt-2">
+              <RaceAdd
+                site={isOwner}
+                orgId={orgId}
+                uid={uid}
+                races={racesNow(orgId) || []}
+                busy={reading}
+                onNotice={loadNotice}
+                onManual={(f) => (setR((p) => ({ ...p, ...f })), setBegun(true), setTab("sum"))}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="mt-6 px-1 text-[1.375rem] font-semibold leading-tight">Talimattan okundu</h2>
+            <Seg value={r.abroad ? "out" : "in"} onChange={(v) => setAbroad(v === "out")} options={[["in", "Yurt içi"], ["out", "Yurt dışı"]]} className="mt-4" />
+            <Group className="mt-3">
+              <Row label="Yarış adı">
+                <input value={r.name} onChange={(e) => set("name")(e.target.value)} placeholder="D’Azur Optimist Regatta" list="race-names" autoComplete="off" className={input} />
+                <datalist id="race-names">
+                  {known.map((n) => (
+                    <option key={n} value={n} />
+                  ))}
+                </datalist>
+              </Row>
+              <Pair>
+                <Row label="Başlangıç">{field("startDate", "", "date")}</Row>
+                <Row label="Bitiş">{field("endDate", "", "date")}</Row>
+              </Pair>
+              <Pair>
+                <Row label={r.abroad ? "Ülke" : "İl"}>{field("city", r.abroad ? "Fransa" : "İzmir")}</Row>
+                <Row label={r.abroad ? "Şehir" : "İlçe"}>{field("district", r.abroad ? "Cannes" : "Çeşme")}</Row>
+              </Pair>
+            </Group>
+            <button
+              type="button"
+              disabled={!r.name.trim()}
+              onClick={() => (setBegun(true), setTab("sum"))}
+              data-press className="btn btn-primary mt-5 w-full"
+            >
+              Devam
+              <Icon name="chev" className="size-4" />
+            </button>
+          </>
+        )}
+        </div>
+      </>
+    );
+  }
+
+  // Herkese açık anahtarı (Seyhun 2026-12-07): kulübün kendi yarışında (başka kulübün ortak yarışına bağlıysa yok)
+  const pubOk = isOwner && !!rid && (!r.shared || canPub);
+  const takip = !admin && r.name ? takipler.find((t) => t.startDate === r.startDate && t.name.trim().toLocaleLowerCase("tr-TR") === r.name.trim().toLocaleLowerCase("tr-TR")) : null;
+  return (
+    <>
+      {/* Sağ üstteki ⋯ (Seyhun 2026-10-20: "editleme, silme… bir ayarlar butonuyla ulaşabildiğimiz şeyler olmalı") */}
+      <Sheet open={menu} onClose={() => onMenu?.(false)} title="Yarış">
+        {/* Yayın ⋯ içinde (Seyhun 2026-11-09 "yayın butonuna şimdilik gerek yok, başka bir yerde buton olarak kullan"); Canlı başlıkta */}
+        {pubOk && (
+          <div className={`${card} mb-3 flex items-center gap-3 px-4 py-3`}>
+            <span className="min-w-0 flex-1 text-[1rem] font-medium">Herkese açık</span>
+            <button type="button" role="switch" aria-checked={!r.gizli} aria-label="Herkese açık" onClick={() => setR((p) => ({ ...p, gizli: !p.gizli }))} className={`relative h-7 w-12 shrink-0 rounded-full transition ${r.gizli ? "bg-line" : "bg-acc"}`}>
+              <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${r.gizli ? "left-0.5" : "left-[1.375rem]"}`} />
+            </button>
+          </div>
+        )}
+        <ul className={`${card} divide-y divide-line overflow-hidden`}>
+          {[
+            // Yayın yerine Yarış Yönet (Seyhun 2026-12-07 "yayın butonu artık yönet olsun"); Yayın kurulumu Yarış Yönet ⋯ içinde
+            // Yarışı yönet yalnız burada (Seyhun 2026-12-09 "ana sayfada değil sade ayarlarda"); sayfanın altındaki düğme kalktı
+            isOwner && start.id && admin && ["Yarışı yönet", () => router.push(`/yaris?r=${start.id}`)],
+            !admin && takip && ["Takip", () => router.push(`/canli/${takip.id}`)],
+            ["Bilgileri düzenle", () => setEdit(true)],
+            // Kendi açtığın yarışı sitedeki yarışa bağla (Seyhun 2026-11-07 "hem kendim oluşturabilmeliyim hem siteden ekleyebilmeliyim"); yalnız Velora sahibi
+            isOwner && admin && start.id && !r.site?.act && ["Siteden bağla", () => router.push(`/athletes/races/site?into=${start.id}`)],
+          ]
+            .filter(Boolean)
+            .map(([l, fn, red]) => (
+              <li key={l}>
+                <button type="button" data-press="row" onClick={() => (onMenu?.(false), fn())} className={`block w-full px-4 py-3.5 text-left text-[1rem] font-medium ${red ? "text-rec" : ""}`}>
+                  {l}
+                </button>
+              </li>
+            ))}
+        </ul>
+        {start.id && (
+          <div className={`${card} mt-3 overflow-hidden`}>
+            <button type="button" data-press="row" onClick={() => (onMenu?.(false), remove())} className="block w-full px-4 py-3.5 text-left text-[1rem] font-medium text-rec">
+              Yarışı sil
+            </button>
+          </div>
+        )}
+      </Sheet>
+
+      {/* Veli bilgi notu (2026-10-28: ayrı Veli sekmesi kalktı, Evrak'ta bir satır; içi bu pencerede) */}
+      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Veli bilgi notu">
+          <Label right={chosen.length ? `${sheetList.length}/${chosen.length}` : ""}>SPORCULAR</Label>
+          {!chosen.length ? (
+            <button type="button" onClick={() => (setSheetOpen(false), setTab("people"))} className={`${card} flex w-full items-center gap-3 px-4 py-3.5 text-left`}>
+              <Icon name="users" className="size-5 shrink-0 text-acc" />
+              <span className="flex-1 text-[0.9375rem] font-semibold">Önce sporcuları ekle</span>
+              <Icon name="chev" className="size-4 shrink-0 text-mut/60" />
+            </button>
+          ) : (
+            <ul className={`${card} divide-y divide-line overflow-hidden`}>
+              <li>
+                <button type="button" onClick={() => setSheetIds(sheetIds ? null : [])} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
+                  <Check on={!sheetIds} tone="acc" />
+                  <b className="flex-1 text-[0.9375rem] font-semibold">Hepsi</b>
+                </button>
+              </li>
+              {chosen.map((a) => {
+                const on = !sheetIds || sheetIds.includes(a.id);
+                const toggle = () => {
+                  const cur = sheetIds || chosen.map((x) => x.id);
+                  const next = on ? cur.filter((x) => x !== a.id) : [...cur, a.id];
+                  setSheetIds(next.length === chosen.length ? null : next);
+                };
+                return (
+                  <li key={a.id}>
+                    <button type="button" onClick={toggle} data-press="row" className="flex w-full items-center gap-3 px-4 py-2.5 text-left">
+                      <Check on={on} tone="acc" />
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-acc/10 text-[0.6875rem] font-semibold text-acc">{initials(a.studentName)}</span>
+                      <span className="min-w-0 flex-1 break-words text-[0.9375rem]">{a.studentName}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <Label>NOTTA NELER OLSUN</Label>
+          <ul className={`${card} divide-y divide-line overflow-hidden`}>
+            {parts4.map(([title, sub, ok, to, key]) => {
+              const on = ok && sheetShow[key] !== false;
+              return (
+                <li key={key} className="flex items-center">
+                  <button type="button" onClick={() => ok && toggleShow(key)} disabled={!ok} data-press="row" className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left">
+                    <Check on={on} tone="acc" />
+                    <span className="min-w-0 flex-1">
+                      <b className={`block text-[0.9375rem] font-semibold ${on ? "" : "text-mut"}`}>{title}</b>
+                      <span className="block break-words text-[0.8125rem] text-mut">{sub}</span>
+                    </span>
+                  </button>
+                  {!ok && to !== "sum" && (
+                    <button type="button" onClick={() => (setSheetOpen(false), to === "notice" ? setNoticeMenu(true) : setTab(to))} data-press className="btn btn-text btn-sm shrink-0 text-acc">
+                      {to === "notice" ? "Talimat" : "Ekle"}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 px-1 text-[0.75rem] text-mut">İşaretli bölümler notta görünür. Son tarihler bilgi içindir, 7 gün ve daha az kalanlar vurgulanır.</p>
+
+          <button type="button" onClick={() => (setSheetOpen(false), makeSheet())} disabled={sheetBusy || !sheetList.length} data-press className="btn btn-primary mt-5 w-full">
+            {sheetBusy ? "Hazırlanıyor…" : `Bilgi notunu hazırla · ${sheetList.length} sayfa`}
+          </button>
+      </Sheet>
+
+      <Sheet open={noticeInfo && !!r.notice} onClose={() => setNoticeInfo(false)} title="Yarış talimatı">
+        <ul className={`${card} divide-y divide-line overflow-hidden`}>
+          {[
+            r.noticeFile && ["Talimatı aç", noticeOpen],
+            ["Değiştir", () => setNoticeMenu(true)],
+            ["Sil", dropNotice, true],
+          ]
+            .filter(Boolean)
+            .map(([l, fn, red]) => (
+              <li key={l}>
+                <button type="button" data-press="row" onClick={() => (setNoticeInfo(false), fn())} className={`block w-full px-4 py-3.5 text-left text-[1rem] font-medium ${red ? "text-rec" : ""}`}>
+                  {l}
+                </button>
+              </li>
+            ))}
+        </ul>
+        {r.notice && <NoticeDetails n={r.notice} />}
+      </Sheet>
+
+      <Sheet open={noticeMenu} onClose={() => setNoticeMenu(false)} title="Yarış talimatı">
+        <NoticeUpload
+          busy={reading}
+          onFile={(f) => (setNoticeMenu(false), loadNotice(f))}
+          onText={(t) => (setNoticeMenu(false), loadNotice(t))}
+          title={!r.notice ? "Talimat yükle" : r.noticeFile ? "Değiştir" : "Talimat dosyasını yükle"}
+          sub={!r.notice ? "Ad, tarih, program, son tarihler, ücret ve oteller kendiliğinden dolar." : r.noticeFile ? "Yeni talimatı yükle; fark varsa gösteririm." : "Bilgiler okundu ama dosya saklanmamış. Aynı talimatı yükle, saklayayım."}
+        />
+      </Sheet>
+
+      <Sheet open={edit} onClose={() => setEdit(false)} title="Yarış bilgisi">
+        <Seg value={r.abroad ? "out" : "in"} onChange={(v) => setAbroad(v === "out")} options={[["in", "Yurt içi"], ["out", "Yurt dışı"]]} />
+        <Group className="mt-3">
+          <Row label="Yarış adı">
+            <input value={r.name} onChange={(e) => set("name")(e.target.value)} placeholder="D’Azur Optimist Regatta" list="race-names" autoComplete="off" className={input} />
+            <datalist id="race-names">
+              {known.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          </Row>
+          <Pair>
+            <Row label="Başlangıç">{field("startDate", "", "date")}</Row>
+            <Row label="Bitiş">{field("endDate", "", "date")}</Row>
+          </Pair>
+          <Pair>
+            <Row label={r.abroad ? "Ülke" : "İl"}>{field("city", r.abroad ? "Fransa" : "İzmir")}</Row>
+            <Row label={r.abroad ? "Şehir" : "İlçe"}>{field("district", r.abroad ? "Cannes" : "Çeşme")}</Row>
+          </Pair>
+          <Row label="Federasyon">{field("federation", "Yelken")}</Row>
+        </Group>
+        {r.abroad && <p className="mt-2 px-1 text-[0.75rem] text-mut">Yapılacaklara Türkiye’de yapılacaklar eklenir (pasaport, vize, izinler, sigorta, nakliye…).</p>}
+        <button type="button" onClick={() => setEdit(false)} data-press className="btn btn-primary mt-4 w-full">
+          Tamam
+        </button>
+      </Sheet>
+
+      {top}
+      {secWrap(<>
+        {alert}
+      {/* Tek sayfa (Seyhun 2026-12-07 "çok karışık, çok tekrar var"; örnek MA1rzRVH3aVuvk5vT7w1fz "Yap"): sekmeler yok; solda (iPad) Sporcular ve
+          Yapılacaklar, sağda Evrak, Yolculuk ve Yarış (hava, Takip, talimat, plan, not). Telefonda alt alta. */}
+        <div className="rsh-colA">
+          {over && <RaceDone r={r} chosen={chosen} money={money} steps={steps} doneCount={doneList.length} onTab={setTab} onMark={(st) => markStep(st, true)} resHref={rid ? `/athletes/races/${rid}/sonuclar` : ""} track={!!siteDocs} onResultsFile={onResultsFile} />}
+          {flowOn && dosya && <h2 className="rak-dosya">Yarış dosyası</h2>}
+          {(!flowOn || flowOk.people) && peopleSec}
+          {!flowOn && !over && todoSec}
+        </div>
+        <div className="rsh-colB">
+          {(!flowOn || flowOk.docs) && docsSec}
+          {(!flowOn || flowOk.trip) && tripSec}
+          {(!flowOn || flowOk.budget) && budgetSec}
+          {raceSec}
         </div>
       </>)}
 

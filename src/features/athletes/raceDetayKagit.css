@@ -57,3 +57,28 @@ main.rsk .rsk-pill-over { background: var(--fill); color: var(--mut); }
   main.rsk .rsk-mid b { font-size: 1.25rem; }
   main.rsk .rsk-mid small { font-size: .875rem; }
 }
+/* Hazırlık akışı (Seyhun 2026-12-17, örnek 4zsz7973PW6hPhreZYiWv2 "Yap"): ilerleme çizgisi, sıradaki adım kartı (tek turuncu düğme), 7 adım yolu */
+main.rsk .rak { margin-top: 1rem; }
+main.rsk .rak-prog { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+main.rsk .rak-prog i { display: block; height: 100%; background: #5fd3a8; transition: width .4s ease; }
+main.rsk .rak-pl { display: flex; justify-content: space-between; margin-top: .3rem; font-size: .75rem; color: var(--mut); }
+main.rsk .rak-go { display: block; width: 100%; margin-top: .75rem; padding: .625rem; border-radius: .8125rem; background: #ff6b4a; color: #fff; font-size: .9375rem; font-weight: 600; text-align: center; }
+main.rsk .rak-steps { margin: .75rem 0 0; padding: 0; list-style: none; }
+main.rsk .rak-steps li { position: relative; }
+main.rsk .rak-steps li::before { content: ""; position: absolute; left: .7rem; top: 2rem; bottom: -.4rem; width: 1.5px; background: var(--line); }
+main.rsk .rak-steps li:last-child::before { display: none; }
+main.rsk .rak-steps button { display: flex; align-items: flex-start; gap: .625rem; width: 100%; padding: .45rem 0; text-align: left; }
+main.rsk .rak-dot { position: relative; z-index: 1; display: grid; place-items: center; flex-shrink: 0; width: 1.45rem; height: 1.45rem; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .25); background: #0d1d33; font-size: .6875rem; color: var(--mut); }
+main.rsk .rak-steps .ok .rak-dot { background: #5fd3a8; border-color: #5fd3a8; color: #0b1424; }
+main.rsk .rak-steps .now .rak-dot { border-color: #ff6b4a; color: #ff6b4a; box-shadow: 0 0 0 4px rgba(255, 107, 74, .18); }
+main.rsk .rak-tx { flex: 1; min-width: 0; padding-top: .1rem; }
+main.rsk .rak-tx b { display: block; font-size: .9375rem; font-weight: 500; color: var(--fg); }
+main.rsk .rak-steps .ok .rak-tx b { font-weight: 400; color: var(--mut); }
+main.rsk .rak-tx small { display: block; font-size: .78125rem; color: var(--mut); overflow-wrap: anywhere; }
+main.rsk .rak-r { padding-top: .15rem; font-size: .75rem; color: #ff6b4a; white-space: nowrap; }
+/* Tek mantık (örnek NiV7rj8nFSAgGKxnJyFksc): açık adımın içinde bölümün kendisi (başlığı adımın adı olduğu için gizli); altta Yarış dosyası */
+main.rsk .rak-ex { margin: .25rem 0 .5rem 2.05rem; padding-top: .25rem; border-top: 1px solid var(--line); }
+main.rsk .rak-ex > div > :first-child { display: none; }
+main.rsk .rak-ex > .rak-go { margin-top: .5rem; }
+main.rsk .rak-steps li.on::before { display: none; }
+main.rsk .rak-dosya { margin: 1.75rem .25rem .25rem; font-size: 1.0625rem; font-weight: 500; color: var(--fg); }
