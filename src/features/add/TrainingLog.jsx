@@ -11,6 +11,7 @@ import { Missing } from "@/features/training/LogDetails";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { canSeeAthletes } from "@/features/athletes/access";
 import { presentNames, syncAttendance } from "@/features/training/logAi";
+import { t as tr } from "@/lib/i18n";
 
 // Antrenman planının ekranında: "Antrenman günlüğü" (rüzgâr, yön, çalışılan konular, süre, nasıl geçti, not).
 // Plan kaydının log alanına yazılır; kişilere bildirim gitmez. Ay özeti Sporcular › Antrenman günlüğü.
@@ -53,7 +54,7 @@ export function TrainingLog({ rec, by, startOpen = false, onDone }) {
     await updateRecord("plan", rec.id, { log }, by);
     setOpen(false);
     onDone?.();
-    toast(log ? `Günlük kaydedildi${said ? `. ${said}` : ""}` : "Günlük silindi");
+    toast(log ? `${tr("Günlük kaydedildi")}${said ? `. ${said}` : ""}` : "Günlük silindi");
   }
 
   if (!open) {
@@ -61,7 +62,7 @@ export function TrainingLog({ rec, by, startOpen = false, onDone }) {
       <button type="button" onClick={openForm} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left shadow-[0_1px_3px_rgba(38,40,44,.05)] active:scale-[.99]">
         <Icon name="book" className={`size-5 shrink-0 ${rec.log ? "text-acc" : "text-mut"}`} />
         <span className="min-w-0 flex-1">
-          <b className="block text-[0.9375rem] font-medium">Antrenman günlüğü</b>
+          <b className="block text-[0.9375rem] font-medium">{tr("Antrenman günlüğü")}</b>
           <small className="block truncate text-[0.8125rem] text-mut">{rec.log ? logLine(rec.log) || "Not yazıldı" : "Rüzgâr, çalışılan konular, not"}</small>
           {rec.log && <Missing log={rec.log} />}
         </span>
@@ -75,39 +76,39 @@ export function TrainingLog({ rec, by, startOpen = false, onDone }) {
     <div className={startOpen ? "pb-2" : "mt-3 rounded-2xl bg-card p-4 shadow-[0_1px_3px_rgba(38,40,44,.05)]"}>
       {!startOpen && (
         <div className="flex items-center justify-between">
-          <p className="text-[0.9375rem] font-semibold">Antrenman günlüğü</p>
-          <Link href="/training" className="text-[0.8125rem] font-semibold text-acc">Tümü</Link>
+          <p className="text-[0.9375rem] font-semibold">{tr("Antrenman günlüğü")}</p>
+          <Link href="/training" className="text-[0.8125rem] font-semibold text-acc">{tr("Tümü")}</Link>
         </div>
       )}
       <div className="mt-3 flex gap-2">
         <label className="flex flex-1 items-center gap-2 rounded-xl bg-bg px-3">
           <Icon name="wind" className="size-4 text-mut" />
-          <input inputMode="numeric" value={f.wind ?? ""} onChange={(e) => set("wind", e.target.value)} placeholder="Rüzgâr" className="h-10 w-full bg-transparent text-[0.9375rem] outline-none" />
-          <span className="text-[0.8125rem] text-mut">kn</span>
+          <input inputMode="numeric" value={f.wind ?? ""} onChange={(e) => set("wind", e.target.value)} placeholder={tr("Rüzgâr")} className="h-10 w-full bg-transparent text-[0.9375rem] outline-none" />
+          <span className="text-[0.8125rem] text-mut">{tr("kn")}</span>
         </label>
         <label className="flex flex-1 items-center gap-2 rounded-xl bg-bg px-3">
           <Icon name="clock" className="size-4 text-mut" />
-          <input inputMode="numeric" value={f.min ?? ""} onChange={(e) => set("min", e.target.value)} placeholder="Süre" className="h-10 w-full bg-transparent text-[0.9375rem] outline-none" />
-          <span className="text-[0.8125rem] text-mut">dk</span>
+          <input inputMode="numeric" value={f.min ?? ""} onChange={(e) => set("min", e.target.value)} placeholder={tr("Süre")} className="h-10 w-full bg-transparent text-[0.9375rem] outline-none" />
+          <span className="text-[0.8125rem] text-mut">{tr("dk")}</span>
         </label>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {DIRS.map((d) => (
-          <button key={d} type="button" onClick={() => set("dir", f.dir === d ? "" : d)} className={chip(f.dir === d)}>{d}</button>
+          <button key={d} type="button" onClick={() => set("dir", f.dir === d ? "" : d)} className={chip(f.dir === d)}>{tr(d)}</button>
         ))}
       </div>
-      <p className="mt-3 text-[0.8125rem] font-semibold text-mut">Çalışılanlar</p>
+      <p className="mt-3 text-[0.8125rem] font-semibold text-mut">{tr("Çalışılanlar")}</p>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {[...TOPICS, ...f.topics.filter((t) => !TOPICS.includes(t))].map((t) => (
-          <button key={t} type="button" onClick={() => toggle(t)} className={chip(f.topics.includes(t))}>{t}</button>
+          <button key={t} type="button" onClick={() => toggle(t)} className={chip(f.topics.includes(t))}>{tr(t)}</button>
         ))}
       </div>
       <div className="mt-3 flex gap-1.5">
         {RATINGS.map(([k, l]) => (
-          <button key={k} type="button" onClick={() => set("rating", f.rating === k ? null : k)} className={`flex-1 ${chip(f.rating === k)}`}>{l}</button>
+          <button key={k} type="button" onClick={() => set("rating", f.rating === k ? null : k)} className={`flex-1 ${chip(f.rating === k)}`}>{tr(l)}</button>
         ))}
       </div>
-      <p className="mt-3 text-[0.8125rem] font-semibold text-mut">Ayrıntılar</p>
+      <p className="mt-3 text-[0.8125rem] font-semibold text-mut">{tr("Ayrıntılar")}</p>
       <div className="mt-1.5 space-y-1.5">
         {[
           ["athletes", "Katılanlar (virgülle)"],
@@ -116,21 +117,21 @@ export function TrainingLog({ rec, by, startOpen = false, onDone }) {
           ["place", "Yer"],
           ["next", "Sonraki antrenmanda"],
         ].map(([k, ph]) => (
-          <input key={k} value={asText(f[k])} onChange={(e) => set(k, e.target.value)} placeholder={ph} className="h-10 w-full rounded-xl bg-bg px-3 text-[0.9375rem] outline-none" />
+          <input key={k} value={asText(f[k])} onChange={(e) => set(k, e.target.value)} placeholder={tr(ph)} className="h-10 w-full rounded-xl bg-bg px-3 text-[0.9375rem] outline-none" />
         ))}
         {(f.details || []).map((d, i) => (
           <div key={`${d.k}-${i}`} className="flex items-center gap-2 rounded-xl bg-bg px-3 py-2 text-[0.875rem]">
             <span className="min-w-0 flex-1"><b className="font-medium">{d.k}:</b> {d.v}</span>
-            <button type="button" aria-label="Sil" onClick={() => set("details", f.details.filter((_, j) => j !== i))} className="text-mut active:scale-95">
+            <button type="button" aria-label={tr("Sil")} onClick={() => set("details", f.details.filter((_, j) => j !== i))} className="text-mut active:scale-95">
               <Icon name="x" className="size-4" />
             </button>
           </div>
         ))}
       </div>
-      <textarea value={f.note} onChange={(e) => set("note", e.target.value)} rows={3} placeholder="Not: kim ne yaptı, sonraki antrenmanda ne çalışılacak…" className="mt-3 w-full resize-none rounded-xl bg-bg px-3 py-2.5 text-[0.9375rem] leading-snug outline-none" />
+      <textarea value={f.note} onChange={(e) => set("note", e.target.value)} rows={3} placeholder={tr("Not: kim ne yaptı, sonraki antrenmanda ne çalışılacak…")} className="mt-3 w-full resize-none rounded-xl bg-bg px-3 py-2.5 text-[0.9375rem] leading-snug outline-none" />
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={save} data-press className="btn btn-primary flex-1">Kaydet</button>
-        <button type="button" onClick={() => (setOpen(false), onDone?.())} aria-label="Vazgeç" data-press className="btn btn-icon text-mut">
+        <button type="button" onClick={save} data-press className="btn btn-primary flex-1">{tr("Kaydet")}</button>
+        <button type="button" onClick={() => (setOpen(false), onDone?.())} aria-label={tr("Vazgeç")} data-press className="btn btn-icon text-mut">
           <Icon name="x" className="size-5" />
         </button>
       </div>

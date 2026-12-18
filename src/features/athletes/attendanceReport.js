@@ -1,6 +1,7 @@
 // Yoklama ay raporu: sporcu başına geldi / gelmedi / izinli sayısı ve devam oranı. Saf fonksiyonlar (Excel'e aktarma hariç).
 // Yoklama sporcu kaydında: att = { "2026": { "10-02": "present" | "absent" | "excused" } } (data.js)
 
+import { locale } from "../../lib/i18n/index.js";
 export const MARK = { present: "G", absent: "Y", excused: "İ" };
 
 // Ayın günleri (yoklama alınmış olanlar) ve sporcu satırları. ym: "2026-10"
@@ -29,7 +30,8 @@ export function monthReport(athletes = [], ym, classes = {}) {
   return { days, rows };
 }
 
-export const monthLabel = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+// Ekranda seçili dilde (lib/i18n locale())
+export const monthLabel = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" });
 export function shiftMonth(ym, n) {
   const d = new Date(`${ym}-15T12:00:00`);
   d.setMonth(d.getMonth() + n);

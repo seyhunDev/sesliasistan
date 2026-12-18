@@ -11,6 +11,7 @@ import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { authFetch } from "@/lib/authFetch";
 import { PLAN_DAYS, planDrafts, planFile } from "@/lib/chatPlan";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr, locale } from "@/lib/i18n";
 
 const KEY = (mid) => `cp:${mid}`;
 const mem = new Map();
@@ -106,11 +107,11 @@ export function ChatPlanHint({ m, cid, mine, plans, toMs, now, onPick, onUndo })
   if (added.length)
     return (
       <div className={box}>
-        <span className="font-semibold text-ok">Planlara eklendi</span>
+        <span className="font-semibold text-ok">{tr("Planlara eklendi")}</span>
         <span className="text-mut">{added.length} plan</span>
         {s?.st === "added" && now - (s.at || 0) < UNDO_MS && (
           <Button variant="secondary" size="sm" onClick={() => onUndo(m)}>
-            Geri al
+            {tr("Geri al")}
           </Button>
         )}
       </div>
@@ -118,13 +119,13 @@ export function ChatPlanHint({ m, cid, mine, plans, toMs, now, onPick, onUndo })
   if (s?.st !== "found") return null;
   return (
     <div className={box}>
-      <span className="font-semibold">Planlara ekleyeyim mi?</span>
+      <span className="font-semibold">{tr("Planlara ekleyeyim mi?")}</span>
       <span className="text-mut">{s.items.length} plan</span>
       <Button size="sm" onClick={() => onPick(m, s.items)}>
-        Ekle
+        {tr("Ekle")}
       </Button>
       <Button variant="secondary" size="sm" onClick={() => dropHint(m.id)}>
-        Gerek yok
+        {tr("Gerek yok")}
       </Button>
     </div>
   );
@@ -149,7 +150,7 @@ function PickSheet({ pick, onClose, onAdd }) {
     setBusy(false);
   };
   return (
-    <Sheet open={!!pick} onClose={onClose} title="Planlara ekle" footer={<SheetActions onCancel={onClose} yes={n ? `Ekle (${n})` : "Ekle"} onYes={add} disabled={!n || busy} />}>
+    <Sheet open={!!pick} onClose={onClose} title="Planlara ekle" footer={<SheetActions onCancel={onClose} yes={n ? `${tr("Ekle")} (${n})` : "Ekle"} onYes={add} disabled={!n || busy} />}>
       <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-card">
         {rows.map((r, i) => {
           const d = dm(r.date);
@@ -159,12 +160,12 @@ function PickSheet({ pick, onClose, onAdd }) {
                 <button type="button" onClick={() => setOpen(open === i ? -1 : i)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                   <span className="w-11 shrink-0 rounded-[0.625rem] border border-line py-0.5 text-center leading-tight">
                     <b className="num block text-[1.0625rem]">{d.getDate()}</b>
-                    <span className="block text-[0.625rem] text-mut">{d.toLocaleDateString("tr-TR", { month: "short", weekday: "short" })}</span>
+                    <span className="block text-[0.625rem] text-mut">{d.toLocaleDateString(locale(), { month: "short", weekday: "short" })}</span>
                   </span>
                   <span className="min-w-0">
-                    <b className="block truncate text-[0.9375rem] font-semibold">{r.title || "Adsız"}</b>
+                    <b className="block truncate text-[0.9375rem] font-semibold">{r.title || tr("Adsız")}</b>
                     <span className="block truncate text-[0.8125rem] text-mut">
-                      {[r.endDate ? `${d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} – ${dm(r.endDate).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}` : r.time || "Tüm gün", r.place].filter(Boolean).join(" · ")}
+                      {[r.endDate ? `${d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} – ${dm(r.endDate).toLocaleDateString(locale(), { day: "numeric", month: "short" })}` : r.time || tr("Tüm gün"), r.place].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                 </button>
@@ -172,7 +173,7 @@ function PickSheet({ pick, onClose, onAdd }) {
                   type="button"
                   role="checkbox"
                   aria-checked={r.on}
-                  aria-label={r.on ? "Eklenecek" : "Eklenmeyecek"}
+                  aria-label={tr(r.on ? "Eklenecek" : "Eklenmeyecek")}
                   onClick={() => set(i, { on: !r.on })}
                   className={`grid size-7 shrink-0 place-items-center rounded-lg border ${r.on ? "border-acc bg-acc text-white" : "border-line bg-bg"}`}
                 >
@@ -181,10 +182,10 @@ function PickSheet({ pick, onClose, onAdd }) {
               </div>
               {open === i && (
                 <div className="grid grid-cols-2 gap-2 px-3 pb-3">
-                  <input aria-label="Ad" className={`${input} col-span-2`} value={r.title} onChange={(e) => set(i, { title: e.target.value })} />
-                  <input aria-label="Gün" type="date" className={`${input} ${dateFix}`} value={r.date} onChange={(e) => set(i, { date: e.target.value })} />
-                  <input aria-label="Saat" type="time" className={`${input} ${dateFix}`} value={r.time} disabled={!!r.endDate} onChange={(e) => set(i, { time: e.target.value })} />
-                  <input aria-label="Yer" placeholder="Yer" className={`${input} col-span-2`} value={r.place} onChange={(e) => set(i, { place: e.target.value })} />
+                  <input aria-label={tr("Ad")} className={`${input} col-span-2`} value={r.title} onChange={(e) => set(i, { title: e.target.value })} />
+                  <input aria-label={tr("Gün")} type="date" className={`${input} ${dateFix}`} value={r.date} onChange={(e) => set(i, { date: e.target.value })} />
+                  <input aria-label={tr("Saat")} type="time" className={`${input} ${dateFix}`} value={r.time} disabled={!!r.endDate} onChange={(e) => set(i, { time: e.target.value })} />
+                  <input aria-label={tr("Yer")} placeholder={tr("Yer")} className={`${input} col-span-2`} value={r.place} onChange={(e) => set(i, { place: e.target.value })} />
                 </div>
               )}
             </li>

@@ -55,13 +55,17 @@ import { cleanDone, cleanNotice, racesNow, DOC_FIELDS, docsHash, cleanSkips, cle
 import { initials, leftText, placeText } from "./RaceList";
 import { fromShared } from "@/lib/sharedRace";
 import { canShare } from "./sharedRaces";
+import { t as tr, locale } from "@/lib/i18n";
+
+// Yazı ise seçili dile çevir (yerel parçalar: satır, adım, bağlantı satırı)
+const T = (x) => (typeof x === "string" ? tr(x) : x);
 
 const withHotels = (p, n) => (p.notice ? { ...p, notice: cleanNotice({ ...p.notice, hotels: n.hotels }), hotels: mergeHotels(p.hotels, n.hotels) } : p);
-const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 const daysTo = (d) => Math.round((new Date(`${d}T12:00:00`) - new Date(`${todayStr()}T12:00:00`)) / 864e5);
 // Sporcunun evrağa giren bilgileri (özet için; yoklama, son görülme gibi alanlar evrağı eskitmesin)
 const docPerson = (a) => Object.fromEntries(Object.entries(a).filter(([k]) => /^(id|student|parent|father|mother|school|letterSchool|sailNo|licen|tyf|boatClass|currentClassId|phone|relation)/.test(k)).sort());
-const madeText = (iso) => new Date(iso).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const madeText = (iso) => new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const partName = (all, title) => `${all.replace(/-evrak\.pdf$/, "")}-${title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "")}.pdf`;
 // Saklanan parçadan dosyalar: belge + (sporcu başına belgede) her sporcunun tek sayfası
@@ -96,15 +100,15 @@ function FileRow({ tag, title, sub, onOpen, onShare, onRemove }) {
       <button type="button" onClick={onOpen} data-press="row" className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rec/10 text-[0.625rem] font-bold text-rec">{tag}</span>
         <span className="min-w-0 flex-1">
-          <b className="block break-words text-[0.9375rem] font-semibold">{title}</b>
-          <span className="block break-words text-[0.8125rem] text-mut">{sub}</span>
+          <b className="block break-words text-[0.9375rem] font-semibold">{T(title)}</b>
+          <span className="block break-words text-[0.8125rem] text-mut">{T(sub)}</span>
         </span>
       </button>
-      <button type="button" onClick={onShare} aria-label={`${title} paylaş`} data-press className="btn btn-icon size-10 shrink-0 text-acc">
+      <button type="button" onClick={onShare} aria-label={tr("{n} paylaş", { n: T(title) })} data-press className="btn btn-icon size-10 shrink-0 text-acc">
         <Icon name="up" className="size-5" />
       </button>
       {onRemove && (
-        <button type="button" onClick={onRemove} aria-label={`${title} sil`} data-press className="btn btn-icon size-10 shrink-0 text-mut">
+        <button type="button" onClick={onRemove} aria-label={tr("{n} sil", { n: T(title) })} data-press className="btn btn-icon size-10 shrink-0 text-mut">
           <Icon name="x" className="size-4" />
         </button>
       )}
@@ -132,7 +136,7 @@ function PeopleList({ people, openPdf, share }) {
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-acc/10 text-[0.6875rem] font-bold text-acc">{initialsOf(p.name)}</span>
             <span className="min-w-0 flex-1 break-words text-[0.9375rem]">{p.name}</span>
           </button>
-          <button type="button" onClick={() => share(p.file)} aria-label={`${p.name} paylaş`} data-press className="btn btn-icon size-10 shrink-0 text-acc">
+          <button type="button" onClick={() => share(p.file)} aria-label={tr("{n} paylaş", { n: p.name })} data-press className="btn btn-icon size-10 shrink-0 text-acc">
             <Icon name="up" className="size-5" />
           </button>
         </li>
@@ -154,7 +158,7 @@ const initialsOf = (n) =>
 function Row({ label, children, className = "" }) {
   return (
     <label className={`block min-w-0 px-4 py-2.5 ${className}`}>
-      <span className="block text-[0.6875rem] font-semibold tracking-wide text-mut">{label}</span>
+      <span className="block text-[0.6875rem] font-semibold tracking-wide text-mut">{T(label)}</span>
       {children}
     </label>
   );
@@ -171,7 +175,7 @@ function Check({ on, tone = "ok" }) {
 }
 
 // Yolculuk satırı: "Çar 11 Kas"
-const tripDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { weekday: "short", day: "numeric", month: "short" });
+const tripDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
 
 // Tek yarış: özet (yapılacaklar, not, takvim), sporcular, bilgiler, evrak.
 // Kayıt işleri dışarıdan gelir: onSave(yarış, kimlik) → kimlik, onDelete(kimlik), onPlan(yarış) → bool,
@@ -279,8 +283,8 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   };
   const put = (k, v) => setR((p) => ({ ...p, [k]: v }));
   // Yolculuk alanları belgeye girmez (hazır PDF bozulmaz)
-  const tripField = (k, ph, type = "text") => <input type={type} value={r[k] || ""} onChange={(e) => put(k, e.target.value)} placeholder={ph} className={`${input} appearance-none`} />;
-  const field = (k, ph, type = "text") => <input type={type} value={r[k]} onChange={(e) => set(k)(e.target.value)} placeholder={ph} className={input} />;
+  const tripField = (k, ph, type = "text") => <input type={type} value={r[k] || ""} onChange={(e) => put(k, e.target.value)} placeholder={T(ph)} className={`${input} appearance-none`} />;
+  const field = (k, ph, type = "text") => <input type={type} value={r[k]} onChange={(e) => set(k)(e.target.value)} placeholder={T(ph)} className={input} />;
   // Kulüp yazısı alanı: boşsa yarıştaki değer görünür (tarihlerde değer olarak)
   const club = clubInfo(r);
   const hotel = hotelInfo(r);
@@ -314,12 +318,12 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   // Belge satırındaki kısa bilgi
   const docSub = (k, part) => {
     const n = chosen.length;
-    const pg = part?.pages ? `${part.pages} sayfa · ` : "";
-    if (k === "parent") return `${pg}${n} sporcu, her biri ayrı`;
-    if (k === "club") return `${pg}${n} sporcu · her sporcunun okuluna`;
-    if (k === "hotel") return `${part ? "" : "1 sayfa · "}${pg}${n} veli imzalar`;
-    if ((k === "coach" || k === "entry") && groupCount > 1) return `${pg}${groupCount} form · her sınıfa ayrı`;
-    return part ? `${part.pages ? `${part.pages} sayfa` : "Hazır"}` : DOC_INFO[k][1];
+    const pg = part?.pages ? `${tr("{n} sayfa", { n: part.pages })} · ` : "";
+    if (k === "parent") return `${pg}${tr("{n} sporcu, her biri ayrı", { n })}`;
+    if (k === "club") return `${pg}${tr("{n} sporcu · her sporcunun okuluna", { n })}`;
+    if (k === "hotel") return `${part ? "" : `${tr("1 sayfa")} · `}${pg}${tr("{n} veli imzalar", { n })}`;
+    if ((k === "coach" || k === "entry") && groupCount > 1) return `${pg}${tr("{n} form · her sınıfa ayrı", { n: groupCount })}`;
+    return part ? (part.pages ? tr("{n} sayfa", { n: part.pages }) : tr("Hazır")) : tr(DOC_INFO[k][1]);
   };
   // Antrenör bilgileri hesapta saklanır (her yarışta aynı); yazdıkça kısa süre sonra kaydedilir
   const [coach, setCoach] = useState(() => cleanCoach(savedCoach));
@@ -465,16 +469,16 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     const bad = ready.find(([, ok, , soft]) => !ok && !soft);
     if (bad && bad[2] === "phone") {
       setFix(noPhone[0]);
-      return toast(`${noPhone[0].studentName}: veli telefonunu yaz`);
+      return toast(tr("{n}: veli telefonunu yaz", { n: noPhone[0].studentName }));
     }
     if (bad) {
       go(bad[2]);
-      return toast(bad[2] === "people" ? "En az bir sporcu seç" : `Eksik: ${bad[0].toLocaleLowerCase("tr-TR")}`);
+      return toast(bad[2] === "people" ? "En az bir sporcu seç" : tr("Eksik: {x}", { x: tr(bad[0]).toLocaleLowerCase(locale()) }));
     }
     if (!docs.length) return toast("En az bir belge seç");
     setBusy(true);
     // Üstteki iş göstergesinde (lib/jobs.js): sayfadan çıkılsa da hazırlanırken ve bitince görünür
-    const job = startJob({ name: `${r.name.trim() || "Yarış"} evrakı`, steps: ["Hazırlanıyor"] });
+    const job = startJob({ name: tr("{n} evrakı", { n: r.name.trim() || tr("Yarış") }), steps: [tr("Hazırlanıyor")] });
     try {
       // Evrak tarihi tüm belgelerde aynı: ilk hazırlamada (docsAt yok) bugün yazılır, "Yenile"de değişmez (sonra elle değiştirilebilir).
       // Eski yarışlardaki tarih yarışın açıldığı gündü; ilk hazırlamada o da bugüne çekilir.
@@ -515,9 +519,9 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
       if (id.current) saveRaceFile({ id: id.current, blob: new Blob([bytes], { type: "application/pdf" }), name, docs, pages, at, mailText: text, parts: each });
       setTab("docs");
       if (!r.checks?.docs) put("checks", { ...r.checks, docs: true });
-      jobDone(job, { text: `Hazır · ${pages} sayfa` });
+      jobDone(job, { text: `${tr("Hazır")} · ${tr("{n} sayfa", { n: pages })}` });
     } catch (e) {
-      jobFail(job, { text: e?.message || "Belgeler hazırlanamadı" });
+      jobFail(job, { text: e?.message || tr("Belgeler hazırlanamadı") });
     }
     setBusy(false);
   };
@@ -586,16 +590,16 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
       for (const [i, f] of ok.entries()) metas.push(await uploadRaceFile(orgId, f, f.name || "evrak", (p) => setUpload((i + p) / ok.length)));
     } catch (e) {
       console.warn("[race] evrak yüklenemedi", e);
-      toast(metas.length ? `${metas.length} evrak eklendi, kalanı yüklenemedi` : "Evrak yüklenemedi. İnterneti kontrol et.");
+      toast(metas.length ? tr("{n} evrak eklendi, kalanı yüklenemedi", { n: metas.length }) : "Evrak yüklenemedi. İnterneti kontrol et.");
     }
     setUpload(null);
     if (!metas.length) return;
     addFiles(metas);
-    if (metas.length === ok.length) toast(metas.length > 1 ? `${metas.length} evrak eklendi` : "Evrak eklendi");
+    if (metas.length === ok.length) toast(metas.length > 1 ? tr("{n} evrak eklendi", { n: metas.length }) : "Evrak eklendi");
   };
   const removeStored = (x) =>
     confirmIt({
-      title: `"${x.name}" silinsin mi?`,
+      title: tr('"{n}" silinsin mi?', { n: x.name }),
       run: async () => {
         await dropRaceStored(orgId, x);
         setR((p) => ({ ...p, files: (p.files || []).filter((f) => f.id !== x.id) }));
@@ -609,7 +613,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   };
   const removeExtra = (x) =>
     confirmIt({
-      title: `"${x.name}" silinsin mi?`,
+      title: tr('"{n}" silinsin mi?', { n: x.name }),
       run: async () => {
         const next = extras.filter((e) => e.id !== x.id);
         setExtras(next);
@@ -625,7 +629,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
       const out = await moveLocalExtras(orgId, id.current, setUpload);
       if (out.added[id.current]) addFiles(out.added[id.current]);
       setExtras(await getExtras(id.current));
-      toast(out.left ? `${out.moved} evrak gönderildi, ${out.left} gönderilemedi` : `${out.moved} evrak Firebase'e gönderildi`);
+      toast(out.left ? tr("{n} evrak gönderildi, {m} gönderilemedi", { n: out.moved, m: out.left }) : tr("{n} evrak Firebase'e gönderildi", { n: out.moved }));
     } catch (e) {
       console.warn("[race] gönderilemedi", e);
       toast("Gönderilemedi. İnterneti kontrol et.");
@@ -691,7 +695,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
       keep: "Talimat dosyası kaydedildi, bilgiler değişmedi",
       same: "Talimat dosyası kaydedildi, bilgiler aynı",
     }[mode];
-    toast(saved || !pdf ? msg : `${msg}; dosya kaydedilemedi, tekrar yükle`);
+    toast(saved || !pdf ? msg : `${tr(msg)}; ${tr("dosya kaydedilemedi, tekrar yükle")}`);
   };
   const keepNoticeFile = async (pdf, name) => {
     try {
@@ -745,7 +749,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     const n = await onNoticePlan({ ...r, id: id.current || "" });
     if (n > 0) {
       put("notice", { ...r.notice, planned: true });
-      toast(`${n} son tarih planlara eklendi`);
+      toast(tr("{n} son tarih planlara eklendi", { n }));
     } else toast("Planlara eklenemedi");
   };
 
@@ -761,7 +765,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const remove = () => {
     if (!id.current) return;
     confirmIt({
-      title: `"${r.name}" silinsin mi?`,
+      title: tr('"{n}" silinsin mi?', { n: r.name }),
       text: "Sporcu kartları etkilenmez.",
       yes: "Yarışı sil",
       run: async () => {
@@ -931,10 +935,10 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {thumb && <img src={thumb} alt="" className="rk-th" />}
         <span className="rk-tx">
-          <b>{title}</b>
-          {info && <small>{info}</small>}
+          <b>{T(title)}</b>
+          {info && <small>{T(info)}</small>}
         </span>
-        {status && <span className={`rk-v ${act ? "or" : status === "Planda" ? "ok" : ""}`}>{status}</span>}
+        {status && <span className={`rk-v ${act ? "or" : status === "Planda" ? "ok" : ""}`}>{T(status)}</span>}
         {!act && <span className="rk-ch" aria-hidden="true" />}
       </>
     );
@@ -954,18 +958,18 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   };
   // "25–28 Eki · çıkış 07:00" (ay farklıysa "30 Eki–2 Kas")
   const span = (a, b) => (!b || b === a ? shortDay(a) : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}–${shortDay(b)}` : `${shortDay(a)}–${shortDay(b)}`);
-  const planSub = (p) => [p.date && span(p.date, p.endDate), p.time && `çıkış ${p.time}`].filter(Boolean).join(" · ");
+  const planSub = (p) => [p.date && span(p.date, p.endDate), p.time && tr("çıkış {t}", { t: p.time })].filter(Boolean).join(" · ");
   const raceRows = [
     // Sitesi bağlı yarış (eski Takip ve Belgeler sekmeleri): satıra dokununca altında açılır
-    siteDocs && rid && { k: "site", title: "Takip", main: trk === "site" ? "Kapat" : siteNew ? `${siteNew} yeni` : "Sonuçlar, duyurular", act: !!siteNew && trk !== "site", onClick: () => setTrk((v) => (v === "site" ? "" : "site")) },
+    siteDocs && rid && { k: "site", title: "Takip", main: trk === "site" ? "Kapat" : siteNew ? tr("{n} yeni", { n: siteNew }) : "Sonuçlar, duyurular", act: !!siteNew && trk !== "site", onClick: () => setTrk((v) => (v === "site" ? "" : "site")) },
     siteDocs && rid && { k: "belge", title: "Belgeler", main: trk === "belge" ? "Kapat" : "Siteden gelenler", onClick: () => setTrk((v) => (v === "belge" ? "" : "belge")) },
     inPlan
       ? { k: "plan", title: "Plan", main: "Planda", sub: links.main ? planSub(links.main) : "", onClick: () => (links.main ? onOpenPlan?.(links.main.id) : toast("Yarış planlarda")) }
       : { k: "plan", title: "Plan", main: "Plana ekle", act: true, onClick: toPlan },
     dueOpen > 0 &&
       (r.notice?.planned || links.deadlines.length
-        ? { k: "due", title: "Son tarihler", main: "Planda", sub: `${links.deadlines.length || dueOpen} son tarih`, href: "/plans" }
-        : { k: "due", title: "Son tarihler", main: "Plana ekle", act: true, right: `${dueOpen} tarih`, onClick: noticePlan }),
+        ? { k: "due", title: "Son tarihler", main: "Planda", sub: tr("{n} son tarih", { n: links.deadlines.length || dueOpen }), href: "/plans" }
+        : { k: "due", title: "Son tarihler", main: "Plana ekle", act: true, right: tr("{n} tarih", { n: dueOpen }), onClick: noticePlan }),
     rid &&
       (post
         ? { k: "post", title: "Instagram", main: post.headline || post.race?.name || "Gönderi", sub: ["Hazırlandı", post.at && shortDay(new Date(post.at).toLocaleDateString("sv-SE"))].filter(Boolean).join(" · "), thumb: post.thumb || "", href: `/posts/${post.id}` }
@@ -980,24 +984,24 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     const left = s.date ? daysTo(s.date) : null;
     return (
       <li key={s.key} className="flex flex-wrap items-start gap-1 pl-1 sm:flex-nowrap">
-        <button type="button" onClick={() => markStep(s, true)} aria-label={`${s.label}: yapıldı`} data-press className="btn btn-icon mt-0.5 shrink-0">
+        <button type="button" onClick={() => markStep(s, true)} aria-label={`${tr(s.label)}: ${tr("yapıldı")}`} data-press className="btn btn-icon mt-0.5 shrink-0">
           <span className="size-[1.375rem] rounded-full border-2 border-line" />
         </button>
         <span className="min-w-0 flex-1 py-2.5">
-          <span className="block break-words text-[0.9375rem] font-medium leading-snug">{s.label}</span>
+          <span className="block break-words text-[0.9375rem] font-medium leading-snug">{tr(s.label)}</span>
           {s.detail && <span className="mt-0.5 block break-words text-[0.8125rem] leading-snug text-mut">{s.detail}</span>}
           {!s.detail && isFinal(s.label) && !r.abroad && <span className="mt-0.5 block break-words text-[0.8125rem] leading-snug text-mut">{FORM_NAMES}</span>}
           {s.detail && <ContactLinks text={s.detail} place={placeText(r)} />}
         </span>
         {left !== null && left <= 14 ? (
           <span className={`mt-3 shrink-0 rounded-lg px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums ${left < 0 ? "bg-bg text-mut" : left <= 7 ? "bg-rec/10 text-rec" : "bg-amber-500/15 text-amber-700"}`}>
-            {left < 0 ? "Geçti" : left === 0 ? "Bugün" : `${left} gün`}
+            {left < 0 ? tr("Geçti") : left === 0 ? tr("Bugün") : tr("{n} gün", { n: left })}
           </span>
         ) : (
-          <span className="mt-3 shrink-0 text-[0.8125rem] text-mut">{s.date ? shortDay(s.date) : s.detail ? "" : stepSrc[s.group]}</span>
+          <span className="mt-3 shrink-0 text-[0.8125rem] text-mut">{s.date ? shortDay(s.date) : s.detail ? "" : T(stepSrc[s.group])}</span>
         )}
         <TaskLinks label={s.label} abroad={r.abroad} busy={formBusy} onSend={() => formAct("send")} onPrint={() => formAct("print")} />
-        <button type="button" onClick={() => dropStep(s)} aria-label={`${s.label}: listeden çıkar`} data-press className="btn btn-icon btn-sm mt-1.5 shrink-0 text-mut/60">
+        <button type="button" onClick={() => dropStep(s)} aria-label={`${tr(s.label)}: ${tr("listeden çıkar")}`} data-press className="btn btn-icon btn-sm mt-1.5 shrink-0 text-mut/60">
           <Icon name="x" className="size-3.5" />
         </button>
       </li>
@@ -1020,15 +1024,15 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         value={todo}
         onChange={(e) => setTodo(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && addTodo()}
-        placeholder="İş ekle"
+        placeholder={tr("İş ekle")}
         className="h-9 min-w-0 flex-1 bg-transparent text-[0.9375rem] outline-none placeholder:text-mut/60"
       />
       {todo.trim() && (
         <span className="flex w-full items-center gap-2 pb-1 pl-7">
-          <span className="text-[0.8125rem] text-mut">Son tarih</span>
-          <input type="date" value={todoDate} onChange={(e) => setTodoDate(e.target.value)} aria-label="Son tarih (isteğe bağlı)" className="h-9 min-w-0 flex-1 rounded-lg bg-bg px-2 text-[0.8125rem]" />
+          <span className="text-[0.8125rem] text-mut">{tr("Son tarih")}</span>
+          <input type="date" value={todoDate} onChange={(e) => setTodoDate(e.target.value)} aria-label={tr("Son tarih (isteğe bağlı)")} className="h-9 min-w-0 flex-1 rounded-lg bg-bg px-2 text-[0.8125rem]" />
           <button type="button" onClick={addTodo} data-press className="btn btn-primary btn-sm shrink-0">
-            Ekle
+            {tr("Ekle")}
           </button>
         </span>
       )}
@@ -1063,20 +1067,20 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             </h2>
             {!athletesErr && athletes.length > 0 && chosen.length > 0 && (
               <button type="button" onClick={() => setPick(true)} data-press className="rsk-act">
-                Ekle / çıkar
+                {tr("Ekle / çıkar")}
               </button>
             )}
           </div>
           {athletesErr ? (
             <button type="button" onClick={onRetryAthletes} className={`${card} w-full px-4 py-3.5 text-left text-[0.875rem]`}>
               <b className="block font-semibold text-rec">{athletesErr.text}</b>
-              <span className="text-mut">Sporcular sayfasından kulüp hesabına bağlan, sonra tekrar dene</span>
+              <span className="text-mut">{tr("Sporcular sayfasından kulüp hesabına bağlan, sonra tekrar dene")}</span>
             </button>
           ) : !athletes.length ? (
             <Loading label="Sporcular yükleniyor" className="py-8" />
           ) : !chosen.length ? (
             <button type="button" onClick={() => setPick(true)} data-press className="btn btn-primary w-full">
-              Sporcu ekle
+              {tr("Sporcu ekle")}
             </button>
           ) : (
             <div className="rz-list">
@@ -1084,10 +1088,10 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                 const miss = missing(a, docs);
                 const gone = raceExpired(a, r);
                 const sub = gone.length
-                  ? gone.map((x) => `${x.label} ${x.date.slice(8, 10)}.${x.date.slice(5, 7)}’de biter`).join(" · ")
+                  ? gone.map((x) => tr("{n} {d}’de biter", { n: tr(x.label), d: `${x.date.slice(8, 10)}.${x.date.slice(5, 7)}` })).join(" · ")
                   : miss.length
-                    ? miss.join(", ")
-                    : [a.licenseNo && `Lisans ${a.licenseNo}`, a.studentSchool || a.studentSchoolAndClass].filter(Boolean).join(" · ");
+                    ? miss.map((x) => tr(x)).join(", ")
+                    : [a.licenseNo && `${tr("Lisans")} ${a.licenseNo}`, a.studentSchool || a.studentSchoolAndClass].filter(Boolean).join(" · ");
                 return (
                   <button key={a.id} type="button" onClick={() => setFix(a)} data-press="row" className="rz-row w-full text-left">
                     <span className="rsk-av" aria-hidden="true">{initials(a.studentName)}</span>
@@ -1113,7 +1117,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   );
   const todoSec = (
             <div ref={todoRef} className="scroll-mt-4">
-              <Label right={todoList.length ? `${todoList.length} iş` : ""}>Yapılacaklar</Label>
+              <Label right={todoList.length ? tr("{n} iş", { n: todoList.length }) : ""}>{tr("Yapılacaklar")}</Label>
               <ul className={`${card} divide-y divide-line overflow-hidden`}>
                 {todoList.map(taskRow)}
                 {addRow}
@@ -1136,7 +1140,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   );
   const docsSec = (
         <div ref={docsRef} className="scroll-mt-4">
-          <Label>Evrak</Label>
+          <Label>{tr("Evrak")}</Label>
           {/* Evrak tek satır (Seyhun 2026-11-12 "belgeleri hazırla butonu daha iyi bir yerde"; örnek ev-*.png "Yap"): alttaki yapışık çubuk
               yok; solda durum, sağda düğmeler. Hazırsa Paylaş · Aç (Mail varsa o da); hazırlanmadıysa Hazırla; bilgi değiştiyse Yenile;
               başka cihazda hazırlandıysa Aç (burada üretir). Hazır ve değişmemişse Hazırla hiç çıkmaz. */}
@@ -1144,15 +1148,15 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             <div className="rz-list mt-4">
               <div className="rz-row rz-doc">
                 <span className="rz-k">
-                  {file ? `${parts.length} belge hazır` : docsOld ? "Evrak eski" : docsReady ? "Evrak hazır" : "Evrak"}
+                  {file ? tr("{n} belge hazır", { n: parts.length }) : tr(docsOld ? "Evrak eski" : docsReady ? "Evrak hazır" : "Evrak")}
                   <small>
                     {file
-                      ? [`${made?.pages || pages} sayfa`, made?.at && `${madeText(made.at)} hazırlandı`, `${chosen.length} sporcu`].filter(Boolean).join(" · ")
+                      ? [tr("{n} sayfa", { n: made?.pages || pages }), made?.at && tr("{d} hazırlandı", { d: madeText(made.at) }), tr("{n} sporcu", { n: chosen.length })].filter(Boolean).join(" · ")
                       : docsOld
-                        ? "Bir bilgi değişti"
+                        ? tr("Bir bilgi değişti")
                         : docsReady
-                          ? "Başka cihazda hazırlandı"
-                          : [`${docs.length} belge`, pages && `${pages} sayfa`, `${chosen.length} sporcu`].filter(Boolean).join(" · ")}
+                          ? tr("Başka cihazda hazırlandı")
+                          : [tr("{n} belge", { n: docs.length }), pages && tr("{n} sayfa", { n: pages }), tr("{n} sporcu", { n: chosen.length })].filter(Boolean).join(" · ")}
                   </small>
                 </span>
                 {file ? (
@@ -1163,15 +1167,15 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                       </Button>
                     )}
                     <Button variant="secondary" size="sm" full={false} onClick={() => share()}>
-                      Paylaş
+                      {tr("Paylaş")}
                     </Button>
                     <Button size="sm" full={false} onClick={() => openPdf()}>
-                      Aç
+                      {tr("Aç")}
                     </Button>
                   </>
                 ) : (
                   <Button size="sm" full={false} onClick={make} disabled={busy}>
-                    {docsOld ? "Yenile" : docsReady ? "Aç" : "Hazırla"}
+                    {tr(docsOld ? "Yenile" : docsReady ? "Aç" : "Hazırla")}
                   </Button>
                 )}
               </div>
@@ -1181,24 +1185,24 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
           {/* Eksikler tek yerde; çoğu burada doldurulur */}
           {(lacks > 0 || signerAsk) && (
             <>
-              <Label right={lacks ? `${lacks}` : "tamam"}>EKSİKLER</Label>
+              <Label right={lacks ? `${lacks}` : "tamam"}>{tr("EKSİKLER")}</Label>
               <div className={`${card} divide-y divide-line overflow-hidden`}>
                 {!ready[0][1] && (
                   <button type="button" onClick={() => setEdit(true)} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
-                    <span className="flex-1 text-[0.875rem] font-medium">{ready[0][0]}</span>
-                    <span className="text-[0.8125rem] font-semibold text-acc">Düzelt</span>
+                    <span className="flex-1 text-[0.875rem] font-medium">{tr(ready[0][0])}</span>
+                    <span className="text-[0.8125rem] font-semibold text-acc">{tr("Düzelt")}</span>
                   </button>
                 )}
                 {!chosen.length && (
                   <button type="button" onClick={() => setTab("people")} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
-                    <span className="flex-1 text-[0.875rem] font-medium">Sporcu seçilmedi</span>
-                    <span className="text-[0.8125rem] font-semibold text-acc">Sporcu ekle</span>
+                    <span className="flex-1 text-[0.875rem] font-medium">{tr("Sporcu seçilmedi")}</span>
+                    <span className="text-[0.8125rem] font-semibold text-acc">{tr("Sporcu ekle")}</span>
                   </button>
                 )}
                 {signerAsk && (
                   <div className={r.signer.trim() ? "" : "bg-amber-500/5"}>
                     <p className="flex items-center gap-3 px-4 pt-3 text-[0.875rem] font-medium">
-                      Belgeleri imzalayan kulüp yetkilisi
+                      {tr("Belgeleri imzalayan kulüp yetkilisi")}
                     </p>
                     <Pair>
                       <Row label="Ad soyad">{field("signer", "Ad Soyad")}</Row>
@@ -1213,19 +1217,19 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                     <button key={a.id} type="button" onClick={() => setFix(a)} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
                       <span className="min-w-0 flex-1">
                         <b className="block break-words text-[0.875rem] font-medium">{a.studentName}</b>
-                        <span className="block break-words text-[0.75rem] text-mut">{[miss.length && `Eksik: ${miss.join(", ")}`, gone.length && `${gone.map((x) => x.label).join(", ")} yarışta geçersiz`].filter(Boolean).join(" · ")}</span>
+                        <span className="block break-words text-[0.75rem] text-mut">{[miss.length && tr("Eksik: {x}", { x: miss.map((x) => tr(x)).join(", ") }), gone.length && tr("{x} yarışta geçersiz", { x: gone.map((x) => tr(x.label)).join(", ") })].filter(Boolean).join(" · ")}</span>
                       </span>
-                      <span className="text-[0.8125rem] font-semibold text-acc">Tamamla</span>
+                      <span className="text-[0.8125rem] font-semibold text-acc">{tr("Tamamla")}</span>
                     </button>
                   );
                 })}
                 {coachLack.length > 0 && (
                   <button type="button" onClick={() => setCoachOpen(true)} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
                     <span className="min-w-0 flex-1">
-                      <b className="block text-[0.875rem] font-medium">Antrenör bilgisi</b>
+                      <b className="block text-[0.875rem] font-medium">{tr("Antrenör bilgisi")}</b>
                       <span className="block break-words text-[0.75rem] text-mut">Eksik: {coachLack.join(", ")}</span>
                     </span>
-                    <span className="text-[0.8125rem] font-semibold text-acc">Tamamla</span>
+                    <span className="text-[0.8125rem] font-semibold text-acc">{tr("Tamamla")}</span>
                   </button>
                 )}
               </div>
@@ -1235,7 +1239,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
           {/* Belgeler, ayarları ve eklenen evrak (Seyhun 2026-12-07 sade detay): varsayılan kapalı, tek satırla açılır */}
           <div className="rz-list mt-2">
             <button type="button" onClick={() => setDocsMore((v) => !v)} aria-expanded={docsMore} data-press="row" className="rz-row w-full text-left">
-              <span className="rz-k">Belgeler ve ayarlar</span>
+              <span className="rz-k">{tr("Belgeler ve ayarlar")}</span>
               <span className="rz-v">{docs.length} belge</span>
               <span className={`rz-chev ${docsMore ? "rz-up" : "rz-dn"}`} aria-hidden="true" />
             </button>
@@ -1248,19 +1252,19 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               <Label right={`${keys.filter((x) => docs.includes(x)).length}/${keys.length}`}>{gTitle}</Label>
               <ul className={`${card} divide-y divide-line overflow-hidden`}>
                 {keys.map((k) => {
-                  const label = DOC_TITLE[k];
+                  const label = tr(DOC_TITLE[k]);
                   const on = docs.includes(k);
                   const part = parts.find((x) => x.key === k);
                   const people = part?.people || [];
                   const more = on && (DOC_SET.includes(k) || (k === "coach" && !docs.includes("entry")) || people.length > 0);
                   const open = more && openPart === k;
-                  const warn = on && k === "hotel" && !hotel.hotel ? "Otel seçilmedi, elle yazılacak" : "";
-                  const status = !on ? "Seçili değil" : warn || (part ? `Hazır · ${docSub(k, part)}` : docSub(k));
+                  const warn = on && k === "hotel" && !hotel.hotel ? tr("Otel seçilmedi, elle yazılacak") : "";
+                  const status = !on ? tr("Seçili değil") : warn || (part ? `${tr("Hazır")} · ${docSub(k, part)}` : docSub(k));
                   const main = () => (!on ? pickDoc(k, true) : more ? setOpenPart(open ? null : k) : part ? openPdf(part.file) : pickDoc(k, false));
                   return (
                     <li key={k}>
                       <div className="flex items-center gap-1 pl-2 pr-1.5">
-                        <button type="button" onClick={() => pickDoc(k, !on)} aria-pressed={on} aria-label={`${label} ${on ? "çıkar" : "seç"}`} data-press className="btn btn-icon size-10 shrink-0">
+                        <button type="button" onClick={() => pickDoc(k, !on)} aria-pressed={on} aria-label={`${label} ${tr(on ? "çıkar" : "seç")}`} data-press className="btn btn-icon size-10 shrink-0">
                           <span className={`grid size-6 place-items-center rounded-md ring-2 ${on ? "bg-acc text-white ring-acc" : "ring-line"}`}>
                             {on && <Icon name="check" className="size-4 [stroke-width:3]" />}
                           </span>
@@ -1273,7 +1277,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                           {more && <Icon name="chev" className={`size-5 shrink-0 text-mut transition-transform ${open ? "rotate-90" : ""}`} />}
                         </button>
                         {part && (
-                          <button type="button" onClick={() => openPdf(part.file)} aria-label={`${label} aç`} data-press className="btn btn-icon size-10 shrink-0 text-acc">
+                          <button type="button" onClick={() => openPdf(part.file)} aria-label={`${label} ${tr("aç")}`} data-press className="btn btn-icon size-10 shrink-0 text-acc">
                             <Icon name="print" className="size-5" />
                           </button>
                         )}
@@ -1307,7 +1311,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                       </div>
                       {chosen.length > 0 && (
                         <>
-                          <span className="mt-3 block px-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-mut">Sporcuların izni</span>
+                          <span className="mt-3 block px-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-mut">{tr("Sporcuların izni")}</span>
                           <div className="mt-1 divide-y divide-line overflow-hidden rounded-xl bg-bg ring-1 ring-line">
                             {chosen.map((a) => {
                               const d = leaveOf(club, a);
@@ -1325,7 +1329,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                         </>
                       )}
                       <p className="mt-1.5 px-1 text-[0.75rem] text-mut">
-                        {[club.no && chosen.length > 1 && `Sayı sporcu başına artar: ${club.no} … ${nextNo(club.no, chosen.length - 1)}.`, "Boşlar yarış bilgisinden gelir."].filter(Boolean).join(" ")}
+                        {[club.no && chosen.length > 1 && tr("Sayı sporcu başına artar: {a} … {b}.", { a: club.no, b: nextNo(club.no, chosen.length - 1) }), tr("Boşlar yarış bilgisinden gelir.")].filter(Boolean).join(" ")}
                       </p>
                       {(r.clubFrom || r.clubTo || r.clubEvent || r.clubPlace || Object.keys(r.clubLeave || {}).length > 0) && (
                         <button
@@ -1333,7 +1337,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                           onClick={() => (dropFile(), setR((p) => ({ ...p, clubFrom: "", clubTo: "", clubEvent: "", clubPlace: "", clubLeave: null })))}
                           data-press className="btn btn-text btn-sm mt-1 text-acc"
                         >
-                          Yarışın tarih, ad ve yerine dön
+                          {tr("Yarışın tarih, ad ve yerine dön")}
                         </button>
                       )}
                     </div>
@@ -1342,7 +1346,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                     <div className="mx-4 mb-3">
                       {/* Otel tek yerde, Yolculuk'ta (2026-10-28): burada yalnız seçilir; Yolculuk'ta otel yoksa ad elle yazılır */}
                       {hotels.length > 0 || hotel.hotel ? (
-                        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Otel">
+                        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={tr("Otel")}>
                           {(hotel.hotel && !hotels.includes(hotel.hotel) ? [hotel.hotel, ...hotels] : hotels).map((n) => {
                             const sel = hotel.hotel === n;
                             return (
@@ -1374,16 +1378,16 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                       </div>
                       <p className="mt-1.5 px-1 text-[0.75rem] text-mut">
                         {autoClasses.length > 1 && !(r.entryClass || "").trim()
-                          ? `Sporcular ${autoClasses.length} sınıfta; her sınıfa ayrı form. Tek form için sınıfı yaz.`
-                          : "Boşsa sporcuların sınıfı yazılır."}
+                          ? tr("Sporcular {n} sınıfta; her sınıfa ayrı form. Tek form için sınıfı yaz.", { n: autoClasses.length })
+                          : tr("Boşsa sporcuların sınıfı yazılır.")}
                       </p>
                     </div>
                   )}
                           {people.length > 0 && (
                             <div className="mx-4 mb-3">
                               <div className="flex items-center justify-between px-1">
-                                <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-mut">Sporcular</span>
-                                <button type="button" onClick={() => share(part.file)} className="text-[0.8125rem] font-semibold text-acc">Hepsini paylaş</button>
+                                <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-mut">{tr("Sporcular")}</span>
+                                <button type="button" onClick={() => share(part.file)} className="text-[0.8125rem] font-semibold text-acc">{tr("Hepsini paylaş")}</button>
                               </div>
                               <PeopleList people={people} openPdf={openPdf} share={share} />
                             </div>
@@ -1393,7 +1397,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                           {!file && docsOld && (
                             <div className="mx-4 mb-3 flex justify-end">
                               <Button size="sm" full={false} onClick={make} disabled={busy}>
-                                Yenile
+                                {tr("Yenile")}
                               </Button>
                             </div>
                           )}
@@ -1405,20 +1409,20 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               </ul>
             </div>
           ))}
-          <Label>VELİ</Label>
+          <Label>{tr("VELİ")}</Label>
           <button type="button" onClick={() => setSheetOpen(true)} data-press="row" className={`${card} flex w-full items-center gap-3 px-4 py-3 text-left`}>
             <span className="min-w-0 flex-1">
-              <b className="block break-words text-[0.9375rem] font-semibold">Veli bilgi notu</b>
+              <b className="block break-words text-[0.9375rem] font-semibold">{tr("Veli bilgi notu")}</b>
               <span className="block break-words text-[0.8125rem] text-mut">{chosen.length ? `${chosen.length} sayfa · yolculuk, program, sporcu payı` : "Önce sporcuları ekle"}</span>
             </span>
             <Icon name="chev" className="size-5 shrink-0 text-mut" />
           </button>
 
-          <Label>ORTAK BİLGİLER</Label>
+          <Label>{tr("ORTAK BİLGİLER")}</Label>
           <div className={`${card} overflow-hidden`}>
             <button type="button" onClick={() => setSignOpen(!signOpen)} aria-expanded={signOpen} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
               <span className="min-w-0 flex-1">
-                <b className="block text-[0.9375rem] font-semibold">İmza ve tarih</b>
+                <b className="block text-[0.9375rem] font-semibold">{tr("İmza ve tarih")}</b>
                 <span className="block break-words text-[0.8125rem] text-mut">{[r.signer.trim() && `${r.signer.trim()}${r.signerTitle?.trim() ? `, ${r.signerTitle.trim()}` : ""}`, r.letterDate ? `evrak tarihi ${rangeText(r.letterDate, r.letterDate)}` : "evrak tarihi ilk hazırlamada yazılır"].filter(Boolean).join(" · ")}</span>
               </span>
               <Icon name="chev" className={`size-5 shrink-0 text-mut transition-transform ${signOpen ? "rotate-90" : ""}`} />
@@ -1442,13 +1446,13 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
 
           {coachOn && (
             <div ref={coachRef} className="scroll-mt-4">
-              <Label right={coachSaved ? "kaydedildi ✓" : "hesabına kaydedilir"}>{tyf ? "ANTRENÖR VE DESTEK BOTU" : "ANTRENÖR"}</Label>
+              <Label right={coachSaved ? "kaydedildi ✓" : "hesabına kaydedilir"}>{tr(tyf ? "ANTRENÖR VE DESTEK BOTU" : "ANTRENÖR")}</Label>
               <button type="button" onClick={() => setCoachOpen(true)} className={`${card} flex w-full items-center gap-3 px-4 py-3 text-left active:bg-bg`}>
                 <span className="min-w-0 flex-1">
                   <b className="block break-words text-[0.9375rem] font-semibold">{coach.name || "Antrenör"}</b>
                   <span className="block text-[0.8125rem] text-mut">{coachLack.length ? `Eksik: ${coachLack.join(", ")}` : "Bilgiler hesabında kayıtlı, belgelere kendiliğinden yazılır"}</span>
                 </span>
-                <span className="text-[0.8125rem] font-semibold text-acc">Düzenle</span>
+                <span className="text-[0.8125rem] font-semibold text-acc">{tr("Düzenle")}</span>
               </button>
               <Sheet open={coachOpen} onClose={() => setCoachOpen(false)} title={tyf ? "Antrenör ve destek botu" : "Antrenör"}>
                 <div>
@@ -1468,16 +1472,16 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               </Group>
                 </div>
                 <button type="button" onClick={() => setCoachOpen(false)} data-press className="btn btn-primary mt-4 w-full">
-                  Tamam
+                  {tr("Tamam")}
                 </button>
               </Sheet>
             </div>
           )}
 
-          <Label right={(r.files || []).length + extras.length ? `${(r.files || []).length + extras.length}` : ""}>EKLENEN EVRAK</Label>
+          <Label right={(r.files || []).length + extras.length ? `${(r.files || []).length + extras.length}` : ""}>{tr("EKLENEN EVRAK")}</Label>
           <ul className={`${card} divide-y divide-line overflow-hidden`}>
             {r.noticeFile && (
-              <FileRow tag="PDF" title="Yarış talimatı" sub={`${sizeText(r.noticeFile.size)} · her cihazdan açılır`} onOpen={noticeOpen} onShare={noticeOpen} />
+              <FileRow tag="PDF" title="Yarış talimatı" sub={`${sizeText(r.noticeFile.size)} · ${tr("her cihazdan açılır")}`} onOpen={noticeOpen} onShare={noticeOpen} />
             )}
             {(r.files || []).map((x) => (
               <FileRow
@@ -1494,10 +1498,10 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               <li className="flex items-center gap-3 bg-amber-50 px-4 py-3 dark:bg-amber-400/10">
                 <span className="min-w-0 flex-1 text-[0.8125rem] text-amber-900 dark:text-amber-200">
                   <b className="block text-[0.875rem] font-semibold">{extras.length} evrak yalnız bu telefonda</b>
-                  Telefon değişirse kaybolur, Mac&apos;ten açılmaz.
+                  {tr("Telefon değişirse kaybolur, Mac'ten açılmaz.")}
                 </span>
                 <button type="button" disabled={upload != null} onClick={sendLocal} data-press className="btn btn-primary btn-sm shrink-0">
-                  Firebase&apos;e gönder
+                  {tr("Firebase'e gönder")}
                 </button>
               </li>
             )}
@@ -1506,7 +1510,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                 key={x.id}
                 tag={/pdf/.test(x.type) ? "PDF" : /image/.test(x.type) ? "FOTO" : "DOSYA"}
                 title={x.name}
-                sub={`${sizeText(x.blob.size)} · yalnız bu telefonda`}
+                sub={`${sizeText(x.blob.size)} · ${tr("yalnız bu telefonda")}`}
                 onOpen={() => (/pdf/.test(x.type) ? setDocView(asFile(x)) : openFile(asFile(x), false))}
                 onShare={() => shareFile(asFile(x))}
                 onRemove={() => removeExtra(x)}
@@ -1536,7 +1540,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   );
   const tripSec = (
         <div ref={tripRef} className="scroll-mt-4">
-          <Label>Yolculuk</Label>
+          <Label>{tr("Yolculuk")}</Label>
           <Fold label="Gidiş" value={[r.departDate && tripDay(r.departDate), r.departTime].filter(Boolean).join(" · ") || "Yazılmadı"} open={fold === "go"} onToggle={() => flipFold("go")}>
             <Group>
               <Pair>
@@ -1564,7 +1568,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const budgetSec = (
           <div ref={budgetRef} className="scroll-mt-4">
             <div className="h-6" />
-            <Fold label="Bütçe" value={[money.total ? tl(money.total) : "", chosen.length ? `${chosen.filter((a) => r.budget?.paid?.[a.id]).length}/${chosen.length} ödedi` : ""].filter(Boolean).join(" · ") || "Yok"} open={fold === "budget" || tab === "budget"} onToggle={() => (tab === "budget" ? setTab("trip") : flipFold("budget"))}>
+            <Fold label="Bütçe" value={[money.total ? tl(money.total) : "", chosen.length ? tr("{a}/{b} ödedi", { a: chosen.filter((a) => r.budget?.paid?.[a.id]).length, b: chosen.length }) : ""].filter(Boolean).join(" · ") || "Yok"} open={fold === "budget" || tab === "budget"} onToggle={() => (tab === "budget" ? setTab("trip") : flipFold("budget"))}>
               <BudgetView r={r} athletes={chosen} onChange={(b) => put("budget", b)} />
             </Fold>
           </div>
@@ -1573,14 +1577,14 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   const areaName = r.around?.venue?.name || r.notice?.venue || "";
   const raceSec = (
         <div ref={raceRef} className="scroll-mt-4">
-          <p className="rk-lb">Yarış alanı</p>
+          <p className="rk-lb">{tr("Yarış alanı")}</p>
           <div className="rk-card">
             <div>
               <button type="button" onClick={() => flipFold("area")} aria-expanded={fold === "area"} data-press="row" className="rk-row">
                 <span className="rk-map" aria-hidden="true" />
                 <span className="rk-tx">
-                  <b>{areaName || "Yarış alanı"}</b>
-                  <small>{[r.district, r.city].filter(Boolean).join(", ") || "Çevre, ulaşım, harita"}</small>
+                  <b>{areaName || tr("Yarış alanı")}</b>
+                  <small>{[r.district, r.city].filter(Boolean).join(", ") || tr("Çevre, ulaşım, harita")}</small>
                 </span>
                 <span className={`rk-ch ${fold === "area" ? "dn" : ""}`} aria-hidden="true" />
               </button>
@@ -1591,15 +1595,15 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               )}
             </div>
           </div>
-          <p className="rk-lb">Yarış</p>
+          <p className="rk-lb">{tr("Yarış")}</p>
           <ul className="rk-card">{(flowOn ? raceRows.filter((x) => !(x.act && ["plan", "due", "notice"].includes(x.k))) : raceRows).map(linkRow)}</ul>
-          <p className="rk-lb">Not</p>
+          <p className="rk-lb">{tr("Not")}</p>
           <div className="rk-card">
             <textarea
               value={r.note}
               onChange={(e) => put("note", e.target.value)}
-              aria-label="Not"
-              placeholder="Not ekle"
+              aria-label={tr("Not")}
+              placeholder={tr("Not ekle")}
               rows={Math.max(1, Math.min(8, (r.note || "").split("\n").length + (r.note ? 1 : 0)))}
               className="rk-note"
             />
@@ -1623,17 +1627,17 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
   };
   const btn = (label, fn) => (
     <button type="button" onClick={fn} data-press className="rak-go">
-      {label}
+      {T(label)}
     </button>
   );
   const flow = [
     { k: "notice", t: "Talimat", sub: r.notice ? (r.noticeFile ? "Yüklendi" : "Okundu") : "Program, son tarihler, ücret", ok: !!r.notice, body: btn("Talimat yükle", () => setNoticeMenu(true)), open: () => setNoticeInfo(true) },
-    { k: "people", t: "Sporcular", sub: chosen.length ? `${chosen.length} sporcu` : r.notice?.classes?.length ? `Talimat: ${r.notice.classes.join(", ")}` : "Kafileye sporcu ekle", ok: chosen.length > 0, body: peopleSec },
-    { k: "docs", t: "Bilgiler ve evrak", sub: !chosen.length ? "Eksik bilgi, izin belgeleri" : fixList.length ? `${fixList.length} sporcuda eksik` : docsReady ? "Evrak hazır" : "Evrak hazırlanmadı", ok: chosen.length > 0 && !fixList.length && docsReady, body: docsSec },
-    { k: "plan", t: "Plan", sub: planDone ? "Takvimde" : dueOpen ? `Yarış ve ${dueOpen} son tarih takvime` : "Yarış takvime", ok: planDone, body: btn("Takvime ekle", planAll), open: () => (links.main ? onOpenPlan?.(links.main.id) : go("plan")) },
-    { k: "trip", t: "Yolculuk ve otel", sub: trip.length ? [trip[0][1], hotelCount && `${hotelCount} otel`].filter(Boolean).join(" · ") : "Gidiş, dönüş, otel", ok: !!r.departDate, body: tripSec },
-    { k: "budget", t: "Bütçe", sub: money.lines.length ? `Sporcu başı ${tl(money.perAthlete)}` : "Kişi başı pay", ok: money.lines.length > 0, body: budgetSec },
-    { k: "todo", t: "Yapılacaklar", sub: todoList.length ? `${todoList.length} iş kaldı` : "Hepsi yapıldı", ok: !todoList.length, body: todoSec, keep: true },
+    { k: "people", t: "Sporcular", sub: chosen.length ? tr("{n} sporcu", { n: chosen.length }) : r.notice?.classes?.length ? `${tr("Talimat")}: ${r.notice.classes.join(", ")}` : "Kafileye sporcu ekle", ok: chosen.length > 0, body: peopleSec },
+    { k: "docs", t: "Bilgiler ve evrak", sub: !chosen.length ? "Eksik bilgi, izin belgeleri" : fixList.length ? tr("{n} sporcuda eksik", { n: fixList.length }) : docsReady ? "Evrak hazır" : "Evrak hazırlanmadı", ok: chosen.length > 0 && !fixList.length && docsReady, body: docsSec },
+    { k: "plan", t: "Plan", sub: planDone ? "Takvimde" : dueOpen ? tr("Yarış ve {n} son tarih takvime", { n: dueOpen }) : "Yarış takvime", ok: planDone, body: btn("Takvime ekle", planAll), open: () => (links.main ? onOpenPlan?.(links.main.id) : go("plan")) },
+    { k: "trip", t: "Yolculuk ve otel", sub: trip.length ? [trip[0][1], hotelCount && tr("{n} otel", { n: hotelCount })].filter(Boolean).join(" · ") : "Gidiş, dönüş, otel", ok: !!r.departDate, body: tripSec },
+    { k: "budget", t: "Bütçe", sub: money.lines.length ? `${tr("Sporcu başı")} ${tl(money.perAthlete)}` : "Kişi başı pay", ok: money.lines.length > 0, body: budgetSec },
+    { k: "todo", t: "Yapılacaklar", sub: todoList.length ? tr("{n} iş kaldı", { n: todoList.length }) : "Hepsi yapıldı", ok: !todoList.length, body: todoSec, keep: true },
   ];
   const flowOk = Object.fromEntries(flow.map((x) => [x.k, x.ok]));
   const flowDone = flow.filter((x) => x.ok).length;
@@ -1647,7 +1651,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         <i style={{ width: `${(flowDone / flow.length) * 100}%` }} />
       </div>
       <div className="rak-pl">
-        <span>Hazırlık</span>
+        <span>{tr("Hazırlık")}</span>
         <span>
           {flowDone}/{flow.length}
         </span>
@@ -1663,10 +1667,10 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               <button type="button" onClick={tap} aria-expanded={inline ? on : undefined} data-press="row">
                 <span className="rak-dot">{x.ok ? "✓" : i + 1}</span>
                 <span className="rak-tx">
-                  <b>{x.t}</b>
-                  <small>{x.sub}</small>
+                  <b>{T(x.t)}</b>
+                  <small>{T(x.sub)}</small>
                 </span>
-                {i === nextI && <span className="rak-r">Şimdi</span>}
+                {i === nextI && <span className="rak-r">{tr("Şimdi")}</span>}
               </button>
               {on && <div className="rak-ex">{x.body}</div>}
             </li>
@@ -1676,7 +1680,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     </div>
   );
   const top = (
-    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
+    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || tr("Yarış")}>
       {/* Üst çubuk A (Seyhun 2026-12-08): ad, tarih · yer ve kalan gün çubukta; ayrı büyük başlık yok */}
       {head?.(<RaceBarMid r={r} />)}
       {/* Yarış havası başlığın altında hep açık (Seyhun 2026-12-08 "yarış detayında hava durumumuz vardı, ne oldu?"; sade detayda Hava satırına
@@ -1689,13 +1693,13 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
       )}
       {now && (
         <>
-          <Label>Bugün</Label>
+          <Label>{tr("Bugün")}</Label>
           {now.length > 0 && (
             <div className="rz-list mb-3">
               {now.map(([k, v, x]) => (
                 <div key={k} className="rz-row">
-                  <span className="rz-k">{k}</span>
-                  <span className="rz-v">{[v, x].filter(Boolean).join(" · ")}</span>
+                  <span className="rz-k">{tr(k)}</span>
+                  <span className="rz-v">{[v, x].filter(Boolean).map(T).join(" · ")}</span>
                 </div>
               ))}
             </div>
@@ -1706,7 +1710,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
     </section>
   );
   const navy = (body) => (
-    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || "Yarış"}>
+    <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={r.name || tr("Yarış")}>
       {head?.(<RaceBarMid r={{ ...r, name: r.name || title || "Yarış" }} />)}
       {body}
     </section>
@@ -1742,11 +1746,11 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
           </>
         ) : (
           <>
-            <h2 className="mt-6 px-1 text-[1.375rem] font-semibold leading-tight">Talimattan okundu</h2>
+            <h2 className="mt-6 px-1 text-[1.375rem] font-semibold leading-tight">{tr("Talimattan okundu")}</h2>
             <Seg value={r.abroad ? "out" : "in"} onChange={(v) => setAbroad(v === "out")} options={[["in", "Yurt içi"], ["out", "Yurt dışı"]]} className="mt-4" />
             <Group className="mt-3">
               <Row label="Yarış adı">
-                <input value={r.name} onChange={(e) => set("name")(e.target.value)} placeholder="D’Azur Optimist Regatta" list="race-names" autoComplete="off" className={input} />
+                <input value={r.name} onChange={(e) => set("name")(e.target.value)} placeholder={tr("D’Azur Optimist Regatta")} list="race-names" autoComplete="off" className={input} />
                 <datalist id="race-names">
                   {known.map((n) => (
                     <option key={n} value={n} />
@@ -1768,7 +1772,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               onClick={() => (setBegun(true), setTab("sum"))}
               data-press className="btn btn-primary mt-5 w-full"
             >
-              Devam
+              {tr("Devam")}
               <Icon name="chev" className="size-4" />
             </button>
           </>
@@ -1788,8 +1792,8 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         {/* Yayın ⋯ içinde (Seyhun 2026-11-09 "yayın butonuna şimdilik gerek yok, başka bir yerde buton olarak kullan"); Canlı başlıkta */}
         {pubOk && (
           <div className={`${card} mb-3 flex items-center gap-3 px-4 py-3`}>
-            <span className="min-w-0 flex-1 text-[1rem] font-medium">Herkese açık</span>
-            <button type="button" role="switch" aria-checked={!r.gizli} aria-label="Herkese açık" onClick={() => setR((p) => ({ ...p, gizli: !p.gizli }))} className={`relative h-7 w-12 shrink-0 rounded-full transition ${r.gizli ? "bg-line" : "bg-acc"}`}>
+            <span className="min-w-0 flex-1 text-[1rem] font-medium">{tr("Herkese açık")}</span>
+            <button type="button" role="switch" aria-checked={!r.gizli} aria-label={tr("Herkese açık")} onClick={() => setR((p) => ({ ...p, gizli: !p.gizli }))} className={`relative h-7 w-12 shrink-0 rounded-full transition ${r.gizli ? "bg-line" : "bg-acc"}`}>
               <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${r.gizli ? "left-0.5" : "left-[1.375rem]"}`} />
             </button>
           </div>
@@ -1808,7 +1812,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             .map(([l, fn, red]) => (
               <li key={l}>
                 <button type="button" data-press="row" onClick={() => (onMenu?.(false), fn())} className={`block w-full px-4 py-3.5 text-left text-[1rem] font-medium ${red ? "text-rec" : ""}`}>
-                  {l}
+                  {T(l)}
                 </button>
               </li>
             ))}
@@ -1816,7 +1820,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         {start.id && (
           <div className={`${card} mt-3 overflow-hidden`}>
             <button type="button" data-press="row" onClick={() => (onMenu?.(false), remove())} className="block w-full px-4 py-3.5 text-left text-[1rem] font-medium text-rec">
-              Yarışı sil
+              {tr("Yarışı sil")}
             </button>
           </div>
         )}
@@ -1824,11 +1828,11 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
 
       {/* Veli bilgi notu (2026-10-28: ayrı Veli sekmesi kalktı, Evrak'ta bir satır; içi bu pencerede) */}
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Veli bilgi notu">
-          <Label right={chosen.length ? `${sheetList.length}/${chosen.length}` : ""}>SPORCULAR</Label>
+          <Label right={chosen.length ? `${sheetList.length}/${chosen.length}` : ""}>{tr("SPORCULAR")}</Label>
           {!chosen.length ? (
             <button type="button" onClick={() => (setSheetOpen(false), setTab("people"))} className={`${card} flex w-full items-center gap-3 px-4 py-3.5 text-left`}>
               <Icon name="users" className="size-5 shrink-0 text-acc" />
-              <span className="flex-1 text-[0.9375rem] font-semibold">Önce sporcuları ekle</span>
+              <span className="flex-1 text-[0.9375rem] font-semibold">{tr("Önce sporcuları ekle")}</span>
               <Icon name="chev" className="size-4 shrink-0 text-mut/60" />
             </button>
           ) : (
@@ -1836,7 +1840,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
               <li>
                 <button type="button" onClick={() => setSheetIds(sheetIds ? null : [])} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
                   <Check on={!sheetIds} tone="acc" />
-                  <b className="flex-1 text-[0.9375rem] font-semibold">Hepsi</b>
+                  <b className="flex-1 text-[0.9375rem] font-semibold">{tr("Hepsi")}</b>
                 </button>
               </li>
               {chosen.map((a) => {
@@ -1859,7 +1863,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             </ul>
           )}
 
-          <Label>NOTTA NELER OLSUN</Label>
+          <Label>{tr("NOTTA NELER OLSUN")}</Label>
           <ul className={`${card} divide-y divide-line overflow-hidden`}>
             {parts4.map(([title, sub, ok, to, key]) => {
               const on = ok && sheetShow[key] !== false;
@@ -1874,17 +1878,17 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
                   </button>
                   {!ok && to !== "sum" && (
                     <button type="button" onClick={() => (setSheetOpen(false), to === "notice" ? setNoticeMenu(true) : setTab(to))} data-press className="btn btn-text btn-sm shrink-0 text-acc">
-                      {to === "notice" ? "Talimat" : "Ekle"}
+                      {tr(to === "notice" ? "Talimat" : "Ekle")}
                     </button>
                   )}
                 </li>
               );
             })}
           </ul>
-          <p className="mt-2 px-1 text-[0.75rem] text-mut">İşaretli bölümler notta görünür. Son tarihler bilgi içindir, 7 gün ve daha az kalanlar vurgulanır.</p>
+          <p className="mt-2 px-1 text-[0.75rem] text-mut">{tr("İşaretli bölümler notta görünür. Son tarihler bilgi içindir, 7 gün ve daha az kalanlar vurgulanır.")}</p>
 
           <button type="button" onClick={() => (setSheetOpen(false), makeSheet())} disabled={sheetBusy || !sheetList.length} data-press className="btn btn-primary mt-5 w-full">
-            {sheetBusy ? "Hazırlanıyor…" : `Bilgi notunu hazırla · ${sheetList.length} sayfa`}
+            {sheetBusy ? tr("Hazırlanıyor…") : `${tr("Bilgi notunu hazırla")} · ${tr("{n} sayfa", { n: sheetList.length })}`}
           </button>
       </Sheet>
 
@@ -1899,7 +1903,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             .map(([l, fn, red]) => (
               <li key={l}>
                 <button type="button" data-press="row" onClick={() => (setNoticeInfo(false), fn())} className={`block w-full px-4 py-3.5 text-left text-[1rem] font-medium ${red ? "text-rec" : ""}`}>
-                  {l}
+                  {T(l)}
                 </button>
               </li>
             ))}
@@ -1921,7 +1925,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         <Seg value={r.abroad ? "out" : "in"} onChange={(v) => setAbroad(v === "out")} options={[["in", "Yurt içi"], ["out", "Yurt dışı"]]} />
         <Group className="mt-3">
           <Row label="Yarış adı">
-            <input value={r.name} onChange={(e) => set("name")(e.target.value)} placeholder="D’Azur Optimist Regatta" list="race-names" autoComplete="off" className={input} />
+            <input value={r.name} onChange={(e) => set("name")(e.target.value)} placeholder={tr("D’Azur Optimist Regatta")} list="race-names" autoComplete="off" className={input} />
             <datalist id="race-names">
               {known.map((n) => (
                 <option key={n} value={n} />
@@ -1938,9 +1942,9 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
           </Pair>
           <Row label="Federasyon">{field("federation", "Yelken")}</Row>
         </Group>
-        {r.abroad && <p className="mt-2 px-1 text-[0.75rem] text-mut">Yapılacaklara Türkiye’de yapılacaklar eklenir (pasaport, vize, izinler, sigorta, nakliye…).</p>}
+        {r.abroad && <p className="mt-2 px-1 text-[0.75rem] text-mut">{tr("Yapılacaklara Türkiye’de yapılacaklar eklenir (pasaport, vize, izinler, sigorta, nakliye…).")}</p>}
         <button type="button" onClick={() => setEdit(false)} data-press className="btn btn-primary mt-4 w-full">
-          Tamam
+          {tr("Tamam")}
         </button>
       </Sheet>
 
@@ -1951,7 +1955,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
           Yapılacaklar, sağda Evrak, Yolculuk ve Yarış (hava, Takip, talimat, plan, not). Telefonda alt alta. */}
         <div className="rsh-colA">
           {over && <RaceDone r={r} chosen={chosen} money={money} steps={steps} doneCount={doneList.length} onTab={setTab} onMark={(st) => markStep(st, true)} resHref={rid ? `/athletes/races/${rid}/sonuclar` : ""} track={!!siteDocs} onResultsFile={onResultsFile} />}
-          {flowOn && dosya && <h2 className="rak-dosya">Yarış dosyası</h2>}
+          {flowOn && dosya && <h2 className="rak-dosya">{tr("Yarış dosyası")}</h2>}
           {(!flowOn || flowOk.people) && peopleSec}
           {!flowOn && !over && todoSec}
         </div>
@@ -1967,7 +1971,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
       <Sheet open={!!ask} onClose={() => setAsk(null)} title="Talimat farklı">
         {ask && (
           <>
-            <p className="text-[0.875rem] leading-relaxed text-mut">Yüklediğin talimat daha önce okunan bilgiden farklı:</p>
+            <p className="text-[0.875rem] leading-relaxed text-mut">{tr("Yüklediğin talimat daha önce okunan bilgiden farklı:")}</p>
             <ul className={`${card} mt-3 divide-y divide-line overflow-hidden`}>
               {ask.diffs.map((d) => (
                 <li key={d} className="flex items-start gap-2.5 px-4 py-2.5 text-[0.875rem] leading-snug">
@@ -1978,13 +1982,13 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
             </ul>
             <div className="mt-4 space-y-2">
               <button type="button" onClick={() => (setAsk(null), takeNotice(ask.n, ask.pdf, "update"))} data-press className="btn btn-primary w-full">
-                Bilgileri güncelle
+                {tr("Bilgileri güncelle")}
               </button>
               <button type="button" onClick={() => (setAsk(null), takeNotice(ask.n, ask.pdf, "keep"))} data-press className="btn btn-secondary w-full text-acc">
-                Yalnız dosyayı sakla
+                {tr("Yalnız dosyayı sakla")}
               </button>
               <button type="button" onClick={() => setAsk(null)} data-press className="btn btn-text btn-sm w-full text-mut">
-                Vazgeç
+                {tr("Vazgeç")}
               </button>
             </div>
           </>
@@ -2046,21 +2050,21 @@ function Pick({ open, athletes, value, onClose, onChange, cls = {} }) {
         {cls[a.currentClassId] && <small className="block text-[0.8125rem] text-mut">{cls[a.currentClassId]}</small>}
       </span>
       <button type="button" onClick={() => toggle(a.id)} aria-pressed={sel.has(a.id)} data-press className={sel.has(a.id) ? "rsk-rem" : "rsk-add"}>
-        {sel.has(a.id) ? "Çıkar" : "Ekle"}
+        {tr(sel.has(a.id) ? "Çıkar" : "Ekle")}
       </button>
     </li>
   );
   const inTeam = list.filter((a) => ust.has(a.id));
   const rest = list.filter((a) => !ust.has(a.id));
   return (
-    <Sheet open={open} onClose={onClose} title={`Kafile · ${value.length} sporcu`}>
+    <Sheet open={open} onClose={onClose} title={`${tr("Kafile")} · ${tr("{n} sporcu", { n: value.length })}`}>
       <label className="flex h-11 items-center gap-2 rounded-xl bg-bg px-3">
         <Icon name="search" className="size-[1.125rem] shrink-0 text-mut" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sporcu ara" inputMode="search" className="min-w-0 flex-1 bg-transparent text-[0.9375rem] outline-none placeholder:text-mut" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Sporcu ara")} inputMode="search" className="min-w-0 flex-1 bg-transparent text-[0.9375rem] outline-none placeholder:text-mut" />
       </label>
       {inTeam.length > 0 && (
         <>
-          <Label>Kafilede</Label>
+          <Label>{tr("Kafilede")}</Label>
           <ul className="divide-y divide-line">{inTeam.map(row)}</ul>
         </>
       )}
@@ -2071,7 +2075,7 @@ function Pick({ open, athletes, value, onClose, onChange, cls = {} }) {
         </>
       )}
       <button type="button" onClick={onClose} className="sticky bottom-0 mt-3 h-12 w-full rounded-xl bg-acc text-[0.9375rem] font-semibold text-white">
-        Tamam
+        {tr("Tamam")}
       </button>
     </Sheet>
   );
@@ -2125,25 +2129,25 @@ function DocFields({ a, onSave, onClose, onSaved }) {
         <Row label="Cinsiyet" className={f.studentGender ? "" : "bg-amber-500/5"}>
           <select value={f.studentGender} onChange={(e) => setF((p) => ({ ...p, studentGender: e.target.value }))} className={input}>
             <option value="">—</option>
-            <option value="Erkek">Erkek</option>
-            <option value="Kız">Kız</option>
+            <option value="Erkek">{tr("Erkek")}</option>
+            <option value="Kız">{tr("Kız")}</option>
           </select>
         </Row>
         <Row label="Doğum tarihi" className={f.studentBirthDate ? "" : "bg-amber-500/5"}>
           <input type="date" value={f.studentBirthDate} onChange={(e) => setF((p) => ({ ...p, studentBirthDate: e.target.value }))} className={input} />
         </Row>
         {EXPIRY.map(([k, label]) => (
-          <Row key={k} label={`${label} bitişi`}>
+          <Row key={k} label={tr("{n} bitişi", { n: tr(label) })}>
             <input type="date" value={f[k]} onChange={(e) => setF((p) => ({ ...p, [k]: e.target.value }))} className={input} />
           </Row>
         ))}
       </div>
       <div className="sticky bottom-0 -mx-5 mt-4 grid grid-cols-2 gap-2 bg-card px-5 pt-2">
         <button type="button" onClick={onClose} data-press className="btn btn-secondary">
-          Vazgeç
+          {tr("Vazgeç")}
         </button>
         <button type="button" onClick={save} disabled={busy} data-press className="btn btn-primary">
-          {busy ? "Kaydediliyor…" : Object.keys(patch).length ? "Kaydet" : "Kapat"}
+          {tr(busy ? "Kaydediliyor…" : Object.keys(patch).length ? "Kaydet" : "Kapat")}
         </button>
       </div>
     </div>
@@ -2160,18 +2164,18 @@ function RaceDone({ r, chosen, money, steps, doneCount, onTab, onMark, resHref, 
   const girls = girlPlaces(placed);
   const paid = chosen.filter((a) => r.budget?.paid?.[a.id]).length;
   const stats = [
-    [days ? `${days} gün` : "–", from ? rangeText(from, to) : "Tarih yok"],
+    [days ? tr("{n} gün", { n: days }) : "–", from ? rangeText(from, to) : tr("Tarih yok")],
     [String(chosen.length), "sporcu katıldı"],
     [money.lines.length ? tl(money.total) : "–", "bütçe"],
   ];
   return (
     <>
-      <Label>YARIŞ BİTTİ</Label>
+      <Label>{tr("YARIŞ BİTTİ")}</Label>
       <div className={`${card} grid grid-cols-3 divide-x divide-line`}>
         {stats.map(([big, small]) => (
           <div key={small} className="min-w-0 px-2 py-3 text-center">
             <b className="block break-words text-[1.0625rem] font-semibold tabular-nums">{big}</b>
-            <span className="block break-words text-[0.75rem] text-mut">{small}</span>
+            <span className="block break-words text-[0.75rem] text-mut">{tr(small)}</span>
           </div>
         ))}
       </div>
@@ -2182,58 +2186,58 @@ function RaceDone({ r, chosen, money, steps, doneCount, onTab, onMark, resHref, 
         <Label
           right={
             <span className="flex items-center gap-2">
-              {r.results?.fleet ? `${r.results.fleet} tekne` : ""}
+              {r.results?.fleet ? tr("{n} tekne", { n: r.results.fleet }) : ""}
               <ResultsAdd onFile={onResultsFile} />
             </span>
           }
         >
-          SONUÇLAR
+          {tr("SONUÇLAR")}
         </Label>
       )}
       {track ? null : resHref ? (
         <Link href={resHref} className={`${card} flex min-h-[2.875rem] items-center gap-3 px-4 py-2.5 active:bg-bg`}>
-          <span className={`min-w-0 flex-1 break-words text-[0.9375rem] ${placed.length ? "font-medium" : "text-mut"}`}>{placed.length ? [...placed.map((x) => `${x.name.split(" ")[0]} ${x.place}.`), ...girls.map((x) => `Kızlarda ${x.name.split(" ")[0]} ${x.place}.`)].join(" · ") : chosen.length ? "Sonuç yok" : "Sporcu eklenmemiş"}</span>
-          <span className="shrink-0 text-[0.875rem] font-semibold text-acc">{placed.length ? "Tümü" : "PDF yükle"}</span>
+          <span className={`min-w-0 flex-1 break-words text-[0.9375rem] ${placed.length ? "font-medium" : "text-mut"}`}>{placed.length ? [...placed.map((x) => `${x.name.split(" ")[0]} ${x.place}.`), ...girls.map((x) => `${tr("Kızlarda")} ${x.name.split(" ")[0]} ${x.place}.`)].join(" · ") : tr(chosen.length ? "Sonuç yok" : "Sporcu eklenmemiş")}</span>
+          <span className="shrink-0 text-[0.875rem] font-semibold text-acc">{tr(placed.length ? "Tümü" : "PDF yükle")}</span>
           <Icon name="chev" className="size-4 shrink-0 text-mut/60" />
         </Link>
       ) : (
-        <p className={`${card} px-4 py-3 text-[0.875rem] text-mut`}>Sonuç yok</p>
+        <p className={`${card} px-4 py-3 text-[0.875rem] text-mut`}>{tr("Sonuç yok")}</p>
       )}
 
-      <Label>BÜTÇE</Label>
+      <Label>{tr("BÜTÇE")}</Label>
       <button type="button" onClick={() => onTab("budget")} className={`${card} block w-full divide-y divide-line overflow-hidden text-left`}>
         {money.lines.length ? (
           [
             ["Toplam", tl(money.total)],
             chosen.length > 0 && [money.varies ? "Ortak pay" : "Sporcu başı", tl(money.perAthlete)],
-            chosen.length > 0 && ["Ödeyen", `${paid} / ${chosen.length} sporcu`, paid < chosen.length],
+            chosen.length > 0 && ["Ödeyen", tr("{a} / {b} sporcu", { a: paid, b: chosen.length }), paid < chosen.length],
           ]
             .filter(Boolean)
             .map(([k, v, warn]) => (
               <span key={k} className="flex items-center justify-between px-4 py-2.5 text-[0.9375rem]">
-                <span className="text-mut">{k}</span>
+                <span className="text-mut">{tr(k)}</span>
                 <b className={`font-semibold tabular-nums ${warn ? "text-amber-700" : ""}`}>{v}</b>
               </span>
             ))
         ) : (
-          <span className="block px-4 py-3 text-[0.875rem] text-mut">Bütçe çıkarılmamış.</span>
+          <span className="block px-4 py-3 text-[0.875rem] text-mut">{tr("Bütçe çıkarılmamış.")}</span>
         )}
       </button>
 
       {steps.length > 0 && (
         <>
-          <Label right={doneCount ? `${doneCount} yapıldı` : ""}>YAPILMADAN KALANLAR</Label>
+          <Label right={doneCount ? tr("{n} yapıldı", { n: doneCount }) : ""}>{tr("YAPILMADAN KALANLAR")}</Label>
           <ul className={`${card} divide-y divide-line overflow-hidden`}>
             {steps.map((s) => (
               <li key={s.key} className="flex items-center gap-1 pl-1 pr-4">
-                <button type="button" onClick={() => onMark(s)} aria-label={`${s.label}: yapıldı`} data-press className="btn btn-icon shrink-0">
+                <button type="button" onClick={() => onMark(s)} aria-label={`${tr(s.label)}: ${tr("yapıldı")}`} data-press className="btn btn-icon shrink-0">
                   <span className="size-[1.375rem] rounded-full border-2 border-line" />
                 </button>
                 <span className="min-w-0 flex-1 py-3 text-[0.9375rem] leading-snug text-mut">{s.label}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 px-1 text-[0.75rem] text-mut">Yarış bitti, bunlar bilgi için duruyor. Yaptıysan daireye dokun.</p>
+          <p className="mt-2 px-1 text-[0.75rem] text-mut">{tr("Yarış bitti, bunlar bilgi için duruyor. Yaptıysan daireye dokun.")}</p>
         </>
       )}
     </>
@@ -2246,7 +2250,7 @@ function SharedPick({ list, onPick }) {
   const shown = all ? list : list.slice(0, 5);
   return (
     <>
-      <h2 className="mt-6 px-1 text-[1.375rem] font-semibold leading-tight">Ortak yarışlardan seç</h2>
+      <h2 className="mt-6 px-1 text-[1.375rem] font-semibold leading-tight">{tr("Ortak yarışlardan seç")}</h2>
       <ul className={`${card} mt-3 divide-y divide-line overflow-hidden`}>
         {shown.map((s) => (
           <li key={s.id}>

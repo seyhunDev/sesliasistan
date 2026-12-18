@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { useData } from "@/features/data/DataProvider";
 import { createAthlete, message } from "./data";
 import { linkMember } from "./memberSync";
+import { t as tr } from "@/lib/i18n";
 
 const field = "h-11 w-full min-w-0 appearance-none rounded-xl bg-bg px-3.5 text-[0.9375rem] outline-none focus:bg-card focus:ring-1 focus:ring-acc";
 const low = (s) => String(s || "").trim().toLocaleLowerCase("tr-TR");
@@ -54,7 +55,7 @@ function Form({ names, athletes, onClose, onSaved, onFull }) {
 
   const Sel = ({ k, label, children }) => (
     <label className="block min-w-0">
-      <span className="mb-1 block text-[0.75rem] text-mut">{label}</span>
+      <span className="mb-1 block text-[0.75rem] text-mut">{tr(label)}</span>
       <select value={f[k]} onChange={set(k)} className={field}>{children}</select>
     </label>
   );
@@ -62,32 +63,32 @@ function Form({ names, athletes, onClose, onSaved, onFull }) {
   return (
     <div className="pb-2">
       <label className="block">
-        <span className="mb-1 block text-[0.75rem] text-mut">Ad soyad</span>
-        <input value={f.studentName} onChange={(e) => (set("studentName")(e), setDupOk(false))} placeholder="Ad soyad" className={field} />
+        <span className="mb-1 block text-[0.75rem] text-mut">{tr("Ad soyad")}</span>
+        <input value={f.studentName} onChange={(e) => (set("studentName")(e), setDupOk(false))} placeholder={tr("Ad soyad")} className={field} />
       </label>
       {dup && (
         <p className="mt-1.5 text-[0.8125rem] font-medium text-amber-700">
-          Bu adla bir sporcu zaten var{dup.status === "active" ? "" : " (arşivde; sayfasından arşivden çıkarabilirsin)"}.{dupOk ? " Yine de eklemek için Ekle'ye bir kez daha bas." : ""}
+          {tr("Bu adla bir sporcu zaten var")}{dup.status === "active" ? "" : ` ${tr("(arşivde; sayfasından arşivden çıkarabilirsin)")}`}.{dupOk ? ` ${tr("Yine de eklemek için Ekle'ye bir kez daha bas.")}` : ""}
         </p>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <label className="block min-w-0">
-          <span className="mb-1 block text-[0.75rem] text-mut">Doğum tarihi</span>
+          <span className="mb-1 block text-[0.75rem] text-mut">{tr("Doğum tarihi")}</span>
           <input type="date" value={f.studentBirthDate} onChange={set("studentBirthDate")} className={field} />
         </label>
-        {Sel({ k: "studentGender", label: "Cinsiyet", children: [<option key="" value="">—</option>, <option key="e" value="Erkek">Erkek</option>, <option key="k" value="Kız">Kız</option>] })}
-        {Sel({ k: "currentClassId", label: "Yelken sınıfı", children: [<option key="" value="">Atanmamış</option>, ...names.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)] })}
-        {Sel({ k: "currentCoachId", label: "Antrenör", children: [<option key="" value="">Atanmamış</option>, ...names.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)] })}
+        {Sel({ k: "studentGender", label: "Cinsiyet", children: [<option key="" value="">—</option>, <option key="e" value="Erkek">{tr("Erkek")}</option>, <option key="k" value="Kız">{tr("Kız")}</option>] })}
+        {Sel({ k: "currentClassId", label: "Yelken sınıfı", children: [<option key="" value="">{tr("Atanmamış")}</option>, ...names.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)] })}
+        {Sel({ k: "currentCoachId", label: "Antrenör", children: [<option key="" value="">{tr("Atanmamış")}</option>, ...names.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)] })}
       </div>
       <div className="mt-3 space-y-2">
-        <input value={f.parentName} onChange={set("parentName")} placeholder="Veli ad soyad" aria-label="Veli ad soyad" className={field} />
-        <input value={f.parentPhone} onChange={set("parentPhone")} placeholder="Veli telefonu" aria-label="Veli telefonu" inputMode="tel" className={field} />
+        <input value={f.parentName} onChange={set("parentName")} placeholder={tr("Veli ad soyad")} aria-label={tr("Veli ad soyad")} className={field} />
+        <input value={f.parentPhone} onChange={set("parentPhone")} placeholder={tr("Veli telefonu")} aria-label={tr("Veli telefonu")} inputMode="tel" className={field} />
       </div>
-      <p className="mt-2 text-[0.75rem] text-mut">Sporcu listene ve Kişiler › Sporcular’a eklenir. T.C., okul ve diğer bilgiler sporcunun sayfasında Düzenle’den.</p>
+      <p className="mt-2 text-[0.75rem] text-mut">{tr("Sporcu listene ve Kişiler › Sporcular’a eklenir. T.C., okul ve diğer bilgiler sporcunun sayfasında Düzenle’den.")}</p>
       <div className="sticky bottom-0 -mx-5 mt-4 grid grid-cols-2 gap-2 bg-card px-5 pt-2">
-        <button onClick={onClose} data-press className="btn btn-secondary">Vazgeç</button>
+        <button onClick={onClose} data-press className="btn btn-secondary">{tr("Vazgeç")}</button>
         <button onClick={save} disabled={busy} data-press className="btn btn-primary">
-          {busy ? "Ekleniyor…" : "Ekle"}
+          {tr(busy ? "Ekleniyor…" : "Ekle")}
         </button>
       </div>
     </div>

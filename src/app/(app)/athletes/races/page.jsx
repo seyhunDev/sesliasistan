@@ -22,10 +22,13 @@ import "@/features/liveScreen/takip.css";
 import "@/features/fitness/fitSahne.css";
 import "@/features/athletes/raceSahne.css";
 import "@/features/athletes/raceListSahne.css";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Yarışlar (Sahne, Seyhun 2026-11-26): üst çubuk, Sıradaki yarış kartı, Yaklaşan, Geçmiş; yarışa dokununca yarış sayfası.
 // Kulüp listesi (Seyhun 2026-12-07): ayrı "Yarış takvimi" yok; başka kulüplerin herkese açık yarışları da burada (dokununca /races/{id})
 export default function RacesPage() {
+  useT();
   const { user, profile } = useAuth();
   const router = useRouter();
   const allowed = canSeeAthletes(profile?.email);
@@ -67,7 +70,7 @@ function Races({ orgId, me }) {
         // Silinmiş yarışlardan kalan yayın verisi (oturumda bir kez, yalnız ana hesap; raceWipe.js sweepLive)
         if (me.uid && me.uid === orgId) sweepLive();
       },
-      (e) => (setRaces((r) => r || []), setError(e?.message || "Yarışlar alınamadı.")),
+      (e) => (setRaces((r) => r || []), setError(e?.message || tr("Yarışlar alınamadı."))),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orgId, ver]);
@@ -100,11 +103,11 @@ function Races({ orgId, me }) {
       <BackButton href="/" />
       <span className="rsh-mid" />
       {owner ? (
-        <button type="button" onClick={() => setAdding(true)} aria-label="Yarış ekle" data-press className="fs-rb fs-add">
+        <button type="button" onClick={() => setAdding(true)} aria-label={tr("Yarış ekle")} data-press className="fs-rb fs-add">
           <Icon name="plus" className="size-5" />
         </button>
       ) : (
-        <Link href="/athletes/races/new" aria-label="Yarış ekle" data-press className="fs-rb fs-add">
+        <Link href="/athletes/races/new" aria-label={tr("Yarış ekle")} data-press className="fs-rb fs-add">
           <Icon name="plus" className="size-5" />
         </Link>
       )}

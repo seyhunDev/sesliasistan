@@ -17,6 +17,7 @@ import { telGoster } from "@/lib/basvuru";
 import { gunEkle, gunOf, gunlukKisi, sonGunlerde, sureYaz } from "@/lib/kullanim";
 import { Hatalar } from "./Hatalar";
 import { VELORA_ADMIN } from "@/lib/sharedRace";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Admin (yalnız ana hesap; Seyhun 2026-11-26 "yap", örnek project-files/admin-sayfasi/ornek.html):
 // Başvurular (tanıtımdaki "Velora'ya katıl" formu, /api/basvuru) ve Kullanım (izin veren hesaplar; lib/kullanim.js).
@@ -450,7 +451,7 @@ export function AdminRow({ org }) {
     <Row
       title="Admin"
       href="/settings/admin"
-      right={n ? <span className="rounded-full bg-acc px-2 py-0.5 text-[0.6875rem] font-bold text-[#111]">{n} yeni</span> : null}
+      right={n ? <span className="rounded-full bg-acc px-2 py-0.5 text-[0.6875rem] font-bold text-[#111]">{tr("{n} yeni", { n })}</span> : null}
     />
   );
 }

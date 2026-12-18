@@ -32,6 +32,7 @@ import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { KullanimRow } from "@/features/kullanim/KullanimKaydi";
 import { TanitimLinkRow } from "@/features/settings/TanitimLink";
 import { useT } from "@/features/i18n/LangProvider";
+import { t as tr } from "@/lib/i18n";
 
 // Sahne üst (2026-11-26, uygulamanın koyu dili): geri, dar büyük AYARLAR, altında ad · hesap türü, sağda fotoğraf
 function Top({ profile, label }) {
@@ -156,6 +157,7 @@ function SheetRow({ title, sub, children }) {
 
 // Ayarlar (ana hesap): Genel, Bildirimler, Ses ve asistan, Veri ve cihaz, Testler, Hesap; en altta Arşivlenenler (Seyhun, 2026-10-22)
 export default function SettingsPage() {
+  useT(); // dil değişince bütün sayfa yeniden çizilir (alt parçalardaki tr çağrıları da)
   const { profile } = useAuth();
   const { members } = useData();
   const n = useNotifications();
@@ -197,7 +199,7 @@ export default function SettingsPage() {
         {/* Üç hesap görünümü (Seyhun 2026-11-25 "ben her şeye hakim olmalıyım"): ötekilerin ana sayfası, alt çubuğu, menüsü; veri yine senin */}
         <Sec title="Kişiler ve hesaplar">
           <AdminRow org={profile.orgId} />
-          <Row title="Kişiler" sub={members.length ? `${members.length} kişi` : ""} href="/staff" />
+          <Row title="Kişiler" sub={members.length ? tr("{n} kişi", { n: members.length }) : ""} href="/staff" />
           <Row title="Gmail ve banka mailleri" href="/mail/setup" />
           <TanitimLinkRow />
           <Fold title="… gibi gör" sub="Normal · Sporcu">

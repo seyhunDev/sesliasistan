@@ -8,6 +8,7 @@ import { canCancel } from "@/lib/cancelPlan";
 import { planDonePatch, planReopenPatch, planText, postponePatch } from "@/lib/planActions";
 import { rel, todayStr } from "@/lib/utils/format";
 import { CancelPlan } from "./CancelPlan";
+import { t as tr } from "@/lib/i18n";
 
 const card = "rounded-2xl bg-card shadow-[0_1px_3px_rgba(38,40,44,.05)]";
 
@@ -18,7 +19,7 @@ function Act({ icon, label, tone = "text-acc bg-acc/10", on, onClick }) {
       <span className={`grid size-11 place-items-center rounded-full ${tone}`}>
         <Icon name={icon} className="size-5" />
       </span>
-      <span className="w-full truncate text-center text-[0.8125rem] font-medium">{label}</span>
+      <span className="w-full truncate text-center text-[0.8125rem] font-medium">{tr(label)}</span>
     </button>
   );
 }
@@ -92,20 +93,20 @@ export function PlanActions({ rec, by, cancelStart = false, onDone, onDelete, on
 
   return (
     <section className="mt-6">
-      <h3 className="px-1 text-[0.75rem] font-semibold tracking-wide text-mut">İŞLEMLER</h3>
+      <h3 className="px-1 text-[0.75rem] font-semibold tracking-wide text-mut">{tr("İŞLEMLER")}</h3>
       {finished && (
         <div className={`mt-2 flex items-center gap-3 px-4 py-3 ${card}`}>
           <Icon name="check" className="size-5 shrink-0 text-ok" />
           <span className="min-w-0 flex-1 text-[0.875rem] leading-snug">
             <b className="block font-semibold">Bitti{rec.doneAt ? ` · ${rel(rec.doneAt.slice(0, 10))}` : ""}</b>
-            <span className="text-mut">Plan Arşiv’de duruyor.</span>
+            <span className="text-mut">{tr("Plan Arşiv’de duruyor.")}</span>
           </span>
         </div>
       )}
       {cancelled && !finished && (
         <div className="mt-2 flex items-center gap-3 rounded-2xl bg-rec/10 px-4 py-3 text-rec">
           <Icon name="x" className="size-5 shrink-0" />
-          <span className="min-w-0 flex-1 text-[0.875rem] font-semibold">Bu plan iptal edildi</span>
+          <span className="min-w-0 flex-1 text-[0.875rem] font-semibold">{tr("Bu plan iptal edildi")}</span>
         </div>
       )}
       <div className={`mt-2 grid gap-1 p-1.5 ${card}`} style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
@@ -116,7 +117,7 @@ export function PlanActions({ rec, by, cancelStart = false, onDone, onDelete, on
         {onDelete && (
           <button type="button" onClick={onDelete} data-press className="btn btn-danger btn-sm">
             <Icon name="trash" className="size-4" />
-            Planı sil
+            {tr("Planı sil")}
           </button>
         )}
         {onDeleteSeries && (
@@ -126,7 +127,7 @@ export function PlanActions({ rec, by, cancelStart = false, onDone, onDelete, on
             className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-[0.8125rem] font-medium transition active:scale-95 ${seriesAsk ? "bg-rec text-white" : "text-rec/80 active:bg-rec/10"}`}
           >
             <Icon name="repeat" className="size-4" />
-            {seriesAsk ? "Emin misin? Hepsini sil" : rec.repeat?.every === "bulk" ? "Bu ve sonrakileri sil" : "Bu ve sonraki haftaları sil"}
+            {tr(seriesAsk ? "Emin misin? Hepsini sil" : rec.repeat?.every === "bulk" ? "Bu ve sonrakileri sil" : "Bu ve sonraki haftaları sil")}
           </button>
         )}
       </div>

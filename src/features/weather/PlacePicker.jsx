@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { db } from "@/lib/firebase/clientApp";
 import { getPlace, goAutoPlace, isAutoPlace, placeLabel, searchPlaces, setPlace } from "./weather";
+import { t as tr } from "@/lib/i18n";
 
 // Hava yeri penceresi (Seyhun 2026-12-08 "konumu kullanalım ama kullanıcı yer seçimini değiştirebilmeli"): "Konumumu kullan" (varsayılan, hava
 // cihaz konumuna göre kendini günceller), il/ilçe arama ve son seçilen yerler. Elle seçilen yer sabit kalır (setPlace auto: false) ve profile
@@ -73,7 +74,7 @@ export function PlacePicker({ open, onClose }) {
     const saved = setPlace({ name: p.name, region: p.region, lat: p.lat, lon: p.lon }, false);
     remember(saved);
     save({ weatherPlace: saved });
-    toast(`Hava: ${placeLabel(saved)}`);
+    toast(`${tr("Hava")}: ${placeLabel(saved)}`);
     close();
   };
   const shown = q.trim().length >= 2 ? list : last.filter((p) => !cur || p.name !== cur.name);
@@ -81,34 +82,34 @@ export function PlacePicker({ open, onClose }) {
     <Sheet open={open} onClose={close} title="Hava yeri">
       <div className="grid gap-3 pb-2">
         <button type="button" onClick={mine} disabled={busy} data-press className="btn btn-primary w-full">
-          {busy ? "Konum alınıyor…" : "Konumumu kullan"}
+          {tr(busy ? "Konum alınıyor…" : "Konumumu kullan")}
         </button>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           type="search"
-          placeholder="Yer ara (örn. Yalıkavak)"
-          aria-label="Yer ara"
+          placeholder={tr("Yer ara (örn. Yalıkavak)")}
+          aria-label={tr("Yer ara")}
           className="h-11 min-w-0 rounded-xl bg-fill px-3 text-base outline-none placeholder:text-mut"
         />
         {cur && q.trim().length < 2 && (
           <div className="flex items-center justify-between gap-2 border-t border-line pt-3 text-[0.9375rem]">
             <span className="min-w-0">
               <span className="block truncate">{placeLabel(cur)}</span>
-              <small className="block text-[0.75rem] text-mut">{cur.auto ? "Konumun · otomatik güncellenir" : "Seçtiğin yer"}</small>
+              <small className="block text-[0.75rem] text-mut">{tr(cur.auto ? "Konumun · otomatik güncellenir" : "Seçtiğin yer")}</small>
             </span>
-            <b className="shrink-0 text-[0.75rem] font-medium text-acc">Seçili</b>
+            <b className="shrink-0 text-[0.75rem] font-medium text-acc">{tr("Seçili")}</b>
           </div>
         )}
-        {state === "loading" && q.trim().length >= 2 && <p className="px-1 text-[0.8125rem] text-mut">Aranıyor…</p>}
-        {state === "error" && <p className="px-1 text-[0.8125rem] text-rec">Yer aranamadı, bağlantını kontrol et.</p>}
-        {state === "idle" && q.trim().length >= 2 && !shown.length && <p className="px-1 text-[0.8125rem] text-mut">Sonuç yok.</p>}
+        {state === "loading" && q.trim().length >= 2 && <p className="px-1 text-[0.8125rem] text-mut">{tr("Aranıyor…")}</p>}
+        {state === "error" && <p className="px-1 text-[0.8125rem] text-rec">{tr("Yer aranamadı, bağlantını kontrol et.")}</p>}
+        {state === "idle" && q.trim().length >= 2 && !shown.length && <p className="px-1 text-[0.8125rem] text-mut">{tr("Sonuç yok.")}</p>}
         <ul className="grid">
           {shown.map((p) => (
             <li key={`${p.lat},${p.lon}`} className="border-t border-line">
               <button type="button" onClick={() => pick(p)} data-press="row" className="flex min-h-12 w-full items-center justify-between gap-2 text-left text-[0.9375rem]">
                 <span className="min-w-0 truncate">{placeLabel(p)}</span>
-                {q.trim().length < 2 && <small className="shrink-0 text-[0.75rem] text-mut">Son seçilen</small>}
+                {q.trim().length < 2 && <small className="shrink-0 text-[0.75rem] text-mut">{tr("Son seçilen")}</small>}
               </button>
             </li>
           ))}

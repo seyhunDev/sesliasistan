@@ -7,6 +7,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { todayStr } from "@/lib/utils/format";
 import { placeText } from "./RaceList";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Yarış sayfalarının yeni görünümü (Seyhun 2026-11-06 "tasarımı tamamen değiştir… bundan sonraki yarışla ilgili kısımları bu sade tasarım
 // anlayışı, buton anlayışıyla yapacağız"; örnek yaris-detay-sade/yeni-dil/ornek.png onaylı): beyaz zemin, lacivert blok ve kart çerçevesi yok,
@@ -18,8 +19,8 @@ export function Fold({ label, value, open, onToggle, children, className = "" })
   return (
     <div className={`rz-row-wrap ${className}`}>
       <button type="button" aria-expanded={open} onClick={onToggle} data-press="row" className="rz-row w-full text-left">
-        <span className="rz-k">{label}</span>
-        {value != null && <span className="rz-v">{value}</span>}
+        <span className="rz-k">{tr(label)}</span>
+        {value != null && <span className="rz-v">{typeof value === "string" ? tr(value) : value}</span>}
         <span className={`rz-chev ${open ? "rz-up" : "rz-dn"}`} aria-hidden="true" />
       </button>
       {open && <div className="rz-open">{children}</div>}
@@ -30,11 +31,11 @@ export function Fold({ label, value, open, onToggle, children, className = "" })
 // Sekmeler: tek parça seçici, hepsi tek satırda; eksik olanda küçük sarı nokta
 export function RaceSeg({ tabs, value, onChange, className = "" }) {
   return (
-    <nav aria-label="Bölümler" className={`rz-seg ${className}`} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+    <nav aria-label={tr("Bölümler")} className={`rz-seg ${className}`} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
       {tabs.map(([k, name, , warn, extra]) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} data-press className="rz-seg-b">
-          <span className="truncate">{name}</span>
-          {extra ? <span className="rz-new">{extra}</span> : warn ? <i className="rz-dot" aria-label="eksik" /> : null}
+          <span className="truncate">{typeof name === "string" ? tr(name) : name}</span>
+          {extra ? <span className="rz-new">{extra}</span> : warn ? <i className="rz-dot" aria-label={tr("eksik")} /> : null}
         </button>
       ))}
     </nav>
@@ -45,7 +46,7 @@ export function RaceSeg({ tabs, value, onChange, className = "" }) {
 // [anahtar, ad, durum, eksik mi, yeni sayısı]; seçili kutu limon çerçeve, eksik durum kehribar, yeni limon. Eski bilgi şeridinin yerini aldı (tekrar yok).
 export function RaceTiles({ tabs, value, onChange, className = "" }) {
   return (
-    <nav aria-label="Bölümler" className={`rsh-tabs ${className}`} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+    <nav aria-label={tr("Bölümler")} className={`rsh-tabs ${className}`} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
       {tabs.map(([k, name, stat, warn, extra]) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} data-press className="rsh-tb">
           <span>{stat ? name : ""}</span>
@@ -61,12 +62,12 @@ export function RaceHero({ r, sub = "", now = null }) {
   const t = todayStr();
   const n = r.startDate ? gap(t, r.startDate) : null;
   const over = !!r.startDate && t > (r.endDate || r.startDate);
-  const cnt = now ? null : over ? ["", "Bitti"] : n > 0 ? [n, "gün kaldı"] : null;
+  const cnt = now ? null : over ? ["", tr("Bitti")] : n > 0 ? [n, tr("gün kaldı")] : null;
   const where = whereText(r);
   return (
-    <section className="rsh-hero" aria-label={r.name || "Yarış"}>
+    <section className="rsh-hero" aria-label={r.name || tr("Yarış")}>
       {where && <span className="rsh-k">{where}</span>}
-      <h1 className={`rsh-c rsh-tt ${cnt ? "rsh-pr" : ""}`}>{r.name || "Yarış"}</h1>
+      <h1 className={`rsh-c rsh-tt ${cnt ? "rsh-pr" : ""}`}>{r.name || tr("Yarış")}</h1>
       {sub && <span className="rsh-sub">{sub}</span>}
       {cnt && (
         <span className="rsh-cnt">
@@ -78,9 +79,9 @@ export function RaceHero({ r, sub = "", now = null }) {
         <div className="rsh-now">
           {now.map(([k, v, s]) => (
             <div key={k}>
-              <span>{k}</span>
-              <b className="rsh-c">{v === "" || v == null ? "–" : v}</b>
-              {s ? <small>{s}</small> : null}
+              <span>{tr(k)}</span>
+              <b className="rsh-c">{v === "" || v == null ? "–" : typeof v === "string" ? tr(v) : v}</b>
+              {s ? <small>{tr(s)}</small> : null}
             </div>
           ))}
         </div>
@@ -96,7 +97,7 @@ export function RaceBarMid({ r }) {
   const n = r.startDate ? gap(t, r.startDate) : null;
   const over = !!r.startDate && t > (r.endDate || r.startDate);
   const on = racing(r);
-  const pill = on ? kickText(r) : over ? "Bitti" : n > 1 ? `${n} gün` : n === 1 ? "Yarın" : n === 0 ? "Bugün" : "";
+  const pill = on ? kickText(r) : over ? tr("Bitti") : n > 1 ? tr("{n} gün", { n }) : n === 1 ? tr("Yarın") : n === 0 ? tr("Bugün") : "";
   return (
     <>
       <span className="rsk-mid">
@@ -109,7 +110,7 @@ export function RaceBarMid({ r }) {
 }
 
 // "12 Kas"
-const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 const gap = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 864e5);
 // Yarış bugün sürüyor mu (başlangıçtan bitişe)
 export function racing(r) {
@@ -119,7 +120,7 @@ export function racing(r) {
 }
 // Üst çubuğun ortası yarış günü: "Yarışta · 3. gün"
 export function kickText(r) {
-  return racing(r) ? `Yarışta · ${gap(r.startDate, todayStr()) + 1}. gün` : "";
+  return racing(r) ? tr("Yarışta · {n}. gün", { n: gap(r.startDate, todayStr()) + 1 }) : "";
 }
 // "8–11 Kas · Foça, İzmir"
 export function whereText(r) {
@@ -142,7 +143,7 @@ export function BilgiBtns({ id = "" }) {
   if (!isVeloraAdmin(profile?.email)) return null;
   return (
     <Link href={id ? `/yaris?r=${encodeURIComponent(id)}` : "/bilgi/yonet"} data-press className="rz-pill">
-      Yarış Yönet
+      {tr("Yarış Yönet")}
     </Link>
   );
 }
@@ -152,7 +153,7 @@ export function LiveBtn({ id }) {
   return (
     <button type="button" onClick={() => openInApp(router, `/canli/${id}`)} data-press className="rz-live">
       <i aria-hidden="true" />
-      Canlı
+      {tr("Canlı")}
     </button>
   );
 }

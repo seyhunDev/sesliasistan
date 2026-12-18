@@ -8,9 +8,10 @@ import { authFetch } from "@/lib/authFetch";
 import { waPhone, waTo } from "@/lib/absent";
 import { remindText } from "@/lib/duesRemind";
 import { money } from "@/lib/bankSheet";
+import { locale, t as tr } from "@/lib/i18n";
 
 const TL = (n) => `${money(n).replace(/,00$/, "")} TL`;
-const when = (iso) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+const when = (iso) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 
 // Aidat hatırlatması (Aidatlar sayfası, son ödeme günü geçince): bu ay ödemeyenlerin velilerine. Uygulamada hesabı olan
 // veliye tek dokunuşla bildirim, diğerlerine veli telefonuyla hazır WhatsApp metni (gönderen sensin). Hatırlatılanlar
@@ -31,7 +32,7 @@ export function DuesRemind({ list, ym, dueDay, members, reminded = {}, onMark })
       const res = await authFetch("/api/notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ event: "dues", ym, ids: inApp.map((x) => linked.get(x.a.id)) }) });
       const d = await res.json().catch(() => ({}));
       onMark(inApp.map((x) => x.a.id));
-      toast(d.parents ? `${d.parents} veliye hatırlatma gitti` : "Uygulamada bağlı veli yok ya da bu ay hatırlatıldı");
+      toast(d.parents ? tr("{n} veliye hatırlatma gitti", { n: d.parents }) : "Uygulamada bağlı veli yok ya da bu ay hatırlatıldı");
     } catch {
       toast("Hatırlatma gönderilemedi");
     }
@@ -52,7 +53,7 @@ export function DuesRemind({ list, ym, dueDay, members, reminded = {}, onMark })
         <div className="border-t border-line px-4 pb-3">
           {inApp.length > 0 && (
             <button type="button" disabled={busy} onClick={notify} data-press className="btn btn-primary btn-sm mt-3 w-full">
-              {busy ? "Gönderiliyor…" : `Uygulamadaki velilere bildir (${inApp.length} sporcu)`}
+              {busy ? tr("Gönderiliyor…") : tr("Uygulamadaki velilere bildir ({n} sporcu)", { n: inApp.length })}
             </button>
           )}
           <ul className="mt-2 divide-y divide-line">
@@ -64,15 +65,15 @@ export function DuesRemind({ list, ym, dueDay, members, reminded = {}, onMark })
                   <span className="min-w-0 flex-1">
                     <Link href={`/athletes/${x.a.id}`} className="block truncate text-[0.875rem] font-medium active:opacity-60">{x.a.studentName}</Link>
                     <small className="block truncate text-[0.75rem] text-mut">
-                      {[x.state === "part" ? `${TL(x.rest)} eksik` : TL(x.fee), x.a.parentName, linked.has(x.a.id) ? "uygulamada" : "", at ? `hatırlatıldı ${when(at)}` : ""].filter(Boolean).join(" · ")}
+                      {[x.state === "part" ? tr("{x} eksik", { x: TL(x.rest) }) : TL(x.fee), x.a.parentName, linked.has(x.a.id) ? tr("uygulamada") : "", at ? `${tr("hatırlatıldı")} ${when(at)}` : ""].filter(Boolean).join(" · ")}
                     </small>
                   </span>
                   {phone ? (
                     <a href={waTo(phone, remindText(x, ym))} target="_blank" rel="noreferrer" onClick={() => onMark([x.a.id])} className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold active:scale-95 ${at ? "text-mut ring-1 ring-line" : "text-ok ring-1 ring-ok/30"}`}>
-                      <Icon name="whatsapp" className="size-4" /> WhatsApp
+                      <Icon name="whatsapp" className="size-4" /> {tr("WhatsApp")}
                     </a>
                   ) : (
-                    <small className="shrink-0 text-[0.75rem] text-mut">telefon yok</small>
+                    <small className="shrink-0 text-[0.75rem] text-mut">{tr("telefon yok")}</small>
                   )}
                 </li>
               );

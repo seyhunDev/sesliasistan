@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { Icon } from "@/components/ui/Icon";
 import { groupColor } from "@/lib/roundScore";
 import { raceCells } from "@/lib/resultSheet";
+import { t as tr } from "@/lib/i18n";
 
 // Sonuç ekle "+" (Seyhun 2026-11-09 "sonuçları gösterdiğimiz her yerde tasarımı bozmayacak bir artı; artıyla sonuç ekleyeceğiz"): başlığın
 // sağında küçük yuvarlak; PDF ya da fotoğraf seçilir, onFile (yarış sayfası importFile: resultsImport + kayıt) işler. Tek ortak parça.
@@ -31,7 +32,7 @@ export function ResultsAdd({ onFile, className = "" }) {
   };
   return (
     <>
-      <button type="button" onClick={() => pick.current?.click()} disabled={busy} aria-label={busy ? "Sonuç okunuyor" : "Sonuç ekle"} title="Sonuç ekle" data-press className={`rs-add ${busy ? "rs-busy" : ""} ${className}`}>
+      <button type="button" onClick={() => pick.current?.click()} disabled={busy} aria-label={tr(busy ? "Sonuç okunuyor" : "Sonuç ekle")} title={tr("Sonuç ekle")} data-press className={`rs-add ${busy ? "rs-busy" : ""} ${className}`}>
         <Icon name="plus" className="size-4" />
       </button>
       <input ref={pick} type="file" accept="application/pdf,image/*,.pdf" hidden onChange={(e) => (run(e.target.files?.[0]), (e.target.value = ""))} />
@@ -61,7 +62,7 @@ export function ResultCards({ list, short = false, className = "", groups = null
     <span className={col ? "rs-rc" : "rs-ri"}>
       {(col ? Array.from({ length: n }, (_, i) => cells[i] || null) : cells).map((c, i) =>
         c ? (
-          <i key={i} className={c.pen ? "rs-pen" : c.drop ? "rs-drop" : c.empty ? "rs-empty" : ""} title={[c.head, c.drop && "atıldı"].filter(Boolean).join(" · ")}>
+          <i key={i} className={c.pen ? "rs-pen" : c.drop ? "rs-drop" : c.empty ? "rs-empty" : ""} title={[c.head, c.drop && tr("atıldı")].filter(Boolean).join(" · ")}>
             {c.drop ? `(${c.val})` : c.val}
           </i>
         ) : (
@@ -73,11 +74,11 @@ export function ResultCards({ list, short = false, className = "", groups = null
   return (
     <div className={`rs-list ${className}`}>
       {title ? (
-        <h4 className="rs-sec">{title}</h4>
+        <h4 className="rs-sec">{tr(title)}</h4>
       ) : (
         <div className="rs-cols" aria-hidden="true">
-          <span>SIRA</span>
-          <span>SPORCU</span>
+          <span>{tr("SIRA")}</span>
+          <span>{tr("SPORCU")}</span>
           {n > 0 && (
             <span className="rs-rc">
               {Array.from({ length: n }, (_, i) => (
@@ -85,7 +86,7 @@ export function ResultCards({ list, short = false, className = "", groups = null
               ))}
             </span>
           )}
-          <span>NET</span>
+          <span>{tr("NET")}</span>
         </div>
       )}
       {rows.map(({ x, cells }) => {

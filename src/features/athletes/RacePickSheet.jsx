@@ -8,9 +8,10 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Row, RowList, SkelRow } from "@/components/ui/Row";
 import { loadRaces } from "./races";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr, locale } from "@/lib/i18n";
 
 const dayMs = (d) => Date.parse(`${d}T12:00:00`) || 0;
-const short = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric" }) : "Tarih yok");
+const short = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }) : tr("Tarih yok"));
 
 export function RacePickSheet({ open, onClose, orgId, title = "Yarışını seç", near = "", skip = "", onPick }) {
   const [races, setRaces] = useState(null);
@@ -34,9 +35,9 @@ export function RacePickSheet({ open, onClose, orgId, title = "Yarışını seç
             <SkelRow />
           </>
         )}
-        {races && !list.length && <p className="py-3.5 text-[0.9375rem] text-mut">Bağlanacak yarış yok.</p>}
+        {races && !list.length && <p className="py-3.5 text-[0.9375rem] text-mut">{tr("Bağlanacak yarış yok.")}</p>}
         {list.map((r) => (
-          <Row key={r.id} onClick={() => onPick(r)} title={r.name || "Adsız yarış"} sub={[short(r.startDate), r.place].filter(Boolean).join(" · ")} />
+          <Row key={r.id} onClick={() => onPick(r)} title={r.name || tr("Adsız yarış")} sub={[short(r.startDate), r.place].filter(Boolean).join(" · ")} />
         ))}
       </RowList>
     </Sheet>

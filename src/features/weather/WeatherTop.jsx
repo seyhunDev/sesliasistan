@@ -17,6 +17,7 @@ import { DaySquares, HavaKutu } from "./HavaKutu";
 import { nextDay } from "./hourCols";
 import { todayStr } from "@/lib/utils/format";
 import { dayHours, getPlace, placeLabel, setPlace, compareLinks, windTop } from "./weather";
+import { t as tr, locale } from "@/lib/i18n";
 
 // 2026-11-27 Sahne tasarımı (main.navy.sahne-pg): siyah zemin, #17171a paneller, limon vurgu; tablo koyu tonda.
 // Hava sayfası (Seyhun 2026-11-12 "hava durumu sayfasını da ana sayfa hava durumuna göre yap… gerçekleşen değerleri de göster… birleştir";
@@ -25,7 +26,7 @@ import { dayHours, getPlace, placeLabel, setPlace, compareLinks, windTop } from 
 // sonra saat saat tablo (HourTable, ölçülen saatler ayrı satırda) ve BÖLGE haritası (RegionMap; geniş ekranda yan yana), MGM / Windy, kaynak satırı.
 const ago = (ms) => {
   const m = Math.round((Date.now() - ms) / 60000);
-  return m < 2 ? "az önce" : m < 60 ? `${m} dk önce` : `${Math.round(m / 60)} sa önce`;
+  return m < 2 ? tr("az önce") : m < 60 ? tr("{n} dk önce", { n: m }) : tr("{n} sa önce", { n: Math.round(m / 60) });
 };
 const shift = (date, k) => {
   const d = new Date(`${date}T12:00`);
@@ -67,45 +68,45 @@ export function WeatherTop({ w, refresh }) {
     const prev = getPlace();
     const got = await pointName(at);
     const saved = save({ ...got, ...at });
-    toast(`Nokta taşındı · ${saved.name}`, { duration: 8000, action: { label: "Geri al", onClick: () => save(prev) } });
+    toast(`${tr("Nokta taşındı")} · ${saved.name}`, { duration: 8000, action: { label: "Geri al", onClick: () => save(prev) } });
   };
   const links = compareLinks(place);
-  const dname = isToday ? "Bugün" : new Date(`${sel}T12:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric" });
+  const dname = isToday ? tr("Bugün") : new Date(`${sel}T12:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric" });
   return (
-    <main className="iph iph-page acik sahne-pg hv-kg dz dzp" aria-label="Hava durumu">
+    <main className="iph iph-page acik sahne-pg hv-kg dz dzp" aria-label={tr("Hava durumu")}>
       <header className="iph-hd">
         <BackButton href="/" />
         <h1 className="iph-date sahne-t">
-          <b>Hava</b>
+          <b>{tr("Hava")}</b>
           <small className="truncate">{placeLabel(place)}</small>
         </h1>
-        <button type="button" onClick={() => refresh(true)} aria-label="Yenile" data-press className="iph-me">
+        <button type="button" onClick={() => refresh(true)} aria-label={tr("Yenile")} data-press className="iph-me">
           <Icon name="load" className="size-4" />
         </button>
       </header>
       <HavaKutu w={ww} date={sel} today={today} rows={rows} nowH={nowH} radar={radar} onOpen={() => refresh(true)} />
       <DaySquares w={w} days={days} date={sel} today={today} onSel={setSel} scroll boxRef={strip} />
       <div className="iph-wxg">
-        <section className="iph-pn" aria-label="Saat saat">
-          <span className="iph-pt">Saat saat · {dname}</span>
+        <section className="iph-pn" aria-label={tr("Saat saat")}>
+          <span className="iph-pt">{tr("Saat saat")} · {dname}</span>
           {rows.length > 0 && <HourTable key={sel} rows={rows} next={dayHours(w, nextDay(sel))} date={sel} tone="dark" flat maxKn={windTop(w)} />}
           {isToday && <NowRain place={place} rows={fcRows} radar={radar} />}
         </section>
-        <section className="iph-pn" aria-label="Bölge">
+        <section className="iph-pn" aria-label={tr("Bölge")}>
           <span className="iph-pt">
-            Bölge<span className="flex-1" />
-            {st?.lat != null && <em className="truncate">{st.name} istasyonu · {String(st.km).replace(".", ",")} km</em>}
+            {tr("Bölge")}<span className="flex-1" />
+            {st?.lat != null && <em className="truncate">{tr("{n} istasyonu", { n: st.name })} · {String(st.km).replace(".", ",")} km</em>}
           </span>
           <RegionMap place={place} day={sel} station={st} obs={obToday.rows} onPick={movePoint} inline />
         </section>
       </div>
       <div className="hv-links">
-        <a href={links.mgm} target="_blank" rel="noopener noreferrer" data-press>MGM</a>
-        <a href={links.windy} target="_blank" rel="noopener noreferrer" data-press>Windy</a>
+        <a href={links.mgm} target="_blank" rel="noopener noreferrer" data-press>{tr("MGM")}</a>
+        <a href={links.windy} target="_blank" rel="noopener noreferrer" data-press>{tr("Windy")}</a>
       </div>
       <p className="px-1 text-[0.75rem] leading-snug text-mut">
-        Kaynak: Open-Meteo · {ago(w.at)}
-        {st?.near ? ` · Ölçüm: ${st.name} istasyonu, ${String(st.km).replace(".", ",")} km` : ""}
+        {tr("Kaynak")}: Open-Meteo · {ago(w.at)}
+        {st?.near ? ` · ${tr("Ölçüm")}: ${tr("{n} istasyonu", { n: st.name })}, ${String(st.km).replace(".", ",")} km` : ""}
         {radar ? ` · Radar: ${radar.src || "RainViewer"}` : ""}
       </p>
     </main>

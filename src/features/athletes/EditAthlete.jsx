@@ -5,6 +5,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/ToastProvider";
 import { message, updateAthlete } from "./data";
 import { EXPIRY, EXPIRY_KEYS } from "@/lib/expiry";
+import { t as tr } from "@/lib/i18n";
 
 const BLOOD = ["A Rh+", "A Rh-", "B Rh+", "B Rh-", "AB Rh+", "AB Rh-", "0 Rh+", "0 Rh-"];
 const field = "h-11 w-full rounded-xl bg-bg px-3.5 text-[0.9375rem] outline-none focus:bg-card focus:ring-1 focus:ring-acc";
@@ -77,7 +78,7 @@ function Form({ a, names, onClose, onSaved }) {
 
   const Sel = ({ k, label, children }) => (
     <label className="block">
-      <span className="mb-1 block text-[0.75rem] text-mut">{label}</span>
+      <span className="mb-1 block text-[0.75rem] text-mut">{tr(label)}</span>
       <select value={f[k]} onChange={set(k)} className={field}>{children}</select>
     </label>
   );
@@ -85,28 +86,28 @@ function Form({ a, names, onClose, onSaved }) {
   return (
     <div className="pb-2">
       <div className="grid grid-cols-2 gap-2">
-        {Sel({ k: "currentClassId", label: "Yelken sınıfı", children: [<option key="" value="">Atanmamış</option>, ...names.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)] })}
-        {Sel({ k: "currentCoachId", label: "Antrenör", children: [<option key="" value="">Atanmamış</option>, ...names.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)] })}
-        {Sel({ k: "status", label: "Durum", children: [<option key="a" value="active">Aktif</option>, <option key="p" value="passive">Arşivde</option>] })}
+        {Sel({ k: "currentClassId", label: "Yelken sınıfı", children: [<option key="" value="">{tr("Atanmamış")}</option>, ...names.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)] })}
+        {Sel({ k: "currentCoachId", label: "Antrenör", children: [<option key="" value="">{tr("Atanmamış")}</option>, ...names.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)] })}
+        {Sel({ k: "status", label: "Durum", children: [<option key="a" value="active">{tr("Aktif")}</option>, <option key="p" value="passive">{tr("Arşivde")}</option>] })}
         <label className="block">
-          <span className="mb-1 block text-[0.75rem] text-mut">Doğum tarihi</span>
+          <span className="mb-1 block text-[0.75rem] text-mut">{tr("Doğum tarihi")}</span>
           <input type="date" value={f.studentBirthDate} onChange={set("studentBirthDate")} className={field} />
         </label>
-        {Sel({ k: "studentGender", label: "Cinsiyet", children: [<option key="" value="">—</option>, <option key="e" value="Erkek">Erkek</option>, <option key="k" value="Kız">Kız</option>] })}
+        {Sel({ k: "studentGender", label: "Cinsiyet", children: [<option key="" value="">—</option>, <option key="e" value="Erkek">{tr("Erkek")}</option>, <option key="k" value="Kız">{tr("Kız")}</option>] })}
         {Sel({ k: "studentBloodType", label: "Kan grubu", children: [<option key="" value="">—</option>, ...BLOOD.map((b) => <option key={b} value={b}>{b}</option>)] })}
       </div>
 
       {TEXT.map(([title, fields]) => (
         <fieldset key={title} className="mt-4">
-          <legend className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-wide text-mut">{title}</legend>
+          <legend className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-wide text-mut">{tr(title)}</legend>
           <div className="space-y-2">
             {fields.map(([k, ph, mode]) => (
               <input
                 key={k}
                 value={f[k]}
                 onChange={set(k)}
-                placeholder={ph}
-                aria-label={ph}
+                placeholder={tr(ph)}
+                aria-label={tr(ph)}
                 inputMode={mode === "numeric" ? "numeric" : mode === "tel" ? "tel" : mode === "email" ? "email" : undefined}
                 maxLength={k === "studentTc" || k === "parentTc" ? 11 : 200}
                 className={field}
@@ -117,20 +118,20 @@ function Form({ a, names, onClose, onSaved }) {
       ))}
 
       <fieldset className="mt-4">
-        <legend className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-wide text-mut">Belge bitiş tarihleri</legend>
+        <legend className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-wide text-mut">{tr("Belge bitiş tarihleri")}</legend>
         <div className="grid grid-cols-1 gap-2">
           {EXPIRY.map(([k, label]) => (
             <label key={k} className="block">
-              <span className="mb-1 block text-[0.75rem] text-mut">{label}</span>
+              <span className="mb-1 block text-[0.75rem] text-mut">{tr(label)}</span>
               <input type="date" value={f[k]} onChange={set(k)} className={field} />
             </label>
           ))}
         </div>
-        <p className="mt-1.5 text-[0.75rem] text-mut">Bitişe 30 gün kala Sporcular sayfasında ve yarış evrakında uyarı çıkar.</p>
+        <p className="mt-1.5 text-[0.75rem] text-mut">{tr("Bitişe 30 gün kala Sporcular sayfasında ve yarış evrakında uyarı çıkar.")}</p>
       </fieldset>
 
       <div className="sticky bottom-0 -mx-5 mt-4 grid grid-cols-2 gap-2 bg-card px-5 pt-2">
-        <button onClick={onClose} data-press className="btn btn-secondary">Vazgeç</button>
+        <button onClick={onClose} data-press className="btn btn-secondary">{tr("Vazgeç")}</button>
         <button onClick={save} disabled={busy} data-press className="btn btn-primary">
           {busy ? "Kaydediliyor…" : Object.keys(patch).length ? "Kaydet" : "Kapat"}
         </button>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "./Icon";
+import { t as tr } from "@/lib/i18n";
 
 // Yeni tasarımın ortak parçaları (ana sayfadaki "akıllı akış" ile aynı dil)
 
@@ -20,7 +21,7 @@ export function Stat({ n, label, tone }) {
   return (
     <span className="min-w-0 flex-1 rounded-2xl bg-white/10 px-3 py-2">
       <b className={`block text-[1.375rem] font-semibold leading-none tabular-nums ${tone === "rec" ? "text-[#ffb4a8]" : ""}`}>{n}</b>
-      <small className="mt-1 block truncate text-[0.6875rem] text-white/75">{label}</small>
+      <small className="mt-1 block truncate text-[0.6875rem] text-white/75">{typeof label === "string" ? tr(label) : label}</small>
     </span>
   );
 }
@@ -29,8 +30,8 @@ export function Stat({ n, label, tone }) {
 export function Label({ children, right, tone, className = "" }) {
   return (
     <div className={`mb-2 mt-6 flex items-center justify-between gap-3 px-1 text-[0.75rem] ${className}`}>
-      <span className={`truncate font-bold tracking-[.08em] ${tone === "rec" ? "text-rec" : "text-mut"}`}>{children}</span>
-      {right != null && <span className="shrink-0 tabular-nums text-mut">{right}</span>}
+      <span className={`truncate font-bold tracking-[.08em] ${tone === "rec" ? "text-rec" : "text-mut"}`}>{typeof children === "string" ? tr(children) : children}</span>
+      {right != null && <span className="shrink-0 tabular-nums text-mut">{typeof right === "string" ? tr(right) : right}</span>}
     </div>
   );
 }
@@ -47,7 +48,7 @@ export function Seg({ value, onChange, options, className = "" }) {
           aria-pressed={value === k}
           className={`flex-1 whitespace-nowrap rounded-full py-1.5 text-[0.8125rem] font-semibold transition ${value === k ? "bg-card text-fg shadow-[0_1px_3px_rgba(38,40,44,.1)]" : "text-mut"}`}
         >
-          {l}
+          {typeof l === "string" ? tr(l) : l}
           {/* Sayı yazının yanında parantezle, alt satıra inmez (Seyhun 2026-10-20) */}
           {n > 0 && <span className="ml-0.5 font-normal text-mut tabular-nums">({n})</span>}
         </button>
@@ -62,7 +63,7 @@ export function DelBadge({ rec }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rec/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-rec">
       <Icon name="trash" className="size-3" />
-      Silme onayı bekliyor
+      {tr("Silme onayı bekliyor")}
     </span>
   );
 }
@@ -72,12 +73,12 @@ export function DelBadge({ rec }) {
 export function Empty({ icon, title, sub, add, onAdd }) {
   return (
     <div className={`${card} mt-4 flex flex-col items-center gap-3 px-6 py-7 text-center`}>
-      <b className="text-[0.9375rem] font-semibold text-mut">{title}</b>
-      {sub && <p className="-mt-2 text-[0.8125rem] leading-snug text-mut">{sub}</p>}
+      <b className="text-[0.9375rem] font-semibold text-mut">{tr(title)}</b>
+      {sub && <p className="-mt-2 text-[0.8125rem] leading-snug text-mut">{tr(sub)}</p>}
       {add && onAdd && (
         <button type="button" onClick={onAdd} data-press className="btn btn-primary btn-sm px-4">
           <Icon name="plus" className="size-4" />
-          {add}
+          {tr(add)}
         </button>
       )}
     </div>

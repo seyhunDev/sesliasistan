@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/ToastProvider";
 import { authFetch } from "@/lib/authFetch";
 import { absentText, waPhone, waTo } from "@/lib/absent";
+import { t as tr } from "@/lib/i18n";
 
 // Yoklamada "gelmedi" işaretlenenler: velilere haber. Uygulamada hesabı olan veliye tek dokunuşla bildirim,
 // diğerlerine sporcu kartındaki veli telefonuyla WhatsApp (metin hazır gelir, gönderen sensin).
@@ -25,7 +26,7 @@ export function AbsentNotice({ absent, date, today, members }) {
       const res = await authFetch("/api/notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ event: "absent", date, ids }) });
       const d = await res.json().catch(() => ({}));
       setSent((p) => ({ ...p, [date]: true }));
-      toast(d.parents ? `${d.parents} veliye bildirim gitti` : "Uygulamada bağlı veli yok ya da daha önce bildirildi");
+      toast(d.parents ? tr("{n} veliye bildirim gitti", { n: d.parents }) : "Uygulamada bağlı veli yok ya da daha önce bildirildi");
     } catch {
       toast("Bildirim gönderilemedi");
     }
@@ -45,7 +46,7 @@ export function AbsentNotice({ absent, date, today, members }) {
         <div className="border-t border-line px-4 pb-3">
           {ids.length > 0 && (
             <button type="button" disabled={busy || sent[date]} onClick={notify} data-press className="btn btn-primary btn-sm mt-3 w-full">
-              {sent[date] ? "Uygulamadaki velilere bildirildi" : busy ? "Gönderiliyor…" : `Uygulamadaki velilere bildir (${ids.length} sporcu)`}
+              {sent[date] ? tr("Uygulamadaki velilere bildirildi") : busy ? tr("Gönderiliyor…") : tr("Uygulamadaki velilere bildir ({n} sporcu)", { n: ids.length })}
             </button>
           )}
           <ul className="mt-2 divide-y divide-line">
@@ -59,10 +60,10 @@ export function AbsentNotice({ absent, date, today, members }) {
                   </span>
                   {phone ? (
                     <a href={waTo(phone, absentText(a.studentName, date, today))} target="_blank" rel="noreferrer" className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold text-ok ring-1 ring-ok/30 active:scale-95">
-                      <Icon name="whatsapp" className="size-4" /> WhatsApp
+                      <Icon name="whatsapp" className="size-4" /> {tr("WhatsApp")}
                     </a>
                   ) : (
-                    <small className="shrink-0 text-[0.75rem] text-mut">telefon yok</small>
+                    <small className="shrink-0 text-[0.75rem] text-mut">{tr("telefon yok")}</small>
                   )}
                 </li>
               );

@@ -20,6 +20,8 @@ import { useWho } from "@/features/data/useWho";
 import { isLogNote } from "@/lib/trainingLog";
 import { NOTE_GONE, noteColor, noteDonePatch, noteReopenPatch, noteWhen } from "@/lib/noteState";
 import { useToast } from "@/components/ui/ToastProvider";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Arama için sadeleştirir: büyük/küçük harf, ı/i ve ş, ğ, ç, ö, ü farkını yok sayar ("iskota" = "Iskota")
 const fold = (s = "") => s.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").normalize("NFD").replace(/\p{M}/gu, "");
@@ -27,6 +29,7 @@ const fold = (s = "") => s.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").normal
 // Notlar (yeni tasarım, Seyhun 2026-10-23): lacivert üstte ad, "+ Not", arama ve Tümü · Sabitli · Bana verilen; altta Sabitli ve Notlar listeleri.
 // Satır: solda notun rengi, başlık, altında ilk satır, sağda kısa tarih. Dokununca not tam sayfa açılır (/notes/[id]); sola kaydırınca Yapıldı/Sabitle/Sil.
 export default function NotesPage() {
+  useT(); // dil değişince sayfa yeniden çizilir
   const { notes: allNotes, updateRecord, removeWithUndo, myUid, nameOf, isStaff } = useData();
   const router = useRouter();
   // Not sayfasında Tamamla denen not bir an listede kalır ve kayarak çıkar (NOTE_GONE)
@@ -62,7 +65,7 @@ export default function NotesPage() {
   const nAll = notes.filter((n) => n.id !== gone).length;
   const nPinned = notes.filter((n) => n.pinned).length;
   const nGiven = notes.filter(given).length;
-  const chips = [["all", "Tümü", nAll], nPinned > 0 && ["pinned", "Sabitli", nPinned], nGiven > 0 && ["given", "Bana verilen", nGiven]].filter(Boolean);
+  const chips = [["all", tr("Tümü"), nAll], nPinned > 0 && ["pinned", tr("Sabitli"), nPinned], nGiven > 0 && ["given", tr("Bana verilen"), nGiven]].filter(Boolean);
   const passF = (n) => (f === "pinned" ? n.pinned : f === "given" ? given(n) : true);
 
   const needle = fold(q.trim());
@@ -79,8 +82,8 @@ export default function NotesPage() {
     toast("Yapıldı, Arşiv'e kaldırıldı", { action: { label: "Geri al", onClick: () => updateRecord("note", n.id, noteReopenPatch(), by) } });
   };
   const acts = (n) => [
-    { label: "Yapıldı", icon: "check", tone: "neutral", onAction: () => markDone(n) },
-    { label: n.pinned ? "Bırak" : "Sabitle", icon: "star", tone: "neutral", onAction: () => updateRecord("note", n.id, { pinned: !n.pinned }, by) },
+    { label: tr("Yapıldı"), icon: "check", tone: "neutral", onAction: () => markDone(n) },
+    { label: tr(n.pinned ? "Bırak" : "Sabitle"), icon: "star", tone: "neutral", onAction: () => updateRecord("note", n.id, { pinned: !n.pinned }, by) },
     { label: "Sil", icon: "trash", tone: "danger", onAction: () => removeWithUndo("note", n.id) },
   ];
   // Çalışana başkasının verdiği not salt okunur: eski ekranda (tamamladım) açılır
@@ -131,16 +134,16 @@ export default function NotesPage() {
 
   return (
     <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Notlar">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Notlar")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Notlar</h1>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Notlar")}</h1>
             <p className="truncate text-[0.8125rem] text-white/65">{nAll ? `${nAll} not` : "Not yok"}</p>
           </div>
           <Link href="/notes/new" data-press className="btn btn-primary btn-sm shrink-0 gap-1">
             <Icon name="plus" className="size-4" />
-            Not
+            {tr("Not")}
           </Link>
         </header>
 
@@ -151,12 +154,12 @@ export default function NotesPage() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 type="search"
-                placeholder="Ara"
+                placeholder={tr("Ara")}
                 enterKeyHint="search"
                 className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/50"
               />
               {q && (
-                <button onClick={() => setQ("")} aria-label="Aramayı temizle" data-press className="grid size-7 place-items-center rounded-full text-white/70">
+                <button onClick={() => setQ("")} aria-label={tr("Aramayı temizle")} data-press className="grid size-7 place-items-center rounded-full text-white/70">
                   <Icon name="x" className="size-4" />
                 </button>
               )}
@@ -180,7 +183,7 @@ export default function NotesPage() {
           <section className="overflow-hidden rounded-[1.25rem] border border-line bg-card">
             <button onClick={() => setShowLog(!showLog)} data-press="row" className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-[0.8125rem]">
               <span className="min-w-0 flex-1 truncate text-mut">
-                <b className="font-semibold text-fg">{logNotes.length} not</b> antrenman günlüğüne benziyor
+                <b className="font-semibold text-fg">{tr("{n} not", { n: logNotes.length })}</b> {tr("antrenman günlüğüne benziyor")}
               </span>
               <Icon name="chev" className={`size-4 shrink-0 text-mut transition ${showLog ? "rotate-90" : ""}`} />
             </button>
@@ -195,7 +198,7 @@ export default function NotesPage() {
                         {n.createdAt && <small className="block text-[0.6875rem] text-mut">{noteWhen(n.createdAt, today)}</small>}
                       </button>
                       <button onClick={() => updateRecord("note", n.id, { keepNote: true }, by)} data-press className="btn btn-text btn-sm shrink-0">
-                        Not kalsın
+                        {tr("Not kalsın")}
                       </button>
                     </li>
                   ))}
@@ -207,7 +210,7 @@ export default function NotesPage() {
                   }}
                   className="w-full border-t border-line px-4 py-3 text-[0.875rem] font-semibold text-acc active:bg-bg"
                 >
-                  Hepsini arşive taşı
+                  {tr("Hepsini arşive taşı")}
                 </button>
               </>
             )}
@@ -215,13 +218,13 @@ export default function NotesPage() {
         )}
 
         {notes.length === 0 && <Empty icon="note" title="Henüz not yok" />}
-        {notes.length > 0 && list.length === 0 && <Empty icon="search" title={q ? `“${q}” için not yok` : "Burada not yok"} />}
+        {notes.length > 0 && list.length === 0 && <Empty icon="search" title={q ? tr("“{q}” için not yok", { q }) : "Burada not yok"} />}
 
         {section("Sabitli", pinned)}
         {section("Notlar", rest)}
 
         <Link href="/archive?t=note" className="block text-center text-[0.875rem] font-semibold text-acc active:opacity-70">
-          Arşiv ›
+          {tr("Arşiv ›")}
         </Link>
 
         <div className="split-side">

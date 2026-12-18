@@ -31,7 +31,8 @@ export function monthsAhead(today, n = 12) {
   const [y, m] = today.split("-").map(Number);
   return Array.from({ length: n }, (_, i) => ymOf(y + Math.floor((m - 1 + i) / 12), (m - 1 + i) % 12));
 }
-export const monthLabel = (ym) => `${MONTH_SHORT[+ym.slice(5) - 1]}${ym.slice(0, 4) !== String(new Date().getFullYear()) ? ` ${ym.slice(2, 4)}` : ""}`;
+// loc verilirse ay kısaltması o dilde (ekranda seçili dil; ses ve PDF Türkçe kalır)
+export const monthLabel = (ym, loc) => `${loc ? D(`${ym}-15`).toLocaleDateString(loc, { month: "short" }).replace(".", "") : MONTH_SHORT[+ym.slice(5) - 1]}${ym.slice(0, 4) !== String(new Date().getFullYear()) ? ` ${ym.slice(2, 4)}` : ""}`;
 
 // Seçilen günler: mode "weekend" (Cmt, Paz), "weekday" (Pzt–Cum), "days" (days: [0-6])
 export const daysOfMode = (mode, days = []) => (mode === "weekend" ? [6, 0] : mode === "weekday" ? [1, 2, 3, 4, 5] : days);
@@ -83,15 +84,17 @@ export function bulkDrafts(dates, { title, time, endTime, place, assignees = [],
 }
 
 // "26 antrenman eklenecek" + "2 gün zaten antrenman var, atlanır · 15 Temmuz tatil, atlanır"
-const dm = (s) => D(s).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
-export function bulkSummary(r) {
+const dm = (s, loc = "tr-TR") => D(s).toLocaleDateString(loc, { day: "numeric", month: "long" });
+// t, loc: ekranda seçili dil (lib/i18n t, locale()); verilmezse Türkçe
+const fillTr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
+export function bulkSummary(r, t = fillTr, loc = "tr-TR") {
   const n = r.add.length;
   const parts = [];
-  if (r.holidays.length) parts.push(`${r.holidays.length === 1 ? `${dm(r.holidays[0].date)} ${r.holidays[0].name}` : `${r.holidays.length} tatil günü`} dahil`);
-  if (r.skip.length) parts.push(`${r.skip.length} gün zaten antrenman var, atlanır`);
-  if (r.offHol.length) parts.push(r.offHol.length === 1 ? `${dm(r.offHol[0])} tatil, atlanır` : `${r.offHol.length} tatil günü atlanır`);
-  if (r.over) parts.push(`en çok ${MAX_BULK}`);
-  return { head: n ? `${n} antrenman eklenecek` : "Eklenecek gün yok", sub: parts.join(" · ") };
+  if (r.holidays.length) parts.push(r.holidays.length === 1 ? t("{d} {name} dahil", { d: dm(r.holidays[0].date, loc), name: t(r.holidays[0].name) }) : t("{n} tatil günü dahil", { n: r.holidays.length }));
+  if (r.skip.length) parts.push(t("{n} gün zaten antrenman var, atlanır", { n: r.skip.length }));
+  if (r.offHol.length) parts.push(r.offHol.length === 1 ? t("{d} tatil, atlanır", { d: dm(r.offHol[0], loc) }) : t("{n} tatil günü atlanır", { n: r.offHol.length }));
+  if (r.over) parts.push(t("en çok {n}", { n: MAX_BULK }));
+  return { head: n ? t("{n} antrenman eklenecek", { n }) : t("Eklenecek gün yok"), sub: parts.join(" · ") };
 }
 
 // ---- Sesle: "Aralık ve Ocak'ın hafta sonlarına 10:30'da antrenman ekle", "Temmuz hafta içlerine antrenman koy",
@@ -170,8 +173,8 @@ export function bulkGroups(plans = []) {
   }
   return [...m.values()].sort((a, b) => b.at.localeCompare(a.at));
 }
-const sd = (s) => D(s).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
-export const groupLine = (g) => `${sd(g.from)} – ${sd(g.to)} · ${g.n} antrenman${g.time ? ` · ${g.time}${g.endTime ? `–${g.endTime}` : ""}` : ""}`;
+const sd = (s, loc = "tr-TR") => D(s).toLocaleDateString(loc, { day: "numeric", month: "short" });
+export const groupLine = (g, t = fillTr, loc) => `${sd(g.from, loc)} – ${sd(g.to, loc)} · ${t("{n} antrenman", { n: g.n })}${g.time ? ` · ${g.time}${g.endTime ? `–${g.endTime}` : ""}` : ""}`;
 
 // "toplu eklenen antrenmanları sil", "son toplu antrenmanın saatini düzelt": Eklenenler listesi açılır (değiştirme ve silme orada, onaylı)
 export function bulkListCommand(text) {

@@ -243,10 +243,11 @@ export const byId = (list) => Object.fromEntries((list || []).map((x) => [x.id, 
 
 export const isActive = (a) => a.status === "active";
 
-export function fmtDate(iso, opts = { day: "numeric", month: "long", year: "numeric" }) {
+// loc: ekranda seçili dil (lib/i18n locale()); verilmezse Türkçe (asistan)
+export function fmtDate(iso, opts = { day: "numeric", month: "long", year: "numeric" }, loc = "tr-TR") {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("tr-TR", opts);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(loc, opts);
 }
 
 export function age(iso) {

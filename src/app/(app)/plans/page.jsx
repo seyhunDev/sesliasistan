@@ -19,6 +19,8 @@ import { WordCard } from "@/features/words/WordCard";
 import { groupByDay, nextPlan, planState, remainLabel, dayLabel, daysBetween, weekdayShort } from "@/lib/agenda";
 import { byStart, todayStr } from "@/lib/utils/format";
 import { assigneesOf, doersOf } from "@/lib/people";
+import { useT } from "@/features/i18n/LangProvider";
+import { locale, t as tr } from "@/lib/i18n";
 
 const spanDays = (p) => Math.round((new Date(`${p.endDate}T00:00`) - new Date(`${p.date}T00:00`)) / 864e5) + 1;
 const multiOf = (p) => !!(p.endDate && p.endDate !== p.date);
@@ -32,14 +34,16 @@ function conflicts(items) {
   return out;
 }
 const MON = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-const dayText = (d) => `${weekdayShort(d)} ${+d.slice(8, 10)} ${MON[+d.slice(5, 7) - 1]}`;
+// "Çar 17 Ara"; İngilizcede "Wed 17 Dec"
+const dayText = (d) =>
+  locale() === "tr-TR" ? `${weekdayShort(d)} ${+d.slice(8, 10)} ${MON[+d.slice(5, 7) - 1]}` : new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }).replace(/,/g, "");
 // Satırın sağındaki küçük baş harf: plan başkasına atanmışsa (kendi planında ve "Ana hesap"ta gösterilmez)
 function Initials({ p, myUid, nameOf }) {
   const ids = doersOf(p, myUid);
   if (!ids.length) return null;
   const first = (nameOf(ids[0]) || "?").trim()[0]?.toLocaleUpperCase("tr-TR") || "?";
   return (
-    <span title={ids.map((u) => nameOf(u) || "Kişi").join(", ")} className="grid h-[1.625rem] min-w-[1.625rem] shrink-0 place-items-center rounded-full bg-accbg px-1 text-[0.6875rem] font-extrabold text-acc">
+    <span title={ids.map((u) => nameOf(u) || tr("Kişi")).join(", ")} className="grid h-[1.625rem] min-w-[1.625rem] shrink-0 place-items-center rounded-full bg-accbg px-1 text-[0.6875rem] font-extrabold text-acc">
       {ids.length > 1 ? `+${ids.length}` : first}
     </span>
   );
@@ -51,6 +55,7 @@ function Initials({ p, myUid, nameOf }) {
 // (gün, saat, kategori çizgisi, ad; yalnız başkasına atanmışsa baş harf; çakışma/iptal uyarısı). Her plan tek yerde görünür.
 // Sola kaydırınca Bitti / Sil; biten ve saati geçmiş planlar arşivde. En altta İngilizce kelime kartı.
 export default function PlansPage() {
+  const T = useT();
   const { plans: allPlans, removeWithUndo, updateRecord, myUid, nameOf, members, isStaff } = useData();
   const { profile } = useAuth();
   const toast = useToast();
@@ -59,7 +64,7 @@ export default function PlansPage() {
   const mine = (p) => (who === "all" ? true : who === "me" ? !assigneesOf(p).length || assigneesOf(p).includes(myUid) : assigneesOf(p).includes(who));
   // Bitti denen plan listede görünmez, Arşiv'de "Bitti" olarak durur
   const plans = allPlans.filter((p) => !p.done && mine(p));
-  const people = !isStaff && members.length > 0 ? [["all", "Herkes"], ["me", "Benim"], ...members.map((m) => [m.uid, (m.name || "").split(" ")[0]])] : [];
+  const people = !isStaff && members.length > 0 ? [["all", T("Herkes")], ["me", T("Benim")], ...members.map((m) => [m.uid, (m.name || "").split(" ")[0]])] : [];
   const { openAdd } = useAdd();
   const now = useNow();
   const today = todayStr();
@@ -70,8 +75,8 @@ export default function PlansPage() {
     toast("Bitti, Arşiv'e kaldırıldı", { action: { label: "Geri al", onClick: () => updateRecord("plan", p.id, planReopenPatch(), by) } });
   };
   const swipe = (p) => [
-    { label: "Bitti", icon: "check", tone: "neutral", onAction: () => markDone(p) },
-    { label: "Sil", icon: "trash", tone: "danger", onAction: () => removeWithUndo("plan", p.id) },
+    { label: T("Bitti"), icon: "check", tone: "neutral", onAction: () => markDone(p) },
+    { label: T("Sil"), icon: "trash", tone: "danger", onAction: () => removeWithUndo("plan", p.id) },
   ];
 
   // Bugün: bugüne düşen bütün planlar (saati geçenler soluk), süren ya da sıradaki öne çıkar
@@ -93,17 +98,17 @@ export default function PlansPage() {
 
   return (
     <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-10 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Planlar">
+      <section className="ck -mx-5 px-5 pb-10 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={T("Planlar")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
-          <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">Planlar</h1>
-          <Link href="/calendar" aria-label="Takvim" data-press className="btn btn-round size-9">
+          <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">{T("Planlar")}</h1>
+          <Link href="/calendar" aria-label={T("Takvim")} data-press className="btn btn-round size-9">
             <Icon name="cal" className="size-4" />
           </Link>
           {people.length > 0 && (
-            <label aria-label="Kimin planları" className={`btn btn-round relative size-9 ${who !== "all" ? "!border-[#8fb3ff] !bg-[#3d7bff]" : ""}`}>
+            <label aria-label={T("Kimin planları")} className={`btn btn-round relative size-9 ${who !== "all" ? "!border-[#8fb3ff] !bg-[#3d7bff]" : ""}`}>
               <Icon name="users" className="size-4" />
-              <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Kimin planları" className="absolute inset-0 cursor-pointer appearance-none opacity-0">
+              <select value={who} onChange={(e) => setWho(e.target.value)} aria-label={T("Kimin planları")} className="absolute inset-0 cursor-pointer appearance-none opacity-0">
                 {people.map(([k, l]) => (
                   <option key={k} value={k}>
                     {l}
@@ -114,25 +119,25 @@ export default function PlansPage() {
           )}
           <button type="button" onClick={() => openAdd({ type: "plan" })} data-press className="btn btn-primary btn-sm shrink-0 gap-1">
             <Icon name="plus" className="size-4" />
-            Plan
+            {T("Plan")}
           </button>
         </header>
 
-        <div className="ck-plan mt-5 rounded-[1.375rem] px-4 pb-1.5 pt-3.5 text-white" aria-label="Bugün">
+        <div className="ck-plan mt-5 rounded-[1.375rem] px-4 pb-1.5 pt-3.5 text-white" aria-label={T("Bugün")}>
           <div className="flex items-baseline justify-between gap-3">
             <b className="truncate text-[0.8125rem] font-bold tracking-[.04em] opacity-85">
-              Bugün · {dayText(today)}
+              {T("Bugün")} · {dayText(today)}
               {who !== "all" && ` · ${sel}`}
             </b>
-            {todays.length > 0 && <span className="shrink-0 text-[0.8125rem] opacity-80">{todays.length} plan</span>}
+            {todays.length > 0 && <span className="shrink-0 text-[0.8125rem] opacity-80">{T("{n} plan", { n: todays.length })}</span>}
           </div>
           <div className="mt-2.5 border-t border-white/20">
             {todays.length === 0 && (
               <button type="button" onClick={() => (later ? open(later) : openAdd({ type: "plan" }))} className="block w-full py-3 text-left active:opacity-80">
-                <b className="block text-[1.25rem] font-bold tracking-[-.01em]">Bugün plan yok</b>
+                <b className="block text-[1.25rem] font-bold tracking-[-.01em]">{T("Bugün plan yok")}</b>
                 {later && (
                   <span className="mt-0.5 block truncate text-[0.875rem] opacity-85">
-                    Sıradaki: {dayLabel(later.date, today)}
+                    {T("Sıradaki")}: {dayLabel(later.date, today, T, locale())}
                     {later.time ? ` ${later.time}` : ""} · {later.title}
                   </span>
                 )}
@@ -143,14 +148,14 @@ export default function PlansPage() {
               const big = focus?.plan.id === p.id;
               const past = planState(p, now) === "past";
               const off = p.status === "cancelled";
-              const lead = multi ? `${spanDays(p)} gün` : p.time || "Gün";
+              const lead = multi ? T("{n} gün", { n: spanDays(p) }) : p.time || T("Gün");
               if (big) {
-                const sub = [multi ? remainLabel(p, today) : p.time && (p.endTime ? `${p.time} – ${p.endTime}` : p.time), p.place].filter(Boolean).join(" · ");
+                const sub = [multi ? remainLabel(p, today, T) : p.time && (p.endTime ? `${p.time} – ${p.endTime}` : p.time), p.place].filter(Boolean).join(" · ");
                 return (
                   <button key={p.id} type="button" onClick={() => open(p)} className="flex w-full gap-3 border-b border-white/15 py-3.5 text-left last:border-b-0 active:opacity-80">
                     <b className="w-12 shrink-0 pt-6 text-[0.9375rem] font-bold tabular-nums">{lead}</b>
                     <span className="min-w-0 flex-1">
-                      <span className="inline-block rounded-full bg-white px-2 py-px text-[0.6875rem] font-extrabold text-[#16305e]">{focus.state === "now" ? "ŞU AN" : "SIRADAKİ"}</span>
+                      <span className="inline-block rounded-full bg-white px-2 py-px text-[0.6875rem] font-extrabold text-[#16305e]">{T(focus.state === "now" ? "ŞU AN" : "SIRADAKİ")}</span>
                       <b className="mt-1 block truncate text-[1.5rem] font-bold leading-tight tracking-[-.02em]">{p.title}</b>
                       {sub && <span className="mt-0.5 block truncate text-[0.84375rem] opacity-85">{sub}</span>}
                     </span>
@@ -161,7 +166,7 @@ export default function PlansPage() {
                 <button key={p.id} type="button" onClick={() => open(p)} className={`flex w-full items-center gap-3 border-b border-white/15 py-2.5 text-left last:border-b-0 active:opacity-80 ${past || off ? "opacity-55" : ""}`}>
                   <b className="w-12 shrink-0 text-[0.9375rem] font-bold tabular-nums">{lead}</b>
                   <span className={`min-w-0 flex-1 truncate text-[0.9375rem] font-semibold ${off ? "line-through" : ""}`}>{p.title}</span>
-                  {todayClash.has(p.id) && !past && <span className="shrink-0 text-[0.75rem] font-bold text-[#fde68a]">Çakışıyor</span>}
+                  {todayClash.has(p.id) && !past && <span className="shrink-0 text-[0.75rem] font-bold text-[#fde68a]">{T("Çakışıyor")}</span>}
                 </button>
               );
             })}
@@ -180,10 +185,10 @@ export default function PlansPage() {
                   <button key={p.id} type="button" onClick={() => open(p)} data-press className="w-[10.5rem] shrink-0 rounded-[1.125rem] border-2 border-acc bg-card p-3 text-left">
                     <span className="flex items-center gap-2">
                       <span className="grid h-11 w-[2.625rem] shrink-0 place-content-center rounded-xl bg-accbg text-center leading-none text-acc">
-                        <small className="block text-[0.65625rem] font-bold">{weekdayShort(p.date).toLocaleUpperCase("tr-TR")}</small>
+                        <small className="block text-[0.65625rem] font-bold">{weekdayShort(p.date, locale()).toLocaleUpperCase(locale())}</small>
                         <b className="mt-0.5 block text-[1.1875rem] font-extrabold">{+p.date.slice(8, 10)}</b>
                       </span>
-                      <span className="text-[0.78125rem] font-bold text-acc">{left === 1 ? "Yarın" : `${left} gün kaldı`}</span>
+                      <span className="text-[0.78125rem] font-bold text-acc">{left === 1 ? T("Yarın") : T("{n} gün kaldı", { n: left })}</span>
                     </span>
                     <b className="mt-2.5 line-clamp-2 h-[2.4rem] text-[0.9375rem] font-bold leading-[1.2rem]">{p.title}</b>
                   </button>
@@ -205,16 +210,16 @@ export default function PlansPage() {
                   const multi = multiOf(p);
                   const off = p.status === "cancelled";
                   const isClash = clash.has(p.id);
-                  const lead = multi ? `${spanDays(p)} gün` : p.time || "Gün";
-                  const note = isClash ? "Saat çakışıyor" : off ? ["İptal", p.cancelReason].filter(Boolean).join(" · ") : "";
+                  const lead = multi ? T("{n} gün", { n: spanDays(p) }) : p.time || T("Gün");
+                  const note = isClash ? T("Saat çakışıyor") : off ? [T("İptal"), p.cancelReason].filter(Boolean).join(" · ") : "";
                   return (
                     <div key={p.id} id={i === 0 ? `d-${day}` : undefined} className="scroll-mt-20 border-t border-line first:border-t-0">
                       <SwipeRow actions={swipe(p)}>
                         <button type="button" onClick={() => open(p)} data-press="row" className="flex w-full items-center gap-3 bg-card px-3.5 py-2.5 text-left">
-                          <span className="w-9 shrink-0 text-center leading-none" aria-label={dayLabel(day, today)}>
+                          <span className="w-9 shrink-0 text-center leading-none" aria-label={dayLabel(day, today, T, locale())}>
                             {i === 0 && (
                               <>
-                                <small className="block text-[0.6875rem] font-bold text-mut">{weekdayShort(day).toLocaleUpperCase("tr-TR")}</small>
+                                <small className="block text-[0.6875rem] font-bold text-mut">{weekdayShort(day, locale()).toLocaleUpperCase(locale())}</small>
                                 <b className="mt-1 block text-[1.1875rem] font-bold tabular-nums">{+day.slice(8, 10)}</b>
                               </>
                             )}
@@ -242,7 +247,7 @@ export default function PlansPage() {
         )}
 
         <Link href="/archive?t=plan" className="block text-center text-[0.875rem] font-semibold text-acc active:opacity-70">
-          Arşiv ›
+          {T("Arşiv")} ›
         </Link>
 
         <div className="split-side">

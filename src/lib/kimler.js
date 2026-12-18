@@ -11,9 +11,11 @@ export const cleanAud = (a) => {
 };
 
 // "A takım · Optimist" / "Herkes"
-export const audLabel = (a) => {
+// t: ekranda seçili dil (lib/i18n t); verilmezse Türkçe (PDF, canlı takvim, ses)
+const fillTr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
+export const audLabel = (a, t = fillTr) => {
   const x = cleanAud(a);
-  return x ? [x.team && `${x.team} takım`, x.clsName].filter(Boolean).join(" · ") : "Herkes";
+  return x ? [x.team && t("{t} takım", { t: x.team }), x.clsName].filter(Boolean).join(" · ") : t("Herkes");
 };
 
 // Sporcu (kulüp kaydı) bu kitleye uyuyor mu. teams: { sporcuId: "A" }

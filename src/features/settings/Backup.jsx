@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { backupName, backupSheets, clean } from "@/lib/backup";
 import { todayStr } from "@/lib/utils/format";
 import { Btn, Row } from "./ui";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Yedek indir (yalnız ana hesap). Planlar, görevler, notlar, fişler ve kişiler zaten cihazda (ek okuma yok);
 // yarışlar ve etkinlikler bir kez okunur. Sporcu kişisel bilgileri (kulüp projesi) ve fiş görselleri yedeğe girmez.
@@ -72,7 +73,7 @@ export function BackupRow() {
               {busy === "json" ? "Hazırlanıyor…" : "Tam yedek (JSON)"}
             </Btn>
           </div>
-          <p className="mt-2 text-[0.75rem] leading-snug text-mut">Ayda bir indirip bilgisayarda ya da iCloud’da sakla. Sporcu kartları kulüp uygulamasında durduğu için yedeğe girmez; fiş fotoğrafları da girmez.</p>
+          <p className="mt-2 text-[0.75rem] leading-snug text-mut">{tr("Ayda bir indirip bilgisayarda ya da iCloud’da sakla. Sporcu kartları kulüp uygulamasında durduğu için yedeğe girmez; fiş fotoğrafları da girmez.")}</p>
         </div>
       )}
     </Row>

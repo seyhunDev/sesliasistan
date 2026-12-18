@@ -6,6 +6,7 @@ import { monthName } from "@/lib/aiUsage";
 import { durationText, mbText, netNote, talkMs } from "@/lib/call";
 import { useChat } from "@/features/chat/ChatProvider";
 import { Row } from "./ui";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Aramalar (ana hesap): bu ayki aramalar, süre, veri, TURN kotası (Cloudflare ücretsiz kısım) ve son 60 arama
 // (kim kimi aradı, ne kadar sürdü, kaç MB, TURN'den mi geçti). Veri sunucuda: lib/server/callUsage.js. Açılınca bir kez okunur.
@@ -39,7 +40,7 @@ export function CallsRow() {
           {err ? (
             <p className="text-rec">{err}</p>
           ) : !d ? (
-            <p className="text-mut">Yükleniyor…</p>
+            <p className="text-mut">{tr("Yükleniyor…")}</p>
           ) : (
             <>
               <p className="font-semibold">
@@ -47,7 +48,7 @@ export function CallsRow() {
               </p>
               <div className="mt-2 rounded-xl bg-bg px-3 py-2">
                 <div className="flex justify-between text-[0.8125rem]">
-                  <span>TURN (Cloudflare) kotası</span>
+                  <span>{tr("TURN (Cloudflare) kotası")}</span>
                   <b className="tabular-nums">
                     {mbText(m.relayBytes)} / {mbText(d.limit)}
                   </b>
@@ -95,7 +96,7 @@ export function CallsRow() {
                   })}
                 </ul>
               ) : (
-                <p className="mt-2 text-mut">Henüz arama yok.</p>
+                <p className="mt-2 text-mut">{tr("Henüz arama yok.")}</p>
               )}
               <p className="mt-2 text-[0.75rem] leading-snug text-mut">
                 MB, iki telefonun ölçtüğü toplamdır (bu sürümden itibaren). TURN: ses Cloudflare üzerinden aktarıldı (genelde mobil internette); yalnız bunlar kotadan düşer. Gerçek tutar için{" "}

@@ -6,6 +6,7 @@ import { Label, card } from "@/components/ui/Page";
 import { Sheet } from "@/components/ui/Sheet";
 import { cleanRooms, roomLine } from "./budget";
 import { cleanHotel, telOf } from "./races";
+import { t as tr } from "@/lib/i18n";
 
 const input = "h-11 w-full rounded-xl bg-bg px-3 text-[0.9375rem] outline-none placeholder:text-mut/60";
 
@@ -25,7 +26,7 @@ export function RaceHotels({ hotels, onChange, onRooms, roomsBusy }) {
   const put = (k) => (e) => setEdit((p) => ({ ...p, [k]: e.target.value }));
   return (
     <>
-      <Label right={hotels.length > 1 ? `${hotels.length} otel` : ""}>KONAKLAMA</Label>
+      <Label right={hotels.length > 1 ? `${hotels.length} otel` : ""}>{tr("KONAKLAMA")}</Label>
       <ul className={`${card} divide-y divide-line overflow-hidden`}>
         {hotels.map((h, i) => {
           const tel = telOf(h.phone);
@@ -39,9 +40,9 @@ export function RaceHotels({ hotels, onChange, onRooms, roomsBusy }) {
                   {h.note && <span className="block break-words text-[0.8125rem] text-mut">{h.note}</span>}
                 </button>
                 {tel && (
-                  <a href={tel} aria-label={`${h.name} ara`} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ok px-3.5 text-[0.8125rem] font-semibold text-on-ok active:scale-95">
+                  <a href={tel} aria-label={tr("{n} ara", { n: h.name })} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ok px-3.5 text-[0.8125rem] font-semibold text-on-ok active:scale-95">
                     <Icon name="phone" className="size-4" />
-                    Ara
+                    {tr("Ara")}
                   </a>
                 )}
               </span>
@@ -50,7 +51,7 @@ export function RaceHotels({ hotels, onChange, onRooms, roomsBusy }) {
                   {rooms.map((x, j) => (
                     <li key={j} className="flex items-baseline gap-3 px-3 py-2">
                       <span className="min-w-0 flex-1 text-[0.875rem]">
-                        {x.label || (x.cap === 1 ? "Tek kişilik" : `${x.cap} kişilik`)}
+                        {x.label || (x.cap === 1 ? tr("Tek kişilik") : tr("{n} kişilik", { n: x.cap }))}
                         {x.board && <span className="block text-[0.75rem] text-mut">{x.board}</span>}
                       </span>
                       <span className="shrink-0 text-right">
@@ -67,13 +68,13 @@ export function RaceHotels({ hotels, onChange, onRooms, roomsBusy }) {
         <li>
           <button type="button" onClick={() => setEdit({ i: -1, name: "", phone: "", note: "", rooms: [] })} data-press="row" className="flex w-full items-center gap-2 px-4 py-3 text-left text-[0.9375rem] font-semibold text-acc">
             <Icon name="plus" className="size-5" />
-            Otel ekle
+            {tr("Otel ekle")}
           </button>
         </li>
       </ul>
       {onRooms && hotels.length > 0 && !hotels.some((h) => cleanRooms(h.rooms).length) && (
         <button type="button" disabled={roomsBusy} onClick={onRooms} className="mt-2 w-full rounded-xl px-4 py-2.5 text-left text-[0.8125rem] font-semibold text-acc ring-1 ring-line disabled:opacity-50">
-          {roomsBusy ? "Talimat yeniden okunuyor…" : "Oda fiyatlarını talimattan yeniden oku"}
+          {tr(roomsBusy ? "Talimat yeniden okunuyor…" : "Oda fiyatlarını talimattan yeniden oku")}
         </button>
       )}
 
@@ -81,25 +82,25 @@ export function RaceHotels({ hotels, onChange, onRooms, roomsBusy }) {
         {edit && (
           <div className="space-y-3">
             <label className="block">
-              <span className="mb-1 block text-[0.75rem] font-semibold text-mut">Otel adı</span>
-              <input value={edit.name} onChange={put("name")} placeholder="Ör. Foça Otel" className={input} />
+              <span className="mb-1 block text-[0.75rem] font-semibold text-mut">{tr("Otel adı")}</span>
+              <input value={edit.name} onChange={put("name")} placeholder={tr("Ör. Foça Otel")} className={input} />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[0.75rem] font-semibold text-mut">Telefon</span>
+              <span className="mb-1 block text-[0.75rem] font-semibold text-mut">{tr("Telefon")}</span>
               <input type="tel" inputMode="tel" value={edit.phone} onChange={put("phone")} placeholder="0232 …" className={input} />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[0.75rem] font-semibold text-mut">Not</span>
-              <input value={edit.note} onChange={put("note")} placeholder="İndirim kodu, pansiyon, rezervasyon yolu" className={input} />
+              <span className="mb-1 block text-[0.75rem] font-semibold text-mut">{tr("Not")}</span>
+              <input value={edit.note} onChange={put("note")} placeholder={tr("İndirim kodu, pansiyon, rezervasyon yolu")} className={input} />
             </label>
             <div className="flex gap-2 pt-1">
               {edit.i >= 0 && (
                 <button type="button" onClick={drop} data-press className="btn btn-danger">
-                  Sil
+                  {tr("Sil")}
                 </button>
               )}
               <button type="button" disabled={!edit.name.trim()} onClick={save} data-press className="btn btn-primary flex-1">
-                Kaydet
+                {tr("Kaydet")}
               </button>
             </div>
           </div>

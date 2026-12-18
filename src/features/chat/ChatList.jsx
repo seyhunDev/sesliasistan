@@ -16,6 +16,7 @@ import { NewChatSheet } from "./NewChatSheet";
 import { prefetchChat } from "./ChatView";
 import { GROUPS, GROUP_IDS } from "@/lib/kinds";
 import { cardGroups, listed } from "@/lib/chatList";
+import { t as tr } from "@/lib/i18n";
 
 const TYPING_MS = 6000;
 // Arama: büyük/küçük harf ve ı/i, ş, ğ… farkı yok sayılır
@@ -70,7 +71,7 @@ export function ChatList() {
       open: () => router.push(`/messages?c=${c.id}`),
       avatar: <Avatar name={c.title} photo={c.type === "dm" ? other?.photo : undefined} icon={GROUPS[c.id]?.icon || (c.type === "group" ? "chat" : null)} online={isOnline(other)} size="size-11" tone={GROUPS[c.id] ? "bg-deep text-white" : undefined} />,
       preview: typers.length ? (
-        <span className="font-medium text-acc">{c.type === "dm" ? "yazıyor…" : `${typers.join(", ")} yazıyor…`}</span>
+        <span className="font-medium text-acc">{c.type === "dm" ? tr("yazıyor…") : tr("{n} yazıyor…", { n: typers.join(", ") })}</span>
       ) : c.last ? (
         <>
           {c.last.by === uid && (
@@ -79,10 +80,10 @@ export function ChatList() {
             </span>
           )}
           {c.last.by === uid ? "" : c.type !== "dm" ? <b className="font-semibold">{personName(c.last.by).split(" ")[0]}: </b> : null}
-          {c.last.deleted ? <span className="pr-1 text-mut">Mesaj silindi</span> : c.last.text}
+          {c.last.deleted ? <span className="pr-1 text-mut">{tr("Mesaj silindi")}</span> : c.last.text}
         </>
       ) : (
-        <span className="text-mut">{GROUPS[c.id] ? "Gruptaki herkes · ilk mesajı yaz" : "Henüz mesaj yok"}</span>
+        <span className="text-mut">{tr(GROUPS[c.id] ? "Gruptaki herkes · ilk mesajı yaz" : "Henüz mesaj yok")}</span>
       ),
       muted: c.mutedByMe,
     };
@@ -113,7 +114,7 @@ export function ChatList() {
     setResetting(false);
     if (n.error) return toast(n.error);
     if (!n.chats) return toast("Silinecek mesaj yok");
-    if (!(await confirmAsk({ title: "Mesajlar sıfırlansın mı?", text: `${n.chats} sohbet, ${n.messages} mesaj ve tüm ekler herkes için kalıcı silinir.`, yes: "Sıfırla" }))) return;
+    if (!(await confirmAsk({ title: "Mesajlar sıfırlansın mı?", text: tr("{c} sohbet, {m} mesaj ve tüm ekler herkes için kalıcı silinir.", { c: n.chats, m: n.messages }), yes: "Sıfırla" }))) return;
     setResetting(true);
     const ok = await resetChats();
     setResetting(false);
@@ -166,24 +167,24 @@ export function ChatList() {
     // min-h-lvh: liste kısa olsa da sayfa en az ekran boyu; Safari alt çubuğu küçülmüş kalır, alt menü yerinden oynamaz
     <main className="sahne-pg dz dzp mx-auto min-h-lvh max-w-[30rem] px-5 pb-[calc(8rem+env(safe-area-inset-bottom))]">
       {/* Yeni tasarım (2026-11-03): lacivert üstte geri, ad, "+ Sohbet", arama, Tümü · Okunmamış · Gruplar ve sabit grup kısa yolları */}
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Mesajlar">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Mesajlar")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" className="chat-back touch-manipulation" />
           <div className="min-w-0 flex-1 leading-tight">
             {/* Beta (Seyhun 2026-11-27 "Mesajlarda beta olduğu belirtilsin") */}
             {/* Beta alt satırda (2026-12-07): başlıkta 390 px telefonda "Mesajlar…" diye kesiliyordu */}
-            <h1 className="truncate text-[1.375rem] font-semibold tracking-[-.02em]">Mesajlar</h1>
+            <h1 className="truncate text-[1.375rem] font-semibold tracking-[-.02em]">{tr("Mesajlar")}</h1>
             <p className="truncate text-[0.8125rem] text-white/65">
-              <span className="mr-1.5 inline-block rounded-full border border-white/25 px-1.5 align-[1px] text-[0.625rem] font-bold uppercase tracking-[.08em] text-white/80">Beta</span>
-              {chatCount ? `${chatCount} sohbet` : "Henüz sohbet yok"}
+              <span className="mr-1.5 inline-block rounded-full border border-white/25 px-1.5 align-[1px] text-[0.625rem] font-bold uppercase tracking-[.08em] text-white/80">{tr("Beta")}</span>
+              {chatCount ? tr("{n} sohbet", { n: chatCount }) : tr("Henüz sohbet yok")}
             </p>
           </div>
           <button type="button" onClick={() => setNewOpen(true)} data-press className="btn btn-primary btn-sm shrink-0 gap-1">
             <Icon name="plus" className="size-4" />
-            Sohbet
+            {tr("Sohbet")}
           </button>
           {moreItems.length > 0 && (
-            <button ref={moreRef} type="button" onClick={() => setMore(true)} aria-label="Diğer" data-press className="btn btn-round shrink-0">
+            <button ref={moreRef} type="button" onClick={() => setMore(true)} aria-label={tr("Diğer")} data-press className="btn btn-round shrink-0">
               <Icon name="more" className="size-5" />
             </button>
           )}
@@ -191,9 +192,9 @@ export function ChatList() {
 
         <label className="ck-glass mt-4 flex h-11 items-center gap-2 rounded-2xl px-3.5">
           <Icon name="search" className="size-[1.125rem] shrink-0 text-white/55" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Ara" enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/50" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder={tr("Ara")} enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/50" />
           {q && (
-            <button type="button" onClick={() => setQ("")} aria-label="Aramayı temizle" data-press className="grid size-7 place-items-center rounded-full text-white/70">
+            <button type="button" onClick={() => setQ("")} aria-label={tr("Aramayı temizle")} data-press className="grid size-7 place-items-center rounded-full text-white/70">
               <Icon name="x" className="size-4" />
             </button>
           )}
@@ -205,7 +206,7 @@ export function ChatList() {
             ["groups", "Gruplar"],
           ].map(([k, label, n]) => (
             <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} data-press className={`${pill0} ${filter === k ? "border-white bg-white text-deep" : "ck-glass text-white"}`}>
-              {label}
+              {tr(label)}
               {n > 0 && <span className="ml-1.5 tabular-nums opacity-70">{n}</span>}
             </button>
           ))}
@@ -221,7 +222,7 @@ export function ChatList() {
                 <button key={g} type="button" onPointerDown={() => c && !c._ghost && warm(g)} onClick={() => router.push(`/messages?c=${g}`)} data-press className="ck-glass relative flex min-w-0 items-center gap-2 rounded-2xl p-2.5 text-left">
                   <Avatar icon={GROUPS[g].icon} size="size-[2.125rem]" tone="bg-white/10 text-white" />
                   <span className="min-w-0">
-                    <b className="block truncate text-[0.8125rem] font-semibold leading-tight text-white">{GROUPS[g].name}</b>
+                    <b className="block truncate text-[0.8125rem] font-semibold leading-tight text-white">{tr(GROUPS[g].name)}</b>
                     <small className={`block truncate text-[0.6875rem] ${c?.unread ? "font-semibold text-white" : "text-white/60"}`}>{at ? listTime(at) : "Yaz"}</small>
                   </span>
                   {c?.unread > 0 && !c.mutedByMe && (
@@ -237,10 +238,12 @@ export function ChatList() {
       <div className="relative -mx-5 -mt-6 space-y-6 rounded-t-[1.75rem] bg-bg px-5 pt-5">
         {denied && (
           <div className="rounded-[1.25rem] border border-line bg-warnbg px-3.5 py-3 text-[0.8125rem] leading-snug text-warn">
-            <b className="block font-semibold">Mesajlaşma henüz açılmadı</b>
-            {orgId === uid
-              ? "Firebase kuralları güncel değil. Terminalde firebase deploy --only firestore:rules çalıştır ya da Console › Firestore › Rules'dan yayınla."
-              : "Ana hesabın Firebase kurallarını güncellemesi gerekiyor. Güncellenince kişiler ve sohbetler burada görünür."}
+            <b className="block font-semibold">{tr("Mesajlaşma henüz açılmadı")}</b>
+            {tr(
+              orgId === uid
+                ? "Firebase kuralları güncel değil. Terminalde firebase deploy --only firestore:rules çalıştır ya da Console › Firestore › Rules'dan yayınla."
+                : "Ana hesabın Firebase kurallarını güncellemesi gerekiyor. Güncellenince kişiler ve sohbetler burada görünür.",
+            )}
           </div>
         )}
 
@@ -256,16 +259,16 @@ export function ChatList() {
             ))}
           </RowList>
         ) : (
-          <Empty icon="chat" title={q ? `“${q}” bulunamadı` : filter === "unread" ? "Okunmamış mesaj yok" : "Henüz sohbet yok"} />
+          <Empty icon="chat" title={q ? tr("“{q}” bulunamadı", { q }) : filter === "unread" ? "Okunmamış mesaj yok" : "Henüz sohbet yok"} />
         )}
 
         {archRows.length > 0 && (
           <section>
             <button type="button" onClick={() => setShowArch((v) => !v)} aria-expanded={showArch} data-press className="mb-1.5 flex w-full items-center justify-between gap-3 px-1">
               <span className="text-[0.8125rem] font-bold tracking-[.04em] text-mut">
-                ARŞİV<span className="ml-1.5 font-semibold tabular-nums">{archRows.length}</span>
+                {tr("ARŞİV")}<span className="ml-1.5 font-semibold tabular-nums">{archRows.length}</span>
               </span>
-              <span className="text-[0.8125rem] font-semibold text-acc">{showArch ? "Gizle" : "Göster"}</span>
+              <span className="text-[0.8125rem] font-semibold text-acc">{tr(showArch ? "Gizle" : "Göster")}</span>
             </button>
             {showArch && <ul className={listCls}>{archRows.map(row)}</ul>}
           </section>

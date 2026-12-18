@@ -17,12 +17,13 @@ import { ListHead, Row, RowList, Tag } from "@/components/ui/Row";
 import { useToast } from "@/components/ui/ToastProvider";
 import { currentAmend, kindLabel, resultState, version } from "@/lib/siteDocs";
 import { LIST_KINDS, applyList, claimDoc, siteDocBlob, waiting, checkSite, mergeSite, redoDoc, saveDocState, undoDoc, unfollowSite, watchSiteDocs } from "./raceSite";
+import { t as tr, locale } from "@/lib/i18n";
 
 const when = (at) => {
   const d = new Date(`${String(at).slice(0, 10)}T12:00:00`);
-  return `${d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} ${String(at).slice(11, 16)}`;
+  return `${d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} ${String(at).slice(11, 16)}`;
 };
-const kindText = (d) => (d.kind === "results" && resultState(d.name) ? `${kindLabel(d.kind)} (${resultState(d.name) === "kesin" ? "kesin" : "geçici"})` : d.kind === "amend" ? `${kindLabel(d.kind)} V${version(d.name)}` : kindLabel(d.kind));
+const kindText = (d) => (d.kind === "results" && resultState(d.name) ? `${tr(kindLabel(d.kind))} (${tr(resultState(d.name) === "kesin" ? "kesin" : "geçici")})` : d.kind === "amend" ? `${tr(kindLabel(d.kind))} V${version(d.name)}` : tr(kindLabel(d.kind)));
 const work = (d) => LIST_KINDS.includes(d.kind) || d.kind === "results";
 
 export function SiteDocs({ orgId, race, shown = false, onNew, onResults, onUndo, onRefresh, ready = true }) {
@@ -104,7 +105,7 @@ export function SiteDocs({ orgId, race, shown = false, onNew, onResults, onUndo,
   const merge = (to) => {
     setPick(false);
     ask({
-      title: `"${to.name || "Yarış"}" ile birleştirilsin mi?`,
+      title: tr('"{n}" ile birleştirilsin mi?', { n: to.name || tr("Yarış") }),
       text: "Belgeler, sporcu ve renk listeleri, program o yarışa taşınır; oradaki sporcular ve evrak kalır. Bu kopya yarış silinir.",
       yes: "Birleştir",
       run: async () => {
@@ -120,7 +121,7 @@ export function SiteDocs({ orgId, race, shown = false, onNew, onResults, onUndo,
     });
   };
   const stop = async () => {
-    if (!confirm("Bu yarış siteden izlenmesin mi? Alınmış belgeler kalır.")) return;
+    if (!confirm(tr("Bu yarış siteden izlenmesin mi? Alınmış belgeler kalır."))) return;
     setBusy("stop");
     try {
       await unfollowSite(race.id);
@@ -153,26 +154,26 @@ export function SiteDocs({ orgId, race, shown = false, onNew, onResults, onUndo,
         <ListHead title="Siteden belgeler" count={docs?.length || 0} />
         {amend && (
           <RowList className="mb-3">
-            <Row onClick={() => setView(amend)} title={amend.name} sub={`Geçerli ek talimat · ${when(amend.at)}`} />
+            <Row onClick={() => setView(amend)} title={amend.name} sub={`${tr("Geçerli ek talimat")} · ${when(amend.at)}`} />
           </RowList>
         )}
         <RowList>
-          {!docs?.length && <p className="py-3.5 text-[0.9375rem] text-mut">{docs ? "Henüz belge yok" : "Yükleniyor…"}</p>}
+          {!docs?.length && <p className="py-3.5 text-[0.9375rem] text-mut">{tr(docs ? "Henüz belge yok" : "Yükleniyor…")}</p>}
           {(docs || []).map((d) => (
             <div key={d.id} className="flex min-h-[3.5rem] items-center gap-2 border-t border-line py-2 first:border-t-0">
               <button type="button" data-press="row" onClick={() => setView(d)} className="min-w-0 flex-1 text-left">
                 <b className="block truncate text-[0.9375rem] font-semibold">{d.name}</b>
-                <small className="block truncate text-[0.8125rem] text-mut">{[kindText(d), when(d.at), d.state === "undone" ? "Geri alındı" : d.note].filter(Boolean).join(" · ")}</small>
+                <small className="block truncate text-[0.8125rem] text-mut">{[kindText(d), when(d.at), d.state === "undone" ? tr("Geri alındı") : d.note].filter(Boolean).join(" · ")}</small>
               </button>
-              {!d.seen && <Tag tone="gen">Yeni</Tag>}
+              {!d.seen && <Tag tone="gen">{tr("Yeni")}</Tag>}
               {d.state === "used" && d.undo && (
                 <Button variant="secondary" size="sm" full={false} className="shrink-0" loading={busy === d.id} onClick={() => undo(d)}>
-                  Geri al
+                  {tr("Geri al")}
                 </Button>
               )}
               {d.state === "undone" && work(d) && (
                 <Button variant="secondary" size="sm" full={false} className="shrink-0" loading={busy === d.id} onClick={() => redo(d)}>
-                  Yeniden işle
+                  {tr("Yeniden işle")}
                 </Button>
               )}
             </div>
@@ -180,14 +181,14 @@ export function SiteDocs({ orgId, race, shown = false, onNew, onResults, onUndo,
         </RowList>
         <div className="mt-3 flex gap-2">
           <Button variant="secondary" full loading={busy === "check"} onClick={check}>
-            Şimdi bak
+            {tr("Şimdi bak")}
           </Button>
           <Button variant="secondary" full loading={busy === "stop"} onClick={stop}>
-            İzlemeyi bırak
+            {tr("İzlemeyi bırak")}
           </Button>
         </div>
         <Button variant="secondary" full className="mt-2" onClick={() => setPick(true)}>
-          Yarışımla birleştir
+          {tr("Yarışımla birleştir")}
         </Button>
         <RacePickSheet open={pick} onClose={() => setPick(false)} orgId={orgId} title="Hangi yarışınla birleşsin?" near={race.startDate} skip={race.id} onPick={merge} />
       </section>

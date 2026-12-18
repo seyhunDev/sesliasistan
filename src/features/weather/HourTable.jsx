@@ -7,6 +7,7 @@ import { colorOf } from "@/lib/windMap";
 import { PLACE, getPlace, knColor, mmTone, sky, skyTone } from "./weather";
 import { STEP, hourCols, markAt, mmText } from "./hourCols";
 import { useWindObs } from "./useWindObs";
+import { t as tr } from "@/lib/i18n";
 
 const YMD = new Intl.DateTimeFormat("en-CA", { timeZone: PLACE.tz });
 const HOUR = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: PLACE.tz });
@@ -64,7 +65,7 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
           <div className="py-1">
           {labels.map(([a, b, o], i) => (
             <div key={i} className={`flex h-7 items-center whitespace-nowrap pl-3 pr-2 text-[0.6875rem] font-semibold ${o ? "text-[color:var(--ht-obs)]" : "text-[color:var(--ht-mut)]"}`}>
-              {a}
+              {a ? tr(a) : a}
               {b && <small className="ml-0.5 text-[0.625rem] font-medium opacity-75">{b}</small>}
             </div>
           ))}
@@ -144,10 +145,10 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
         </div>
       </div>
       {anyObs && (
-        <p className="mt-1.5 flex flex-nowrap gap-3 whitespace-nowrap px-1 text-[0.6875rem] text-[color:var(--ht-mut)]" aria-label="Tablo açıklaması">
+        <p className="mt-1.5 flex flex-nowrap gap-3 whitespace-nowrap px-1 text-[0.6875rem] text-[color:var(--ht-mut)]" aria-label={tr("Tablo açıklaması")}>
           <span className="inline-flex items-center gap-1.5">
             <i className="inline-block size-2 rounded-full bg-[color:var(--ht-obs)]" />
-            {`Ölçülen: ${ob?.station?.name ? `${ob.station.name} istasyonu` : "en yakın istasyon"}`}
+            {`${tr("Ölçülen")}: ${ob?.station?.name ? tr("{n} istasyonu", { n: ob.station.name }) : tr("en yakın istasyon")}`}
           </span>
         </p>
       )}

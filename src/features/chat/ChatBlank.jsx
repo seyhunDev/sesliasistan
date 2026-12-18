@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { GROUPS, kindOf } from "@/lib/kinds";
 import { dmId, toMs, useChat } from "./ChatProvider";
 import { Avatar, isOnline, listTime } from "./bits";
+import { t as tr } from "@/lib/i18n";
 
 // İki bölmede (Mac ve yatay iPad) sohbet seçili değilken sağ taraf: sabit gruplar ve yazışılabilen kişiler; dokununca o sohbet
 // açılır (Seyhun 2026-11-13 onaylı örnek). Telefonda görünmez (globals.css MESAJLAR .chat-blank).
@@ -14,7 +15,7 @@ export function ChatBlank() {
   const size = (g) => people.filter((p) => p.role !== "owner" && GROUPS[g].has(kindOf(p))).length;
   return (
     <div className="mx-auto flex w-full max-w-[44rem] flex-col gap-6 px-10 pb-10 pt-[calc(3.5rem+env(safe-area-inset-top))]">
-      <h2 className="text-[1.5rem] font-semibold tracking-[-.02em]">Kime yazacaksın?</h2>
+      <h2 className="text-[1.5rem] font-semibold tracking-[-.02em]">{tr("Kime yazacaksın?")}</h2>
       {groupIds.length > 0 && (
         <div className="grid grid-cols-3 gap-2.5">
           {groupIds.map((g) => {
@@ -38,7 +39,7 @@ export function ChatBlank() {
             <li key={p.uid}>
               <button type="button" onClick={() => go(dmId(uid, p.uid))} data-press className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl py-1.5">
                 <Avatar name={p.name} photo={p.photo} online={isOnline(p)} size="size-14" />
-                <span className="w-full truncate px-1 text-center text-[0.8125rem] font-medium">{(p.name || "Kişi").split(" ")[0]}</span>
+                <span className="w-full truncate px-1 text-center text-[0.8125rem] font-medium">{(p.name || tr("Kişi")).split(" ")[0]}</span>
               </button>
             </li>
           ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { colorOf } from "@/lib/windMap";
+import { t as tr } from "@/lib/i18n";
 
 // Rüzgâr şeridi: günün rüzgârı tek dalga (Seyhun 2026-11-06 "o üst hava durumu süper, farklı bir tasarım", örnek ana-sayfa/hava-serit.html).
 // Ana sayfa, hava sayfası, yarış havası ve canlı ekran hep bu bileşeni kullanır; yalnız konumun satırları (rows: dayHours / loadRaceDay) farklıdır.
@@ -40,7 +41,7 @@ export function WindRibbon({ rows, nowH = -1, radar = null, tone = "sky", win = 
   const from = nowH >= 0 && nowH <= 18 ? Math.max(6, nowH - 1) : 6;
   const hrs = (rows || []).filter((r) => +r.hh >= from && +r.hh <= 23 && r.wind != null);
   // Veri yokken de aynı yükseklik (ana sayfada zıplama olmasın; Seyhun 2026-11-06 "oynamayı istemiyorum")
-  if (hrs.length < 4) return <div data-wind-ribbon="empty" className={`grid place-items-center text-[0.8125rem] text-[color:var(--wr-mut,rgba(255,255,255,.75))] ${className}`} style={{ minHeight: h + 92, ...(tone === "light" ? {} : { color: "rgba(255,255,255,.75)" }) }}>Bu gün için saatlik rüzgâr yok</div>;
+  if (hrs.length < 4) return <div data-wind-ribbon="empty" className={`grid place-items-center text-[0.8125rem] text-[color:var(--wr-mut,rgba(255,255,255,.75))] ${className}`} style={{ minHeight: h + 92, ...(tone === "light" ? {} : { color: "rgba(255,255,255,.75)" }) }}>{tr("Bu gün için saatlik rüzgâr yok")}</div>;
   const n = hrs.length;
   const max = Math.max(MIN_MAX, ...hrs.map((r) => r.gust ?? r.wind)) * 1.08;
   const X = (i) => ((i + 0.5) / n) * 100;
@@ -73,7 +74,7 @@ export function WindRibbon({ rows, nowH = -1, radar = null, tone = "sky", win = 
         {rain && (
           <span
             data-rain-span={rain.here ? "here" : "near"}
-            aria-label={rain.here ? "Burada yağmur bekleniyor" : "Yağmur çevreden geçecek"}
+            aria-label={tr(rain.here ? "Burada yağmur bekleniyor" : "Yağmur çevreden geçecek")}
             className="absolute top-0 bottom-0 rounded-xl border border-dashed border-[#7db4ff]/70 bg-[#7db4ff]/25"
             style={{ left: `${(ri0 / n) * 100}%`, width: `${((ri1 - ri0 + 1) / n) * 100}%` }}
           >
@@ -120,9 +121,9 @@ export function WindRibbon({ rows, nowH = -1, radar = null, tone = "sky", win = 
       </div>
       {legend && (
         <div className="mt-1.5 flex items-center gap-1.5 text-[0.625rem] text-[color:var(--wr-mut)]" aria-hidden="true">
-          sakin
+          {tr("sakin")}
           <i className="h-1.5 flex-1 rounded-full" style={{ background: `linear-gradient(90deg,${[0, 5, 9, 13, 17, 22, 28, 34].map((k) => colorOf(k)).join(",")})` }} />
-          çok sert
+          {tr("çok sert")}
         </div>
       )}
     </div>

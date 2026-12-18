@@ -3,6 +3,7 @@
 
 // Varsayılan konum; kişi Ayarlar › Hava durumu konumu'ndan il/ilçe seçebilir (cihazda ve profilde saklanır)
 import { WX_MODEL } from "@/lib/wxModel";
+import { getLang } from "@/lib/i18n";
 export const PLACE = { name: "Dikili", region: "İzmir", lat: 39.0717, lon: 26.8886, tz: "Europe/Istanbul" };
 const TTL = 30 * 60e3;
 const KEY = "sa-weather";
@@ -132,6 +133,13 @@ export function sky(code, day = true) {
   if (code >= 95) return { label: "Gök gürültülü", icon: "storm" };
   return { label: "—", icon: "cloud" };
 }
+
+// Ekranda gök: seçili dilde (Türkçe "Açık" ayarlardaki "Açık" ile karışmasın diye sözlük burada); ses ve özetler sky().label ile Türkçe
+const SKY_EN = { Açık: "Clear", "Az bulutlu": "Mostly clear", "Parçalı bulutlu": "Partly cloudy", Kapalı: "Overcast", Sisli: "Fog", Çisenti: "Drizzle", Yağmurlu: "Rain", Kar: "Snow", "Sağanak yağış": "Showers", "Kar sağanağı": "Snow showers", "Gök gürültülü": "Thunderstorm" };
+export const skyLabel = (code, day = true) => {
+  const l = sky(code, day).label;
+  return getLang() === "en" ? SKY_EN[l] || l : l;
+};
 
 // Hava simgesinin rengi (ana sayfa hava satırı ve rüzgâr grafiğindeki saat simgeleri): güneş sarı, ay gri-mavi, bulut gri, yağmur mavi…
 const SKY_TONE = { sun: "text-[#d39a2c]", moon: "text-[#7f8daa]", cloudSun: "text-[#c9953a]", cloud: "text-[#8a9099]", fog: "text-[#8a9099]", rain: "text-[#4f7fae]", storm: "text-[#5d6f9e]", snow: "text-[#7fa6c9]" };

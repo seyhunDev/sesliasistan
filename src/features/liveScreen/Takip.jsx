@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
+import { t as tr } from "@/lib/i18n";
 
 // Yarış takibi (Seyhun 2026-12-07 örnek FTra1aLDZYuPLVmjj1RHtm): Yarış Yönet › ⋯ › Takip açılan yarışlar herkesin ana sayfasında ve
 // Yarışlar'ın üstünde. İzle (Seyhun 2026-12-08, örnek 9q2sBpkUqu1t8yueENhNFx): yarışı yöneten → Yarış Yönet; sporcu → tekne ekranı
@@ -34,7 +35,7 @@ export function useTakipState(ms = 60e3) {
   return { list: list || [], ready: list !== null };
 }
 export const takipForget = () => memo.clear();
-const sub = (r) => (r.live ? `Canlı${r.now ? ` · ${r.now} yarışta` : ""}` : r.today ? "Bugün" : [r.place, r.startDate].filter(Boolean).join(" · "));
+const sub = (r) => (r.live ? `${tr("Canlı")}${r.now ? ` · ${tr("{n} yarışta", { n: r.now })}` : ""}` : r.today ? tr("Bugün") : [r.place, r.startDate].filter(Boolean).join(" · "));
 
 // Aynı yarış mı (takip satırı ↔ kendi yarış listesi): aynı kimlik ya da aynı ad + başlangıç günü (başka kulübün kendi kaydı)
 const low = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
@@ -58,8 +59,8 @@ export function TakipBolum({ detail = null }) {
   const list = useTakip();
   if (!list.length) return null;
   return (
-    <section className="tk-sec" aria-label="Canlı yarışlar">
-      <p className="tk-lab">Canlı</p>
+    <section className="tk-sec" aria-label={tr("Canlı yarışlar")}>
+      <p className="tk-lab">{tr("Canlı")}</p>
       <TakipSatirlar list={list} detail={detail} />
     </section>
   );
@@ -69,7 +70,7 @@ function TakipSatirlar({ list, detail = null }) {
   const k = profile?.kind;
   const admin = isVeloraAdmin(profile?.email);
   const href = (id) => (admin ? `/yaris?r=${id}` : k === "athlete" || k === "student" || k === "parent" ? `/bilgi?yaris=${id}` : `/yaris/izle?r=${id}`);
-  const go = admin ? "Yönet" : "İzle";
+  const go = tr(admin ? "Yönet" : "İzle");
   return list.map((r) => {
     const d = detail?.(r) || null;
     const body = (

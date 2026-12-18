@@ -26,6 +26,7 @@ import { uploadChatFile } from "./chatUpload";
 import { VOICE_MAX_SEC, fileLabel, secText, sizeText, voiceType } from "@/lib/chatFile";
 import { chatPlanCommand, planFile } from "@/lib/chatPlan";
 import { ChatPlanHint, PlanPickSheet, addPlans, readPlans, undoPlans } from "./ChatPlan";
+import { t as tr } from "@/lib/i18n";
 
 const PAGE = 50;
 const EDIT_MS = 15 * 60e3; // kendi mesajını düzenleme süresi (kural da aynı)
@@ -463,7 +464,7 @@ export function ChatView({ cid }) {
     if (!s.items?.length) return toast("Bu dosyada tarihli bir şey bulamadım.");
     const n = await addPlans({ saveDrafts, items: s.items, ref: `${cid}/${m.id}`, mid: m.id, by: uid });
     if (n < 0) return toast("Planlar eklenemedi, tekrar dene.");
-    toast(`${n} plan eklendi`, { action: { label: "Geri al", onClick: () => undoMsgPlans(m) } });
+    toast(tr("{n} plan eklendi", { n }), { action: { label: "Geri al", onClick: () => undoMsgPlans(m) } });
   }
   // Mesaj menüsü › Plana ekle: bulunanlar pencerede seçilir
   async function planFromMenu(m) {
@@ -482,7 +483,7 @@ export function ChatView({ cid }) {
     const n = await addPlans({ saveDrafts, items, ref: `${cid}/${m.id}`, mid: m.id, by: uid });
     if (n < 0) return toast("Planlar eklenemedi, tekrar dene.");
     setPlanPick(null);
-    toast(`${n} plan eklendi`, { action: { label: "Geri al", onClick: () => undoMsgPlans(m) } });
+    toast(tr("{n} plan eklendi", { n }), { action: { label: "Geri al", onClick: () => undoMsgPlans(m) } });
   }
 
   const createOf = () => (chat.type === "dm" ? { type: "dm", members: [...chat.members].sort() } : { type: "team" });
@@ -563,12 +564,12 @@ export function ChatView({ cid }) {
     .map(([u]) => personName(u).split(" ")[0]);
   const sub = typers.length
     ? chat.type === "dm"
-      ? "yazıyor…"
-      : `${typers.join(", ")} yazıyor…`
+      ? tr("yazıyor…")
+      : tr("{n} yazıyor…", { n: typers.join(", ") })
     : chat?.type === "dm"
       ? seenText(otherP?.lastSeen)
       : GROUPS[cid]
-        ? `${members.length} kişi`
+        ? tr("{n} kişi", { n: members.length })
         : members.map((m) => personName(m).split(" ")[0]).join(", ");
   // Okundu / iletildi: herkes okuduysa mavi çift tik, herkese ulaştıysa gri çift tik (okumak iletilmeyi de kapsar)
   const readBy = (o) => chat?.read?.[o] || 0;
@@ -577,12 +578,12 @@ export function ChatView({ cid }) {
   const gotAll = (m) => others.length > 0 && others.every((o) => gotBy(o) >= (m.n || 0));
   const lastMine = [...msgs].reverse().find((m) => m.by === uid && !m.deleted);
   const statusLine = (m) => {
-    if (!m || m.pending || !m.n) return m?.pending ? "Gönderiliyor…" : "";
+    if (!m || m.pending || !m.n) return m?.pending ? tr("Gönderiliyor…") : "";
     const readers = others.filter((o) => readBy(o) >= m.n);
-    if (chat?.type === "dm") return readers.length ? "Okundu" : gotAll(m) ? "İletildi" : "Gönderildi";
-    if (readAll(m)) return "Herkes okudu";
-    if (readers.length) return `${readers.length} kişi okudu`;
-    return gotAll(m) ? "İletildi" : "Gönderildi";
+    if (chat?.type === "dm") return tr(readers.length ? "Okundu" : gotAll(m) ? "İletildi" : "Gönderildi");
+    if (readAll(m)) return tr("Herkes okudu");
+    if (readers.length) return tr("{n} kişi okudu", { n: readers.length });
+    return tr(gotAll(m) ? "İletildi" : "Gönderildi");
   };
   const firstUnread = divider ? msgs.findIndex((m) => m.id === divider) : -1;
 
@@ -597,9 +598,9 @@ export function ChatView({ cid }) {
     return (
       <main className="sahne-pg dz dzp mx-auto grid min-h-dvh max-w-[30rem] place-items-center px-6 text-center">
         <div>
-          <p className="text-[0.9375rem] text-mut">Bu sohbet bulunamadı ya da artık üyesi değilsin.</p>
+          <p className="text-[0.9375rem] text-mut">{tr("Bu sohbet bulunamadı ya da artık üyesi değilsin.")}</p>
           <button type="button" onClick={() => router.replace("/messages")} data-press className="btn btn-primary mt-4">
-            Mesajlara dön
+            {tr("Mesajlara dön")}
           </button>
         </div>
       </main>
@@ -623,15 +624,15 @@ export function ChatView({ cid }) {
             </span>
           </button>
           {chat.type === "dm" && otherP && startCall && canCall(myKind, otherP.role === "owner" ? "owner" : kindOf(otherP)) && (
-            <button type="button" onClick={() => startCall(chat.other)} disabled={busy} aria-label="Sesli ara" data-press className="btn btn-icon size-10 shrink-0 text-acc">
+            <button type="button" onClick={() => startCall(chat.other)} disabled={busy} aria-label={tr("Sesli ara")} data-press className="btn btn-icon size-10 shrink-0 text-acc">
               <Icon name="phone" className="size-5" />
             </button>
           )}
-          <button type="button" onClick={openInfo} aria-label="Sohbet ayarları" data-press className="chat-info-btn btn btn-icon size-10 shrink-0 text-mut">
+          <button type="button" onClick={openInfo} aria-label={tr("Sohbet ayarları")} data-press className="chat-info-btn btn btn-icon size-10 shrink-0 text-mut">
             <Icon name="sliders" className="size-5" />
           </button>
           <button type="button" onClick={openInfo} aria-pressed={panel} data-press className={`chat-info-txt btn btn-sm mr-1 shrink-0 ${panel ? "btn-primary" : "btn-secondary"}`}>
-            Bilgi
+            {tr("Bilgi")}
           </button>
         </header>
 
@@ -641,11 +642,11 @@ export function ChatView({ cid }) {
             <button type="button" onClick={goPinned} className="flex min-w-0 flex-1 items-center gap-2 text-left">
               <Icon name="pushpin" className="size-4 shrink-0 text-acc" />
               <span className="min-w-0">
-                <b className="block text-[0.6875rem] font-semibold text-acc">Sabitlenen mesaj</b>
+                <b className="block text-[0.6875rem] font-semibold text-acc">{tr("Sabitlenen mesaj")}</b>
                 <span className="block truncate text-[0.8125rem]">{chat.pinned.text}</span>
               </span>
             </button>
-            <button type="button" onClick={() => pin(cid, null)} aria-label="Sabitlemeyi kaldır" data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
+            <button type="button" onClick={() => pin(cid, null)} aria-label={tr("Sabitlemeyi kaldır")} data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
               <Icon name="x" className="size-4" />
             </button>
           </div>
@@ -661,7 +662,7 @@ export function ChatView({ cid }) {
         >
         <div ref={box} className={`relative flex min-h-full flex-col justify-end px-3.5 pb-3 pt-2 ${raw && !cached ? "msgs-in" : ""}`}>
           {all.length >= lim && (
-            <div className="flex justify-center py-2" aria-label="Önceki mesajlar yükleniyor">
+            <div className="flex justify-center py-2" aria-label={tr("Önceki mesajlar yükleniyor")}>
               <Loader size="sm" className="text-mut" />
             </div>
           )}
@@ -677,8 +678,8 @@ export function ChatView({ cid }) {
             // Geniş kutu: iki cümle de dar alanda gereksiz yere alt satıra kaymasın (Seyhun, 2026-10-20)
             <div className="mx-auto mt-10 w-full max-w-[24rem] rounded-2xl bg-card px-3 py-3 text-center text-[0.8125rem] leading-snug text-mut shadow-sm">
               <Icon name="chat" className="mx-auto mb-1.5 size-5 text-acc" />
-              <span className="block text-balance">{chat.type === "dm" ? `${chat.title} ile mesajlaşmaya başla.` : GROUPS[cid] ? `${GROUPS[cid].name} grubu: yazdığını gruptaki herkes görür.` : "Grup sohbeti: yazdığını gruptaki herkes görür."}</span>
-              <span className="block text-balance">Mesajları yalnızca bu sohbetteki kişiler görebilir.</span>
+              <span className="block text-balance">{chat.type === "dm" ? tr("{n} ile mesajlaşmaya başla.", { n: chat.title }) : GROUPS[cid] ? tr("{n} grubu: yazdığını gruptaki herkes görür.", { n: tr(GROUPS[cid].name) }) : tr("Grup sohbeti: yazdığını gruptaki herkes görür.")}</span>
+              <span className="block text-balance">{tr("Mesajları yalnızca bu sohbetteki kişiler görebilir.")}</span>
             </div>
           )}
           {msgs.map((m, i) => {
@@ -692,7 +693,7 @@ export function ChatView({ cid }) {
             const showName = !mine && chat.type !== "dm" && head;
             const meta = (
               <>
-                {m.editedAt && !m.deleted && <span className="mr-0.5 italic">düzenlendi</span>}
+                {m.editedAt && !m.deleted && <span className="mr-0.5 italic">{tr("düzenlendi")}</span>}
                 {chat.pinned?.id === m.id && <Icon name="pushpin" className="size-3" />}
                 {hm(m.at)}
                 {mine && !m.deleted && <Ticks read={readAll(m)} delivered={gotAll(m)} pending={m.pending} />}
@@ -707,7 +708,7 @@ export function ChatView({ cid }) {
                 )}
                 {i === firstUnread && (
                   <p className="my-3 flex items-center gap-2 text-[0.6875rem] font-semibold text-acc">
-                    <span className="h-px flex-1 bg-acc/30" /> Okunmamış mesajlar <span className="h-px flex-1 bg-acc/30" />
+                    <span className="h-px flex-1 bg-acc/30" /> {tr("Okunmamış mesajlar")} <span className="h-px flex-1 bg-acc/30" />
                   </p>
                 )}
                 <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${head ? "mt-3" : "mt-[3px]"}`}>
@@ -732,13 +733,13 @@ export function ChatView({ cid }) {
                       {showName && <span className={`mb-0.5 block text-[0.8125rem] font-semibold ${toneOf(m.by)}`}>{personName(m.by)}</span>}
                       {m.replyTo && !m.deleted && (
                         <span className={`mb-1 block rounded-lg border-l-[3px] px-2 py-1 text-[0.8125rem] ${mine ? "border-white/70 bg-white/15" : "border-acc bg-bg"}`}>
-                          <b className="block text-[0.75rem] font-semibold">{m.replyTo.by === uid ? "Sen" : personName(m.replyTo.by)}</b>
+                          <b className="block text-[0.75rem] font-semibold">{m.replyTo.by === uid ? tr("Sen") : personName(m.replyTo.by)}</b>
                           <span className="line-clamp-2 opacity-90">{m.replyTo.text || "(ek)"}</span>
                         </span>
                       )}
                       {m.deleted ? (
                         <span className="flex items-center gap-1.5 italic opacity-70">
-                          <Icon name="x" className="size-3.5" /> Bu mesaj silindi
+                          <Icon name="x" className="size-3.5" /> {tr("Bu mesaj silindi")}
                         </span>
                       ) : (
                         <>
@@ -784,7 +785,7 @@ export function ChatView({ cid }) {
         </div>
 
         {newBelow > 0 && (
-          <button type="button" onClick={toBottom} aria-label={`${newBelow} yeni mesaj, en alta git`} className="pop-btn absolute bottom-[calc(var(--composer-h,4rem)+0.75rem)] right-3 z-20 grid size-11 place-items-center rounded-full bg-card text-acc shadow-[0_4px_14px_-4px_rgba(38,40,44,.35)] ring-1 ring-line">
+          <button type="button" onClick={toBottom} aria-label={tr("{n} yeni mesaj, en alta git", { n: newBelow })} className="pop-btn absolute bottom-[calc(var(--composer-h,4rem)+0.75rem)] right-3 z-20 grid size-11 place-items-center rounded-full bg-card text-acc shadow-[0_4px_14px_-4px_rgba(38,40,44,.35)] ring-1 ring-line">
             <Icon name="chev" className="size-5 rotate-90" />
             <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-acc px-1 text-[0.6875rem] font-bold tabular-nums text-white">{newBelow > 99 ? "99+" : newBelow}</span>
           </button>
@@ -797,10 +798,10 @@ export function ChatView({ cid }) {
             <div className="mb-2 flex items-center gap-2 rounded-xl bg-card px-3 py-2 shadow-sm">
               <Icon name="edit" className="size-4 shrink-0 text-acc" />
               <span className="min-w-0 flex-1">
-                <b className="block text-[0.75rem] font-semibold text-acc">Mesajı düzenle</b>
+                <b className="block text-[0.75rem] font-semibold text-acc">{tr("Mesajı düzenle")}</b>
                 <span className="block truncate text-[0.8125rem] text-mut">{editing.text}</span>
               </span>
-              <button type="button" onClick={cancelEdit} aria-label="Düzenlemeyi bırak" data-press className="btn btn-icon btn-sm size-8 text-mut">
+              <button type="button" onClick={cancelEdit} aria-label={tr("Düzenlemeyi bırak")} data-press className="btn btn-icon btn-sm size-8 text-mut">
                 <Icon name="x" className="size-4" />
               </button>
             </div>
@@ -808,10 +809,10 @@ export function ChatView({ cid }) {
           {replyTo && (
             <div className="mb-2 flex items-center gap-2 rounded-xl bg-card px-3 py-2 shadow-sm">
               <span className="min-w-0 flex-1 border-l-[3px] border-acc pl-2">
-                <b className="block text-[0.75rem] font-semibold text-acc">{replyTo.by === uid ? "Kendine yanıt" : `${personName(replyTo.by)} yanıtlanıyor`}</b>
+                <b className="block text-[0.75rem] font-semibold text-acc">{replyTo.by === uid ? tr("Kendine yanıt") : tr("{n} yanıtlanıyor", { n: personName(replyTo.by) })}</b>
                 <span className="block truncate text-[0.8125rem] text-mut">{replyTo.text || fileLabel(replyTo.file)}</span>
               </span>
-              <button type="button" onClick={() => setReplyTo(null)} aria-label="Yanıtı kaldır" data-press className="btn btn-icon btn-sm size-8 text-mut">
+              <button type="button" onClick={() => setReplyTo(null)} aria-label={tr("Yanıtı kaldır")} data-press className="btn btn-icon btn-sm size-8 text-mut">
                 <Icon name="x" className="size-4" />
               </button>
             </div>
@@ -828,7 +829,7 @@ export function ChatView({ cid }) {
             </div>
           )}
           {replies.length > 0 && (
-            <div className="fade-in -mx-2.5 mb-1.5 flex gap-1.5 overflow-x-auto px-2.5 py-1 [scrollbar-width:none]" aria-label="Hazır yanıtlar">
+            <div className="fade-in -mx-2.5 mb-1.5 flex gap-1.5 overflow-x-auto px-2.5 py-1 [scrollbar-width:none]" aria-label={tr("Hazır yanıtlar")}>
               {replies.map((r) => (
                 <button
                   key={r}
@@ -852,11 +853,11 @@ export function ChatView({ cid }) {
             focus={focus}
             examples={["Bu sohbeti özetle", "Bundan görev çıkar", "Yarın 9'da iskelede olalım yaz"]}
             sendIcon={editing ? "check" : "up"}
-            sendLabel={editing ? "Düzenlemeyi kaydet" : "Gönder"}
+            sendLabel={tr(editing ? "Düzenlemeyi kaydet" : "Gönder")}
             orb={CHAT_AI}
             leading={
               !editing && (
-                <button type="button" onClick={() => setAttach(true)} aria-label="Ekle: fotoğraf, dosya, sesli mesaj" data-press className="btn btn-icon shrink-0 text-acc">
+                <button type="button" onClick={() => setAttach(true)} aria-label={tr("Ekle: fotoğraf, dosya, sesli mesaj")} data-press className="btn btn-icon shrink-0 text-acc">
                   <Icon name="plus" className="size-6" />
                 </button>
               )
@@ -904,13 +905,13 @@ export function ChatView({ cid }) {
             <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl bg-bg">
               <li>
                 <button type="button" onClick={() => (startReply(act), setAct(null))} className={ACT}>
-                  <Icon name="chat" className="size-5" /> Yanıtla
+                  <Icon name="chat" className="size-5" /> {tr("Yanıtla")}
                 </button>
               </li>
               {canPlan && planFile(act.file) && !act.pending && (
                 <li>
                   <button type="button" onClick={() => (planFromMenu(act), setAct(null))} className={ACT}>
-                    <Icon name="cal" className="size-5" /> Plana ekle
+                    <Icon name="cal" className="size-5" /> {tr("Plana ekle")}
                   </button>
                 </li>
               )}
@@ -923,25 +924,25 @@ export function ChatView({ cid }) {
                   }}
                   className={ACT}
                 >
-                  <Icon name="note" className="size-5" /> Kopyala
+                  <Icon name="note" className="size-5" /> {tr("Kopyala")}
                 </button>
               </li>}
               <li>
                 <button type="button" onClick={() => (pin(cid, chat.pinned?.id === act.id ? null : act), setAct(null))} className={ACT}>
-                  <Icon name="pushpin" className="size-5" /> {chat.pinned?.id === act.id ? "Sabitlemeyi kaldır" : "Sabitle"}
+                  <Icon name="pushpin" className="size-5" /> {tr(chat.pinned?.id === act.id ? "Sabitlemeyi kaldır" : "Sabitle")}
                 </button>
               </li>
               {act.by === uid && act.text && now.getTime() - toMs(act.at) < EDIT_MS && (
                 <li>
                   <button type="button" onClick={() => (startEdit(act), setAct(null))} className={ACT}>
-                    <Icon name="edit" className="size-5" /> Düzenle
+                    <Icon name="edit" className="size-5" /> {tr("Düzenle")}
                   </button>
                 </li>
               )}
               {!act.pending && (
                 <li>
                   <button type="button" onClick={() => (remove(chat, act), setAct(null), toast(owner ? "Mesaj arşive kaldırıldı, kimse görmüyor" : "Mesaj senden kaldırıldı"))} className={`${ACT} text-rec`}>
-                    <Icon name="trash" className="size-5" /> {owner ? "Sil (arşive kaldır)" : "Benden kaldır"}
+                    <Icon name="trash" className="size-5" /> {tr(owner ? "Sil (arşive kaldır)" : "Benden kaldır")}
                   </button>
                 </li>
               )}
@@ -951,7 +952,7 @@ export function ChatView({ cid }) {
               <div className="mt-3 space-y-1 px-1 text-[0.75rem] text-mut">
                 <p>Gönderildi · {hm(act.at)}</p>
                 {chat.type === "dm" ? (
-                  <p>{readAll(act) ? "Okundu" : gotAll(act) ? "İletildi, henüz okunmadı" : "Henüz iletilmedi"}</p>
+                  <p>{tr(readAll(act) ? "Okundu" : gotAll(act) ? "İletildi, henüz okunmadı" : "Henüz iletilmedi")}</p>
                 ) : (
                   <>
                     {others.some((o) => readBy(o) >= act.n) && <p>Okudu: {others.filter((o) => readBy(o) >= act.n).map((o) => personName(o).split(" ")[0]).join(", ")}</p>}
@@ -968,7 +969,7 @@ export function ChatView({ cid }) {
       {/* Arşiv: ana hesap herkesten kaldırdıklarını ve kendi gizlediklerini görür; diğerleri yalnız kendi gizlediklerini */}
       <Sheet open={archOpen && archived.length > 0} onClose={() => (setArchOpen(false), setPurgeAsk(""))} title="Arşivdeki mesajlar">
         <p className="mb-2 px-1 text-[0.8125rem] leading-snug text-mut">
-          {owner ? "Arşivdeki mesajları sohbette kimse görmez. Geri alabilir ya da kalıcı silebilirsin." : "Bu mesajları yalnız sen görmüyorsun. Geri alınca sohbette yeniden görünür."}
+          {tr(owner ? "Arşivdeki mesajları sohbette kimse görmez. Geri alabilir ya da kalıcı silebilirsin." : "Bu mesajları yalnız sen görmüyorsun. Geri alınca sohbette yeniden görünür.")}
         </p>
         <ul className="space-y-2">
           {[...archived].reverse().map((m) => {
@@ -976,13 +977,13 @@ export function ChatView({ cid }) {
             return (
               <li key={m.id} className="rounded-2xl bg-bg px-3 py-2.5">
                 <p className="text-[0.75rem] text-mut">
-                  {m.by === uid ? "Sen" : personName(m.by)} · {dayText(m.at)} {hm(m.at)}
-                  {owner && <span className="ml-1.5 rounded-full bg-card px-1.5 py-0.5 text-[0.6875rem]">{all ? "Herkesten" : "Yalnız senden"}</span>}
+                  {m.by === uid ? tr("Sen") : personName(m.by)} · {dayText(m.at)} {hm(m.at)}
+                  {owner && <span className="ml-1.5 rounded-full bg-card px-1.5 py-0.5 text-[0.6875rem]">{tr(all ? "Herkesten" : "Yalnız senden")}</span>}
                 </p>
                 <p className="mt-0.5 whitespace-pre-wrap text-[0.875rem] [overflow-wrap:anywhere]">{m.text || fileLabel(m.file) || "(boş mesaj)"}</p>
                 <div className="mt-2 flex gap-2">
                   <button type="button" onClick={() => restore(cid, m).then((ok) => toast(ok ? "Mesaj geri geldi" : "Geri alınamadı"))} data-press className="btn btn-secondary btn-sm flex-1 text-acc">
-                    Geri al
+                    {tr("Geri al")}
                   </button>
                   {all && (
                     <button
@@ -990,7 +991,7 @@ export function ChatView({ cid }) {
                       onClick={() => (purgeAsk === m.id ? (setPurgeAsk(""), purge(cid, m).then((ok) => toast(ok ? "Mesaj kalıcı silindi" : "Silinemedi"))) : setPurgeAsk(m.id))}
                       className={`h-9 flex-1 rounded-xl text-[0.8125rem] font-semibold ${purgeAsk === m.id ? "bg-rec text-white" : "bg-card text-rec ring-1 ring-line"}`}
                     >
-                      {purgeAsk === m.id ? "Emin misin? Sil" : "Kalıcı sil"}
+                      {tr(purgeAsk === m.id ? "Emin misin? Sil" : "Kalıcı sil")}
                     </button>
                   )}
                 </div>
@@ -1007,10 +1008,10 @@ export function ChatView({ cid }) {
       <Sheet open={attach} onClose={() => setAttach(false)} title="Gönder">
         <div className="grid grid-cols-4 gap-2 pb-3">
           {[
-            ["image", "Fotoğraf", () => pickPhoto.current?.click()],
-            ["camera", "Kamera", () => pickCam.current?.click()],
-            ["paperclip", "Dosya", () => pickFile.current?.click()],
-            ["mic", "Sesli mesaj", startVoice],
+            ["image", tr("Fotoğraf"), () => pickPhoto.current?.click()],
+            ["camera", tr("Kamera"), () => pickCam.current?.click()],
+            ["paperclip", tr("Dosya"), () => pickFile.current?.click()],
+            ["mic", tr("Sesli mesaj"), startVoice],
           ].map(([icon, label, go]) => (
             <button key={label} type="button" onClick={go} className="flex flex-col items-center gap-1.5 rounded-2xl py-2">
               <span className="grid size-14 place-items-center rounded-full bg-acc/10 text-acc">
@@ -1031,10 +1032,10 @@ export function ChatView({ cid }) {
           </span>
           <div className="grid w-full grid-cols-2 gap-2">
             <button type="button" onClick={() => stopVoice(false)} data-press className="btn btn-secondary">
-              Vazgeç
+              {tr("Vazgeç")}
             </button>
             <button type="button" onClick={() => stopVoice(true)} data-press className="btn btn-primary">
-              Gönder
+              {tr("Gönder")}
             </button>
           </div>
         </div>
@@ -1054,7 +1055,7 @@ function FileBody({ f, mine }) {
     return (
       <a href={f.url} target="_blank" rel="noreferrer" onClick={stop} className="-mx-1.5 mb-1 mt-0.5 block overflow-hidden rounded-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={f.url} alt="Fotoğraf" loading="lazy" className="block max-h-80 w-full max-w-[16rem] bg-line object-cover" style={f.w && f.h ? { aspectRatio: `${f.w} / ${f.h}` } : undefined} />
+        <img src={f.url} alt={tr("Fotoğraf")} loading="lazy" className="block max-h-80 w-full max-w-[16rem] bg-line object-cover" style={f.w && f.h ? { aspectRatio: `${f.w} / ${f.h}` } : undefined} />
       </a>
     );
   if (f.kind === "voice")
@@ -1068,7 +1069,7 @@ function FileBody({ f, mine }) {
     <a href={f.url} target="_blank" rel="noreferrer" onClick={stop} className={`mb-1 mt-0.5 flex items-center gap-2 rounded-xl px-2.5 py-2 ${mine ? "bg-white/15" : "bg-bg"}`}>
       <Icon name="paperclip" className="size-5 shrink-0" />
       <span className="min-w-0">
-        <span className="block truncate text-[0.875rem] font-medium">{f.name || "Dosya"}</span>
+        <span className="block truncate text-[0.875rem] font-medium">{f.name || tr("Dosya")}</span>
         <span className={`block text-[0.75rem] ${mine ? "text-white/70" : "text-mut"}`}>{sizeText(f.size)}</span>
       </span>
     </a>

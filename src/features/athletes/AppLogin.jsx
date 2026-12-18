@@ -7,6 +7,7 @@ import { useData } from "@/features/data/DataProvider";
 import { authFetch } from "@/lib/authFetch";
 import { shownLogin } from "@/lib/kinds";
 import { AccessSheet } from "./AccessSheet";
+import { t as tr } from "@/lib/i18n";
 
 const randomPw = () => Math.random().toString(36).slice(2, 6) + Math.floor(1000 + Math.random() * 9000);
 
@@ -40,12 +41,12 @@ export function AppLogin({ athlete }) {
 
   const line = (label, value, extra) => (
     <div className="flex min-h-[2.75rem] items-center gap-3 border-t border-line py-1.5 first:border-t-0">
-      <span className="w-20 shrink-0 text-[0.8125rem] text-mut">{label}</span>
+      <span className="w-20 shrink-0 text-[0.8125rem] text-mut">{tr(label)}</span>
       <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tabular-nums">{value}</span>
       {extra}
       {value && (
         <button type="button" onClick={() => copy(value)} data-press className="btn btn-text btn-sm shrink-0">
-          Kopyala
+          {tr("Kopyala")}
         </button>
       )}
     </div>
@@ -57,9 +58,9 @@ export function AppLogin({ athlete }) {
       <RowList className="py-1">
         {!m ? (
           <div className="flex min-h-[2.75rem] items-center justify-between gap-3 py-1.5">
-            <span className="text-[0.9375rem] text-mut">Hesap yok</span>
+            <span className="text-[0.9375rem] text-mut">{tr("Hesap yok")}</span>
             <button type="button" onClick={() => setOpen(true)} data-press className="btn btn-primary btn-sm shrink-0">
-              Hesap aç
+              {tr("Hesap aç")}
             </button>
           </div>
         ) : (

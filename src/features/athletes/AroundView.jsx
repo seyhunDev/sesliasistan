@@ -9,9 +9,10 @@ import { authFetch } from "@/lib/authFetch";
 import { AroundMap } from "./AroundMap";
 import { KINDS, cleanAround, distText, gatherAround, isApple, minText, placeLink, routeLink } from "./raceAround";
 import { raceHotels } from "./races";
+import { t as tr, locale } from "@/lib/i18n";
 
 const input = "mt-0.5 block h-7 w-full min-w-0 bg-transparent text-[0.9375rem] outline-none placeholder:text-mut/60";
-const madeText = (iso) => new Date(iso).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const madeText = (iso) => new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 // Yapay zekaya yalnız yer adları, mesafeler ve aday listesi gider (sporcu bilgisi gitmez)
 async function askAi(r, data) {
@@ -75,19 +76,19 @@ export function AroundView({ r, onChange }) {
     ["hotel", "OTEL YAKINI", shown.filter((p) => p.kind !== "sight" && p.near === "hotel")],
     ["sight", "GEZİLECEK YERLER", shown.filter((p) => p.kind === "sight")],
   ];
-  const appName = isApple() ? "Apple Haritalar" : "Google Haritalar";
+  const appName = tr(isApple() ? "Apple Haritalar" : "Google Haritalar");
 
   return (
     <>
-      <Label>YARIŞ ALANI VE OTEL</Label>
+      <Label>{tr("YARIŞ ALANI VE OTEL")}</Label>
       <div className={`${card} divide-y divide-line overflow-hidden`}>
         <label className="block px-4 py-2.5">
-          <span className="block text-[0.6875rem] font-semibold tracking-wide text-mut">Yarış alanı</span>
-          <input value={venueName} onChange={(e) => setVenueName(e.target.value)} placeholder={`Kulüp, marina ya da tesis (boşsa ${r.district || "ilçe"})`} className={input} />
+          <span className="block text-[0.6875rem] font-semibold tracking-wide text-mut">{tr("Yarış alanı")}</span>
+          <input value={venueName} onChange={(e) => setVenueName(e.target.value)} placeholder={tr("Kulüp, marina ya da tesis (boşsa {d})", { d: r.district || tr("ilçe") })} className={input} />
         </label>
         <label className="block px-4 py-2.5">
           <span className="block text-[0.6875rem] font-semibold tracking-wide text-mut">Otel (isteğe bağlı)</span>
-          <input value={hotelName} onChange={(e) => setHotelName(e.target.value)} placeholder="Otel adı" className={input} />
+          <input value={hotelName} onChange={(e) => setHotelName(e.target.value)} placeholder={tr("Otel adı")} className={input} />
         </label>
       </div>
       <button
@@ -97,7 +98,7 @@ export function AroundView({ r, onChange }) {
         data-press className="btn btn-primary mt-3 w-full"
       >
         {busy ? <Loader size="sm" className="text-white" label={busy} /> : <Icon name="spark" className="size-[1.125rem]" />}
-        {busy ? `${busy}…` : a ? "Yeniden getir" : "Yapay zekayla getir"}
+        {busy ? `${tr(busy)}…` : tr(a ? "Yeniden getir" : "Yapay zekayla getir")}
       </button>
       {/* açıklama yazısı kalktı (Seyhun 2026-11-04 sadeleştirme); yalnız ne zaman getirildiği */}
       {a?.at && <p className="mt-2 px-1 text-[0.75rem] text-mut">{madeText(a.at)} getirildi · OpenStreetMap</p>}
@@ -110,22 +111,22 @@ export function AroundView({ r, onChange }) {
 
           {(a.hotel || a.transport) && (
             <>
-              <Label right={a.route ? `${String(a.route.km).replace(".", ",")} km · ${minText(a.route.min)}` : ""}>ULAŞIM</Label>
+              <Label right={a.route ? `${String(a.route.km).replace(".", ",")} km · ${minText(a.route.min)}` : ""}>{tr("ULAŞIM")}</Label>
               <div className={`${card} px-4 py-3`}>
                 <span className="flex items-center gap-2 text-[0.8125rem] text-mut">
-                  <span className="truncate">{a.hotel ? `Otel: ${a.hotel.q}` : "Otel girilmedi"}</span>
+                  <span className="truncate">{a.hotel ? `${tr("Otel")}: ${a.hotel.q}` : tr("Otel girilmedi")}</span>
                   <Icon name="chev" className="size-3.5 shrink-0" />
-                  <span className="truncate">Yarış alanı</span>
+                  <span className="truncate">{tr("Yarış alanı")}</span>
                 </span>
                 {a.transport && <p className="mt-1.5 text-[0.9375rem] leading-relaxed">{a.transport}</p>}
                 {a.hotel && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     <a href={routeLink(a.hotel, a.venue)} target="_blank" rel="noreferrer" className="flex h-9 items-center gap-1.5 rounded-full bg-acc px-3.5 text-[0.8125rem] font-semibold text-white active:scale-95">
                       <Icon name="nav" className="size-4" />
-                      Yol tarifi
+                      {tr("Yol tarifi")}
                     </a>
                     <a href={routeLink(a.hotel, a.venue, !isApple())} target="_blank" rel="noreferrer" className="flex h-9 items-center rounded-full bg-bg px-3.5 text-[0.8125rem] font-semibold text-acc active:scale-95">
-                      {isApple() ? "Google Haritalar" : "Apple Haritalar"}
+                      {tr(isApple() ? "Google Haritalar" : "Apple Haritalar")}
                     </a>
                   </div>
                 )}
@@ -142,7 +143,7 @@ export function AroundView({ r, onChange }) {
               className="mt-5"
             />
           )}
-          {!places.length && <p className={`${card} mt-4 px-4 py-3 text-[0.875rem] text-mut`}>Yakında market, eczane ya da restoran bulunamadı.</p>}
+          {!places.length && <p className={`${card} mt-4 px-4 py-3 text-[0.875rem] text-mut`}>{tr("Yakında market, eczane ya da restoran bulunamadı.")}</p>}
 
           {groups.map(([g, title, list]) =>
             list.length ? (
@@ -161,10 +162,10 @@ export function AroundView({ r, onChange }) {
                           {p.why && <span className="mt-0.5 block text-[0.8125rem] leading-snug">{p.why}</span>}
                         </span>
                       </button>
-                      <a href={placeLink(p)} target="_blank" rel="noreferrer" aria-label={`${p.name}: ${appName}'da aç`} className="grid size-10 shrink-0 place-items-center text-acc">
+                      <a href={placeLink(p)} target="_blank" rel="noreferrer" aria-label={`${p.name}: ${tr("{a}'da aç", { a: appName })}`} className="grid size-10 shrink-0 place-items-center text-acc">
                         <Icon name="nav" className="size-[1.125rem]" />
                       </a>
-                      <button type="button" onClick={() => removePlace(p.id)} aria-label={`${p.name} sil`} data-press className="btn btn-icon size-10 shrink-0 text-mut">
+                      <button type="button" onClick={() => removePlace(p.id)} aria-label={tr("{n} sil", { n: p.name })} data-press className="btn btn-icon size-10 shrink-0 text-mut">
                         <Icon name="x" className="size-4" />
                       </button>
                     </li>
@@ -176,7 +177,7 @@ export function AroundView({ r, onChange }) {
 
           <button type="button" onClick={removeAll} className={`${card} mt-6 flex h-12 w-full items-center justify-center gap-2 text-[0.9375rem] font-semibold text-rec`}>
             <Icon name="trash" className="size-[1.125rem]" />
-            Çevre bilgisini sil
+            {tr("Çevre bilgisini sil")}
           </button>
         </>
       )}

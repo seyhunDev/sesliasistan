@@ -5,19 +5,22 @@ import { Icon } from "@/components/ui/Icon";
 import { leftLabel } from "@/lib/agenda";
 import { addDays, cap, short, todayStr } from "@/lib/utils/format";
 import { Picker, RemindChips, TIMES, addDaysFrom, chip, dayLabel, remindText, saturday } from "./DraftCard";
-import { ALARM_OPTS, alarmText, okAlarm } from "@/lib/planAlarm";
+import { ALARM_OPTS, okAlarm } from "@/lib/planAlarm";
 import { iosApp } from "@/lib/nativeIos";
+import { locale, t as tr } from "@/lib/i18n";
 
 const D = (s) => new Date(`${s}T00:00`);
 // "14:05" (bugün), "dün 18:20", "27 Eyl 09:10"
 export function stamp(iso) {
   const t = new Date(iso);
-  const hm = t.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const hm = t.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
   const day = (x) => new Date(x).toDateString();
   if (day(t) === day(Date.now())) return hm;
-  if (day(t) === day(Date.now() - 864e5)) return `dün ${hm}`;
-  return `${t.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} ${hm}`;
+  if (day(t) === day(Date.now() - 864e5)) return `${tr("dün")} ${hm}`;
+  return `${t.toLocaleDateString(locale(), { day: "numeric", month: "short" })} ${hm}`;
 }
+// Alarm: "Yok", "Saatinde", "30 dk önce" (seçili dilde; lib/planAlarm alarmText Türkçe, sesle aynı)
+const alarmT = (v) => (!okAlarm(v) ? tr("Yok") : v === 0 ? tr("Saatinde") : tr("{x} önce", { x: tr(ALARM_OPTS.find((o) => o.min === v)?.label || (v % 60 ? `${v} dk` : `${v / 60} saat`)) }));
 const spanDays = (a, b) => Math.round((D(b) - D(a)) / 864e5) + 1;
 
 // Başlık alanı: yazdıkça uzar (tek satıra sıkışmaz)
@@ -51,8 +54,8 @@ function Row({ icon, label, value, tone, open, onToggle, children }) {
         data-press="row" className="flex min-h-[3.25rem] w-full items-center gap-3 px-4 text-left transition disabled:active:bg-transparent"
       >
         {icon && <Icon name={icon} className="size-5 shrink-0 text-mut" />}
-        <span className="shrink-0 text-[0.9375rem]">{label}</span>
-        <span className={`ml-auto min-w-0 truncate text-right text-[0.9375rem] ${tone || "text-mut"}`}>{value}</span>
+        <span className="shrink-0 text-[0.9375rem]">{tr(label)}</span>
+        <span className={`ml-auto min-w-0 truncate text-right text-[0.9375rem] ${tone || "text-mut"}`}>{tr(value)}</span>
         {expandable && <Icon name="chev" className={`size-4 shrink-0 text-mut/70 transition-transform ${open ? "rotate-90" : ""}`} />}
       </button>
       {open && <div className={`animate-pop px-4 pb-3.5 ${icon ? "pl-12" : ""}`}>{children}</div>}
@@ -68,15 +71,15 @@ function DayChips({ value, onPick, onClear }) {
     <div className="flex flex-wrap gap-1.5">
       {quick.map(([l, v]) => (
         <button key={l} type="button" onClick={() => onPick(v)} className={chip(value === v)}>
-          {l}
+          {tr(l)}
         </button>
       ))}
       <Picker type="date" value={value} onChange={(v) => v && onPick(v)} className={chip(custom)}>
-        {custom ? dayLabel(value).replace(/^(Bugün|Yarın) · /, "") : "Tarih seç"}
+        {custom ? dayLabel(value).replace(/^(Bugün|Yarın|Today|Tomorrow) · /, "") : tr("Tarih seç")}
       </Picker>
       {onClear && value && (
         <button type="button" onClick={onClear} data-press className="btn btn-danger btn-sm shrink-0">
-          Kaldır
+          {tr("Kaldır")}
         </button>
       )}
     </div>
@@ -99,7 +102,7 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
   const multi = !!d.endDate;
   const names = (d.assignees || []).map((u) => assign?.find((m) => m.uid === u)?.name).filter(Boolean);
 
-  const rel = (v) => (v && v >= today ? leftLabel(v, today) : "");
+  const rel = (v) => (v && v >= today ? leftLabel(v, today, tr) : "");
 
   // Sorumlu satırı ve sorumluların durumu: not ve diğer kayıtlarda aynı
   const whoRow = (icon) => assign && assign.length > 0 && (
@@ -113,7 +116,7 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
     >
       <div className="flex flex-wrap gap-1.5">
         <button type="button" onClick={() => put({ assignees: [], _general: true }, false)} className={chip(!names.length)}>
-          Genel
+          {tr("Genel")}
         </button>
         {assign.map((m) => {
           const on = (d.assignees || []).includes(m.uid);
@@ -127,14 +130,14 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
             >
               {on && <Icon name="check" className="size-3.5" />}
               {m.name}
-              {m.account === false && <span className="text-[0.75rem] font-normal opacity-70">· hesapsız</span>}
+              {m.account === false && <span className="text-[0.75rem] font-normal opacity-70">{tr("· hesapsız")}</span>}
             </button>
           );
         })}
       </div>
       <p className="mt-2 text-[0.8125rem] text-mut">
-        Birden fazla kişi seçebilirsin; seçilenler bu kaydı kendi listesinde görür.
-        {assign.some((m) => m.account === false) && " Hesapsız kişilerin uygulaması yok, onlara bildirim gitmez."}
+        {tr("Birden fazla kişi seçebilirsin; seçilenler bu kaydı kendi listesinde görür.")}
+        {assign.some((m) => m.account === false) && ` ${tr("Hesapsız kişilerin uygulaması yok, onlara bildirim gitmez.")}`}
       </p>
     </Row>
   );
@@ -149,7 +152,7 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
         />
         <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
         <span className={`shrink-0 text-[0.8125rem] ${a.key === "done" ? "font-semibold text-ok" : a.key === "read" ? "font-medium text-sky-700" : a.key === "fail" ? "font-medium text-rose-600 dark:text-rose-400" : "text-mut"}`}>
-          {a.label}
+          {tr(a.label)}
           {a.at && a.key !== "fail" ? ` · ${stamp(a.at)}` : ""}
         </span>
       </p>
@@ -160,12 +163,12 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
           .filter((a) => a.key === "fail")
           .map((a) => (
             <p key={a.uid} className="py-0.5 text-[0.8125rem] leading-snug text-mut">
-              <span className="font-medium text-fg">{a.name.split(" ")[0]}:</span> {a.why}
+              <span className="font-medium text-fg">{a.name.split(" ")[0]}:</span> {tr(a.why)}
             </p>
           ))}
         {onResend && (
           <button type="button" onClick={onResend} data-press className="btn btn-text btn-sm mt-1.5 text-acc">
-            Yeniden gönder
+            {tr("Yeniden gönder")}
           </button>
         )}
       </div>
@@ -177,16 +180,16 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
     <div className="mt-3 rounded-2xl bg-card px-4 py-2.5 shadow-[0_1px_3px_rgba(38,40,44,.05)]">
       <p className="flex items-center gap-2 py-1 text-[0.875rem] font-medium text-rose-600 dark:text-rose-400">
         <Icon name="bell" className="size-4 shrink-0" />
-        Hatırlatma gitmedi
+        {tr("Hatırlatma gitmedi")}
       </p>
       {remindFails.map((a) => (
         <p key={a.uid} className="py-0.5 text-[0.8125rem] leading-snug text-mut">
-          <span className="font-medium text-fg">{a.name.split(" ")[0]}:</span> {a.why}
+          <span className="font-medium text-fg">{a.name.split(" ")[0]}:</span> {tr(a.why)}
         </p>
       ))}
       {onRemindResend && (
         <button type="button" onClick={onRemindResend} data-press className="btn btn-text btn-sm mt-1.5 text-acc">
-          Yeniden gönder
+          {tr("Yeniden gönder")}
         </button>
       )}
     </div>
@@ -196,8 +199,8 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
     <li className="border-b border-line">
       <button type="button" onClick={onAddStaff} data-press="row" className="flex min-h-[3.25rem] w-full items-center gap-3 px-4 text-left">
         <Icon name="users" className="size-5 shrink-0 text-mut" />
-        <span className="text-[0.9375rem]">Sorumlu</span>
-        <span className="ml-auto text-[0.9375rem] font-medium text-acc">Kişi ekle</span>
+        <span className="text-[0.9375rem]">{tr("Sorumlu")}</span>
+        <span className="ml-auto text-[0.9375rem] font-medium text-acc">{tr("Kişi ekle")}</span>
       </button>
     </li>
   );
@@ -212,7 +215,7 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
             <Grow
               value={d.title}
               onChange={(e) => onChange({ title: cap(e.target.value) })}
-              placeholder="Başlık"
+              placeholder={tr("Başlık")}
               autoCapitalize="sentences"
               enterKeyHint="done"
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
@@ -234,14 +237,14 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
             <Row
               icon="flag"
               label="Süre"
-              value={multi ? `${spanDays(d.date, d.endDate)} gün · ${short(d.endDate)} bitiyor` : "Tek gün"}
+              value={multi ? tr("{n} gün · {d} bitiyor", { n: spanDays(d.date, d.endDate), d: short(d.endDate) }) : "Tek gün"}
               tone={multi ? "text-fg" : undefined}
               open={open === "span"}
               onToggle={d.date ? toggle("span") : undefined}
             >
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" onClick={() => put({ endDate: "" })} className={chip(!multi)}>
-                  Tek gün
+                  {tr("Tek gün")}
                 </button>
                 {[2, 3, 7].map((n) => {
                   const end = addDaysFrom(d.date, n - 1);
@@ -252,7 +255,7 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
                   );
                 })}
                 <Picker type="date" value={d.endDate} onChange={(v) => v && v > d.date && put({ endDate: v, time: "", allDay: true })} className={chip(false)}>
-                  Bitiş seç
+                  {tr("Bitiş seç")}
                 </Picker>
               </div>
             </Row>
@@ -260,7 +263,7 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
               <Row icon="clock" label="Saat" value={d.time || "Tüm gün"} tone={d.time ? "text-fg tabular-nums" : undefined} open={open === "time"} onToggle={toggle("time")}>
                 <div className="flex flex-wrap gap-1.5">
                   <button type="button" onClick={() => put({ time: "", allDay: true })} className={chip(!d.time)}>
-                    Tüm gün
+                    {tr("Tüm gün")}
                   </button>
                   {TIMES.map((t) => (
                     <button key={t} type="button" onClick={() => put({ time: t, allDay: false })} className={`${chip(d.time === t)} tabular-nums`}>
@@ -276,15 +279,15 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
             {d.date && (
               <Row icon="bell" label="Hatırlat" value={remindText(d.remind ?? null)} tone={d.remind ? "text-fg" : undefined} open={open === "remind"} onToggle={toggle("remind")}>
                 <RemindChips value={d.remind ?? null} onPick={(v) => onChange({ remind: v })} />
-                <p className="mt-2 text-[0.8125rem] text-mut">Sorumlulara ve sana bildirim gider.</p>
+                <p className="mt-2 text-[0.8125rem] text-mut">{tr("Sorumlulara ve sana bildirim gider.")}</p>
               </Row>
             )}
             {d.date && (iosApp() || okAlarm(d.alarm)) && (
-              <Row icon="clock" label="Alarm" value={alarmText(d.alarm)} tone={okAlarm(d.alarm) ? "text-fg" : undefined} open={open === "alarm"} onToggle={toggle("alarm")}>
+              <Row icon="clock" label="Alarm" value={alarmT(d.alarm)} tone={okAlarm(d.alarm) ? "text-fg" : undefined} open={open === "alarm"} onToggle={toggle("alarm")}>
                 <div className="flex flex-wrap gap-1.5">
                   {ALARM_OPTS.map((o) => (
                     <button key={String(o.min)} type="button" onClick={() => onChange({ alarm: o.min })} className={chip((okAlarm(d.alarm) ? d.alarm : null) === o.min)}>
-                      {o.label}
+                      {tr(o.label)}
                     </button>
                   ))}
                 </div>
@@ -293,11 +296,11 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
             <li className="border-b border-line">
               <label className="flex min-h-[3.25rem] items-center gap-3 px-4">
                 <Icon name="pin" className="size-5 shrink-0 text-mut" />
-                <span className="shrink-0 text-[0.9375rem]">Yer</span>
+                <span className="shrink-0 text-[0.9375rem]">{tr("Yer")}</span>
                 <input
                   value={d.place}
                   onChange={(e) => onChange({ place: e.target.value })}
-                  placeholder="Ekle"
+                  placeholder={tr("Ekle")}
                   autoCapitalize="words"
                   enterKeyHint="done"
                   className="min-w-0 flex-1 bg-transparent text-right text-[0.9375rem] text-fg outline-none placeholder:text-mut"
@@ -307,7 +310,7 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
             <li className="border-b border-line">
               <button type="button" role="switch" aria-checked={!!d.important} onClick={() => onChange({ important: !d.important })} data-press="row" className="flex min-h-[3.25rem] w-full items-center gap-3 px-4 text-left">
                 <Icon name="star" className="size-5 shrink-0 text-mut" />
-                <span className="flex-1 text-[0.9375rem]">Önemli</span>
+                <span className="flex-1 text-[0.9375rem]">{tr("Önemli")}</span>
                 <Toggle on={!!d.important} />
               </button>
             </li>
@@ -315,18 +318,18 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
         </div>
         {(meta || (d.cat && d.cat !== "Genel") || cancelled || repeat) && (
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[0.8125rem] text-mut">
-            {cancelled && <span className="rounded-full bg-rec/10 px-2 py-0.5 text-[0.75rem] font-semibold text-rec">İptal edildi</span>}
+            {cancelled && <span className="rounded-full bg-rec/10 px-2 py-0.5 text-[0.75rem] font-semibold text-rec">{tr("İptal edildi")}</span>}
             {repeat && (
               <span className="inline-flex items-center gap-1 font-medium text-fg/80">
                 <Icon name="repeat" className="size-3.5" />
                 {repeat}
               </span>
             )}
-            {d.cat && d.cat !== "Genel" && <span className="rounded-full bg-acc/10 px-2 py-0.5 text-[0.75rem] font-medium text-acc">{d.cat}</span>}
+            {d.cat && d.cat !== "Genel" && <span className="rounded-full bg-acc/10 px-2 py-0.5 text-[0.75rem] font-medium text-acc">{tr(d.cat)}</span>}
             {meta && <span>{meta}</span>}
           </p>
         )}
-        {repeat && <p className="mt-1 px-1 text-[0.75rem] text-mut">Değişiklik yalnız bu plana uygulanır.</p>}
+        {repeat && <p className="mt-1 px-1 text-[0.75rem] text-mut">{tr("Değişiklik yalnız bu plana uygulanır.")}</p>}
         {((assign && assign.length > 0) || (assign && onAddStaff) || planTitle) && (
           <ul className="mt-4 overflow-hidden rounded-2xl bg-card shadow-[0_1px_3px_rgba(38,40,44,.05)] [&>li:last-child]:border-b-0">
             {who}
@@ -351,7 +354,7 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
           <Grow
             value={d.title}
             onChange={(e) => onChange({ title: cap(e.target.value) })}
-            placeholder="Başlık"
+            placeholder={tr("Başlık")}
             autoCapitalize="sentences"
             enterKeyHint="done"
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
@@ -360,13 +363,13 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
           <Grow
             value={d.body}
             onChange={(e) => onChange({ body: e.target.value })}
-            placeholder="Ayrıntı ekle"
+            placeholder={tr("Ayrıntı ekle")}
             autoCapitalize="sentences"
             className="mt-2 min-h-[1.75rem] text-[1.0625rem] leading-relaxed text-fg/85 placeholder:text-mut/60"
           />
         </div>
         {(meta || (d.cat && d.cat !== "Genel") || noteState) && (
-          <p className="mt-2 px-1 text-[0.8125rem] text-mut">{[noteState, d.cat && d.cat !== "Genel" ? d.cat : "", meta].filter(Boolean).join(" · ")}</p>
+          <p className="mt-2 px-1 text-[0.8125rem] text-mut">{[noteState, d.cat && d.cat !== "Genel" ? tr(d.cat) : "", meta].filter(Boolean).join(" · ")}</p>
         )}
         {((assign && assign.length > 0) || planTitle) && (
           <ul className="mt-4 overflow-hidden rounded-2xl bg-card shadow-[0_1px_3px_rgba(38,40,44,.05)] [&>li:last-child]:border-b-0">
@@ -395,7 +398,7 @@ export function EditCard({ d, meta, planTitle, done, noteState, cancelled, repea
         <Grow
           value={d.title}
           onChange={(e) => onChange({ title: cap(e.target.value) })}
-          placeholder="Başlık"
+          placeholder={tr("Başlık")}
           autoCapitalize="sentences"
           enterKeyHint="done"
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}

@@ -15,6 +15,7 @@ import { listMeetings } from "@/lib/meeting/store";
 import { bytesOf, inCloud, mediaCount, mediaGroups, raceFileInfo, sizeText, storageBytes } from "@/lib/deviceData";
 import { Icon } from "@/components/ui/Icon";
 import { Btn, Group, Row } from "./ui";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Telefondaki veriler (Seyhun 2026-10-22: "daha organize, kullanışlı"): telefonda saklananlar iki bölümde.
 // Bulutta da var · silinebilir: 7 gün tutulan yarış/antrenman medyası (raceMedia/pendingStore "kept"), evrak ve talimat kopyaları,
@@ -236,13 +237,13 @@ export function DeviceDataRow({ sheetOpen, onClose } = {}) {
       {!ctrl && <Row title="Telefondaki veriler" sub={ok ? sizeText(d.total) : ""} onClick={show} chevron />}
       <Sheet open={ctrl ? sheetOpen : open} onClose={ctrl ? onClose : () => setOpen(false)} title="Telefondaki veriler">
         {!d ? (
-          <p className="py-4 text-[0.875rem] text-mut">Hesaplanıyor…</p>
+          <p className="py-4 text-[0.875rem] text-mut">{tr("Hesaplanıyor…")}</p>
         ) : d.err ? (
-          <p className="py-4 text-[0.875rem] text-mut">Bu tarayıcı saklanan verileri göstermiyor.</p>
+          <p className="py-4 text-[0.875rem] text-mut">{tr("Bu tarayıcı saklanan verileri göstermiyor.")}</p>
         ) : (
           <div className="pb-2">
             <section className="rounded-2xl border border-line bg-card px-4 py-3.5">
-              <p className="text-[0.875rem] text-mut">Bu telefonda</p>
+              <p className="text-[0.875rem] text-mut">{tr("Bu telefonda")}</p>
               <p className="text-[1.625rem] font-semibold tabular-nums">{sizeText(d.total)}</p>
               <div className="mt-2 flex h-2.5 overflow-hidden rounded-full bg-line">
                 {PARTS.map(([k, , c]) => (sums[k] > 0 ? <i key={k} className={`block h-full ${c}`} style={{ width: `${(sums[k] / Math.max(1, d.total)) * 100}%` }} /> : null))}

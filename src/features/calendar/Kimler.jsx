@@ -5,6 +5,7 @@ import { useData } from "@/features/data/DataProvider";
 import { loadAthletes, isActive } from "@/features/athletes/data";
 import { useTeams } from "@/features/athletes/takimlar";
 import { TEAMS, audUids, cleanAud } from "@/lib/kimler";
+import { t as tr } from "@/lib/i18n";
 
 // "Kimler" seçimi (Seyhun 2026-11-26): Herkes · A takım · B takım, altında sporcuların sınıfları (Optimist, ILCA…).
 // Takım ve sınıf birlikte seçilebilir ("A takım · Optimist"). Sporcu listesi kulüp sitesinden (alınamazsa yalnız takım).
@@ -30,14 +31,14 @@ export function KimlerPick({ value, onChange, classes }) {
   const put = (p) => onChange(cleanAud({ ...v, ...p }));
   return (
     <div>
-      <div className="tb-k">Kimler</div>
+      <div className="tb-k">{tr("Kimler")}</div>
       <div className="tb-chips">
         <button type="button" data-press aria-pressed={!v.team && !v.cls} className="tb-chip" onClick={() => onChange(null)}>
-          Herkes
+          {tr("Herkes")}
         </button>
         {TEAMS.map((t) => (
           <button key={t} type="button" data-press aria-pressed={v.team === t} className="tb-chip" onClick={() => put({ team: v.team === t ? "" : t })}>
-            {t} takım
+            {tr("{t} takım", { t })}
           </button>
         ))}
         {classes.map((c) => (
