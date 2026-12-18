@@ -26,6 +26,7 @@ import { useDock } from "@/features/home/TabBar";
 import { InvoicePanel, InvoiceRow, useInvoiceDesk } from "@/features/invoices/InvoicesView";
 import { TL } from "@/lib/invoices";
 import { tieOf } from "@/lib/hesapRows";
+import { t as tr } from "@/lib/i18n";
 
 const inp = "h-11 w-full min-w-0 rounded-xl border border-line bg-card px-3 text-base text-fg outline-none transition focus:border-acc";
 const shiftMonth = (m, n) => {
@@ -192,7 +193,7 @@ export function ReceiptBook({ kind: start = "" }) {
     const { XLSX, wb } = await book();
     return new File([XLSX.write(wb, { type: "array", bookType: "xlsx" })], accountingName(month), { type: XLSX_TYPE });
   }
-  const mailSubject = () => `Fişler · ${month ? monthLabel(month) : "Tüm zamanlar"}`;
+  const mailSubject = () => tr("Fişler · {n}", { n: month ? monthLabel(month) : tr("Tüm zamanlar") });
   const mailBody = () => `${mailSubject()}: ${list.length} belge, toplam ${TLk(total)}, KDV ${TLk(vat)}.\nExcel dosyası ektedir.`;
   // Mail: betik kuruluysa alıcı seçilir ve uygulama gönderir; değilse telefonun paylaşım menüsü (Mail, WhatsApp…)
   async function mail() {
@@ -213,17 +214,17 @@ export function ReceiptBook({ kind: start = "" }) {
     setMailing(true);
     try {
       await mailToMe(user.uid, { subject: mailSubject(), text: mailBody(), file: await excelFile(), self, to });
-      toast(mailSet.version >= (to.length ? 2 : 1) ? "Mail sıraya alındı, birkaç dakika içinde gider" : "Sıraya alındı. Gitmesi için Mail ayarlarından betiği bir kez yeniden kopyala");
+      toast(mailSet.version >= (to.length ? 2 : 1) ? tr("Mail sıraya alındı, birkaç dakika içinde gider") : tr("Sıraya alındı. Gitmesi için Mail ayarlarından betiği bir kez yeniden kopyala"));
     } catch (e) {
-      toast(e?.message || "Mail sıraya alınamadı");
+      toast(e?.message || tr("Mail sıraya alınamadı"));
     }
     setMailing(false);
   }
 
   // Filtrelenmiş listeyi yazdırılabilir sayfada açar
   function print() {
-    const title = `Fiş listesi · ${month ? monthLabel(month) : "Tüm zamanlar"}`;
-    const f = [cats.length && `Kategori: ${cats.join(", ")}`, pay && `Ödeme: ${pay}`, by && `Ekleyen: ${by}`, q && `Arama: ${q}`, review && "Yalnızca kontrol bekleyenler"].filter(Boolean).join(" · ");
+    const title = tr("Fiş listesi · {n}", { n: month ? monthLabel(month) : tr("Tüm zamanlar") });
+    const f = [cats.length && tr("Kategori: {n}", { n: cats.join(", ") }), pay && tr("Ödeme: {n}", { n: pay }), by && tr("Ekleyen: {n}", { n: by }), q && tr("Arama: {n}", { n: q }), review && tr("Yalnızca kontrol bekleyenler")].filter(Boolean).join(" · ");
     const rows = [...list]
       .reverse()
       .map((r) => `<tr><td>${esc(noText(r.no))}</td><td>${esc((r.date || "").split("-").reverse().join("."))}</td><td>${esc(r.merchant)}</td><td>${esc(r.taxId)}</td><td>${esc(r.docNo)}</td><td>${esc(DOC[r.docType] || "")}</td><td>${esc(r.cat)}</td><td>${esc(r.pay)}</td><td>${esc(r.createdBy?.name)}</td><td>${payOf(r) === "pending" ? "Bekliyor" : "Ödendi"}</td><td class="n">${TLk(r.totals?.vat)}</td><td class="n">${TLk(totalOf(r))}</td></tr>`)
@@ -233,10 +234,10 @@ export function ReceiptBook({ kind: start = "" }) {
       body{font:12px -apple-system,Arial,sans-serif;color:#111;margin:24px}h1{font-size:18px;margin:0 0 4px}p{color:#555;margin:0 0 12px}
       table{width:100%;border-collapse:collapse;margin-bottom:18px}th,td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left}th{border-bottom:2px solid #111}
       .n{text-align:right;white-space:nowrap}tfoot td{font-weight:700;border-top:2px solid #111}
-    </style></head><body><h1>${esc(title)}</h1><p>${esc(f || "Filtre yok")} · ${list.length} belge</p>
-    <table><thead><tr><th>No</th><th>Tarih</th><th>İşletme</th><th>VKN</th><th>Belge no</th><th>Tür</th><th>Kategori</th><th>Ödeme</th><th>Ödeyen</th><th>Durum</th><th class="n">KDV</th><th class="n">Tutar</th></tr></thead>
-    <tbody>${rows}</tbody><tfoot><tr><td colspan="10">Toplam</td><td class="n">${TLk(vat)}</td><td class="n">${TLk(total)}</td></tr></tfoot></table>
-    <table style="width:auto;min-width:280px"><thead><tr><th>Kategori</th><th class="n">Tutar</th></tr></thead><tbody>${cat}</tbody></table>
+    </style></head><body><h1>${esc(title)}</h1><p>${esc(f || tr("Filtre yok"))} · ${list.length} belge</p>
+    <table><thead><tr><th>${tr("No")}</th><th>${tr("Tarih")}</th><th>${tr("İşletme")}</th><th>${tr("VKN")}</th><th>${tr("Belge no")}</th><th>${tr("Tür")}</th><th>${tr("Kategori")}</th><th>${tr("Ödeme")}</th><th>${tr("Ödeyen")}</th><th>${tr("Durum")}</th><th class="n">${tr("KDV")}</th><th class="n">${tr("Tutar")}</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td colspan="10">${tr("Toplam")}</td><td class="n">${TLk(vat)}</td><td class="n">${TLk(total)}</td></tr></tfoot></table>
+    <table style="width:auto;min-width:280px"><thead><tr><th>${tr("Kategori")}</th><th class="n">${tr("Tutar")}</th></tr></thead><tbody>${cat}</tbody></table>
     <script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`;
     const w = window.open("", "_blank");
     if (!w) return alert("Yazdırma penceresi açılamadı. Açılır pencere engelini kaldır.");
@@ -246,13 +247,13 @@ export function ReceiptBook({ kind: start = "" }) {
 
   useDock({
     create: [
-      ["camera", "Fiş fotoğrafı", "Çek ya da seç", () => openReceipt()],
-      ["edit", "Elle ekle", "Tutarı yaz", () => openReceipt({ manual: true })],
-      ...(owner ? [["receipt", "Fatura ekle", "Fotoğraf ya da PDF", desk.pick]] : []),
+      ["camera", tr("Fiş fotoğrafı"), tr("Çek ya da seç"), () => openReceipt()],
+      ["edit", tr("Elle ekle"), tr("Tutarı yaz"), () => openReceipt({ manual: true })],
+      ...(owner ? [["receipt", tr("Fatura ekle"), tr("Fotoğraf ya da PDF"), desk.pick]] : []),
     ],
   });
 
-  const monthText = month ? monthLabel(month) : "Tüm zamanlar";
+  const monthText = month ? monthLabel(month) : tr("Tüm zamanlar");
   const pill0 = "flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[0.8125rem] font-semibold";
   const chip = (on) => `${pill0} ${on ? "border-white bg-white text-[#0b1a33]" : "ck-glass text-white"}`;
   const raised = "btn btn-secondary h-10 min-w-0 gap-1.5 px-3 text-[0.9375rem]";
@@ -263,15 +264,15 @@ export function ReceiptBook({ kind: start = "" }) {
   // Yeni tasarım (velora-tasarim, 2026-11-03): lacivert üstte ad, büyük tutar, ekleme düğmeleri, ay, arama ve süzgeç çipleri; altta gün gün liste
   return (
     <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={owner ? "Fişler ve faturalar" : "Fişler"}>
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={owner ? tr("Fişler ve faturalar") : tr("Fişler")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{owner ? "Fişler ve faturalar" : "Fişler"}</h1>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{owner ? tr("Fişler ve faturalar") : tr("Fişler")}</h1>
             {shownKind !== "invoice" && <p className="truncate text-[0.8125rem] capitalize text-white/65">{monthText}</p>}
           </div>
           {shownKind !== "invoice" && (
-            <button type="button" onClick={() => setMore(true)} disabled={!list.length} aria-label="Excel, mail, yazdır" data-press className={`${buttonClass({ variant: "round" })} size-10`}>
+            <button type="button" onClick={() => setMore(true)} disabled={!list.length} aria-label={tr("Excel, mail, yazdır")} data-press className={`${buttonClass({ variant: "round" })} size-10`}>
               <Icon name="more" className="size-5" />
             </button>
           )}
@@ -282,7 +283,7 @@ export function ReceiptBook({ kind: start = "" }) {
           <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none]">
             {KINDS.map(([k, l]) => (
               <button key={k || "all"} type="button" onClick={() => (setKind(k), setCats([]))} aria-pressed={kind === k} data-press className={chip(kind === k)}>
-                {l}
+                {tr(l)}
                 {k === "invoice" && desk.sum.open > 0 && <span className="ml-1.5 tabular-nums opacity-70">{desk.sum.open}</span>}
               </button>
             ))}
@@ -300,18 +301,18 @@ export function ReceiptBook({ kind: start = "" }) {
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button type="button" onClick={desk.pick} data-press className={raised.replace("btn-secondary", "btn-primary")}>
-                Fatura ekle
+                {tr("Fatura ekle")}
               </button>
               <button type="button" onClick={desk.check} disabled={desk.checking || !desk.sum.open} data-press className={raised}>
                 {desk.checking && <Icon name="load" className="size-4 animate-spin" />}
-                <span className="truncate">Bankada kontrol</span>
+                <span className="truncate">{tr("Bankada kontrol")}</span>
               </button>
             </div>
             <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none]">
               {[
-                ["open", "Ödenmedi", desk.sum.open],
-                ["paid", "Ödendi", (desk.list || []).length - desk.sum.open],
-                ["all", "Tümü"],
+                ["open", tr("Ödenmedi"), desk.sum.open],
+                ["paid", tr("Ödendi"), (desk.list || []).length - desk.sum.open],
+                ["all", tr("Tümü")],
               ].map(([k, l, c]) => (
                 <button key={k} type="button" onClick={() => setInvTab(k)} aria-pressed={invTab === k} data-press className={chip(invTab === k)}>
                   {l}
@@ -326,15 +327,15 @@ export function ReceiptBook({ kind: start = "" }) {
             {shownKind === "" ? (
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <button type="button" onClick={() => setKind("receipt")} data-press className="min-w-0 text-left">
-                  <small className="block truncate text-[0.8125rem] text-white/65">Fişler</small>
+                  <small className="block truncate text-[0.8125rem] text-white/65">{tr("Fişler")}</small>
                   <b className="block truncate text-[1.625rem] font-bold leading-tight tracking-[-.02em] tabular-nums text-white">{TLk(total)}</b>
                   <small className="block truncate text-[0.8125rem] text-white/65">{list.length} fiş</small>
                 </button>
                 <button type="button" onClick={() => setKind("invoice")} data-press className="min-w-0 border-l border-white/15 pl-3 text-left">
-                  <small className="block truncate text-[0.8125rem] text-white/65">Ödenecek</small>
-                  <b className="block truncate text-[1.625rem] font-bold leading-tight tracking-[-.02em] tabular-nums text-white">{desk.sum.open ? TL(desk.sum.sum) : "Yok"}</b>
+                  <small className="block truncate text-[0.8125rem] text-white/65">{tr("Ödenecek")}</small>
+                  <b className="block truncate text-[1.625rem] font-bold leading-tight tracking-[-.02em] tabular-nums text-white">{desk.sum.open ? TL(desk.sum.sum) : tr("Yok")}</b>
                   <small className={`block truncate text-[0.8125rem] ${desk.sum.late ? "text-warn" : "text-white/65"}`}>
-                    {desk.sum.open ? [`${desk.sum.open} fatura`, desk.sum.late && `${desk.sum.late} gecikti`].filter(Boolean).join(" · ") : "Hepsi ödendi"}
+                    {desk.sum.open ? [tr("{n} fatura", { n: desk.sum.open }), desk.sum.late && tr("{n} gecikti", { n: desk.sum.late })].filter(Boolean).join(" · ") : tr("Hepsi ödendi")}
                   </small>
                 </button>
               </div>
@@ -356,7 +357,7 @@ export function ReceiptBook({ kind: start = "" }) {
                         <span key={c} className="flex min-w-0 items-center gap-1">
                           <i className="size-2 shrink-0 rounded-full" style={{ background: catOf(c).color }} />
                           <span className="truncate">
-                            {c} {TLk(v)}
+                            {tr(c)} {TLk(v)}
                           </span>
                         </span>
                       ))}
@@ -370,11 +371,11 @@ export function ReceiptBook({ kind: start = "" }) {
             {owner && (
               <div className={`mt-4 grid gap-2 ${shownKind === "" ? "grid-cols-2" : ""}`}>
                 <button type="button" onClick={() => openReceipt()} data-press className={raised.replace("btn-secondary", "btn-primary")}>
-                  Fiş ekle
+                  {tr("Fiş ekle")}
                 </button>
                 {shownKind === "" && (
                   <button type="button" onClick={desk.pick} data-press className={raised}>
-                    Fatura ekle
+                    {tr("Fatura ekle")}
                   </button>
                 )}
               </div>
@@ -382,13 +383,13 @@ export function ReceiptBook({ kind: start = "" }) {
 
             {/* Ay seçici */}
             <div className="ck-glass mt-3 flex h-11 items-center justify-between rounded-2xl px-1">
-              <button type="button" onClick={() => setMonth((m) => shiftMonth(m || todayStr().slice(0, 7), -1))} aria-label="Önceki ay" data-press className="grid size-9 place-items-center rounded-full text-white/80">
+              <button type="button" onClick={() => setMonth((m) => shiftMonth(m || todayStr().slice(0, 7), -1))} aria-label={tr("Önceki ay")} data-press className="grid size-9 place-items-center rounded-full text-white/80">
                 <Icon name="back" className="size-5" />
               </button>
               <button type="button" onClick={() => setMonth((m) => (m ? "" : todayStr().slice(0, 7)))} className="min-w-0 truncate text-[0.9375rem] font-semibold capitalize text-white">
                 {monthText}
               </button>
-              <button type="button" onClick={() => setMonth((m) => shiftMonth(m || todayStr().slice(0, 7), 1))} aria-label="Sonraki ay" data-press className="grid size-9 place-items-center rounded-full text-white/80">
+              <button type="button" onClick={() => setMonth((m) => shiftMonth(m || todayStr().slice(0, 7), 1))} aria-label={tr("Sonraki ay")} data-press className="grid size-9 place-items-center rounded-full text-white/80">
                 <Icon name="chev" className="size-5" />
               </button>
             </div>
@@ -398,14 +399,14 @@ export function ReceiptBook({ kind: start = "" }) {
               <label className="ck-glass flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl px-3.5">
                 <input
                   type="search"
-                  placeholder="Ara"
+                  placeholder={tr("Ara")}
                   enterKeyHint="search"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/50"
                 />
                 {q && (
-                  <button type="button" onClick={() => setQ("")} aria-label="Aramayı temizle" data-press className="grid size-7 place-items-center rounded-full text-white/70">
+                  <button type="button" onClick={() => setQ("")} aria-label={tr("Aramayı temizle")} data-press className="grid size-7 place-items-center rounded-full text-white/70">
                     <Icon name="x" className="size-4" />
                   </button>
                 )}
@@ -413,7 +414,7 @@ export function ReceiptBook({ kind: start = "" }) {
               <button
                 type="button"
                 onClick={() => setOpen((o) => !o)}
-                aria-label="Filtreler"
+                aria-label={tr("Filtreler")}
                 aria-pressed={open || active > 0}
                 data-press
                 className={`relative grid size-11 shrink-0 place-items-center rounded-2xl border ${open || active ? "border-white bg-white text-[#0b1a33]" : "ck-glass text-white"}`}
@@ -428,7 +429,7 @@ export function ReceiptBook({ kind: start = "" }) {
               <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none]">
                 {CATS.map((c) => (
                   <button key={c} type="button" onClick={() => toggleCat(c)} aria-pressed={cats.includes(c)} data-press className={chip(cats.includes(c))}>
-                    {c}
+                    {tr(c)}
                   </button>
                 ))}
               </div>
@@ -447,18 +448,18 @@ export function ReceiptBook({ kind: start = "" }) {
                 <div className="flex rounded-xl bg-bg p-[0.1875rem]">
                   {["", ...PAYS].map((p) => (
                     <button key={p || "all"} onClick={() => setPay(p)} className={`flex-1 truncate rounded-[0.625rem] py-2 text-sm font-semibold transition ${pay === p ? "bg-card shadow-sm" : "text-mut"}`}>
-                      {p || "Tümü"}
+                      {p ? tr(p) : tr("Tümü")}
                     </button>
                   ))}
                 </div>
                 {users.length > 1 && (
-                  <select className={inp} value={by} onChange={(e) => setBy(e.target.value)} aria-label="Ekleyen">
-                    <option value="">Herkes</option>
+                  <select className={inp} value={by} onChange={(e) => setBy(e.target.value)} aria-label={tr("Ekleyen")}>
+                    <option value="">{tr("Herkes")}</option>
                     {users.map((u) => <option key={u}>{u}</option>)}
                   </select>
                 )}
                 <div className="flex rounded-xl bg-bg p-[0.1875rem]">
-                  {[["", "Hepsi"], ["pending", "Bekleyen"], ["paid", "Ödenen"]].map(([v, l]) => (
+                  {[["", tr("Hepsi")], ["pending", tr("Bekleyen")], ["paid", tr("Ödenen")]].map(([v, l]) => (
                     <button key={v || "all"} onClick={() => setState(v)} className={`flex-1 truncate rounded-[0.625rem] py-2 text-sm font-semibold transition ${state === v ? "bg-card shadow-sm" : "text-mut"}`}>
                       {l}
                     </button>
@@ -466,7 +467,7 @@ export function ReceiptBook({ kind: start = "" }) {
                 </div>
                 {owner && (
                   <div className="flex rounded-xl bg-bg p-[0.1875rem]">
-                    {[["", "Hepsi"], ["club", "Kulüp"], ["personal", "Kişisel"]].map(([v, l]) => (
+                    {[["", tr("Hepsi")], ["club", tr("Kulüp")], ["personal", tr("Kişisel")]].map(([v, l]) => (
                       <button key={v || "all"} onClick={() => setScope(v)} className={`flex-1 truncate rounded-[0.625rem] py-2 text-sm font-semibold transition ${scope === v ? "bg-card shadow-sm" : "text-mut"}`}>
                         {l}
                       </button>
@@ -474,16 +475,16 @@ export function ReceiptBook({ kind: start = "" }) {
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-2">
-                  <input className={inp} inputMode="decimal" placeholder="En az ₺" value={min} onChange={(e) => setMin(e.target.value)} />
-                  <input className={inp} inputMode="decimal" placeholder="En çok ₺" value={max} onChange={(e) => setMax(e.target.value)} />
+                  <input className={inp} inputMode="decimal" placeholder={tr("En az ₺")} value={min} onChange={(e) => setMin(e.target.value)} />
+                  <input className={inp} inputMode="decimal" placeholder={tr("En çok ₺")} value={max} onChange={(e) => setMax(e.target.value)} />
                 </div>
                 <label className="flex items-center justify-between gap-3 px-1 py-1 text-[0.9375rem]">
-                  <span className="truncate">Kontrol bekleyenler</span>
+                  <span className="truncate">{tr("Kontrol bekleyenler")}</span>
                   <input type="checkbox" className="size-5 shrink-0 accent-[var(--acc)]" checked={review} onChange={(e) => setReview(e.target.checked)} />
                 </label>
                 {active > 0 && (
                   <button onClick={clear} data-press className="btn btn-text btn-sm w-full">
-                    Temizle
+                    {tr("Temizle")}
                   </button>
                 )}
               </div>
@@ -491,7 +492,7 @@ export function ReceiptBook({ kind: start = "" }) {
 
             {pending > 0 && !review && (
               <RowList>
-                <Row title={`${pending} fiş`} sub="Kontrol bekliyor" warn onClick={showReview} />
+                <Row title={tr("{n} fiş", { n: pending })} sub="Kontrol bekliyor" warn onClick={showReview} />
               </RowList>
             )}
 
@@ -513,7 +514,7 @@ export function ReceiptBook({ kind: start = "" }) {
             {loading ? (
               <Loading />
             ) : days.length === 0 && invOpen.length ? null : days.length === 0 ? (
-              <Empty icon="receipt" title={receipts.length || desk.list?.length ? "Bu filtrede kayıt yok" : "Henüz fiş yok"} />
+              <Empty icon="receipt" title={receipts.length || desk.list?.length ? tr("Bu filtrede kayıt yok") : tr("Henüz fiş yok")} />
             ) : (
               days.map((d) => (
                 <section key={d}>
@@ -528,18 +529,18 @@ export function ReceiptBook({ kind: start = "" }) {
                           <span className="min-w-0 flex-1">
                             <b className="block truncate text-[0.9375rem] font-semibold">
                               {r.no > 0 && <span className="mr-1.5 font-mono text-[0.8125rem] text-acc">{noText(r.no)}</span>}
-                              {r.merchant || "İsimsiz"}
+                              {r.merchant || tr("İsimsiz")}
                             </b>
                             <small className="block truncate text-[0.8125rem] text-mut">
-                              {[shownKind === "" && "Fiş", r.time, r.cat, r.pay, r.scope === "personal" && "Kişisel"].filter(Boolean).join(" · ")}
+                              {[shownKind === "" && tr("Fiş"), r.time, tr(r.cat), tr(r.pay), r.scope === "personal" && tr("Kişisel")].filter(Boolean).join(" · ")}
                               {whoText(r, myUid, nameOf) && <span className="text-acc"> · {whoText(r, myUid, nameOf)}</span>}
                             </small>
                           </span>
                           <span className="shrink-0 text-right">
                             <b className="block text-[0.9375rem] font-bold tabular-nums">{TLk(totalOf(r))}</b>
                             <small className={`flex items-center justify-end gap-1 text-[0.75rem] font-semibold ${payOf(r) === "pending" ? "text-warn" : "text-ok"}`}>
-                              {needsCheck(r) && <i className="size-1.5 rounded-full bg-warn" aria-label="Kontrol bekliyor" />}
-                              {payOf(r) === "pending" ? "Bekliyor" : "Ödendi"}
+                              {needsCheck(r) && <i className="size-1.5 rounded-full bg-warn" aria-label={tr("Kontrol bekliyor")} />}
+                              {payOf(r) === "pending" ? tr("Bekliyor") : tr("Ödendi")}
                             </small>
                           </span>
                         </Link>
@@ -556,10 +557,10 @@ export function ReceiptBook({ kind: start = "" }) {
       {owner && desk.sheets}
 
       {/* ⋯: muhasebe Excel'i, mail, yazdır */}
-      <Sheet open={more} onClose={() => setMore(false)} title={`Fişler · ${monthText}`}>
+      <Sheet open={more} onClose={() => setMore(false)} title={tr("Fişler · {n}", { n: monthText })}>
         <div className="pb-4">
           <RowList>
-            <Row title="Excel indir" sub={`${list.length} belge`} onClick={run(excel)} />
+            <Row title="Excel indir" sub={tr("{n} belge", { n: list.length })} onClick={run(excel)} />
             {!mailing && <Row title="Mail at" onClick={run(mail)} />}
             <Row title="Yazdır" onClick={run(print)} />
           </RowList>

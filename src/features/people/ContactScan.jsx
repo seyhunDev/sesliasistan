@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { t as tr } from "@/lib/i18n";
 
 // Kişi kare kodunu canlı okutma (asistana "kare kod okut" denince; tam ekran asistanın üstünde açılır).
 // Olaylar: "sa-contact-scan" açar; kod görülünce "sa-contact-code" (detail: yazı) gönderilir ve kamera kapanır.
@@ -22,10 +23,10 @@ export function ContactScan() {
     window.dispatchEvent(new CustomEvent(SCAN_CODE, { detail: text }));
   };
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-5 bg-[#0b1630] px-4 text-white" role="dialog" aria-label="Kare kod okut">
-      <p className="text-[1.0625rem] font-semibold">Kişinin kare kodunu çerçeveye getir</p>
+    <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-5 bg-[#0b1630] px-4 text-white" role="dialog" aria-label={tr("Kare kod okut")}>
+      <p className="text-[1.0625rem] font-semibold">{tr("Kişinin kare kodunu çerçeveye getir")}</p>
       <Camera onCode={done} />
-      <Button variant="secondary" className="max-w-[24rem]" onClick={() => done("")}>Kapat</Button>
+      <Button variant="secondary" className="max-w-[24rem]" onClick={() => done("")}>{tr("Kapat")}</Button>
     </div>
   );
 }
@@ -80,7 +81,7 @@ function Camera({ onCode }) {
       stop();
     };
   }, []);
-  if (err) return <p className="py-10 text-center text-[0.9375rem] text-white/70">Kamera açılamadı</p>;
+  if (err) return <p className="py-10 text-center text-[0.9375rem] text-white/70">{tr("Kamera açılamadı")}</p>;
   return (
     <div className="relative aspect-square w-full max-w-[24rem] overflow-hidden rounded-[1.25rem] bg-[#17171a]">
       <video ref={video} playsInline muted className="size-full object-cover" />

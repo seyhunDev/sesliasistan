@@ -7,12 +7,13 @@ const input =
   "h-12 w-full rounded-xl border border-transparent bg-bg px-3.5 text-base text-fg outline-none transition placeholder:text-mut/70 focus:border-acc focus:bg-card";
 
 // Etiketli yazı alanı. hint: alanın altında küçük açıklama
-export function Field({ label, hint, ...p }) {
+export function Field({ label, hint, placeholder, ...p }) {
+  const t = useT();
   return (
     <label className="block">
-      <span className="text-[0.8125rem] font-medium text-mut">{label}</span>
-      <input {...p} className={`mt-1.5 ${input}`} />
-      {hint && <span className="mt-1 block text-[0.75rem] text-mut">{hint}</span>}
+      <span className="text-[0.8125rem] font-medium text-mut">{t(label)}</span>
+      <input {...p} placeholder={t(placeholder)} className={`mt-1.5 ${input}`} />
+      {hint && <span className="mt-1 block text-[0.75rem] text-mut">{t(hint)}</span>}
     </label>
   );
 }
@@ -23,7 +24,7 @@ export function PasswordField({ label, hint, ...p }) {
   const t = useT();
   return (
     <label className="block">
-      <span className="text-[0.8125rem] font-medium text-mut">{label || t("Şifre")}</span>
+      <span className="text-[0.8125rem] font-medium text-mut">{t(label || "Şifre")}</span>
       <span className="relative mt-1.5 block">
         <input {...p} type={show ? "text" : "password"} className={`${input} pr-20`} />
         <button
@@ -35,7 +36,7 @@ export function PasswordField({ label, hint, ...p }) {
           {show ? t("Gizle") : t("Göster")}
         </button>
       </span>
-      {hint && <span className="mt-1 block text-[0.75rem] text-mut">{hint}</span>}
+      {hint && <span className="mt-1 block text-[0.75rem] text-mut">{t(hint)}</span>}
     </label>
   );
 }

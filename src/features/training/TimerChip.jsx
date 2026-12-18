@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { mmss } from "@/lib/raceScore";
 import { ownedBy, upSec } from "@/lib/raceLive";
 import { ownHere, useTimer } from "./Countdown";
+import { t as tr } from "@/lib/i18n";
 
 // Sayaç çalışırken üstte ortada küçük siyah ada (Seyhun 2026-11-23 "B · Üstte küçük siyah ada", örnek sure-gostergesi/ornek.html;
 // önceden asistan küresinin üstünde mavi haptı). Kırmızı nokta + süre (start geçince "+00:45") + çarpı. Dokununca sayacın sayfası açılır
@@ -50,10 +51,10 @@ export function TimerChip() {
     <div data-timer-chip="" className="tisl">
       <Link href={t.own.startsWith("/athletes/races/") ? `${t.own}?tab=sure` : t.own} aria-label={up ? `Startan beri ${text}, sayaca git` : `Starta ${text}, sayaca git`} className="tisl-go">
         <i aria-hidden="true" />
-        {!up && t.mode === "start" && <span className="tisl-w">Starta</span>}
+        {!up && t.mode === "start" && <span className="tisl-w">{tr("Starta")}</span>}
         <b className="num">{text}</b>
       </Link>
-      <button type="button" onClick={close} aria-label="Süreyi gizle" className="tisl-x">
+      <button type="button" onClick={close} aria-label={tr("Süreyi gizle")} className="tisl-x">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M7 7l10 10M17 7L7 17" />
         </svg>
