@@ -6,9 +6,11 @@ import { useHesap } from "@/features/auth/useHesap";
 import { ChatList } from "@/features/chat/ChatList";
 import { ChatView } from "@/features/chat/ChatView";
 import { ChatBlank } from "@/features/chat/ChatBlank";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Mesajlar: /messages → sohbet listesi, /messages?c=<sohbet> → sohbet ekranı
 export default function MessagesPage() {
+  useT();
   return (
     <Suspense fallback={null}>
       <Messages />

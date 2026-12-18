@@ -47,10 +47,13 @@ export function setCurrentLang(l) {
 
 const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m)) : s);
 
+// Aynı Türkçe yazı iki anlamda geçiyorsa anahtarın sonuna küçük bir bağlam eklenir: "Ara|telefon" (İngilizce "Call", aramadaki "Ara" "Search").
+// Türkçede ve çevirisi yoksa bağlam atılır.
+const bare = (s) => s.replace(/\|[a-zçğıöşü]+$/, "");
 export function translate(lang, text, vars) {
   if (typeof text !== "string") return text;
   const d = DICT[lang];
-  return fill((d && d[text]) || text, vars);
+  return fill((d && d[text]) || bare(text), vars);
 }
 
 export const t = (text, vars) => translate(current, text, vars);

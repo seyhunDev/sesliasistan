@@ -320,7 +320,7 @@ function ItemForm({ item, athletes, nights, hotels, onSave, onRemove }) {
             aria-pressed={x.cat === c}
             className={`rounded-full px-3 py-1.5 text-[0.8125rem] font-semibold ${x.cat === c ? "bg-acc text-white" : "bg-bg text-mut"}`}
           >
-            {tr(c)}
+            {tr(c === "Kayıt" ? "Kayıt|ücret" : c)}
           </button>
         ))}
       </div>

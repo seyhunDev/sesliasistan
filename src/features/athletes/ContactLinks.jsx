@@ -22,7 +22,7 @@ export function ContactLinks({ text, place = "", className = "" }) {
     <span className={`mt-2 flex flex-wrap gap-2 ${className}`}>
       {tels.slice(0, 2).map((p) => (
         <a key={p} href={`tel:${p}`} data-press className={btn}>
-          {tr("Ara")}{tels.length > 1 ? ` ${p.slice(-4)}` : ""}
+          {tr("Ara|telefon")}{tels.length > 1 ? ` ${p.slice(-4)}` : ""}
         </a>
       ))}
       {addr && (

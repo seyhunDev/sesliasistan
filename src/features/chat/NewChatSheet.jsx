@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { canGroup } from "@/lib/kinds";
 import { dmId, useChat } from "./ChatProvider";
 import { Avatar, isOnline, seenText } from "./bits";
+import { t as tr } from "@/lib/i18n";
 
 // Yeni sohbet: kişiye dokun → birebir; "Yeni grup" → kişileri seç, ad ver
 export function NewChatSheet({ open, onClose }) {
@@ -46,10 +47,10 @@ export function NewChatSheet({ open, onClose }) {
           {canGroup(myKind) && (
             <button type="button" onClick={() => setMode("group")} className="flex w-full items-center gap-3 rounded-2xl bg-bg px-3.5 py-3 text-left active:scale-[.99]">
               <Avatar icon="users" size="size-11" tone="bg-acc text-white" />
-              <b className="text-[0.9375rem] font-semibold">Yeni grup</b>
+              <b className="text-[0.9375rem] font-semibold">{tr("Yeni grup")}</b>
             </button>
           )}
-          <p className="mb-1.5 mt-4 px-1 text-[0.75rem] font-bold tracking-[.08em] text-mut">KİŞİLER</p>
+          <p className="mb-1.5 mt-4 px-1 text-[0.75rem] font-bold tracking-[.08em] text-mut">{tr("KİŞİLER")}</p>
           {people.length ? (
             <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-bg">
               {people.map((p) => (
@@ -58,19 +59,19 @@ export function NewChatSheet({ open, onClose }) {
                     <Avatar name={p.name} photo={p.photo} online={isOnline(p)} size="size-11" />
                     <span className="min-w-0 flex-1">
                       <b className="block truncate text-[0.9375rem] font-semibold">{p.name}</b>
-                      <small className="block truncate text-[0.75rem] text-mut">{p.role === "owner" ? "Ana hesap" : "Çalışan"}{seenText(p.lastSeen) ? ` · ${seenText(p.lastSeen)}` : ""}</small>
+                      <small className="block truncate text-[0.75rem] text-mut">{tr(p.role === "owner" ? "Ana hesap" : "Çalışan")}{seenText(p.lastSeen) ? ` · ${seenText(p.lastSeen)}` : ""}</small>
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="px-1 text-[0.875rem] text-mut">Henüz kimse yok. Kişiler uygulamayı bir kez açınca burada görünür.</p>
+            <p className="px-1 text-[0.875rem] text-mut">{tr("Henüz kimse yok. Kişiler uygulamayı bir kez açınca burada görünür.")}</p>
           )}
         </div>
       ) : (
         <div className="space-y-3 pb-2">
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Grup adı, ör. Antrenörler" autoFocus className="h-12 w-full rounded-xl bg-bg px-3.5 text-base outline-none focus:bg-card focus:ring-1 focus:ring-acc" />
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={tr("Grup adı, ör. Antrenörler")} autoFocus className="h-12 w-full rounded-xl bg-bg px-3.5 text-base outline-none focus:bg-card focus:ring-1 focus:ring-acc" />
           <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-bg">
             {people.map((p) => {
               const on = sel.includes(p.uid);
@@ -87,10 +88,10 @@ export function NewChatSheet({ open, onClose }) {
           </ul>
           <div className="flex gap-2.5 pt-1">
             <button type="button" onClick={() => setMode("pick")} data-press className="btn btn-secondary flex-1">
-              Geri
+              {tr("Geri")}
             </button>
             <button type="button" onClick={makeGroup} disabled={busy || !name.trim() || !sel.length} data-press className="btn btn-primary flex-[1.6]">
-              Grubu kur{sel.length ? ` (${sel.length + 1} kişi)` : ""}
+              {tr("Grubu kur")}{sel.length ? ` (${tr("{n} kişi", { n: sel.length + 1 })})` : ""}
             </button>
           </div>
         </div>

@@ -55,7 +55,7 @@ export function dayStats({ r, phase, races, dayAll }) {
   const done = races.length ? fin || (next ? 0 : races.length) : resN || "";
   return [
     ["Bugün", done === "" ? "" : tr("{n} bitti", { n: done }), "yarış"],
-    next ? ["Sıradaki", hm(next.at), tr("{n}. start", { n: next.n })] : phase === "done" ? ["Durum", dayAll > 1 && !last ? "Gün bitti" : "Bitti", ""] : phase === "results" ? ["Sonuçlar", "Geldi", ""] : ["Sıradaki", "", "start"],
+    next ? ["Sıradaki", hm(next.at), tr("{n}. start", { n: next.n })] : phase === "done" ? ["Durum", dayAll > 1 && !last ? "Gün bitti" : "Bitti", ""] : phase === "results" ? ["Sonuçlar", "Geldi|sonuç", ""] : ["Sıradaki", "", "start"],
   ];
 }
 

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Sheet, SheetActions } from "./Sheet";
+import { t as tr } from "@/lib/i18n";
 
 const fold = (s) => (s || "").toLocaleLowerCase("tr-TR");
 
@@ -37,7 +38,7 @@ export function PickSheet({ open, onClose, title, items, onPick, multi, value, a
       onClose={onClose}
       title={title}
       anchor={anchor}
-      footer={multi && <SheetActions onCancel={onClose} yes={sel.length ? `${yes} (${sel.length})` : yes} disabled={!sel.length} onYes={() => (onClose(), onPick(sel))} />}
+      footer={multi && <SheetActions onCancel={onClose} yes={sel.length ? `${tr(yes)} (${sel.length})` : yes} disabled={!sel.length} onYes={() => (onClose(), onPick(sel))} />}
     >
       {items.length > 8 && (
         <input
@@ -57,7 +58,7 @@ export function PickSheet({ open, onClose, title, items, onPick, multi, value, a
             <li key={x.id} className="border-t border-line first:border-t-0">
               <button type="button" onClick={() => tap(x.id)} aria-pressed={multi ? on : undefined} data-press="row" className="flex min-h-12 w-full items-center gap-3 py-2 text-left">
                 <span className="min-w-0 flex-1">
-                  <b className="block truncate text-[0.9375rem] font-semibold">{x.title}</b>
+                  <b className="block truncate text-[0.9375rem] font-semibold">{typeof x.title === "string" ? tr(x.title) : x.title}</b>
                   {x.sub && <small className="block truncate text-[0.8125rem] text-mut">{x.sub}</small>}
                 </span>
                 {x.right != null && <span className={`shrink-0 text-[0.8125rem] font-semibold tabular-nums ${x.rightTone === "rec" ? "text-rec" : "text-mut"}`}>{x.right}</span>}
