@@ -3,3 +3,6 @@
 // Uygulamadaki bütün tahmin istekleri (Hava, harita, bölge, canlı ekran, yarış havası, bildirim) bu tek modeli kullanır; sabah ve akşam
 // yazılan rakamlar her yerde aynı olsun diye. ecmwf_ifs = ECMWF IFS 9 km (12 gün, yağış ihtimali ve hamle dahil, doğrulandı).
 export const WX_MODEL = "ecmwf_ifs";
+
+// Ekranda kaynak etiketi (Seyhun 2026-12-18 "verinin nereden geldiğini gösterelim"): her tahmin bloğunda yazılır.
+export const WX_MODEL_LABEL = "ECMWF 9 km";
