@@ -1,8 +1,8 @@
-Commit: efec8aa · İngilizce: cümle sesleri telefonda kalıcı saklanır (yeniden açınca ve internetsiz okunur) (#1926)
-Zaman: 2026-12-18-1823 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/50321035085
+Commit: e64b7d5 · Yönet haritası: kendi tekne etiketi {tr("Sen")} yerine Sen (#1931)
+Zaman: 2026-12-20-1143 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/50600960279
 
-TAM TEST · 18.12.2026 17:58:49
+TAM TEST · 20.12.2026 11:18:25
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1286/1319 geçti · 33 kalan · 1494 sn
+SONUÇ: 1286/1319 geçti · 33 kalan · 1483 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -204,10 +204,10 @@ SONUÇ: 1286/1319 geçti · 33 kalan · 1494 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 90.4/sn · yerleşim 90.4/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×18185, polyline×2700, text×1575, path×75
+          olan:     stil 90/sn · yerleşim 90/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×20520, polyline×3040, text×1596, path×76
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 90/sn · yerleşim 90/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×18225, polyline×2700, text×1575, path×75
+          olan:     stil 90/sn · yerleşim 90/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×20202, polyline×3000, text×1575, path×75
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
