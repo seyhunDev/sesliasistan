@@ -108,7 +108,7 @@ export function CourseMap({ course, me = null, head = null, trail = [], boats = 
   for (let y = (h / 2) % (step * scale); y < h; y += step * scale) grid.push(`M0 ${y.toFixed(1)}H${w}`);
   const kom = marks.find((m) => m.kind === "komite");
   const pin = marks.find((m) => m.kind === "pin");
-  const tr =
+  const trailD =
     trail.length > 1
       ? trail
           .map(
@@ -145,7 +145,7 @@ export function CourseMap({ course, me = null, head = null, trail = [], boats = 
               </g>
             );
           })}
-        {tr && <path d={tr} className="bzm-trail" />}
+        {trailD && <path d={trailD} className="bzm-trail" />}
         {boats
           .filter((b) => Number.isFinite(b.lat) && Number.isFinite(b.lon))
           .map((b) => {
