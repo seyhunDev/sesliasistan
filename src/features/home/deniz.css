@@ -118,7 +118,7 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
 .dz-pl small { margin-left: auto; flex: none; max-width: 40%; font-size: .8rem; color: rgba(255, 255, 255, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dz-pl .past { opacity: .5; }
 .dz-pl .on span { color: #ffb38a; }
-.dz-pl .on::before { content: ""; position: absolute; left: -.65rem; top: 1rem; width: .4rem; height: .4rem; border-radius: 50%; background: #ff8a6a; animation: dzP 2s infinite; }
+.dz-pl .on b::after { content: ""; display: inline-block; width: .4rem; height: .4rem; margin-left: .45rem; vertical-align: .15em; border-radius: 50%; background: #ff8a6a; animation: dzP 2s infinite; }
 .dz-more { font-size: .85rem; color: var(--dz-mut); padding-top: .4rem; }
 .dz-empty { margin: auto 0 0; font-size: 1rem; color: var(--dz-mut); }
 
@@ -132,7 +132,7 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
   .dz-ch-l { animation: none; stroke-dashoffset: 0; }
   .dz-ch-a { animation: none; opacity: 1; }
   .dz-ch-now,
-  .dz-t, .dz-dot, .dz-bub i, .dz-pl .on::before { animation: none; }
+  .dz-t, .dz-dot, .dz-bub i, .dz-pl .on b::after { animation: none; }
   .dz-bar i, .dz-ring .fg, .dz-wl svg { transition: none; }
 }
 
@@ -158,3 +158,17 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
   .dz-apps .kg-app-en .kg-app-t { display: block; }
   .kg-en-go { height: 1.85rem; font-size: .8rem; }
 }
+
+/* C · Şimdi büyük (Seyhun 2026-12-20): süren/sıradaki plan büyük, ilerleme çubuğu; diğer planlar altında ince çizgili liste */
+.dz-lead { display: flex; flex-direction: column; text-align: left; color: #fff; padding: 0; min-width: 0; }
+.dz-lead .dz-kick { min-width: 0; }
+.dz-lead.on .dz-kick { color: #ffb38a; opacity: 1; }
+.dz-lt { font-size: 1.65rem; font-weight: 400; letter-spacing: -.015em; line-height: 1.15; margin-top: .3rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dz-ls { font-size: .9rem; opacity: .8; margin-top: .25rem; }
+.dz-prog { display: block; height: .25rem; border-radius: .2rem; background: rgba(255, 255, 255, .16); margin-top: .7rem; overflow: hidden; }
+.dz-prog i { display: block; height: 100%; border-radius: .2rem; background: #ff6b4a; transition: width 1s ease; }
+.dz-pt { display: flex; justify-content: space-between; font-size: .75rem; opacity: .7; margin-top: .3rem; }
+.dz-pl-u { margin-top: .6rem; border-top: 1px solid rgba(255, 255, 255, .14); }
+.dz-pl-u button { border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.dz-pl-u button:first-child { border-top: 0; }
+.dz-pl-u span { width: 3.2rem; }

@@ -38,3 +38,6 @@
 ## Ana hesap: İngilizce kaldığın yer (örnek KYLnymoACYN1aSBXQ6XGML, "Yap" 2026-12-18)
 - EnKare ayrı dosya (features/home/EnKare.jsx; sporcu ana sayfası da onu kullanır). `genis`: Uygulamalar'da telefonda tam genişlik kart (kalıp, Türkçesi, Devam), iPad'de üç sütun (Uygulamalar 3/4 genişlik). Vitrin `en` (DenizHome h.owner).
 - Kalıp içi örnek ilerlemesi (on çizgi) yok: destede kalıp başına örnek sayısı tutulmuyor.
+
+## Ana sayfa plan gösterimi (C · Şimdi büyük)
+- DenizHome Bugun: Şimdi kartı yoksa süren/sıradaki plan büyük (Lead: "Şimdi · yer" ya da "Sıradaki · 2 sa sonra", büyük başlık, süren planda ilerleme çubuğu + kalan süre); diğer planlar ince çizgili sade liste (.dz-pl-u). Süren plan noktası başlığın yanında (sol kenara taşmıyor).
