@@ -221,7 +221,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
     if (!meMk.current) {
       const d = document.createElement("div");
       d.className = "tkm-me";
-      d.innerHTML = `<span class="tkm-l">{tr("Sen")}</span><span class="tkm-mr"><span class="tkm-mb">${RIB}</span></span>`;
+      d.innerHTML = `<span class="tkm-l">${tr("Sen")}</span><span class="tkm-mr"><span class="tkm-mb">${RIB}</span></span>`;
       meMk.current = new lib.Marker({ element: d, anchor: "bottom" }).setLngLat([mePos.lon, mePos.lat]).addTo(m);
     }
     meMk.current.setLngLat([mePos.lon, mePos.lat]);
