@@ -494,7 +494,8 @@ function Attendance({ a }) {
     return c;
   };
   const all = Object.entries(att);
-  const byMonth = MONTHS.map((_, i) => all.filter(([k]) => k.startsWith(String(i + 1).padStart(2, "0"))));
+  const months = MONTHS();
+  const byMonth = months.map((_, i) => all.filter(([k]) => k.startsWith(String(i + 1).padStart(2, "0"))));
   const shown = month == null ? all : byMonth[month];
   const c = count(shown);
   const total = c.present + c.absent + c.excused;
@@ -512,7 +513,7 @@ function Attendance({ a }) {
             </select>
             <select value={month ?? ""} onChange={(e) => setMonth(e.target.value === "" ? null : +e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg bg-bg px-3 text-[0.875rem] font-medium">
               <option value="">{tr("Tüm yıl")}</option>
-              {MONTHS().map((m, i) => <option key={m} value={i} disabled={!byMonth[i].length}>{m}</option>)}
+              {months.map((m, i) => <option key={m} value={i} disabled={!byMonth[i].length}>{m}</option>)}
             </select>
             <span className={`ml-auto text-[1.125rem] font-semibold tabular-nums ${pct >= 70 ? "text-ok" : pct >= 40 ? "text-amber-600" : "text-mut"}`}>
               {total ? `%${pct}` : "—"}
@@ -535,8 +536,8 @@ function Attendance({ a }) {
                 const m = count(e);
                 const t = m.present + m.absent + m.excused;
                 return (
-                  <button key={MONTHS[i]} disabled={!t} onClick={() => setMonth(i)} data-press="row" className="flex w-full items-center gap-3 py-0.5 text-left disabled:opacity-40">
-                    <span className="w-8 shrink-0 text-[0.75rem] text-mut">{MONTHS[i].slice(0, 3)}</span>
+                  <button key={months[i]} disabled={!t} onClick={() => setMonth(i)} data-press="row" className="flex w-full items-center gap-3 py-0.5 text-left disabled:opacity-40">
+                    <span className="w-8 shrink-0 text-[0.75rem] text-mut">{months[i].slice(0, 3)}</span>
                     <span className="flex h-2 flex-1 overflow-hidden rounded-full bg-bg">
                       {t > 0 && Object.keys(STATE).map((k) => m[k] > 0 && <span key={k} className={STATE[k].bg} style={{ width: `${(m[k] / t) * 100}%` }} />)}
                     </span>
