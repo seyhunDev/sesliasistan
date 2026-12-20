@@ -1,8 +1,8 @@
-Commit: e64b7d5 · Yönet haritası: kendi tekne etiketi {tr("Sen")} yerine Sen (#1931)
-Zaman: 2026-12-20-1143 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/50600960279
+Commit: d9b633e · Ana sayfa: plan gösterimi (süren/sıradaki büyük) (#1932)
+Zaman: 2026-12-20-1614 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/50627355278
 
-TAM TEST · 20.12.2026 11:18:25
+TAM TEST · 20.12.2026 15:50:19
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1286/1319 geçti · 33 kalan · 1483 sn
+SONUÇ: 1286/1319 geçti · 33 kalan · 1480 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
