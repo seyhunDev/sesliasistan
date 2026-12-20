@@ -455,8 +455,11 @@ function Focus({ card, steps }) {
   );
 }
 
-// Bugün: günün diğer planları, üst bölümün içinde kutusuz satırlar (Seyhun 2026-12-17 "plan kısmının arka planını yapmayalım,
-// üstteki renk geçişiyle bütün olsun"; plan yoksa hiç çıkmaz). Süren plan nabız noktalı; dokununca plan (ana hesapta fitness planı Fitness sayfası).
+// Bugün: günün diğer planları, üst bölümün içinde kutusuz (Seyhun 2026-12-17 "plan kısmının arka planını yapmayalım"; plan yoksa hiç çıkmaz).
+// C · Şimdi büyük (Seyhun 2026-12-20, örnek https://claude.ai/artifact/5uM8uWeETSWuzJAA467cki): üstte günün işi kartı yoksa süren plan
+// (yoksa sıradaki) büyük yazıyla öne çıkar: süren planda ilerleme çubuğu, başlangıç, "x dk kaldı", bitiş; diğer planlar altında sade liste.
+// Dokununca plan (ana hesapta fitness planı Fitness sayfası).
+const hm = (x) => `${String(Math.floor(x)).padStart(2, "0")}:${String(Math.round((x % 1) * 60) % 60).padStart(2, "0")}`;
 function Bugun({ list, nowH, head }) {
   const T = useT();
   const { open: openPlan } = usePlanOpen();
@@ -467,24 +470,64 @@ function Bugun({ list, nowH, head }) {
   const end = (p) => Math.max(hOf(p.endTime) ?? hOf(p.time) + (p.durationMin ? p.durationMin / 60 : isTraining(p) ? 2 : 1), hOf(p.time) + 0.5);
   const live = (p) => hOf(p.time) != null && nowH >= hOf(p.time) && nowH < end(p);
   const past = (p) => hOf(p.time) != null && nowH >= end(p);
+  const lead = head ? null : list.find(live) || list.find((p) => hOf(p.time) != null && hOf(p.time) > nowH) || null;
+  const rows = list.filter((p) => p !== lead);
+  const left = (m) => (m < 60 ? T("{n} dk", { n: m }) : m % 60 ? T("{h} sa {m} dk", { h: Math.floor(m / 60), m: m % 60 }) : T("{n} sa", { n: m / 60 }));
   return (
     <section className="dz-bugun" aria-label={T("Bugün")}>
-      <span className="dz-kick">{T(head ? "Bugün ayrıca" : "Bugün")}</span>
-      <div className="dz-pl">
-        {list.slice(0, 5).map((p) => (
-          <button key={p.id} type="button" data-press onClick={() => open(p)} className={live(p) ? "on" : past(p) ? "past" : ""}>
-            <span className="num">{p.time ? p.time.slice(0, 5) : T("Gün boyu")}</span>
-            <b>{p.title || T("Plan")}</b>
-            {p.place && <small>{p.place}</small>}
-          </button>
-        ))}
-        {list.length > 5 && (
-          <Link href="/calendar" className="dz-more">
-            {T("+{n} plan", { n: list.length - 5 })}
-          </Link>
-        )}
-      </div>
+      {lead && <Lead p={lead} on={live(lead)} nowH={nowH} end={end(lead)} left={left} onOpen={() => open(lead)} />}
+      {rows.length > 0 && (
+        <>
+          {!lead && <span className="dz-kick">{T(head ? "Bugün ayrıca" : "Bugün")}</span>}
+          <div className="dz-pl dz-pl-u">
+            {rows.slice(0, 5).map((p) => (
+              <button key={p.id} type="button" data-press onClick={() => open(p)} className={live(p) ? "on" : past(p) ? "past" : ""}>
+                <span className="num">{p.time ? p.time.slice(0, 5) : T("Gün boyu")}</span>
+                <b>{p.title || T("Plan")}</b>
+                {p.place && <small>{p.place}</small>}
+              </button>
+            ))}
+            {rows.length > 5 && (
+              <Link href="/calendar" className="dz-more">
+                {T("+{n} plan", { n: rows.length - 5 })}
+              </Link>
+            )}
+          </div>
+        </>
+      )}
     </section>
+  );
+}
+
+function Lead({ p, on, nowH, end, left, onOpen }) {
+  const T = useT();
+  const st = hOf(p.time);
+  const title = p.title || T("Plan");
+  const big = title;
+  const kick = on ? [T("Şimdi"), p.place].filter(Boolean).join(" · ") : `${T("Sıradaki")} · ${T("{s} sonra", { s: left(Math.max(1, Math.round((st - nowH) * 60))) })}`;
+  const pct = on ? Math.min(100, Math.max(2, ((nowH - st) / (end - st)) * 100)) : 0;
+  return (
+    <button type="button" className={`dz-lead${on ? " on" : ""}`} data-press onClick={onOpen}>
+      <span className="dz-kick">
+        {on && <i className="dz-dot" aria-hidden="true" />}
+        {kick}
+      </span>
+      <b className="dz-lt">{big}</b>
+      {on ? (
+        <>
+          <span className="dz-prog" aria-hidden="true">
+            <i style={{ width: `${pct}%` }} />
+          </span>
+          <span className="dz-pt num">
+            <span>{p.time.slice(0, 5)}</span>
+            <span>{T("{s} kaldı", { s: left(Math.max(1, Math.round((end - nowH) * 60))) })}</span>
+            <span>{hm(end)}</span>
+          </span>
+        </>
+      ) : (
+        <span className="dz-ls num">{[p.time.slice(0, 5), p.place].filter(Boolean).join(" · ")}</span>
+      )}
+    </button>
   );
 }
 
