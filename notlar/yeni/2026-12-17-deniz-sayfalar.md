@@ -44,3 +44,9 @@
 
 ## + Ekle sayfası opak (2026-12-21)
 - Ana sayfada + ile açılan "Ne ekleyelim?" (SporcuMenu .shm-dim.kg-m) şeffaftı, arkadaki Uygulamalar kutuları yazıya karışıyordu. deniz-sayfa.css: arka plan koyu + bulanık, sayfa opak koyu degrade.
+
+## Antrenmanı yönet telefon yan (2026-12-21)
+- bilgi.css sonu (landscape, max-height 32rem): harita solda dar sütun (--lw ~36vw), sağda geniş panel; büyük süre, Konuş·Ceza·Kalıp, sporcu kareleri (auto-fill, span yok). Haritanın sağ üstünde büyüt (mini): harita ~62vw, panel dar sütun (mini süre + kareler ızgara).
+- TekneMap follow: telefon yanda harita her konumda seni ortalar.
+- Sporcu ekranı yan: küçük harita sayacın üstüne binmiyor (.bz-rt grid alanından çıkarıldı).
+- Yarış yönet: "Otomatik/Manuel" seçili düğme, ceza kareleri ve saat kutusu beyaz-üstüne-beyaz düzeltildi (--k-inv/--k-fill).

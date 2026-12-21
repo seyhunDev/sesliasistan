@@ -1342,3 +1342,38 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 .bz-og b { font-weight: 600; font-size: 1.05rem; color: var(--bz-txt, #45433d); }
 .bz-wt .bz-cd { color: var(--bz-dim, var(--k-faint, #b3b0a6)); font-size: min(12vw, 6vh); }
 .bzy-izb.btn { height: 3rem; border-radius: 0.875rem; }
+
+/* TELEFON YAN · Antrenmanı yönet (Seyhun 2026-12-21): solda küçük harita (hep seni ortalar, TekneMap follow), sağda geniş panel,
+   büyük süre, büyük Konuş · Ceza · Kalıp, büyük sporcu kareleri. Paneli küçültme/sığdır yok. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .bzy-app { --lw: min(36vw, 20rem); }
+  .bzy-app[data-open] .tkm-map.tkm-full { right: auto; width: calc(var(--edge) + var(--lw)); bottom: 0; }
+  .bzy-app .bzy-tb { right: auto; width: calc(var(--lw) - 1.25rem); }
+  .bzy-app .bzy-tb .bzy-dayb span { display: none; }
+  .bzy-app .bzy-grab, .bzy-app .bzy-rr > :not(:first-child) { display: none; }
+  .bzy-app[data-open] .bzy-rr { right: auto; left: calc(var(--edge) + var(--lw) - 3.25rem); top: calc(var(--top) + 3.5rem); }
+  .bzy-app[data-mini] { --lw: min(62vw, 34rem); }
+  .bzy-app[data-mini] .bzy-tb .bzy-dayb span { display: inline; }
+  .bzy-app[data-mini] .bzk-mini { flex: 1; min-height: 0; flex-direction: column; gap: 0.5rem; }
+  .bzy-app[data-mini] .bzk-strip { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); grid-auto-rows: 4.5rem; gap: 0.5rem; overflow-x: hidden; overflow-y: auto; }
+  .bzy-app[data-mini] .bzk-strip .bzk-k { width: auto; height: auto; }
+  .bzy-app[data-mini] .bzk-strip .bzk-k b { font-size: 1.75rem; }
+  .bzy-app .bzy-bot { left: calc(var(--edge) + var(--lw) + 0.5rem); right: calc(var(--edge-r) + 0.5rem); top: calc(env(safe-area-inset-top, 0px) + 0.5rem); bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem); width: auto; max-height: none; display: flex; flex-direction: column; }
+  .bzy-app .bzy-bot .bzy-pnl { flex: 1; min-height: 0; max-height: none; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.625rem 0.75rem; border-radius: 1.25rem; overflow: hidden; }
+  .bzy-app .bzk-clk { flex: none; padding: 0 0 0.375rem; }
+  .bzy-app .bzk-clt b { font-size: 2.5rem; }
+  .bzy-app .bzk-durs button { height: 2.5rem; font-size: 1rem; border-radius: 1.25rem; }
+  .bzy-app .bzk-go { height: 3rem; padding: 0 1.5rem; border-radius: 1.5rem; font-size: 1.125rem; }
+  .bzy-app .bzy-tabs { flex: none; margin: 0; gap: 0.5rem; }
+  .bzy-app .bzy-seg3 { padding: 0.25rem; border-radius: 1rem; }
+  .bzy-app .bzy-seg3 button { height: 3rem; border-radius: 0.75rem; font-size: 1.125rem; }
+  .bzy-app .bzy-tbi, .bzy-app .bzy-tabs .bzy-sqb { width: 3.25rem; height: 3.25rem; border-radius: 1rem; }
+  .bzy-app .bzy-kl:has(.bzy-tst:empty):not(:has(.bzy-kyap)) { display: none; }
+  .bzy-app .bzk-g, .bzy-app .bzk-g[data-c="3"] { --rh: 5.5rem; flex: 1; min-height: 0; max-height: none; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); grid-auto-rows: var(--rh); gap: 0.5rem; }
+  .bzy-app .bzk-g > .bzk-k { grid-column: auto !important; }
+  .bzy-app .bzk-g .bzk-k b { font-size: 2.25rem; }
+  .bzy-app .bzk-g .bzk-k small { font-size: 0.875rem; }
+  .bzy-app .bzy-pga, .bzy-app .bzy-kpg { flex: 1; min-height: 0; max-height: none; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); }
+}
+/* Sporcu ekranı yan: küçük harita sol altta kalır (grid alanına bağlanınca sayacın üstüne biniyordu, Seyhun 2026-12-21) */
+@media (orientation: landscape) { .bz > .bz-rt.bz-rt { grid-column: auto; grid-row: auto; } }

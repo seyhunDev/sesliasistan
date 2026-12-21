@@ -16,6 +16,7 @@ function pad(m) {
   const c = m.getContainer();
   const w = c.clientWidth;
   const h = c.clientHeight;
+  if (w < 520 && h <= w * 1.2) return { top: 70, left: 24, right: 64, bottom: 24 }; // telefon yan: harita solda dar sütun
   if (w < 600 && h > w) return { top: 80, left: 92, right: 72, bottom: Math.min(340, h * 0.42) };
   if (h < 600 || w < 1000) return { top: 60, left: 92, right: Math.min(420, w * 0.45), bottom: 40 };
   return { top: 70, left: 100, right: 440, bottom: 60 };
@@ -97,6 +98,16 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
   const [mePos, setMePos] = useState(null);
   const meMk = useRef(null);
   const meDone = useRef(false);
+  // Telefon yan (Seyhun 2026-12-21): harita solda küçük, hep seni ortalar
+  const [follow, setFollow] = useState(false);
+  useEffect(() => {
+    if (!me || !full || typeof window === "undefined" || !window.matchMedia) return undefined;
+    const q = window.matchMedia("(orientation: landscape) and (max-height: 32rem)");
+    const on = () => setFollow(q.matches);
+    on();
+    q.addEventListener?.("change", on);
+    return () => q.removeEventListener?.("change", on);
+  }, [me, full]);
   // Kendi konumun: harita açıkken izlenir (izin bir kez sorulur; reddedilirse bot görünmez)
   useEffect(() => {
     if (!me || typeof navigator === "undefined" || !navigator.geolocation) return undefined;
@@ -230,11 +241,11 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
     if (!meDone.current) {
       meDone.current = true;
       m.easeTo({ center: [mePos.lon, mePos.lat], zoom: Math.max(m.getZoom(), 14), duration: 0 });
-    }
+    } else if (follow) m.easeTo({ center: [mePos.lon, mePos.lat], duration: 400 });
     const el = meMk.current.getElement();
     el.querySelector(".tkm-mb").style.transform = `rotate(${Math.round(mePos.hdg || 0)}deg)`;
     el.classList.toggle("sm", small);
-  }, [me, mePos, ready, small]);
+  }, [me, mePos, ready, small, follow]);
 
   // Sığdırma: tekneler + parkur. İlk veri gelince ve parkur değişince bir kez; arada kullanıcı kaydırır, dokunulmaz
   const live = (boats || []).filter((b) => Number.isFinite(b.lat) && Number.isFinite(b.lon)).length;
