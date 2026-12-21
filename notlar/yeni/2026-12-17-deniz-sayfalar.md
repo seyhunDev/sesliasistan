@@ -53,3 +53,6 @@
 
 ## Ekle pencereleri koyu deniz (2026-12-21)
 - Ana sayfa main.kg.dz (dzp değil): Sheet "navy sahne" kâğıt renkleriyle açılıyordu (krem kutular, koyu başlık). deniz-sayfa.css: .sheet-panel ve yeni .screen-panel (Screen.jsx: Görev/Not ekranı) üzerinde koyu --k-*/--bg değişkenleri, Screen zemini deniz degradesi. PlanForm/DraftCard "Tüm gün" tr().
+
+## Antrenmanı yönet telefon yan · C "Büyük sayaç" (2026-12-21, örnek AeqUANxcdB8FMsfX3Nyg3w, Seyhun "C")
+- bilgi.css sonundaki yan blok yeniden: solda dar harita kutusu (--lw ~14rem), sağ üstte ad·kişi·Bitir, panel ızgara: sol üst büyük sayaç + büyük dakika düğmeleri (cam kutu, .bzk-clk display:contents), sağ üst büyük Başlat/Durdur, altında Konuş·Ceza·Kalıp; Ceza türleri 3. satır; en altta sporcular tek sıra yana kayan kareler. Büyüt (mini) aynı. Dik ekran değişmedi.
