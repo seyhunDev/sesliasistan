@@ -77,6 +77,9 @@ html body:has(main.dz) :is(.shm, .shm-dim).kg-m {
   --fg: #f4f6fb; --mut: rgba(235, 242, 250, .62); --line: rgba(255, 255, 255, .1); --card: rgba(255, 255, 255, .07); color-scheme: dark;
 }
 html body:has(main.dz) .shm.kg-m { background: linear-gradient(180deg, #1c3463 0, #0d3552 22rem, #0b1424 100%); }
+/* + EKLE: arka plan karartılır, sayfa opak koyu (arkadaki kutular yazıya karışmasın) */
+html body:has(main.dz) .shm-dim.kg-m { background: rgba(5, 10, 20, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html body:has(main.dz) .shm-dim.kg-m .shm-sheet { background: linear-gradient(180deg, #14294a 0, #0e1f36 100%); border-top: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 -10px 40px rgba(0, 0, 0, .45); }
 
 /* Sayfa içindeki düz zemin katmanları (bg-bg) geçişi örtmesin; Aidatlar'ın yukarı kalkan alt paneli hafif cam */
 html main.dzp.dzp .bg-bg.bg-bg { background-color: transparent; }
