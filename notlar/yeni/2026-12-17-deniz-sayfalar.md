@@ -41,3 +41,6 @@
 
 ## Ana sayfa plan gösterimi (C · Şimdi büyük)
 - DenizHome Bugun: Şimdi kartı yoksa süren/sıradaki plan büyük (Lead: "Şimdi · yer" ya da "Sıradaki · 2 sa sonra", büyük başlık, süren planda ilerleme çubuğu + kalan süre); diğer planlar ince çizgili sade liste (.dz-pl-u). Süren plan noktası başlığın yanında (sol kenara taşmıyor).
+
+## + Ekle sayfası opak (2026-12-21)
+- Ana sayfada + ile açılan "Ne ekleyelim?" (SporcuMenu .shm-dim.kg-m) şeffaftı, arkadaki Uygulamalar kutuları yazıya karışıyordu. deniz-sayfa.css: arka plan koyu + bulanık, sayfa opak koyu degrade.
