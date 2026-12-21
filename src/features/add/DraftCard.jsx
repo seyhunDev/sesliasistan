@@ -219,7 +219,7 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
             ) : (
               <Row icon="clock" top>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.9375rem] font-medium">{allDay ? "Tüm gün" : d.time}</span>
+                  <span className="text-[0.9375rem] font-medium">{allDay ? tr("Tüm gün") : d.time}</span>
                   <button
                     type="button"
                     role="switch"

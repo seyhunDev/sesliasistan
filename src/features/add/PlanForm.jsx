@@ -157,7 +157,7 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
           <>
             <div className={row}>
               <span className="flex-1 text-[0.9375rem] font-semibold">{tr("Saat")}</span>
-              <span className="text-[0.875rem] tabular-nums text-mut">{allDay ? "Tüm gün" : d.time}</span>
+              <span className="text-[0.875rem] tabular-nums text-mut">{allDay ? tr("Tüm gün") : d.time}</span>
             </div>
             <div className="flex flex-wrap gap-1.5 px-3.5 pb-3">
               {TIMES.map((t) => (
