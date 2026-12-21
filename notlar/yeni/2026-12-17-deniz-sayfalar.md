@@ -50,3 +50,6 @@
 - TekneMap follow: telefon yanda harita her konumda seni ortalar.
 - Sporcu ekranı yan: küçük harita sayacın üstüne binmiyor (.bz-rt grid alanından çıkarıldı).
 - Yarış yönet: "Otomatik/Manuel" seçili düğme, ceza kareleri ve saat kutusu beyaz-üstüne-beyaz düzeltildi (--k-inv/--k-fill).
+
+## Ekle pencereleri koyu deniz (2026-12-21)
+- Ana sayfa main.kg.dz (dzp değil): Sheet "navy sahne" kâğıt renkleriyle açılıyordu (krem kutular, koyu başlık). deniz-sayfa.css: .sheet-panel ve yeni .screen-panel (Screen.jsx: Görev/Not ekranı) üzerinde koyu --k-*/--bg değişkenleri, Screen zemini deniz degradesi. PlanForm/DraftCard "Tüm gün" tr().

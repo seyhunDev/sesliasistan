@@ -42,6 +42,22 @@ html body:has(main.dz) .sheet-panel.sheet-panel, html body:has(main.dz) [role="d
   -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3);
   box-shadow: 0 -1px 0 rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .45);
 }
+/* Ana sayfa (main.kg.dz, dzp değil) da: pencerenin içi kâğıt renklerinde kalıyordu (krem kutular, koyu başlık; Seyhun 2026-12-21 "Yeni plan").
+   Pencerenin kendisinde koyu deniz değişkenleri: kâğıt kuralları (var(--k-*)) burada koyuya döner. */
+html body:has(main.dz) :is(.sheet-panel, .screen-panel).sheet-panel, html body:has(main.dz) .screen-panel.screen-panel {
+  color-scheme: dark;
+  --k-bg-rgb: 11, 20, 36; --k-card-rgb: 14, 31, 54; --k-inv: rgba(255, 255, 255, .2); --k-bg: #0b1424; --k-card: rgba(255, 255, 255, .07); --k-ink: #f4f6fb; --k-ink2: rgba(244, 246, 251, .86); --k-ink3: rgba(235, 242, 250, .72);
+  --k-mut: rgba(235, 242, 250, .62); --k-faint: rgba(235, 242, 250, .4); --k-line: rgba(255, 255, 255, .1); --k-fill: rgba(255, 255, 255, .08);
+  --k-acc: #ff6b4a; --k-acc-d: #e5553a; --k-accbg: rgba(255, 107, 74, .16); --k-red: #ff8a80; --k-redbg: rgba(255, 138, 128, .14); --k-blue: #8fc1ff; --k-amber: #f5c76b; --k-amberbg: rgba(245, 199, 107, .14);
+  --bg: #0b1424; --card: rgba(255, 255, 255, .07); --fill: rgba(255, 255, 255, .08); --fg: #f4f6fb; --fg2: rgba(244, 246, 251, .86); --mut: rgba(235, 242, 250, .62); --mut2: rgba(235, 242, 250, .4);
+  --line: rgba(255, 255, 255, .1); --deep: rgba(255, 255, 255, .06); --acc: #ff6b4a; --acc2: #ff8a6a; --on-acc: #fff; --accbg: rgba(255, 107, 74, .16);
+}
+html body:has(main.dz) :is(.sheet-panel, .screen-panel) .btn { --btn-gray: rgba(255, 255, 255, .1); --btn-fg: #f4f6fb; }
+html body:has(main.dz) :is(.sheet-panel, .screen-panel) :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: #ff6b4a; --btn-fg: #fff; }
+html body:has(main.dz) :is(.sheet-panel, .screen-panel) .btn-text { --btn-fg: #ff8a6a; color: #ff8a6a; }
+html body:has(main.dz) .screen-panel.screen-panel { background: #0b1424 linear-gradient(180deg, #1c3463 0, #0d3552 22rem, #0b1424 44rem) no-repeat; color: #f4f6fb; }
+html body:has(main.dz) .screen-panel :is(.bg-card, .bg-white) { background-color: rgba(255, 255, 255, .07); box-shadow: none; }
+html body:has(main.dz) .screen-panel .bg-bg { background-color: rgba(255, 255, 255, .1); }
 
 /* Alt çubuk, asistan ve iPad sol menüsü bu sayfada koyu cam (kâğıt kuralını ezer) */
 html body:has(main.dz) .atabbar.atabbar { --tk-fg: #f4f6fb; --tk-bg: rgba(255, 255, 255, .08); --card: #0e1f36; --line: rgba(255, 255, 255, .12); background: rgba(12, 26, 46, .82); box-shadow: 0 -1px 0 rgba(255, 255, 255, .06); }
