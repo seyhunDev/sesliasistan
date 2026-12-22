@@ -165,7 +165,7 @@ export function ParkurMap({ k, sel = "", picking = false, onTap, onSel, api }) {
   }, [k, sel, ready]);
 
   // İlk açılışta bot ve hedefler sığsın
-  const fitted = useRef(false);
+  const fitted = useRef("");
   const fit = (dur = 400) => {
     const m = map.current;
     const lib = ml.current;
@@ -175,18 +175,23 @@ export function ParkurMap({ k, sel = "", picking = false, onTap, onSel, api }) {
     const b = new lib.LngLatBounds();
     pts.forEach((p) => b.extend([p.lon, p.lat]));
     const w = m.getContainer().clientWidth;
-    const pad = w >= 768 ? { top: 80, left: 40, right: Math.min(400, w * 0.42), bottom: 40 } : { top: 80, left: 30, right: 30, bottom: Math.min(360, m.getContainer().clientHeight * 0.48) };
+    const h = m.getContainer().clientHeight;
+    const pad = w >= 768 ? { top: 90, left: 60, right: Math.min(440, w * 0.45), bottom: 60 } : { top: 80, left: 50, right: 60, bottom: Math.min(h * 0.5, h - 200) + 30 };
     try {
       m.fitBounds(b, { padding: pad, maxZoom: 17, duration: dur });
     } catch {
       m.fitBounds(b, { padding: 20, maxZoom: 17, duration: dur });
     }
   };
+  // Hedefler ilk kez çıkınca (rüzgâr girilince) yeniden sığdırılır
+  const nT = k ? Object.keys(targets(k)).length : 0;
   useEffect(() => {
-    if (!ready || !k?.bot || fitted.current) return;
-    fitted.current = true;
-    fit(0);
-  }, [ready, k]);
+    if (!ready || !k?.bot) return;
+    const key = nT ? "tg" : "bot";
+    if (fitted.current === key) return;
+    fitted.current = key;
+    fit(key === "bot" ? 0 : 500);
+  }, [ready, k, nT]);
   useImperativeHandle(api, () => ({ fit: () => fit(), zoom: (d) => map.current?.easeTo({ zoom: map.current.getZoom() + d, duration: 250 }) }), []);
 
   return (
