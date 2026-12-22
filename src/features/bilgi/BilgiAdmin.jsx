@@ -27,6 +27,7 @@ import {
   arsivKanal,
   deleteKanal,
   noteStart,
+  unnoteStart,
   ensureKanal,
   linkUrl,
   loadLog,
@@ -247,25 +248,35 @@ function LiveChip({ on, of }) {
   );
 }
 function PanelClock({ org, mini = false }) {
-  const { t, now, running, rem, up } = useTimerRun();
+  const { t, now, running, rem, up, pre } = useTimerRun();
   const time = up ? `+${mmss(Math.max(0, Math.floor((now - t.end) / 1000)))}` : mmss(Math.max(0, running ? rem : (t.left ?? t.dur)));
-  const stop = () => writeTimer({ dur: t.dur, end: null, left: null, zero: up ? t.end : t.zero, own: "", where: "" });
-  const go = () => raceStart({ onStart: (end) => noteStart(org, end) }, "start", "Bilgi ekranı", "/bilgi/yonet");
+  const stop = () => {
+    writeTimer({ dur: t.dur, end: null, left: null, zero: up ? t.end : t.zero, own: "", where: "" });
+    if (pre) unnoteStart(org, t.end);
+  };
+  // 3-2-1 (Seyhun 2026-12-22 "Firebase yüzünden sporcuya geç gidiyor"): süre hemen gönderilir, 3 sn sonra herkeste birlikte akar; arada İptal
+  const go = () => raceStart({ onStart: (end) => noteStart(org, end) }, "start", "Bilgi ekranı", "/bilgi/yonet", 3000);
   const flag = rem > 240 ? "5" : rem > 60 ? "4" : "1";
   const left = up || !running ? 0 : Math.max(0, Math.min(100, (rem / (t.dur || 1)) * 100));
   if (mini)
     return (
-      <button type="button" className="bzk-mclk" data-run={running ? "1" : undefined} onClick={running ? stop : go} data-press>
-        <b className="num">{running && !up ? `−${time}` : time}</b>
-        <small>{running ? tr("Durdur") : tr("Başlat")}</small>
+      <button type="button" className="bzk-mclk" data-run={running ? "1" : undefined} data-pre={pre ? "1" : undefined} onClick={running ? stop : go} data-press>
+        <b className="num">{pre ? pre : running && !up ? `−${time}` : time}</b>
+        <small>{pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}</small>
       </button>
     );
   return (
-    <div className="bzk-clk" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} style={{ "--p": `${left}%` }}>
+    <div className="bzk-clk" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined} style={{ "--p": `${pre ? 100 : left}%` }}>
       <div className="bzk-clt">
-        <b className="num">{running && !up ? `−${time}` : time}</b>
+        {pre ? (
+          <b className="num bzk-pre" key={pre}>
+            {pre}
+          </b>
+        ) : (
+          <b className="num">{running && !up ? `−${time}` : time}</b>
+        )}
         <button type="button" className="bzk-go" data-stop={running ? "1" : undefined} onClick={running ? stop : go} data-press>
-          {running ? tr("Durdur") : tr("Başlat")}
+          {pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}
         </button>
       </div>
       {!running ? (

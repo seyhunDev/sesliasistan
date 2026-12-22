@@ -66,3 +66,8 @@
 ## Nerede kaldım (2026-12-22, Bitir yeri + ana sayfada açık antrenman)
 - Antrenmanı yönet: üst çubuktaki Bitir kalktı; ⋯ Araçlar penceresinin en altında sabit kırmızı "Bitir" (Sheet footer, liste kaysa da görünür).
 - Ana sayfa (DenizHome Focus, useSimdi): Yönet'te gün açıkken (kanalLive) "Antrenmanı başlat" yerine "Devam ediyor · ad · HH:MM'den beri" + "Devam et" ve "Bitir". Bitir → /bilgi/yonet?bitir=1, orada Günü bitir penceresi bir kez açılır (bitirQ).
+
+## Nerede kaldım (2026-12-22, süre sporcuda geç başlıyor)
+- Neden: sporcu ekranı Yönet'in yazdığı bitiş anını kendi telefon saatiyle sayıyordu; iki telefonun saat farkı süreye doğrudan yansıyordu, ilk saniyelerde belge de geç ulaşıyordu.
+- Çözüm 1: BilgiSync süreyi sunucu saatiyle yazar (timer.srv), BilgiScreen kendi sunucu farkını ekleyerek sayar; serverClock üç ölçümün en kısa gidiş-dönüşlüsünü alır.
+- Çözüm 2: Yönet Başlat → 3-2-1 (raceStart delay 3000, timer.pre): süre hemen gider, herkeste 3 sn sonra birlikte akar; arada Vazgeç (yazılan start geri alınır, unnoteStart). 3-2-1'de kısa bip, akarken orta bip (TimerSound). startView kalan süreyi seçilen süreyle sınırlar. Telefonda denenmedi.

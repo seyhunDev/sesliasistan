@@ -1095,3 +1095,9 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 }
 /* Sporcu ekranı yan: küçük harita sol altta kalır (grid alanına bağlanınca sayacın üstüne biniyordu, Seyhun 2026-12-21) */
 @media (orientation: landscape) { .bz > .bz-rt.bz-rt { grid-column: auto; grid-row: auto; } }
+/* 3-2-1 (Seyhun 2026-12-22): Başlat'tan sonra 3 sn büyük sayı, her saniye yumuşak büyüyüp oturur; düğme Vazgeç */
+.bzk-clk[data-pre] .bzk-clt b.bzk-pre { color: var(--k-ink, #fff); animation: bzk-pre 1s cubic-bezier(.2,.8,.3,1) both; }
+.bzk-clk[data-pre] .bzk-go, .bzk-mclk[data-pre] small { background: rgba(255, 255, 255, .12); color: var(--k-ink, #fff); box-shadow: none; }
+.bzk-clk[data-pre] .bzk-durs, .bzk-clk[data-pre] .bzk-lad { visibility: hidden; }
+@keyframes bzk-pre { 0% { opacity: 0; transform: scale(1.6); } 30% { opacity: 1; transform: scale(1); } 85% { opacity: 1; } 100% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .bzk-clk[data-pre] .bzk-clt b.bzk-pre { animation: none; } }

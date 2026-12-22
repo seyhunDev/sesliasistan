@@ -5,7 +5,7 @@ import { goBack } from "@/lib/navTrail";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { sunsetHM } from "@/lib/attRemind";
-import { isLive, syncClock } from "@/lib/serverClock";
+import { clockOffset, isLive, syncClock } from "@/lib/serverClock";
 import { FRESH_MS, MSG_SHOW_MS, PEN, kanalLive, PEN_BIG_MS, SHOW_DEF, isFor, beepOf, buildCourse, dirName, normDeg, pFlag, screenMode, seqMarks, startView, declination, quatHeading, tiltHeading, windRel } from "@/lib/bilgi";
 import { CourseMap } from "./CourseMap";
 import { deviceId, kalipSes, notSes, useNotlar, offPos, readWho, savePusula, saveTekneKim, saveWho, sendGelen, sendIz, sendPos, useBilgi, useBilgiDoc, usePublic, useTekneKim } from "./bilgiStore";
@@ -1217,7 +1217,8 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
 
   const d = new Date(now);
   // Her zaman gündüz/kâğıt görünüm (Seyhun 2026-12-06 "Her zaman kâğıt"; eskiden gece koyu)
-  const sv = startView(b?.timer, now);
+  // Yönet'in yazdığı süre sunucu saatiyle (srv): bu telefonun saat farkı eklenir (Seyhun 2026-12-22 "sporcuda geç başlıyor")
+  const sv = startView(b?.timer, now + (b?.timer?.srv ? clockOffset() : 0));
   const dur = b?.timer?.dur ?? 300;
   const seq = sv.phase === "down" && dur === 300 ? seqMarks(sv.left) : null;
   // Mesaj (kalıp dahil) 15 sn görünür, sonra kaybolur; sabitlenen de ekranda kalmaz (Seyhun 2026-11-28 "her zaman bir süre sonra kaybolmalı")
