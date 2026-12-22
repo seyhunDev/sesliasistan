@@ -15,6 +15,10 @@ const ref = (org, name) => doc(db, "orgs", org, "bilgi", name);
 const LINK = {}; // işletme → herkese açık link anahtarı (aşağıda)
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
+// Antrenörün konumu (Seyhun 2026-12-22 "sporcu haritada antrenörü ve kendini görsün, diğer sporcuları görmesin"): Yönet haritası açıkken
+// ana hesap orgs/{org}/bilgi/koc'a yazar; sporcu yalnız bunu okur (diğer teknelerin bilgiTekne konumları sporcuya hiç gelmez).
+export const sendKoc = (org, p) => setDoc(ref(org, "koc"), { lat: p.lat, lon: p.lon, t: Date.now() });
+
 export function useBilgiDoc(org, name) {
   const [v, setV] = useState({ key: "", d: undefined });
   const key = org ? `${org}/${name}` : "";

@@ -3,6 +3,8 @@
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { loadMapLibre } from "@/lib/maplibre";
 import { t as tr } from "@/lib/i18n";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { sendKoc } from "./bilgiStore";
 
 // Yönet Sahne (Seyhun 2026-11-25): koyu harita, parkur çizgisi limon
 const DARK_STYLE = "https://tiles.openfreemap.org/styles/dark";
@@ -96,6 +98,19 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
   const [err, setErr] = useState(false);
   const [small, setSmall] = useState(false);
   const [mePos, setMePos] = useState(null);
+  const { profile } = useAuth();
+  const kocOrg = me && profile?.role === "owner" ? profile.orgId || "" : "";
+  const kocAt = useRef({ t: 0, lat: 0, lon: 0 });
+  // Antrenör konumu sporcunun haritası için: en sık 15 sn'de bir, 10 m kıpırdamadıysa dakikada bir
+  useEffect(() => {
+    if (!kocOrg || !mePos) return;
+    const o = kocAt.current;
+    const moved = Math.abs(mePos.lat - o.lat) + Math.abs(mePos.lon - o.lon) > 0.0001;
+    const age = Date.now() - o.t;
+    if (age < 15e3 || (!moved && age < 60e3)) return;
+    kocAt.current = { t: Date.now(), lat: mePos.lat, lon: mePos.lon };
+    sendKoc(kocOrg, mePos).catch(() => {});
+  }, [kocOrg, mePos]);
   const meMk = useRef(null);
   const meDone = useRef(false);
   // Telefon yan (Seyhun 2026-12-21): harita solda küçük, hep seni ortalar

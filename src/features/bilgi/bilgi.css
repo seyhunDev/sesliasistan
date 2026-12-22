@@ -1143,3 +1143,19 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
   .bzy-app .bzy-day .bzy-izb.btn { height: 2.75rem; }
   .bzy-app .bzy-start.bzy-day .bzy-days { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 }
+
+/* Sporcu ekranı Antrenör düğmesi (Seyhun 2026-12-22): tek kare düğme → Konuş | Harita; harita tam ekran, yalnız sen + antrenör */
+.bz .bz-ant { position: absolute; z-index: 3; border: 0; background: rgba(var(--k-card-rgb, 251, 250, 247), .14); color: var(--k-ink, #fff); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.bz .bz-ant svg { width: 2.5rem; height: 2.5rem; }
+.bz-tcx { position: absolute; z-index: 4; right: calc(var(--bz-pr) + 0.5rem); bottom: calc(var(--bz-sb) + 1rem + var(--bz-tw) + 0.5rem); width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16); background: rgba(0, 0, 0, .35); color: #fff; font-size: 1rem; }
+.bz-anm-dim { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 10, 20, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: bz-anf .15s ease-out; }
+.bz-anm { width: 100%; max-width: 30rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); border-radius: 1.5rem 1.5rem 0 0; background: linear-gradient(180deg, #16314d, #0e1d32); border: 1px solid rgba(255, 255, 255, .1); border-bottom: 0; animation: bz-anu .2s ease-out; }
+.bz-anm > button { height: 7.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.625rem; border: 1px solid rgba(255, 255, 255, .14); border-radius: 1.25rem; background: rgba(255, 255, 255, .08); color: #fff; font-size: 1.125rem; font-weight: 500; }
+.bz-anm > button svg { width: 2.25rem; height: 2.25rem; }
+.bz-anm > .bz-anx { grid-column: 1 / -1; height: 3rem; flex-direction: row; background: none; border-color: transparent; color: rgba(255, 255, 255, .7); font-size: 1rem; }
+@media (orientation: landscape) and (max-height: 32rem) { .bz-anm { max-width: 26rem; border-radius: 1.5rem; margin-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); border-bottom: 1px solid rgba(255, 255, 255, .1); } .bz-anm > button { height: 5.5rem; } }
+.bz-rt.big { z-index: 8; }
+.bz-mx { position: absolute; z-index: 2; top: 0.625rem; right: 0.625rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16); background: rgba(10, 20, 35, .7); color: #fff; font-size: 1.125rem; }
+.bz-rt.big .bzm { position: relative; }
+@keyframes bz-anf { from { opacity: 0; } }
+@keyframes bz-anu { from { transform: translateY(100%); } }
