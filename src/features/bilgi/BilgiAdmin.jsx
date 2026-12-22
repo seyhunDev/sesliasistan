@@ -1117,6 +1117,7 @@ export function BilgiAdmin() {
   const [antK, setAntK] = useState(null); // kapanınca kaydetme özeti için kapanan kanal
   const [antUsed, setAntUsed] = useState(false);
   // Asistan "antrenmanı kaydet" (isler/antrenmanSes.js): ?kaydet=1 açık kanalı, yoksa son kanalı kaydetme penceresinde açar
+  const [bitirQ, setBitirQ] = useState(() => q.get("bitir") === "1");
   const [kaydetQ, setKaydetQ] = useState(() => q.get("kaydet") === "1" && profile?.role === "owner");
   if (kaydetQ && kanallar && b !== undefined) {
     setKaydetQ(false);
@@ -1398,6 +1399,11 @@ export function BilgiAdmin() {
     setAntUsed(true);
     setSheet("bitir");
   };
+  // Ana sayfadan Bitir (?bitir=1, Seyhun 2026-12-22): açık gün varsa Bitir penceresi bir kez açılır
+  if (bitirQ && b !== undefined) {
+    setBitirQ(false);
+    if (kanal?.open) queueMicrotask(endDay);
+  }
   const endOnly = () =>
     closeKanal(org, kanal.id).then(
       () => true,
@@ -1448,9 +1454,6 @@ export function BilgiAdmin() {
                 {kday === dayKey(now) ? "" : `${dayLabel(kday)} · `}
                 {tr("{n} kişi", { n: members.length })}
               </span>
-            </button>
-            <button type="button" className="bzy-endb" onClick={endDay} data-press>
-              {tr("Bitir")}
             </button>
             <button type="button" className="btn btn-round bzy-fab" aria-label={tr("Araçlar")} onClick={() => setSheet("araclar")} data-press>
               <Ic n="more" />

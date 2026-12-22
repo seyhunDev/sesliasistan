@@ -775,7 +775,17 @@ export function KalipKayit({ org, list, onDone, save: saveTo = null, max = KAYIT
 // Araçlar penceresi (Seyhun 2026-11-25 "çok şey gösterilip karmaşa olmasın"): ⋯ ile açılır; en altta Günü bitir
 export function ToolsSheet({ open, onClose, tools, Ic, onPick, onEnd }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Araçlar">
+    // Bitir (Seyhun 2026-12-22): üst çubuktan çıktı, burada en altta sabit (liste kaysa da görünür)
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Araçlar"
+      footer={
+        <button type="button" className="bzy-tend" onClick={onEnd} data-press>
+          {tr("Bitir")}
+        </button>
+      }
+    >
       {/* Liste (Yönet ikinci tur, Seyhun 2026-12-07): simge yok, en altta kırmızı Günü bitir */}
       <div className="bzy-tl">
         {tools.map(([k, l]) => (
@@ -784,9 +794,6 @@ export function ToolsSheet({ open, onClose, tools, Ic, onPick, onEnd }) {
           </button>
         ))}
       </div>
-      <button type="button" className="bzy-tend" onClick={onEnd} data-press>
-        {tr("Günü bitir")}
-      </button>
     </Sheet>
   );
 }

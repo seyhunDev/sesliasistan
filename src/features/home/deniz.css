@@ -64,6 +64,8 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
 .dz-fs { font-size: .95rem; opacity: .85; margin-top: .2rem; }
 .dz-btn { text-shadow: none; margin-top: .9rem; border: 0; border-radius: 1rem; padding: .95rem 1rem; font-size: 1rem; font-weight: 600; color: #fff; background: var(--dz-or, #ff6b4a); box-shadow: 0 8px 22px rgba(255, 107, 74, .35); transition: transform .15s; }
 .dz-btn:active { transform: scale(.96); }
+.dz-btns { display: grid; grid-template-columns: 2fr 1fr; gap: .6rem; }
+.dz-btn.dz-btn-end { color: #ffb3a3; background: rgba(255, 255, 255, .1); box-shadow: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .dz-steps { display: flex; flex-direction: column; margin-top: .6rem; border-top: 1px solid rgba(255, 255, 255, .15); }
 .dz-steps button { display: flex; gap: .8rem; padding: .55rem 0; text-align: left; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .1); font-size: .92rem; }
 .dz-steps span { opacity: .7; width: 4.2rem; flex: none; }
