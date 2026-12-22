@@ -32,8 +32,6 @@ html main.dzp.dzp .sahne-t, html main.dzp.dzp .sh-date { color: #f4f6fb; }
 html main.dzp.dzp .sh-top { background: transparent; box-shadow: none; }
 html main.dzp.dzp .sh-top[data-s] { background: rgba(10, 30, 52, .72); box-shadow: 0 1px 0 rgba(255, 255, 255, .08); }
 html main.dzp.dzp :is(.sh-rb, .btn-round, .iph-me) { color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-/* Cam kutu (ortak) */
-html main.dzp.dzp .dz-cam { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.35rem; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 /* Alttan açılan pencereler (Sheet) bu sayfalarda koyu cam */
 /* (Seyhun 2026-12-17 "açılan pencerelerde arka taraf çok şeffaf, yazılar karışıyor"): panel bg-card (= %7 beyaz) olduğu için
    arkadaki sayfa içinden okunuyordu. Panel artık neredeyse opak koyu deniz + güçlü bulanıklık; içteki kutular cam kalır. */
@@ -67,10 +65,6 @@ html body:has(main.dz) .atab[aria-current="page"]::after { background: var(--dz-
 html body:has(main.dz) .acenter.acenter { background: #0c1a2e; box-shadow: none; }
 html body:has(main.dz) .sidenav.sidenav { background: #0c1a2e; --sn-fg: rgba(235, 242, 250, .72); --sn-on: #fff; --sn-on-bg: rgba(255, 255, 255, .08); --sn-bar: #ff6b4a; --sn-hover: rgba(255, 255, 255, .05); --sn-line: rgba(255, 255, 255, .08); --sn-logo: #fff; color: #fff; }
 html body:has(main.dz) .atalk-bars i { background: #ff8a6a; }
-
-
-/* Seçili / beyaz öğe: içi koyu yazı (değişkenler yerelde açığa döner) */
-html main.dzp.dzp .dz-ak { background: #fff; color: #0d1f3a; --k-ink: #0d1f3a; --k-ink2: #24344d; --k-ink3: #3b4a62; --k-mut: #56647a; --k-faint: #8090a6; --k-line: #d5dbe5; }
 
 /* HAVA (WeatherTop, main.hv-kg.dzp): gün kareleri cam, seçili beyaz */
 html main.dzp.dzp .hk-sqd { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .1); box-shadow: none; }

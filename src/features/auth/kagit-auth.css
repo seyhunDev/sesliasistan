@@ -32,11 +32,6 @@ html:has(.kg-auth), body:has(.kg-auth) { background: #f4f3ef !important; }
 .kg-auth label > span:first-child { font-size: .8125rem; font-weight: 400; color: var(--mut); }
 .kg-auth .kg-box { height: 3.125rem; border-radius: .75rem; background: var(--card); border: 1px solid var(--line); }
 
-/* Rol seçimi: hap yerine alt çizgili sekme */
-.kg-tabs { display: flex; gap: 1.125rem; border-bottom: 1px solid var(--line); }
-.kg-tabs button { padding: .5rem 0 .5625rem; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; font-size: .9375rem; color: var(--mut); transition: color .2s, border-color .2s; }
-.kg-tabs button[aria-pressed="true"] { color: var(--acc); border-bottom-color: var(--acc); }
-
 /* Başvuru alındı: ince çizgili yeşil daire, onay işareti çizilerek gelir */
 .kg-ok { display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border-radius: 50%; border: 1.5px solid var(--acc); }
 .kg-ok path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: kgok .5s .25s forwards; }

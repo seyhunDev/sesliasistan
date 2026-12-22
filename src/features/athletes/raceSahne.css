@@ -8,12 +8,9 @@ main.rsh .rzc-body { margin-top: 0; border-radius: 0; padding-top: .5rem; }
 /* Üst çubuk */
 .rsh-bar { display: flex; align-items: center; gap: .45rem; }
 .rsh-mid { flex: 1; min-width: 0; text-align: center; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rsh-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rsh-mid-on { color: #fff; }
-.rsh-mid-on::before { content: ""; display: inline-block; width: .45rem; height: .45rem; border-radius: 50%; background: #ff4d3d; margin-right: .4rem; vertical-align: .08rem; }
 main.rsh .rz-live { background: var(--rsh-lime); color: #111; box-shadow: none; height: 2.5rem; padding: 0 1rem; font-weight: 800; }
 main.rsh .rz-live i { display: none; }
 main.rsh .rz-pill { background: #1f1f22; border-color: #2e2e33; }
-.rsh-title { margin: 1rem 0 0; font-size: 2.4rem; overflow-wrap: anywhere; }
 
 /* Yarış kartı */
 .rsh-hero { position: relative; margin-top: .9rem; border-radius: 1.5rem; overflow: hidden; padding: 1rem 1rem 1.05rem; border: 1px solid #16404d; color: #fff;
@@ -70,7 +67,6 @@ body:has(main.rsh) .sidenav.navy { background: #0f0f11; --sn-line: #1f1f22; --sn
 
 /* iPad / geniş ekran: solda yarış kartı, hava ve harita sabit; sağda sekmeler ve içi */
 @media (min-width: 48rem) {
-  body[data-side] main.rsh.split > .rzt { border-right: 1px solid #1f1f22; }
   body[data-side] main.rsh .rsh-days { margin: 0; padding: 0; }
   main.rsh .rsh-tt { font-size: 3rem; }
 }

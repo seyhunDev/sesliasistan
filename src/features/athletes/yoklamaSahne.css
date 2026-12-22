@@ -42,7 +42,6 @@ main.ya-sh { max-width: 30rem; }
 .ya-sh [data-s="present"] { --ya-c: #d4ff3a; }
 .ya-sh [data-s="absent"] { --ya-c: #ff6b6b; }
 .ya-sh [data-s="excused"] { --ya-c: #fbbf5c; }
-.ya-c { color: var(--ya-c); }
 .ya-sec { font-size: .6875rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #71717a; margin: .1rem 0 -.35rem .15rem; }
 .ya-ls { list-style: none; margin: 0; background: #141416; border: 1px solid #26262b; border-radius: 1.25rem; padding: .15rem .9rem; }
 .ya-ls li { display: flex; align-items: center; gap: .8rem; padding: .6rem 0; min-width: 0; }
