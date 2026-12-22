@@ -82,3 +82,7 @@
 
 ## Nerede kaldım (2026-12-22, sporcu ana sayfası Hava)
 - Sporcu (sade) ana sayfasında Hava yoktu: #1876 (10 Aralık, sade örnek) kaldırmıştı. Şimdi Katıl/Fitness altında, Uygulamalar üstünde "Hava" katlanır satırı (açık başlar): ortak HavaKutu + 7 gün (SahneHome SporcuHava, artık telefonda da görünür).
+
+## Nerede kaldım (2026-12-22, sporcu Katıl)
+- Otomatik katılım 3-2-1 penceresi (OtoKatil .ok-sh) deniz görünümünde şeffaftı: deniz-sayfa.css'te koyu bulanık örtü + opak lacivert pencere.
+- Sporcu ana sayfası büyük Katıl artık /bilgi?oto=1 açar: yelken no hesapta/telefonda varsa StartCard ("Katıl ve başlat") görünmeden doğrudan katılır; yoksa form kalır.

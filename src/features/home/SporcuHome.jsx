@@ -169,8 +169,9 @@ function Gun({ live, tr }) {
     );
   if (live || tr) {
     const wind = hava ? `${hava.kn} kn${hava.dir ? ` ${hava.dir}` : ""}` : "";
+    // Katıl doğrudan katılır (Seyhun 2026-12-22 "tekrar Katıl ve başlat çıkıyor, gerek yok"): ?oto=1 ile tekne ekranı yelken no/adla kendisi katılır
     return (
-      <Link href="/bilgi" data-press className="sp-big">
+      <Link href="/bilgi?oto=1" data-press className="sp-big">
         <small>{tr ? [T("Kulüp antrenmanı"), tr.time ? tr.time.slice(0, 5) : ""].filter(Boolean).join(" · ") : T("Antrenman başladı")}</small>
         <b>
           {live && <i aria-hidden="true" />}
