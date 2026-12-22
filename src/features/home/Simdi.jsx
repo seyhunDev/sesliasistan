@@ -13,6 +13,8 @@ import { useWeather } from "@/features/weather/useWeather";
 import { nowOf, windName } from "@/features/weather/weather";
 import { useWide } from "@/hooks/useWide";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
+import { useBilgiDoc } from "@/features/bilgi/bilgiStore";
+import { kanalLive } from "@/lib/bilgi";
 import { dayPlans } from "@/lib/homeTiles";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
@@ -55,11 +57,18 @@ export function useSimdi({ inbox, onInbox, fit = null }) {
   const nowH = now.getHours() + now.getMinutes() / 60;
   const admin = isVeloraAdmin(profile?.email);
   const yonet = h.owner || h.coach;
+  // Açık antrenman (Seyhun 2026-12-22): Yönet'ten bitirmeden çıkılınca ana sayfada "Antrenmanı başlat" değil, sürdüğü ve Bitir görünür
+  const kanal = useBilgiDoc(yonet ? profile?.orgId || "" : "", "ekran")?.kanal;
 
   const live = takip.find((r) => r.live) || takip.find((r) => r.today);
   if (live) {
     const own = (race.open || []).find((x) => sameRace(live, x));
     return { dot: !!live.live, t: live.name, s: live.live ? `${T("Canlı")}${live.now ? ` · ${T("{n} yarışta", { n: live.now })}` : ""}` : [T("Bugün"), own?.place].filter(Boolean).join(" · "), go: admin ? "Yönet" : "İzle", href: takipHref(profile, live.id), race: { id: own?.id || live.id, name: live.name, count: own?.count || 0 } };
+  }
+  if (yonet && kanalLive(kanal, +now)) {
+    const at = kanal.at ? new Date(kanal.at) : null;
+    const since = at ? `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` : "";
+    return { dot: true, kick: T("Devam ediyor"), t: kanal.name || T("Antrenman"), s: since ? T("{n}'den beri", { n: since }) : "", go: "Devam et", href: "/bilgi/yonet", end: "/bilgi/yonet?bitir=1" };
   }
   if (admin && h.athletes) {
     const r = (race.open || []).find((x) => x?.startDate && x.startDate <= today && (x.endDate || x.startDate) >= today);

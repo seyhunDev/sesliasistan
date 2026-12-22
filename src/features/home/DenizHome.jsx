@@ -418,7 +418,7 @@ function Focus({ card, steps }) {
   const { open: openPlan } = usePlanOpen();
   if (!card) return null;
   const go = () => (card.on ? card.on() : card.href && router.push(card.href));
-  const kick = T(card.dot ? "Canlı" : card.cls === "al" ? "Dikkat" : card.cls === "am" ? "Bekleyen" : card.go === "Başlat" ? "Sıradaki antrenman" : "Şimdi");
+  const kick = card.kick || T(card.dot ? "Canlı" : card.cls === "al" ? "Dikkat" : card.cls === "am" ? "Bekleyen" : card.go === "Başlat" ? "Sıradaki antrenman" : "Şimdi");
   const low = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR");
   const rows = card.race
     ? steps
@@ -446,10 +446,20 @@ function Focus({ card, steps }) {
           ))}
         </div>
       )}
-      {card.go && (
+      {card.go && !card.end && (
         <button type="button" className="dz-btn" data-press onClick={go}>
           {T(card.go === "Başlat" ? "Antrenmanı başlat" : card.go)}
         </button>
+      )}
+      {card.end && (
+        <div className="dz-btns">
+          <button type="button" className="dz-btn" data-press onClick={go}>
+            {T(card.go)}
+          </button>
+          <button type="button" className="dz-btn dz-btn-end" data-press onClick={() => router.push(card.end)}>
+            {T("Bitir")}
+          </button>
+        </div>
       )}
     </div>
   );
