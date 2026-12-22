@@ -1,8 +1,8 @@
-Commit: 88ed844 · Bitir ⋯ altında; ana sayfada açık antrenman Devam et + Bitir (#1942)
-Zaman: 2026-12-22-1032 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/50996887164
+Commit: a315d82 · Süre sporcuda aynı anda: sunucu saati + 3-2-1 (#1943)
+Zaman: 2026-12-22-1130 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/51006538362
 
-TAM TEST · 22.12.2026 10:07:56
+TAM TEST · 22.12.2026 11:04:53
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1286/1319 geçti · 33 kalan · 1487 sn
+SONUÇ: 1286/1319 geçti · 33 kalan · 1513 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -204,10 +204,10 @@ SONUÇ: 1286/1319 geçti · 33 kalan · 1487 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 90.4/sn · yerleşim 90.4/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×16416, polyline×2432, text×1596, path×76
+          olan:     stil 90/sn · yerleşim 90/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×16200, polyline×2400, text×1575, path×75
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 90/sn · yerleşim 90/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×16200, polyline×2400, text×1575, path×75
+          olan:     stil 90.4/sn · yerleşim 90.4/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×16416, polyline×2432, text×1596, path×76
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
