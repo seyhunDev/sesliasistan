@@ -1076,6 +1076,10 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
   .bzy-app:not([data-mini]) .bzy-tbi, .bzy-app:not([data-mini]) .bzy-tabs .bzy-sqb { width: 3.25rem; height: 3.25rem; border-radius: 1rem; }
   .bzy-app:not([data-mini]) .bzy-pnl > :is(.bzk-g, .bzy-yazi, .bzy-typ, .bzy-kl, div, form):not(.bzk-clk, .bzy-tabs, .bzk-rec, .bzk-seg) { grid-row: 4; margin-top: 0.5rem; }
   .bzy-app:not([data-mini]) .bzy-pnl > .bzk-seg { grid-row: 3; margin-top: 0.5rem; overflow: visible; }
+  /* Gördü/iletildi satırı (Seyhun 2026-12-22 "yanlış yerde, karelerin üstüne biniyor"): kendi ince satırı, kareların üstünde */
+  .bzy-app:not([data-mini]) .bzy-pnl > .bzy-kl.bzy-kl.bzy-kl { grid-row: 3; margin-top: 0.5rem; padding: 0 0.25rem; overflow: hidden; }
+  .bzy-app:not([data-mini]) .bzy-pnl > .bzk-seg ~ .bzy-kl.bzy-kl.bzy-kl { grid-column: 2; }
+  .bzy-app:not([data-mini]) .bzy-pnl:has(> .bzy-kl) > .bzk-seg { grid-column: 1; }
   .bzy-app:not([data-mini]) .bzy-pnl > :nth-child(n) { overflow: auto; }
   .bzy-app:not([data-mini]) .bzy-pnl > :is(.bzk-clk, .bzy-tabs, .bzk-rec) { overflow: visible; }
   /* Sporcular: tek sıra büyük kare, yana kayar */
