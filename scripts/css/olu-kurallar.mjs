@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { createRequire } from "node:module";
-const ROOT = process.argv[2]; const WRITE = process.argv.includes("--write");
+const ROOT = (await import("node:path")).resolve(process.argv[2] || "."); const WRITE = process.argv.includes("--write");
 const req = createRequire(ROOT + "/package.json"); const postcss = req("postcss");
 const files = execSync(`cd ${ROOT} && git ls-files 'src/**/*.js' 'src/**/*.jsx' 'src/**/*.mjs' 'src/*.js' 'public/**/*.js' 'public/**/*.html' 'mobil/**/*.html'`).toString().trim().split("\n");
 const words = new Set(); const prefixes = new Set(); let big = "";
