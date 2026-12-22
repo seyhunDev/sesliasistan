@@ -226,6 +226,20 @@ textarea.bzy-in { min-height: 5rem; resize: none; line-height: 1.4; }
 .tkm-map.tkm-full { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
 /* İşaretler (Sen botu z-index 6, cezalı/konuşan tekne) haritanın içinde kalsın, alt panelin üstüne çıkmasın (Seyhun 2026-11-27) */
 .tkm-map { isolation: isolate; }
+/* Açılış: yükleniyor (sonar halkaları), hazır olunca harita + tekneler birlikte gelir (Seyhun 2026-12-22) */
+.tkm-load { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: var(--k-bg, #0b1424); pointer-events: none; transition: opacity .5s ease, visibility 0s linear .5s; }
+.tkm-load > * { grid-area: 1 / 1; }
+.tkm-load i { width: 7rem; height: 7rem; border-radius: 50%; border: 1px solid var(--k-mut, #8a877e); opacity: 0; animation: tkm-sonar 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
+.tkm-load i:nth-child(2) { animation-delay: .8s; }
+.tkm-load i:nth-child(3) { animation-delay: 1.6s; }
+.tkm-load b { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--k-ink, #fff); box-shadow: 0 0 0 0.375rem rgba(255,255,255,.08); animation: tkm-nefes 2.4s ease-in-out infinite; }
+@keyframes tkm-sonar { 0% { transform: scale(.1); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes tkm-nefes { 50% { transform: scale(.8); opacity: .7; } }
+.tkm-map[data-on] .tkm-load { opacity: 0; visibility: hidden; }
+.tkm-map:not([data-on]) .maplibregl-marker { visibility: hidden; }
+.tkm-map[data-on] .maplibregl-marker > * { animation: tkm-in .5s cubic-bezier(.2,.8,.3,1.2) .15s both; }
+@keyframes tkm-in { from { opacity: 0; translate: 0 0.5rem; scale: .6; } }
+@media (prefers-reduced-motion: reduce) { .tkm-load i, .tkm-load b, .tkm-map[data-on] .maplibregl-marker > * { animation: none; } .tkm-load i { opacity: .3; } }
 .bzy-app .glass, .bzy-bar, .bzy-dock, .bzy-app .bzy-kanal + .bzy-row { background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 2px 10px rgba(11, 26, 51, .12); }
 .bzy-top { position: absolute; left: 0; right: 0; top: 0; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 0.5rem) calc(env(safe-area-inset-right, 0px) + 0.75rem) 0 calc(env(safe-area-inset-left, 0px) + 0.75rem); display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
 .bzy-top > * { pointer-events: auto; }
