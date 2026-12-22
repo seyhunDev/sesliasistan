@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { arrayUnion, collection, deleteField, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, waitForPendingWrites, where } from "firebase/firestore";
+import { arrayRemove, arrayUnion, collection, deleteField, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, waitForPendingWrites, where } from "firebase/firestore";
 import { addDoc, deleteDoc, setDoc, updateDoc } from "@/lib/firebase/write";
 import { db } from "@/lib/firebase/clientApp";
 import { authFetch } from "@/lib/authFetch";
@@ -429,6 +429,12 @@ export async function noteStart(org, at = Date.now()) {
   if (!org) return;
   const k = (await getDoc(ref(org, "ekran")).catch(() => null))?.data()?.kanal;
   if (k?.open && k.id) await updateDoc(kanalRef(org, k.id), { starts: arrayUnion(at) }).catch(() => {});
+}
+// 3-2-1 sırasında Vazgeç: yazılan start geri alınır
+export async function unnoteStart(org, at) {
+  if (!org || !at) return;
+  const k = (await getDoc(ref(org, "ekran")).catch(() => null))?.data()?.kanal;
+  if (k?.id) await updateDoc(kanalRef(org, k.id), { starts: arrayRemove(at) }).catch(() => {});
 }
 // Kanal kaydedilen antrenmana bağlanır (plan: plan id); aynı kanal ikinci kez kaydedilince aynı plan güncellenir
 export const markKanalPlan = (org, id, plan) => updateDoc(kanalRef(org, id), { plan }).catch(() => {});

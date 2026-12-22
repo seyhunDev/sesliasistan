@@ -144,7 +144,9 @@ export function useTimerRun({ onZero } = {}) {
   const running = t.end != null;
   // Saat en az son yazış anı: Başlat'a basınca ilk karede eski saatle dev bir süre ("kod gibi" yazı) görünüp titremesin
   const n = Math.max(now, t.at || 0);
-  const rem = running ? Math.ceil((t.end - n) / 1000) : t.left ?? t.dur;
+  // pre: 3-2-1 bekleyişi (raceStart delay); bu sürede kalan süre seçilen sürede durur
+  const pre = running && t.pre && n < t.pre ? Math.ceil((t.pre - n) / 1000) : 0;
+  const rem = running ? (pre ? Math.ceil((t.end - t.pre) / 1000) : Math.ceil((t.end - n) / 1000)) : t.left ?? t.dur;
   const up = running && rem <= 0; // 0'dan sonra ileri sayım
 
   useEffect(() => {
@@ -162,7 +164,7 @@ export function useTimerRun({ onZero } = {}) {
     return () => clearInterval(id);
   }, [running, t.end, t.mode, t.rid, t.own]);
 
-  return { t, now: n, running, rem, up };
+  return { t, now: n, running, rem, up, pre };
 }
 
 // Bipler, ses oturumu ve ekranın açık kalması: uygulama düzeninde bir kez durur ((app)/layout.jsx), sayfa ya da sekme değişse de çalışır.
@@ -197,6 +199,16 @@ export function TimerSound() {
     last.current = null;
     const tick = () => {
       const n = Date.now();
+      // 3-2-1: her saniye kısa bip, süre akmaya başlarken orta bip
+      if (t.pre && n < t.pre + 1500) {
+        const p = Math.max(0, Math.ceil((t.pre - n) / 1000));
+        const k = p > 0 ? "short" : "mid";
+        if (last.current !== `p${p}` && (p > 0 || n - t.pre < 1500)) {
+          last.current = `p${p}`;
+          beep(k);
+        }
+        if (n < t.pre) return;
+      }
       const s = Math.ceil((t.end - n) / 1000);
       const late = (t.end - n) / 1000 - (s - 1); // bu saniyeye girileli geçen
       const kind = beepAt(s, t.mode || "");
@@ -208,7 +220,7 @@ export function TimerSound() {
     tick();
     const id = setInterval(tick, 200);
     return () => clearInterval(id);
-  }, [active, t.end, t.mode]);
+  }, [active, t.end, t.mode, t.pre]);
 
   // Ses: yalnız geri sayım sürerken oturum çalma kipinde; dokununca ve uygulamaya dönünce bağlam yeniden uyandırılır.
   // Sayaç yokken, durunca ya da bitince kip bırakılır: diğer uygulamaların sesine (YouTube, müzik) dokunulmaz.
@@ -311,14 +323,15 @@ export function chooseDur(sec) {
   const t = readTimer();
   write({ dur: sec, end: null, left: null, zero: t.zero, own: "", where: "" });
 }
-export function raceStart(race, mode = "start", where = "", own = ownHere()) { // race yoksa düz start (yarış açılmaz)
+// delay (ms): Yönet'te 3-2-1 (Seyhun 2026-12-22): süre hemen yazılır, sporculara ulaşır, `pre` anında herkeste birlikte akmaya başlar
+export function raceStart(race, mode = "start", where = "", own = ownHere(), delay = 0) { // race yoksa düz start (yarış açılmaz)
   const t = { ...readTimer(), own, where };
   audio();
   const left = t.left ?? t.dur;
-  if (mode === "start" && t.left == null && !beepAt(left, mode)) beep("mid"); // start dizisi: başlarken bip (1 ya da 4 dk'da zaten çalar)
-  const end = Date.now() + left * 1000;
+  if (!delay && mode === "start" && t.left == null && !beepAt(left, mode)) beep("mid"); // start dizisi: başlarken bip (1 ya da 4 dk'da zaten çalar)
+  const end = Date.now() + delay + left * 1000;
   const rid = race ? `s${end.toString(36)}` : undefined;
-  write({ ...t, mode, end, left: null, rid });
+  write({ ...t, mode, end, left: null, rid, pre: delay ? end - left * 1000 : null });
   race?.onStart(end, rid, t);
 }
 export function raceCancel(race, own) {
