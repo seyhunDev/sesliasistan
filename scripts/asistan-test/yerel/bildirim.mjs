@@ -708,6 +708,36 @@ const plan = (id, d) => put(`orgs/own/plans/${id}`, { title: "Antrenman", date: 
   add(G, "yeni bildirim (sayı 3)", "iPhone bildiriminde de simge sayısı 3", fcmMessage("t", { title: "x", badge: 3 }).apns.payload.aps.badge === 3);
 }
 
+// ---------------- Aynı telefonda hesap değiştirme (çıkış / başka hesapla giriş) ----------------
+// Seyhun 2026-12-22: "ana hesaptan çıktım, sporcu hesabıyla girdim, ana hesabın bildirimleri o telefona gelmeye devam ediyor"
+{
+  const G = "Telefonda hesap değiştirme";
+  const { POST: claim } = await import("@/app/api/push-claim/route");
+  const claimAs = quiet(async (uid, body) => (await claim({ uid, json: async () => body })).body);
+  const tel = "https://web.push.apple.com/telefon-b";
+  reset();
+  put("users/own", { ...get("users/own"), push: { "k-own": { endpoint: "e-own", keys: {} }, db1: { endpoint: tel, keys: {} } } });
+  put("users/mete", { ...get("users/mete"), push: {} });
+  let r = await claimAs("mete", { key: "db1", endpoint: tel });
+  add(G, "eski yol: sporcu hesabında bu telefon kayıtlı değil", "ana hesaptan silinmezdi (hatanın nedeni)", r.removed === 0 && !!get("users/own").push.db1);
+  r = await claimAs("mete", { key: "db1", endpoint: tel, release: true });
+  add(G, "sporcu Mete o telefonla girdi (bildirimi açmamış olsa da)", "telefon ana hesaptan çıkarılır, ana hesabın diğer telefonu kalır", r.removed === 1 && !get("users/own").push.db1 && !!get("users/own").push["k-own"]);
+  plan("p9", { assignees: ["own"] });
+  F.sent.length = 0;
+  await call("ali", { kind: "plan", id: "p9" });
+  add(G, "sonra ana hesaba bildirim gitti", "o telefona gitmez", !F.sent.some((x) => x.to === tel));
+  put("users/own", { ...get("users/own"), push: { ...get("users/own").push, db1: { endpoint: tel, keys: {} } } });
+  r = await claimAs("own", { key: "db1", endpoint: tel, forget: true });
+  add(G, "ana hesaptan çıkış", "sunucu telefonu ana hesaptan hemen siler", r.removed === 1 && !get("users/own").push.db1);
+  r = await claimAs("own", { key: "db1", endpoint: "http://kotu" , release: true });
+  add(G, "geçersiz adres", "reddedilir", r.error === "Geçersiz abonelik");
+  const fs = await import("node:fs");
+  const push = fs.readFileSync("src/lib/push.js", "utf8");
+  const wipe = fs.readFileSync("src/lib/deviceWipe.js", "utf8");
+  add(G, "her girişte (oturum başına bir kez)", "telefon önceki hesaplardan çıkarılır, izin sorulmaz", /if \(p\?\.uid\) releaseHere\(\)/.test(push) && /release: true/.test(push));
+  add(G, "çıkışta telefon anahtarı", "hatırlanır, silinmez (sonraki girişte de bulunur)", /"sa_push_dev"/.test(wipe) && /forget: true/.test(push));
+}
+
 // ---------------- Bildirime dokununca sayfa açılır (takılmadan) ----------------
 // Seyhun 2026-11-20 "mesaj bildirimine tıklayınca ekran dönüp kalıyor": geçiş takılırsa sayfa tam yüklemeyle açılır (lib/openOutside.js)
 {

@@ -16,7 +16,7 @@ import { clearWarm } from "@/lib/warmStart";
 import { iosApp, setIosBadge, showTimer, syncAlarms, widgetData } from "@/lib/nativeIos";
 
 // Çıkışta da kalan cihaz tercihleri: dil, açık/koyu, yazı boyu, Velora Sailing'e dönüş adresi
-export const KEEP_LOCAL = ["sa-lang", "sa-theme", "sa-size", "velora.sailingReturn"];
+export const KEEP_LOCAL = ["sa-lang", "sa-theme", "sa-size", "velora.sailingReturn", "sa_push_dev"];
 // Yalnız bu cihazdaki, henüz gönderilmemiş kayıtlar (yönetimi kendi dosyalarında)
 export const KEEP_DBS = ["sa-race-media", "sa-meetings", "sa-race-docs"];
 // Firebase oturumu (signOut kendisi temizler) ve Velora'nın Firestore önbelleği (dropFirestoreCache siler; açıkken silinemez)
