@@ -90,6 +90,45 @@ function claimPush(j) {
   } catch {}
   authFetch("/api/push-claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: deviceKey(j.endpoint), endpoint: j.endpoint }) }).catch(() => {});
 }
+// Bu cihazın son bilinen bildirim anahtarı (çıkışta beklemeden silinebilsin; iPhone/Android anahtarı almak saniyeler sürebiliyor)
+const DEV = "sa_push_dev";
+const remember = (v) => {
+  try {
+    if (v) localStorage.setItem(DEV, JSON.stringify(v));
+  } catch {}
+};
+const remembered = () => {
+  try {
+    return JSON.parse(localStorage.getItem(DEV) || "null");
+  } catch {
+    return null;
+  }
+};
+const devBody = (d) => (d?.fcm ? { key: deviceKey(d.fcm), fcm: d.fcm } : d?.endpoint ? { key: deviceKey(d.endpoint), endpoint: d.endpoint } : null);
+const claimCall = (body) => authFetch("/api/push-claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+// Giriş yapan hesap bu telefonda bildirimi açmamış olsa da (izin yok, "bu cihazda kapalı") telefon önceki hesaplardan
+// çıkarılır: ana hesaptan çıkıp sporcu hesabıyla girilen telefona ana hesabın bildirimleri gelmeye devam ediyordu
+// (Seyhun 2026-12-22). Oturum başına bir kez; izin istemez, yeni abonelik açmaz.
+const RELEASE = "sa_push_release";
+async function releaseHere() {
+  try {
+    if (sessionStorage.getItem(RELEASE)) return;
+    sessionStorage.setItem(RELEASE, "1");
+  } catch {}
+  let dev = null;
+  if (isNativeApp()) {
+    const tok = (await nativePushReady()) && (await nativePermission(false).catch(() => "")) === "granted" ? await Promise.race([nativeToken(), new Promise((r) => setTimeout(() => r(""), 5000))]).catch(() => "") : "";
+    if (tok) dev = { fcm: tok };
+  } else if (pushSupported()) {
+    const sub = await Promise.race([currentSub(), new Promise((r) => setTimeout(() => r(null), 3000))]).catch(() => null);
+    if (sub) dev = { endpoint: sub.endpoint };
+  }
+  dev ||= remembered();
+  const body = devBody(dev);
+  if (body) await claimCall({ ...body, release: true }).catch(() => {});
+}
+
 // Android uygulaması: aynı telefonun anahtarını başka hesaplardan siler
 function claimFcm(token) {
   try {
@@ -108,6 +147,7 @@ async function syncNative(p, ask, lead) {
     return "skip";
   }
   const token = await nativeToken();
+  remember({ fcm: token });
   const key = deviceKey(token);
   const data = (await getDoc(doc(db, "users", p.uid))).data() || {};
   if (!ask && data.push?.[key]?.fcm === token && data.reminders?.on) {
@@ -120,11 +160,13 @@ async function syncNative(p, ask, lead) {
 }
 
 export async function syncPush(p) {
+  if (p?.uid) releaseHere().catch(() => {});
   if (p?.uid && isNativeApp()) return offHere() ? "skip" : syncNative(p, false).catch(() => "skip");
   if (!p?.uid || !KEY || !pushSupported() || Notification.permission !== "granted" || offHere()) return "skip";
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(KEY) }));
   const j = sub.toJSON();
+  remember({ endpoint: j.endpoint });
   const key = deviceKey(j.endpoint);
   const data = (await getDoc(doc(db, "users", p.uid))).data() || {};
   const saved = data.push?.[key];
@@ -154,6 +196,7 @@ export async function enableReminders(p, lead) {
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(KEY) }));
   const j = sub.toJSON();
+  remember({ endpoint: j.endpoint });
   setOffHere(false);
   await setDoc(
     doc(db, "users", uid),
@@ -196,6 +239,9 @@ export async function disableReminders(p) {
 export async function forgetDevicePush(uid) {
   if (!uid) return;
   const ref = doc(db, "users", uid);
+  // Önce sunucu siler (hızlı, telefonun yazma kuyruğuna bağlı değil): son bilinen anahtar. Sonra aşağıdaki yerel yol da dener.
+  const known = devBody(remembered());
+  if (known) await claimCall({ ...known, forget: true }).catch(() => {});
   try {
     if (isNativeApp()) {
       const tok = (await nativePushReady()) ? await nativeToken().catch(() => "") : "";
