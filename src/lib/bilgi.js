@@ -58,7 +58,7 @@ export function cleanBilgi(d = {}) {
     show: cleanShow(d.show),
     link: /^[a-z0-9]{12,40}$/.test(d.link || "") ? d.link : "",
     state: S(d.state, 80),
-    timer: t ? { dur: Number(t.dur) || 300, end: Number.isFinite(+t.end) && t.end != null ? +t.end : null, left: Number.isFinite(+t.left) && t.left != null ? +t.left : null, mode: S(t.mode, 20) } : null,
+    timer: t ? { dur: Number(t.dur) || 300, end: Number.isFinite(+t.end) && t.end != null ? +t.end : null, left: Number.isFinite(+t.left) && t.left != null ? +t.left : null, mode: S(t.mode, 20), ...(t.srv === true ? { srv: true } : {}) } : null,
     msg: m && m.id ? { id: S(m.id, 40), text: S(m.text, MSG_MAX), at: Number(m.at) || 0, to: S(m.to, TO_MAX) } : null,
     pin: d.pin && typeof d.pin === "object" && d.pin.id ? { id: S(d.pin.id, 40), text: S(d.pin.text, MSG_MAX), at: Number(d.pin.at) || 0, to: S(d.pin.to, TO_MAX) } : null,
     parkur: cleanParkur(d.parkur),
@@ -119,7 +119,8 @@ export function startView(t, now = Date.now()) {
   if (t.end != null) {
     const ms = t.end - now;
     if (ms > 0) {
-      const left = Math.ceil(ms / 1000);
+      // 3-2-1 bekleyişinde (Yönet'te Başlat'tan sonraki 3 sn) süre seçilen sürede durur, herkeste aynı anda akmaya başlar
+      const left = Math.min(Math.ceil(ms / 1000), t.dur > 0 ? t.dur : Infinity);
       return { phase: "down", txt: mmss(left), left };
     }
     const up = Math.floor(-ms / 1000);
