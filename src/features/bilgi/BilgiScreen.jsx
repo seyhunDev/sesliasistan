@@ -1125,7 +1125,9 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
     document.addEventListener("visibilitychange", v);
     return () => document.removeEventListener("visibilitychange", v);
   }, []);
-  const [big, setBig] = useState(false);
+  // Antrenör düğmesi (Seyhun 2026-12-22): sürekli açık harita ve Konuş kutusu yerine tek düğme; basınca Konuş | Harita seçilir
+  const [pn, setPn] = useState("");
+  const koc = useBilgiDoc(pn === "harita" ? org : "", "koc");
   const kor = useKoruyucu();
   const now = useTick(250);
   const h = useHeading(on);
@@ -1247,11 +1249,16 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   // Yarışta (Seyhun 2026-12-10 "navigasyonu ve antrenöre konuşu kaldıralım"): pusula, rüzgâr oku, harita ve Konuş kutusu yok;
   // bayraklar, kendi grup süresi, diğer gruplar ve saat kalır
   const nav = !yaris;
-  const showMap = nav && !izle && mode !== "last" && (mode !== "race" || show.parkur);
-  const mapNote = pos.me ? "" : big ? pos.denied ? <GeoAsk pos={pos} /> : pos.err || tr("Konum bekleniyor…") : pos.denied ? tr("Konum izni") : tr("Konum…");
+  const showMap = nav && !izle && active && pn === "harita";
+  const mapNote = pos.me ? "" : pos.denied ? <GeoAsk pos={pos} /> : pos.err || tr("Konum bekleniyor…");
+  // Haritada yalnız sen ve antrenör (son 10 dk konumu); diğer sporcular yok
+  const kocB = koc && Number.isFinite(koc.lat) && now - (koc.t || 0) < 600e3 ? [{ id: "koc", lat: koc.lat, lon: koc.lon, sail: tr("Antrenör") }] : [];
   const map = (
-    <div className={`bz-rt${big ? " big" : ""}`} role="button" tabIndex={0} aria-label={big ? tr("Haritayı küçült") : tr("Haritayı büyüt")} onClick={(e) => !e.target.closest("button") && setBig((x) => !x)}>
-      <CourseMap course={course} me={pos.me} head={hh} trail={pos.trail} className="bz-map" note={mapNote} />
+    <div className="bz-rt big" role="button" tabIndex={0} aria-label={tr("Haritayı kapat")} onClick={(e) => !e.target.closest("button") && setPn("")}>
+      <CourseMap course={course} me={pos.me} head={hh} trail={pos.trail} boats={kocB} className="bz-map" note={mapNote} />
+      <button type="button" className="bz-mx" onClick={() => setPn("")} aria-label={tr("Kapat")} data-press>
+        ✕
+      </button>
     </div>
   );
   const csLine = b?.state ? <div className="bz-cs">{b.state}</div> : null;
@@ -1310,7 +1317,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
     ) : null;
 
   return (
-    <main className={`bz dz dzp ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active && nav ? " bz-pton" : ""}${showMap ? " bz-mapon" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
+    <main className={`bz dz dzp ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active && nav ? " bz-pton" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
       {active && (
         <button type="button" className="bz-out" data-ask={bye ? "1" : undefined} onClick={exit} disabled={bye === 2} data-press>
           {bye === 2 ? tr("Çıkılıyor…") : bye ? tr("Çıkılsın mı?") : tr("Çıkış")}
@@ -1323,7 +1330,47 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
           <Wave />
         </span>
       )}
-      {active && nav && <TalkTile ptt={ptt} now={now} />}
+      {active && nav && (pn === "konus" || ptt.rec || ptt.arm || ptt.sending) && (
+        <>
+          {!ptt.rec && (
+            <button type="button" className="bz-tcx" onClick={() => setPn("")} aria-label={tr("Kapat")} data-press>
+              ✕
+            </button>
+          )}
+          <TalkTile ptt={ptt} now={now} />
+        </>
+      )}
+      {active && nav && !(pn === "konus" || ptt.rec || ptt.arm || ptt.sending) && (
+        <button type="button" className="bz-tt bz-ant" onClick={() => setPn("menu")} aria-haspopup="dialog" data-press>
+          <small>{tr("Antrenör")}</small>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20c1-3.5 3.8-5.5 7-5.5s6 2 7 5.5" />
+          </svg>
+        </button>
+      )}
+      {active && nav && pn === "menu" && (
+        <div className="bz-anm-dim" onClick={(e) => e.target === e.currentTarget && setPn("")}>
+          <div className="bz-anm" role="dialog" aria-label={tr("Antrenör")}>
+            <button type="button" onClick={() => setPn("konus")} data-press>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+              </svg>
+              {tr("Konuş")}
+            </button>
+            <button type="button" onClick={() => setPn("harita")} data-press>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
+              </svg>
+              {tr("Harita")}
+            </button>
+            <button type="button" className="bz-anx" onClick={() => setPn("")} data-press>
+              {tr("Vazgeç")}
+            </button>
+          </div>
+        </div>
+      )}
       {mode === "last" && (
         <div className="bz-last">
           <div className="bz-lm num">{sv.txt}</div>
