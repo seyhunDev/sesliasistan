@@ -79,3 +79,6 @@
 ## Nerede kaldım (2026-12-22, yatay Günü başlat)
 - Telefon yan: Günü başlat penceresi sığmıyor, Devam et/İzle eziliyordu. Şimdi geniş pencere, iki sütun (.bzy-dsc): solda başlık/gün/ad/kendiliğinden kapanma, sağda otomatik katılım, Başlat/Devam et, İzle, geçmiş günler (sütun kendi içinde kayar). Dikeyde değişmedi (display: contents); öğeler artık hiç ezilmez (flex-shrink 0).
 - (2026-12-22 ikinci tur, "çok büyük boşluklar") Yatay Günü başlat artık yüzen kart değil: ekranın tam boyu, geri düğmesinin sağından sağ kenara. Solda başlık, büyük tarih (gün üstte, Bugün altta), ad ve kapanma sütun boyunca dağılır; sağda otomatik katılım, Devam et, İzle, kalan yeri geçmiş günler doldurur (kendi içinde kayar).
+
+## Nerede kaldım (2026-12-22, sporcu ana sayfası Hava)
+- Sporcu (sade) ana sayfasında Hava yoktu: #1876 (10 Aralık, sade örnek) kaldırmıştı. Şimdi Katıl/Fitness altında, Uygulamalar üstünde "Hava" katlanır satırı (açık başlar): ortak HavaKutu + 7 gün (SahneHome SporcuHava, artık telefonda da görünür).
