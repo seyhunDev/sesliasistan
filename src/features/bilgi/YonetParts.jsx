@@ -86,140 +86,145 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
   const [menu, setMenu] = useState("");
   return (
     <section className="bzy-start bzy-day">
-      <h1>{tr("Günü başlat")}</h1>
-      <div className="bzy-dp">
-        <button type="button" className="btn btn-round" aria-label={tr("Önceki gün")} onClick={() => setDay((d) => shift(d, -1))} data-press>
-          <I n="prev" />
-        </button>
-        <b>
-          <span className="num">{dayLabel(day)}</span>
-          <small>{day === today ? "Bugün" : dayDate(day).toLocaleDateString("tr-TR", { weekday: "long" })}</small>
-        </b>
-        <button type="button" className="btn btn-round" aria-label={tr("Sonraki gün")} onClick={() => setDay((d) => shift(d, 1))} data-press>
-          <I n="next" />
-        </button>
-      </div>
-      {have || !isToday ? (
-        <p className="bzy-dhave">{have ? have.name : "Kayıt yok"}</p>
-      ) : (
-        <div className="bzy-chips">
-          {names.map((n) => (
-            <button key={n} type="button" aria-pressed={pick === n} onClick={() => setPick(n)} data-press>
-              {n}
-            </button>
-          ))}
+      {/* Telefon yan (Seyhun 2026-12-22 "yatayda sorun var"): iki sütun, solda gün ve ayarlar, sağda düğmeler ve geçmiş günler; dikeyde tek sütun (display: contents) */}
+      <div className="bzy-dsc">
+        <h1>{tr("Günü başlat")}</h1>
+        <div className="bzy-dp">
+          <button type="button" className="btn btn-round" aria-label={tr("Önceki gün")} onClick={() => setDay((d) => shift(d, -1))} data-press>
+            <I n="prev" />
+          </button>
+          <b>
+            <span className="num">{dayLabel(day)}</span>
+            <small>{day === today ? "Bugün" : dayDate(day).toLocaleDateString("tr-TR", { weekday: "long" })}</small>
+          </b>
+          <button type="button" className="btn btn-round" aria-label={tr("Sonraki gün")} onClick={() => setDay((d) => shift(d, 1))} data-press>
+            <I n="next" />
+          </button>
         </div>
-      )}
-      {isToday && (
-        <div className="bzy-saat">
-          <span>{tr("Kendiliğinden kapanma")}</span>
-          <div className="bzy-chips" role="radiogroup" aria-label={tr("Kendiliğinden kapanma")}>
-            {KAPAN_SAAT.map((v) => (
-              <button key={v} type="button" role="radio" aria-checked={saat === v} onClick={() => (setSaat(v), saveSaat(v))} data-press>
-                {v ? tr("{n} sa", { n: v }) : tr("Kapalı")}
+        {have || !isToday ? (
+          <p className="bzy-dhave">{have ? have.name : "Kayıt yok"}</p>
+        ) : (
+          <div className="bzy-chips">
+            {names.map((n) => (
+              <button key={n} type="button" aria-pressed={pick === n} onClick={() => setPick(n)} data-press>
+                {n}
               </button>
             ))}
           </div>
-        </div>
-      )}
-      {isToday && sporcular && sporcular.length > 0 && (
-        <button type="button" className="bzy-oto" onClick={() => setOtoOpen(true)} data-press>
-          <span>{tr("Otomatik katılım")}</span>
-          <em>
-            <b>{sporcular.length - yokHere.length}</b>/{sporcular.length} sporcu ›
-          </em>
-        </button>
-      )}
-      {isToday ? (
-        <Button full loading={busy} className="bzy-open" onClick={go}>
-          {have ? tr("Devam et") : tr("Başlat")}
-        </Button>
-      ) : (
-        have && (
-          <Button full className="bzy-open" onClick={() => onIz(have)}>
+        )}
+        {isToday && (
+          <div className="bzy-saat">
+            <span>{tr("Kendiliğinden kapanma")}</span>
+            <div className="bzy-chips" role="radiogroup" aria-label={tr("Kendiliğinden kapanma")}>
+              {KAPAN_SAAT.map((v) => (
+                <button key={v} type="button" role="radio" aria-checked={saat === v} onClick={() => (setSaat(v), saveSaat(v))} data-press>
+                  {v ? tr("{n} sa", { n: v }) : tr("Kapalı")}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="bzy-dsc">
+        {isToday && sporcular && sporcular.length > 0 && (
+          <button type="button" className="bzy-oto" onClick={() => setOtoOpen(true)} data-press>
+            <span>{tr("Otomatik katılım")}</span>
+            <em>
+              <b>{sporcular.length - yokHere.length}</b>/{sporcular.length} sporcu ›
+            </em>
+          </button>
+        )}
+        {isToday ? (
+          <Button full loading={busy} className="bzy-open" onClick={go}>
+            {have ? tr("Devam et") : tr("Başlat")}
+          </Button>
+        ) : (
+          have && (
+            <Button full className="bzy-open" onClick={() => onIz(have)}>
+              {tr("İzle")}
+            </Button>
+          )
+        )}
+        {isToday && have && (
+          <Button full variant="secondary" className="bzy-izb" onClick={() => onIz(have)}>
             {tr("İzle")}
           </Button>
-        )
-      )}
-      {isToday && have && (
-        <Button full variant="secondary" className="bzy-izb" onClick={() => onIz(have)}>
-          {tr("İzle")}
-        </Button>
-      )}
-      <Sheet open={otoOpen} onClose={() => setOtoOpen(false)} title="Otomatik katılım">
-        {/* Yelken numarası tek satır (Seyhun 2026-12-07 "6 sayı da yan yana… TUR gibi kodlar da"): sütun en uzun numara kadar */}
-        <div className="bzy-otol" style={{ "--sw": `${Math.max(3, ...(sporcular || []).map((r) => String(r.sail || "").length)) + 1}ch` }}>
-          <div className="bzy-otoh">
-            <span>{tr("Seçilmeyenler ana sayfadaki Katıl ile girer.")}</span>
-            <button type="button" onClick={() => setAll(yokHere.length > 0)} data-press>
-              {yokHere.length > 0 ? tr("Hepsi") : tr("Hiçbiri")}
-            </button>
-          </div>
-          {(sporcular || []).map((r) => {
-            const on = !yok.includes(r.uid);
-            return (
-              <button key={r.uid} type="button" role="checkbox" aria-checked={on} className="bzy-otor" onClick={() => toggle(r.uid)}>
-                <span className="bzy-otos num">{r.sail || "—"}</span>
-                <span className="bzy-oton">{r.name}</span>
-                <i aria-hidden="true" />
+        )}
+        <Sheet open={otoOpen} onClose={() => setOtoOpen(false)} title="Otomatik katılım">
+          {/* Yelken numarası tek satır (Seyhun 2026-12-07 "6 sayı da yan yana… TUR gibi kodlar da"): sütun en uzun numara kadar */}
+          <div className="bzy-otol" style={{ "--sw": `${Math.max(3, ...(sporcular || []).map((r) => String(r.sail || "").length)) + 1}ch` }}>
+            <div className="bzy-otoh">
+              <span>{tr("Seçilmeyenler ana sayfadaki Katıl ile girer.")}</span>
+              <button type="button" onClick={() => setAll(yokHere.length > 0)} data-press>
+                {yokHere.length > 0 ? tr("Hepsi") : tr("Hiçbiri")}
               </button>
-            );
-          })}
-          <Button full variant="secondary" className="mt-3" onClick={() => setOtoOpen(false)}>
-            {tr("Tamam")}
-          </Button>
-        </div>
-      </Sheet>
-      {/* Liste gelene kadar aynı boyda iskelet (pencere zıplamasın) */}
-      {!kanallar && (
-        <div className="bzy-days" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="bzy-drow bzy-sk">
-              <span className="bzy-dt" />
-              <i />
             </div>
-          ))}
-        </div>
-      )}
-      {past.length > 0 && (
-        <div className="bzy-days">
-          {past.map((k) => (
-            <div key={k.id} className="bzy-dwrap">
-              <div className="bzy-drow">
-                <span className="bzy-dt">
-                  <b className="num">{dayDate(kanalDay(k)).getDate()}</b>
-                  <small>{dayDate(kanalDay(k)).toLocaleDateString("tr-TR", { month: "short" })}</small>
-                </span>
-                <b className="flex-1 truncate">{k.name}</b>
-                <button type="button" className="bzy-izle" onClick={() => onIz(k)} data-press>
-                  {tr("İzle")}
+            {(sporcular || []).map((r) => {
+              const on = !yok.includes(r.uid);
+              return (
+                <button key={r.uid} type="button" role="checkbox" aria-checked={on} className="bzy-otor" onClick={() => toggle(r.uid)}>
+                  <span className="bzy-otos num">{r.sail || "—"}</span>
+                  <span className="bzy-oton">{r.name}</span>
+                  <i aria-hidden="true" />
                 </button>
-                <button type="button" className="bzy-dmore" onClick={() => setMenu((x) => (x === k.id ? "" : k.id))} aria-label={tr("Ayarlar")} aria-expanded={menu === k.id} data-press>
-                  <I n="more" />
-                </button>
+              );
+            })}
+            <Button full variant="secondary" className="mt-3" onClick={() => setOtoOpen(false)}>
+              {tr("Tamam")}
+            </Button>
+          </div>
+        </Sheet>
+        {/* Liste gelene kadar aynı boyda iskelet (pencere zıplamasın) */}
+        {!kanallar && (
+          <div className="bzy-days" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="bzy-drow bzy-sk">
+                <span className="bzy-dt" />
+                <i />
               </div>
-              {menu === k.id && (
-                <div className="bzy-kmenu">
-                  {onLog && (
-                    <button type="button" onClick={() => (setMenu(""), onLog(k))} data-press>
-                      {tr("Gün kaydı")}
-                    </button>
-                  )}
-                  <button type="button" onClick={() => (setMenu(""), onArc?.(k))} data-press>
-                    {tr("Arşive at")}
+            ))}
+          </div>
+        )}
+        {past.length > 0 && (
+          <div className="bzy-days">
+            {past.map((k) => (
+              <div key={k.id} className="bzy-dwrap">
+                <div className="bzy-drow">
+                  <span className="bzy-dt">
+                    <b className="num">{dayDate(kanalDay(k)).getDate()}</b>
+                    <small>{dayDate(kanalDay(k)).toLocaleDateString("tr-TR", { month: "short" })}</small>
+                  </span>
+                  <b className="flex-1 truncate">{k.name}</b>
+                  <button type="button" className="bzy-izle" onClick={() => onIz(k)} data-press>
+                    {tr("İzle")}
                   </button>
-                  <button type="button" className="del" onClick={() => (setMenu(""), onDel?.(k))} data-press>
-                    {tr("Sil")}
+                  <button type="button" className="bzy-dmore" onClick={() => setMenu((x) => (x === k.id ? "" : k.id))} aria-label={tr("Ayarlar")} aria-expanded={menu === k.id} data-press>
+                    <I n="more" />
                   </button>
                 </div>
-              )}
-            </div>
-          ))}
-          <button type="button" className="bzy-dall" onClick={onList} data-press>
-            {tr("Günler")}
-          </button>
-        </div>
-      )}
+                {menu === k.id && (
+                  <div className="bzy-kmenu">
+                    {onLog && (
+                      <button type="button" onClick={() => (setMenu(""), onLog(k))} data-press>
+                        {tr("Gün kaydı")}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => (setMenu(""), onArc?.(k))} data-press>
+                      {tr("Arşive at")}
+                    </button>
+                    <button type="button" className="del" onClick={() => (setMenu(""), onDel?.(k))} data-press>
+                      {tr("Sil")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+            <button type="button" className="bzy-dall" onClick={onList} data-press>
+              {tr("Günler")}
+            </button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

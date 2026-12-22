@@ -1117,3 +1117,13 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 @keyframes bzk-321-in { from { opacity: 0; } }
 @keyframes bzk-say { 0% { opacity: 0; transform: scale(1.5); } 25% { opacity: 1; transform: scale(1); } 85% { opacity: 1; } 100% { opacity: .2; transform: scale(.92); } }
 @media (prefers-reduced-motion: reduce) { .bzk-321, .bzk-321 b { animation: none; } }
+/* Günü başlat, telefon yan (Seyhun 2026-12-22 "yatayda sorun var"): pencere ekrana sığmıyor, düğmeler eziliyordu. Dikeyde tek sütun;
+   yatayda geniş pencere, iki sütun: solda gün/ad/kapanma, sağda otomatik katılım, Başlat/Devam et, İzle ve geçmiş günler (sağ sütun kendi içinde kayar) */
+.bzy-dsc { display: contents; }
+.bzy-start > *, .bzy-dsc > * { flex-shrink: 0; }
+@media (orientation: landscape) and (max-height: 32rem) {
+  .bzy-app .bzy-start.bzy-day { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1.25rem; max-width: min(46rem, calc(100vw - var(--edge) - var(--edge-r) - 2rem)); max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1.5rem); padding: 1rem 1.125rem; overflow: hidden; }
+  .bzy-app .bzy-start.bzy-day > .bzy-dsc { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 3.5rem); overflow-y: auto; }
+  .bzy-app .bzy-day h1 { font-size: 1.75rem; }
+  .bzy-app .bzy-day .bzy-oto { margin: 0; padding-top: 0.25rem; border-top: 0; }
+}
