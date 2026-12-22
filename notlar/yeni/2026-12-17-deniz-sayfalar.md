@@ -78,3 +78,15 @@
 
 ## Nerede kaldım (2026-12-22, yatay Günü başlat)
 - Telefon yan: Günü başlat penceresi sığmıyor, Devam et/İzle eziliyordu. Şimdi geniş pencere, iki sütun (.bzy-dsc): solda başlık/gün/ad/kendiliğinden kapanma, sağda otomatik katılım, Başlat/Devam et, İzle, geçmiş günler (sütun kendi içinde kayar). Dikeyde değişmedi (display: contents); öğeler artık hiç ezilmez (flex-shrink 0).
+- (2026-12-22 ikinci tur, "çok büyük boşluklar") Yatay Günü başlat artık yüzen kart değil: ekranın tam boyu, geri düğmesinin sağından sağ kenara. Solda başlık, büyük tarih (gün üstte, Bugün altta), ad ve kapanma sütun boyunca dağılır; sağda otomatik katılım, Devam et, İzle, kalan yeri geçmiş günler doldurur (kendi içinde kayar).
+
+## Nerede kaldım (2026-12-22, sporcu ana sayfası Hava)
+- Sporcu (sade) ana sayfasında Hava yoktu: #1876 (10 Aralık, sade örnek) kaldırmıştı. Şimdi Katıl/Fitness altında, Uygulamalar üstünde "Hava" katlanır satırı (açık başlar): ortak HavaKutu + 7 gün (SahneHome SporcuHava, artık telefonda da görünür).
+
+## Nerede kaldım (2026-12-22, sporcu Katıl)
+- Otomatik katılım 3-2-1 penceresi (OtoKatil .ok-sh) deniz görünümünde şeffaftı: deniz-sayfa.css'te koyu bulanık örtü + opak lacivert pencere.
+- Sporcu ana sayfası büyük Katıl artık /bilgi?oto=1 açar: yelken no hesapta/telefonda varsa StartCard ("Katıl ve başlat") görünmeden doğrudan katılır; yoksa form kalır.
+- Yatay Yönet: "✓✓ … gördü / iletildi" satırı (.bzy-kl) kareler satırına (grid-row 4) biniyordu; artık kendi ince satırında (row 3), karelerin üstünde.
+- Katıl ?oto=1 ile gelince StartCard kimlik hazırsa hiç çizilmez (otoQ, ilk açılıştaki adresten); önceden kart bir an görünüyordu.
+- Sporcu ana sayfası: bugün antrenman var ama kanal kapalıysa büyük Katıl yok, sade satır "Bugün antrenman · 10:30" + yer (tıklanmaz). Katıl yalnız kanal açıkken.
+- Sporcu tekne ekranı (BilgiScreen): köşedeki harita ve sürekli Konuş kutusu kalktı; yerinde tek kare "Antrenör" düğmesi → alt pencere Konuş | Harita. Konuş = eski Konuş kutusu (✕ ile kapanır); Harita = tam ekran, yalnız sen + antrenör. Antrenör konumu: Yönet/Yarış Yönet haritası açıkken ana hesap orgs/{org}/bilgi/koc {lat,lon,t} yazar (TekneMap, 15 sn/60 sn), sporcu yalnız Harita açıkken okur; 10 dk'dan eskiyse gösterilmez. Diğer teknelerin konumu sporcuya hiç gelmez. Kural değişmedi (bilgi/* ana hesap yazar, kulüp okur). Açık link (pub) sporcusu antrenörü görmez.

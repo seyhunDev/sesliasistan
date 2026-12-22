@@ -33,7 +33,7 @@ import { t as tr } from "@/lib/i18n";
 import { ParkurEdit } from "./YonetParkur";
 import { useGelenPlay } from "./useGelenPlay";
 import { Ic, clock } from "./yonetOrtak";
-import { sailName, talkSt, LastSent, RecBar, sailNo, Kareler, PenPage, SporcuSheet } from "./YonetKareler";
+import { sailName, talkSt, LastSent, RecBar, sailNo, Kareler, AthSheet, SporcuSheet } from "./YonetKareler";
 import { rowSt, allSt, Tekneler, SentList, CompassList, sessionsOf } from "./YonetListeler";
 import { KanalInfo, YarisSheets, YonetHava } from "./YonetPencereler";
 import { noSub, LiveChip, PanelClock } from "./YonetSaat";
@@ -326,6 +326,26 @@ export function BilgiAdmin() {
     setToSel(m ? [m.id] : []);
     ptt.flip(e, m ? m.id : "all", m ? { dev: m.id, name: nm(m) } : null);
   };
+  // Sporcu penceresi (2026-12-22): kutuya dokununca açılır; konuşma sürerken dokunuş kaydı bitirir (eskisi gibi)
+  const [athId, setAthId] = useState("");
+  const tapAth = (e, m) => {
+    if (holdT.current.fired) return void (holdT.current.fired = false);
+    if (!m || ptt.rec || ptt.arm) return talkTo(e, m);
+    setToSel([m.id]);
+    setAthId(m.id);
+  };
+  // Gönderilen ceza/sarı bayrak: panelde 5 sn "Geri al" şeridi (üstteki kesik bildirim yerine)
+  const [penDone, setPenDone] = useState(null); // { id, v, prev, name, at }
+  const undoPen = () => {
+    const d = penDone;
+    setPenDone(null);
+    if (!d) return;
+    const bt = chBoats.find((x) => x.id === d.id);
+    setCeza(org, d.id, d.prev || null).then(
+      () => logEv(org, d.prev ? { kind: "ceza", k: d.prev, to: sailName(bt), dev: d.id, back: true } : { kind: "ceza-off", k: d.v, to: sailName(bt), dev: d.id }, ctx),
+      () => toast("Kaldırılamadı, tekrar dene."),
+    );
+  };
   // Cezayı tek dokunuşla kaldır (Seyhun 2026-11-25 "2-3 adımda kaldırabiliyorum"): panel düğmesi ya da haritadaki rozet; 5 sn Geri al
   const unPen = (id, auto = false) => {
     const c = ceza[id];
@@ -335,6 +355,8 @@ export function BilgiAdmin() {
     setCeza(org, id, null).then(
       () => (
         logEv(org, { kind: "ceza-off", ...ev, ...(auto ? { auto: true } : {}) }, ctx),
+        // 5 sn sonra kendiliğinden kalkış sessiz (Seyhun 2026-12-22 "yukarıda geri al çıkıyor, yazı kesik")
+        !auto &&
         toast(tr("{n} · {m} kaldırıldı", { n: athTag(bt) || tr("Sporcu"), m: PEN[c.k].name }), {
           action: { label: "Geri al", onClick: () => setCeza(org, id, c.k, true).then(() => logEv(org, { kind: "ceza", ...ev, back: true }, ctx), () => {}) },
         })
@@ -523,6 +545,15 @@ export function BilgiAdmin() {
                 }}
               />
               {/* Yönet C (Seyhun 2026-12-06 örnek Mgx1pHNZu2TNXBbhh1rDP8): üstte ince süre, altında Konuş · Ceza · Kalıp sekmeleri (+ Yaz, Video) */}
+              {!mini && penDone && now - penDone.at < 5e3 && (
+                <div className="bzk-undo" data-k={penDone.v || "off"} role="status">
+                  <i />
+                  <span>{penDone.v ? tr("{n} · {m} verildi", { n: penDone.name, m: PEN[penDone.v].name }) : tr("{n} · ceza kaldırıldı", { n: penDone.name })}</span>
+                  <button type="button" onClick={undoPen} data-press>
+                    {tr("Geri al")}
+                  </button>
+                </div>
+              )}
               {!mini && <PanelClock org={org} />}
               {!mini && (ptt.rec || ptt.arm) && <RecBar ptt={ptt} name={hotName} now={now} />}
               {!mini && !(ptt.rec || ptt.arm) && (
@@ -530,7 +561,6 @@ export function BilgiAdmin() {
                   <div className="bzy-seg3" role="tablist" aria-label={tr("Panel")}>
                     {[
                       ["", tr("Konuş")],
-                      ["ceza", tr("Ceza")],
                       ["kalip", tr("Kalıp")],
                     ].map(([k, l]) => (
                       <button key={k || "konus"} type="button" role="tab" aria-selected={pg === k} data-k={k || undefined} disabled={k === "ceza" && !members.length} onClick={() => (k ? openPg(k) : setPg(""))} data-press>
@@ -611,9 +641,8 @@ export function BilgiAdmin() {
                   </div>
                 </div>
               ) : (
-                !pg && <Kareler list={[...members, ...chBoats.filter((x) => !members.some((m) => m.id === x.id))]} now={now} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={talkTo} all={{ st: allSt(dl0, last) && !last?.to ? allSt(dl0, last) : null }} />
+                !pg && <Kareler list={[...members, ...chBoats.filter((x) => !members.some((m) => m.id === x.id))]} now={now} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={tapAth} fixed pick={athId} all={{ st: allSt(dl0, last) && !last?.to ? allSt(dl0, last) : null }} />
               )}
-              {pg === "ceza" && !mini && <PenPage org={org} members={members} ceza={ceza} ctx={ctx} onDone={() => setPg("")} />}
               {pg === "kalip" && !mini && (
                 <KalipRow page list={kaliplar} rep={repeat.rep} now={now} onSend={(k) => (setPg(""), sendK(k))} onHold={(k) => setSheet(`ktek:${k.id}`)} onStop={repeat.stop} onAll={() => setSheet("kkayit")} />
               )}
@@ -662,6 +691,7 @@ export function BilgiAdmin() {
       />
       <KalipSheets org={org} list={kaliplar} view={sheet} onView={setSheet} src={canKalip || sheet === "kyap" ? last : null} to={to} members={members.length} onSend={sendK} repeat={repeat} onSaved={() => setLast((o) => (o ? { ...o, kalip: "saved" } : o))} />
       {antUsed && club && <AntrenmanSheets org={org} view={sheet} onView={setSheet} k={antDoc} boats={boats} ant={ant} onEnd={endOnly} />}
+      <AthSheet key={athId || "yok"} org={org} m={athId ? chBoats.find((x) => x.id === athId) || members.find((x) => x.id === athId) || null : null} cur={ceza[athId]} ctx={ctx} ptt={ptt} now={now} onClose={() => setAthId("")} onSent={setPenDone} />
       <SporcuSheet org={org} id={sheet.startsWith("sp:") ? sheet.slice(3) : ""} boat={chBoats.find((x) => `sp:${x.id}` === sheet)} cur={ceza[sheet.slice(3)]} ctx={ctx} onClose={() => setSheet("")} onVideo={(bt) => shot([athTag(bt)])} onNot={(i) => setSheet(`not:${i}`)} />
       {/* Görünür giriş (Seyhun 2026-11-25 "ceza çalışmıyor"): basılı tutmayı bilmeyen için; tek sporcu seçiliyse doğrudan onun penceresi */}
       <Sheet open={sheet === "ceza"} onClose={() => setSheet("")} title="Ceza · sporcu seç">

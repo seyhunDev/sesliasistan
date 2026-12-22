@@ -26,8 +26,8 @@ import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
 import { InboxSheet, useInbox } from "./Inbox";
 import { SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
-import { Layout } from "./SahneHome";
-import { Fold, Simdi, takipHref, useHavaOzet } from "./Simdi";
+import { Layout, SporcuHava } from "./SahneHome";
+import { Fold, Simdi, havaText, takipHref, useHavaOzet } from "./Simdi";
 import { useTakipState } from "@/features/liveScreen/Takip";
 import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { SailDay } from "./SailDay";
@@ -121,6 +121,7 @@ export function SporcuHome() {
 const WD = { format: (d) => d.toLocaleDateString(locale(), { weekday: "long" }) };
 function Sade({ fit, live, tr }) {
   const T = useT();
+  const hava = useHavaOzet();
   return (
     <div className="sp-sade">
       <Gun live={live} tr={tr} />
@@ -132,6 +133,10 @@ function Sade({ fit, live, tr }) {
           <em>{T("Başla")}</em>
         </button>
       )}
+      {/* Hava (Seyhun 2026-12-22): ana hesaptakiyle aynı ortak kutu, açık başlar; kapatılırsa bu telefonda kapalı kalır */}
+      <Fold id="sp-hava" title="Hava" sum={havaText(hava)} defOpen>
+        <SporcuHava />
+      </Fold>
       <p className="sp-lab">{T("Uygulamalar")}</p>
       <div className="kg-apps sp-apps">
         <SailDay kare />
@@ -162,10 +167,19 @@ function Gun({ live, tr }) {
         {cur.now ? <span>{cur.now}</span> : null}
       </Link>
     );
-  if (live || tr) {
-    const wind = hava ? `${hava.kn} kn${hava.dir ? ` ${hava.dir}` : ""}` : "";
+  // Antrenman henüz başlamadıysa (kanal kapalı) Katıl yok (Seyhun 2026-12-22 "tıklanınca açılmıyor zaten"): yalnız sade bilgi satırı
+  if (tr && !live)
     return (
-      <Link href="/bilgi" data-press className="sp-big">
+      <div className="sp-quiet">
+        <b>{[T("Bugün antrenman"), tr.time ? tr.time.slice(0, 5) : ""].filter(Boolean).join(" · ")}</b>
+        {tr.place ? <span>{tr.place}</span> : null}
+      </div>
+    );
+  if (live) {
+    const wind = hava ? `${hava.kn} kn${hava.dir ? ` ${hava.dir}` : ""}` : "";
+    // Katıl doğrudan katılır (Seyhun 2026-12-22 "tekrar Katıl ve başlat çıkıyor, gerek yok"): ?oto=1 ile tekne ekranı yelken no/adla kendisi katılır
+    return (
+      <Link href="/bilgi?oto=1" data-press className="sp-big">
         <small>{tr ? [T("Kulüp antrenmanı"), tr.time ? tr.time.slice(0, 5) : ""].filter(Boolean).join(" · ") : T("Antrenman başladı")}</small>
         <b>
           {live && <i aria-hidden="true" />}

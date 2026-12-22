@@ -17,16 +17,17 @@ export const sailNo = (m) => String(m?.sail || "").match(/\d+/)?.[0] || (m?.name
 
 // all: Yönet C (Seyhun 2026-12-06): ilk kare "Hepsi" (koyu, mikrofonlu); dokununca herkese konuşur
 // now: verilirse kopan (LIVE_MS) kare soluk ve "koptu", bağlıysa hızı (Yönet ikinci tur, Seyhun 2026-12-07); cdLeft: cezada karede 3-2-1
-export function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = null, now = 0 }) {
+// fixed: sade kutular (Seyhun 2026-12-22 örnek "Sarı bayrak" 5 "Yap"): dikeyde yan yana 3, yatayda 4; yayılma yok
+export function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = null, now = 0, fixed = false, pick = "" }) {
   const n0 = all ? 1 : 0;
-  const sp = kareSpans(list.length + n0);
+  const sp = fixed ? [] : kareSpans(list.length + n0);
   return (
-    <div className="bzk-g" data-c={list.length + n0 <= 4 ? "2" : "3"}>
+    <div className="bzk-g" data-c={fixed ? "f" : list.length + n0 <= 4 ? "2" : "3"}>
       {all && (
         <button
           type="button"
           className="bzk-k bzk-all2"
-          style={{ gridColumn: `span ${sp[0]}` }}
+          style={fixed ? undefined : { gridColumn: `span ${sp[0]}` }}
           data-hot={hot?.key === "all" ? hot.st : undefined}
           aria-label={hot?.key === "all" ? tr("Bitir ve gönder · Hepsi") : tr("Konuş · Hepsi")}
           onClick={(e) => onTap(e, null)}
@@ -45,8 +46,9 @@ export function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = 
             key={m.id}
             type="button"
             className="bzk-k"
-            style={{ gridColumn: `span ${sp[i]}` }}
+            style={fixed ? undefined : { gridColumn: `span ${sp[i]}` }}
             data-hot={hot?.key === m.id ? hot.st : undefined}
+            data-on={pick === m.id ? "1" : undefined}
             data-cd={cd === m.id ? "1" : undefined}
             data-off={now && now - (m.t || 0) >= LIVE_MS ? "1" : undefined}
             aria-label={`${m.sail || ""} ${m.name || ""}`.trim() || tr("Sporcu")}
@@ -92,69 +94,136 @@ export function RecBar({ ptt, name, now }) {
   );
 }
 
-// Sporcu penceresi (Seyhun 2026-11-25 örnek "Yönet Ceza Uyarısı"): adına basılı tutunca açılır. Ceza: 1 / 2 ceza dönüşü, sarı bayrak, erken start;
-// sporcunun ekranında 10 sn tam ekran, sonra şerit; buradan "Cezayı kaldır" ile kalkar. Haritada noktası renkli, adının yanında rozet.
-export const sailName = (bt) => [bt?.sail, bt?.name].filter(Boolean).join(" · ");
-
-// Ceza sayfası (Seyhun 2026-11-28 "Ceza ver bastığımda yine aynı kare formatta sporcular çıkar… 3 saniye geri sayımdan sonra gönderilir…
-// iptal edebilirim"): üstte ceza türü (1 dönüş seçili), altta aynı kareler; kareye dokununca 3 sn, İptal ile durur, süre bitince gider.
-// Cezası olan kareye dokununca aynı 3 sn ile kaldırılır.
-export function PenPage({ org, members, ceza, ctx, onDone }) {
+// Sporcu penceresi (Seyhun 2026-12-22 örnek "Sarı bayrak" 5 "Yap"): kutuya dokununca alttan açılır; büyük Konuş · Ceza · Sarı bayrak.
+// Konuş: kayıt burada (süre, Vazgeç, Gönder). Sarı bayrak: hemen 3-2-1 + İptal. Ceza: önce tür (1 / 2 ceza dönüşü, Erken start), sonra
+// aynı 3-2-1. Sayım bitince gider, pencere kapanır, panelde 5 sn Geri al şeridi (onSent).
+export function AthSheet({ org, m, cur, ctx, ptt, now, onClose, onSent }) {
   const toast = useToast();
-  const [k, setK] = useState(Object.keys(PEN)[0]);
-  const [cd, setCd] = useState(null); // { id, v, end }
-  const [tk, setTk] = useState(0);
+  const [mode, setMode] = useState(""); // "" | "ceza"
+  const [cd, setCd] = useState(null); // { v }
+  const [left, setLeft] = useState(3);
+  const id = m?.id || "";
+  const rec = ptt.rec?.key === id ? ptt.rec : null;
+  const arm = !rec && ptt.arm?.key === id;
+  const [sent, setSent] = useState(false);
+  // Kayıt bitip gidince pencere kapanır
   useEffect(() => {
-    if (!cd) return;
-    const iv = setInterval(() => setTk(Date.now()), 200);
+    if (!sent || rec || arm) return;
+    const t = setTimeout(() => (setSent(false), onClose()), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sent, rec, arm]);
+  useEffect(() => {
+    if (!cd || !m) return;
+    const iv = setInterval(() => setLeft((x) => Math.max(1, x - 1)), 1000);
     const to = setTimeout(async () => {
-      const m = members.find((x) => x.id === cd.id);
-      const cur = ceza[cd.id];
+      const prev = cur?.k || "";
       setCd(null);
       try {
-        await setCeza(org, cd.id, cd.v);
-        if (cd.v || cur?.k) logEv(org, cd.v ? { kind: "ceza", k: cd.v, to: sailName(m), dev: cd.id } : { kind: "ceza-off", k: cur.k, to: sailName(m), dev: cd.id }, ctx);
-        toast(cd.v ? tr("{n} · {m} gönderildi", { n: sailName(m) || tr("Sporcu"), m: PEN[cd.v].name }) : tr("Ceza kaldırıldı"));
-        onDone();
+        await setCeza(org, m.id, cd.v);
+        if (cd.v || prev) logEv(org, cd.v ? { kind: "ceza", k: cd.v, to: sailName(m), dev: m.id } : { kind: "ceza-off", k: prev, to: sailName(m), dev: m.id }, ctx);
+        onSent({ id: m.id, v: cd.v, prev, name: nm2(m), at: Date.now() });
       } catch {
         toast("Gönderilemedi, tekrar dene.");
       }
-    }, Math.max(0, cd.end - Date.now()));
+      onClose();
+    }, 3000);
     return () => (clearInterval(iv), clearTimeout(to));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cd]);
-  const left = cd ? Math.max(1, Math.ceil((cd.end - tk) / 1000)) : 0;
-  const cm = cd && members.find((x) => x.id === cd.id);
+  const go = (v) => (setLeft(3), setCd({ v }));
+  const close = () => {
+    if (rec || arm) ptt.cancel();
+    setMode("");
+    setCd(null);
+    onClose();
+  };
+  const sec = rec ? Math.max(0, Math.floor((now - rec.t0) / 1000)) : 0;
   return (
-    <>
-      <div className="bzk-seg" role="radiogroup" aria-label={tr("Ceza türü")}>
-        {Object.entries(PEN).map(([v, p]) => (
-          <button key={v} type="button" role="radio" aria-checked={k === v} data-k={v} disabled={!!cd} onClick={() => setK(v)} data-press>
-            {v === "fd" || v === "sb" ? p.name : p.short}
-          </button>
-        ))}
-      </div>
-      <Kareler
-        list={members}
-        ceza={ceza}
-        cd={cd?.id}
-        cdLeft={left}
-        onTap={(e, m) => {
-          if (cd) return;
-          const t = Date.now();
-          setTk(t);
-          setCd({ id: m.id, v: ceza[m.id]?.k === k ? "" : k, end: t + 3000 });
-        }}
-      />
-      {/* Yönet ikinci tur (2026-12-07): sayım karede, altta büyük İptal */}
-      {cd ? (
-        <button type="button" className="bzk-cdx" aria-live="polite" onClick={() => setCd(null)} data-press>
-          {tr("İptal")} · {cm?.name || cm?.sail || tr("Sporcu")} · {cd.v ? PEN[cd.v].name : tr("ceza kaldırılıyor")}
-        </button>
-      ) : null}
-    </>
+    <Sheet open={!!m} onClose={close} title={m ? [sailNo(m), nm2(m)].filter(Boolean).join(" · ") : ""}>
+      {m && (
+        <div className="bzs">
+          {cd ? (
+            <>
+              <div className="bzs-big" data-k={cd.v || "off"} aria-live="assertive">
+                <b className="num">{left}</b>
+                <span>{cd.v ? PEN[cd.v].name : tr("Ceza kaldırılıyor")}</span>
+              </div>
+              <button type="button" className="bzs-b bzs-x" onClick={() => setCd(null)} data-press>
+                {tr("İptal")}
+              </button>
+            </>
+          ) : rec || arm ? (
+            <>
+              <div className="bzs-big" data-k="rec" aria-live="polite">
+                <b className="num">{rec ? `${Math.floor(sec / 60)}:${pad(sec % 60)}` : "…"}</b>
+                <span>{rec ? tr("Konuşuyor") : tr("Mikrofon açılıyor…")}</span>
+              </div>
+              <div className="bzs-two">
+                <button type="button" className="bzs-b" onClick={ptt.cancel} data-press>
+                  {tr("Vazgeç")}
+                </button>
+                <button
+                  type="button"
+                  className="bzs-b bzs-w"
+                  disabled={!rec}
+                  onClick={(e) => {
+                    setSent(true);
+                    ptt.flip(e, id, null);
+                  }}
+                  data-press
+                >
+                  {tr("Gönder")}
+                </button>
+              </div>
+            </>
+          ) : mode === "ceza" ? (
+            <>
+              {["1", "2", "fd"].map((v) => (
+                <button key={v} type="button" className="bzs-b" data-k={v} onClick={() => go(v)} data-press>
+                  <i className="bzs-sw" data-k={v} />
+                  <span>
+                    {PEN[v].name}
+                    {PEN[v].deg ? <small>{PEN[v].deg}</small> : null}
+                  </span>
+                </button>
+              ))}
+              <button type="button" className="bzs-back" onClick={() => setMode("")} data-press>
+                {tr("Geri")}
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="bzs-b" onClick={(e) => ptt.flip(e, id, { dev: id, name: nm2(m) })} data-press>
+                <Ic n="mic" />
+                <span>{tr("Konuş")}</span>
+              </button>
+              <button type="button" className="bzs-b" onClick={() => setMode("ceza")} data-press>
+                <i className="bzs-sw" data-k="1" />
+                <span>{tr("Ceza")}</span>
+              </button>
+              <button type="button" className="bzs-b" onClick={() => go("sb")} data-press>
+                <i className="bzs-sw" data-k="sb" />
+                <span>{PEN.sb.name}</span>
+              </button>
+              {cur?.k ? (
+                <button type="button" className="bzs-back" onClick={() => go("")} data-press>
+                  {tr("{n} kaldır", { n: PEN[cur.k].name })}
+                </button>
+              ) : null}
+            </>
+          )}
+        </div>
+      )}
+    </Sheet>
   );
 }
+
+const nm2 = (m) => m?.name || m?.sail || tr("Sporcu");
+
+// Sporcu penceresi (Seyhun 2026-11-25 örnek "Yönet Ceza Uyarısı"): adına basılı tutunca açılır. Ceza: 1 / 2 ceza dönüşü, sarı bayrak, erken start;
+// sporcunun ekranında 10 sn tam ekran, sonra şerit; buradan "Cezayı kaldır" ile kalkar. Haritada noktası renkli, adının yanında rozet.
+export const sailName = (bt) => [bt?.sail, bt?.name].filter(Boolean).join(" · ");
 
 export function SporcuSheet({ org, id, boat, cur, ctx, onClose, onVideo, onNot }) {
   const toast = useToast();

@@ -93,6 +93,7 @@ export function CourseMap({ course, me = null, head = null, trail = [], boats = 
   const cs = me && marks.length && far > 5000 ? [c1, me] : base;
   const c0 = { lat: cs.reduce((a, p) => a + p.lat, 0) / cs.length, lon: cs.reduce((a, p) => a + p.lon, 0) / cs.length };
   if (!marks.length) fit.push(...trail);
+  if (me) fit.push(...boats.filter((b) => Number.isFinite(b.lat) && Number.isFinite(b.lon)));
   const P = fit.map((p) => project(p, c0, up));
   const pad = 28;
   const ax = Math.max(200, ...P.map((p) => Math.abs(p.x) * 2));

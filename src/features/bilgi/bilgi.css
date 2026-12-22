@@ -1076,6 +1076,10 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
   .bzy-app:not([data-mini]) .bzy-tbi, .bzy-app:not([data-mini]) .bzy-tabs .bzy-sqb { width: 3.25rem; height: 3.25rem; border-radius: 1rem; }
   .bzy-app:not([data-mini]) .bzy-pnl > :is(.bzk-g, .bzy-yazi, .bzy-typ, .bzy-kl, div, form):not(.bzk-clk, .bzy-tabs, .bzk-rec, .bzk-seg) { grid-row: 4; margin-top: 0.5rem; }
   .bzy-app:not([data-mini]) .bzy-pnl > .bzk-seg { grid-row: 3; margin-top: 0.5rem; overflow: visible; }
+  /* Gördü/iletildi satırı (Seyhun 2026-12-22 "yanlış yerde, karelerin üstüne biniyor"): kendi ince satırı, kareların üstünde */
+  .bzy-app:not([data-mini]) .bzy-pnl > .bzy-kl.bzy-kl.bzy-kl { grid-row: 3; margin-top: 0.5rem; padding: 0 0.25rem; overflow: hidden; }
+  .bzy-app:not([data-mini]) .bzy-pnl > .bzk-seg ~ .bzy-kl.bzy-kl.bzy-kl { grid-column: 2; }
+  .bzy-app:not([data-mini]) .bzy-pnl:has(> .bzy-kl) > .bzk-seg { grid-column: 1; }
   .bzy-app:not([data-mini]) .bzy-pnl > :nth-child(n) { overflow: auto; }
   .bzy-app:not([data-mini]) .bzy-pnl > :is(.bzk-clk, .bzy-tabs, .bzk-rec) { overflow: visible; }
   /* Sporcular: tek sıra büyük kare, yana kayar */
@@ -1122,8 +1126,86 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 .bzy-dsc { display: contents; }
 .bzy-start > *, .bzy-dsc > * { flex-shrink: 0; }
 @media (orientation: landscape) and (max-height: 32rem) {
-  .bzy-app .bzy-start.bzy-day { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1.25rem; max-width: min(46rem, calc(100vw - var(--edge) - var(--edge-r) - 2rem)); max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1.5rem); padding: 1rem 1.125rem; overflow: hidden; }
-  .bzy-app .bzy-start.bzy-day > .bzy-dsc { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 3.5rem); overflow-y: auto; }
-  .bzy-app .bzy-day h1 { font-size: 1.75rem; }
-  .bzy-app .bzy-day .bzy-oto { margin: 0; padding-top: 0.25rem; border-top: 0; }
+  /* Boşluksuz (Seyhun 2026-12-22 "çok büyük boşluklar kalıyor"): pencere ekranın tam boyu, geri düğmesinin sağından sağ kenara.
+     Solda gün: başlık üstte, büyük tarih ortada, ad ve kapanma altta (sütun boyunca dağılır). Sağda düğmeler, altta geçmiş günler kalan yeri doldurur ve kendi içinde kayar */
+  .bzy-app .bzy-start.bzy-day { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 0.5rem); bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem); left: calc(var(--edge) + 4.25rem); right: calc(var(--edge-r) + 0.5rem); max-width: none; max-height: none; margin: 0; transform: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); gap: 1.25rem; padding: 1rem 1.125rem; overflow: hidden; }
+  .bzy-app .bzy-start.bzy-day > .bzy-dsc { display: flex; flex-direction: column; gap: 0.625rem; min-height: 0; }
+  .bzy-app .bzy-start.bzy-day > .bzy-dsc:first-child { justify-content: space-between; }
+  .bzy-app .bzy-start.bzy-day > .bzy-dsc:last-child { overflow: hidden; }
+  .bzy-app .bzy-day h1 { font-size: 1.625rem; }
+  .bzy-app .bzy-day .bzy-dp > b { height: 4.5rem; flex-direction: column; gap: 0.125rem; }
+  .bzy-app .bzy-day .bzy-dp > b span { font-size: 2.25rem; }
+  .bzy-app .bzy-day .bzy-dp .btn-round { width: 3rem; height: 3rem; }
+  .bzy-app .bzy-day .bzy-dhave { margin: 0; font-size: 1.25rem; }
+  .bzy-app .bzy-day .bzy-saat { margin: 0; }
+  .bzy-app .bzy-day .bzy-oto { margin: 0; padding: 0.375rem 0.125rem 0.5rem; border-top: 0; }
+  .bzy-app .bzy-day .bzy-open.btn { height: 3.25rem; }
+  .bzy-app .bzy-day .bzy-izb.btn { height: 2.75rem; }
+  .bzy-app .bzy-start.bzy-day .bzy-days { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 }
+
+/* Sporcu ekranı Antrenör düğmesi (Seyhun 2026-12-22): tek kare düğme → Konuş | Harita; harita tam ekran, yalnız sen + antrenör */
+.bz .bz-ant { position: absolute; z-index: 3; border: 0; background: rgba(var(--k-card-rgb, 251, 250, 247), .14); color: var(--k-ink, #fff); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.bz .bz-ant svg { width: 2.5rem; height: 2.5rem; }
+.bz-tcx { position: absolute; z-index: 4; right: calc(var(--bz-pr) + 0.5rem); bottom: calc(var(--bz-sb) + 1rem + var(--bz-tw) + 0.5rem); width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16); background: rgba(0, 0, 0, .35); color: #fff; font-size: 1rem; }
+.bz-anm-dim { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 10, 20, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: bz-anf .15s ease-out; }
+.bz-anm { width: 100%; max-width: 30rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); border-radius: 1.5rem 1.5rem 0 0; background: linear-gradient(180deg, #16314d, #0e1d32); border: 1px solid rgba(255, 255, 255, .1); border-bottom: 0; animation: bz-anu .2s ease-out; }
+.bz-anm > button { height: 7.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.625rem; border: 1px solid rgba(255, 255, 255, .14); border-radius: 1.25rem; background: rgba(255, 255, 255, .08); color: #fff; font-size: 1.125rem; font-weight: 500; }
+.bz-anm > button svg { width: 2.25rem; height: 2.25rem; }
+.bz-anm > .bz-anx { grid-column: 1 / -1; height: 3rem; flex-direction: row; background: none; border-color: transparent; color: rgba(255, 255, 255, .7); font-size: 1rem; }
+@media (orientation: landscape) and (max-height: 32rem) { .bz-anm { max-width: 26rem; border-radius: 1.5rem; margin-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); border-bottom: 1px solid rgba(255, 255, 255, .1); } .bz-anm > button { height: 5.5rem; } }
+.bz-rt.big { z-index: 8; }
+.bz-mx { position: absolute; z-index: 2; top: 0.625rem; right: 0.625rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16); background: rgba(10, 20, 35, .7); color: #fff; font-size: 1.125rem; }
+.bz-rt.big .bzm { position: relative; }
+@keyframes bz-anf { from { opacity: 0; } }
+@keyframes bz-anu { from { transform: translateY(100%); } }
+
+/* Sade sporcu kutuları + alttan sporcu penceresi (Seyhun 2026-12-22, örnek 59u49PVP2h8kun3qxFANRN) */
+.bzk-g[data-c="f"] { --rh: 4rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bzk-g[data-c="f"] .bzk-k b { font-size: 1.5rem; }
+@media (orientation: landscape), (min-width: 48rem) { .bzk-g[data-c="f"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (orientation: landscape) and (max-height: 32rem) {
+  .bzy-app .bzk-g[data-c="f"] { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-columns: auto; grid-auto-rows: 3.5rem; overflow-x: hidden; overflow-y: auto; }
+  .bzy-app .bzk-g[data-c="f"] .bzk-k b { font-size: 1.5rem; }
+}
+.bzk-k[data-on] { border-color: #fff; background: #fff; color: #0b1424; }
+.bzk-k[data-on] small { color: #5b6472; }
+.bzy-app .bzk-k[data-on] { background: #fff; }
+
+.bzs { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.25rem; }
+.bzs-b { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: 3.75rem; padding: 0 1rem; border: 1px solid var(--k-line, rgba(255, 255, 255, .14)); border-radius: 1rem; background: rgba(var(--k-card-rgb, 255, 255, 255), .08); color: inherit; font-size: 1.125rem; font-weight: 600; text-align: left; }
+.bzs-b > span { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.bzs-b small { font-size: 0.8125rem; font-weight: 500; opacity: .7; }
+.bzs-b svg { width: 1.5rem; height: 1.5rem; flex: none; }
+.bzs-sw { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 0.375rem; background: #ff5a3c; }
+.bzs-sw[data-k="sb"] { background: #ffd60a; }
+.bzs-b[data-k="fd"] .bzs-sw, .bzs-sw[data-k="fd"] { background: #ff8a3c; }
+.bzs-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-height: 11rem; border-radius: 1.25rem; background: #ff5a3c; color: #fff; text-align: center; }
+.bzs-big b { font-size: 5.5rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.bzs-big span { font-size: 1.125rem; font-weight: 600; }
+.bzs-big[data-k="sb"] { background: #ffd60a; color: #0b1424; }
+.bzs-big[data-k="rec"] { background: #dc2626; }
+.bzs-big[data-k="off"] { background: #5b6472; }
+.bzs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.bzs-two .bzs-b, .bzs-x { justify-content: center; text-align: center; }
+.bzs-w { border-color: #fff; background: #fff; color: #0b1424; }
+.bzs-back { align-self: center; padding: 0.5rem 1rem; color: inherit; font-size: 0.9375rem; font-weight: 600; opacity: .75; }
+
+.bzk-undo { display: flex; align-items: center; gap: 0.625rem; min-width: 0; margin-bottom: 0.5rem; padding: 0.5rem 0.5rem 0.5rem 0.875rem; border-radius: 0.875rem; background: #fff; color: #0b1424; font-size: 0.9375rem; font-weight: 600; }
+.bzk-undo > i { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 0.1875rem; background: #ff5a3c; }
+.bzk-undo[data-k="sb"] > i { background: #ffd60a; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
+.bzk-undo[data-k="off"] > i { background: #5b6472; }
+.bzk-undo > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bzk-undo > button { flex: none; height: 2.25rem; padding: 0 0.875rem; border-radius: 0.625rem; background: #0b1424; color: #fff; font-weight: 700; }
+
+/* Sporcu ekranı tam ekran uyarı düz renk (2026-12-22): ceza kırmızı, sarı bayrak sarı + bayrak, 6 sn */
+.bz-penb[data-k] { background: var(--pen); color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bz-penb[data-k] small, .bz-penb[data-k] b, .bz-penb[data-k] b.pn { color: #fff; }
+.bz-penb[data-k] i { color: rgba(255, 255, 255, .85); }
+.bz-penb[data-k] em { border-color: rgba(255, 255, 255, .4); }
+.bz-penb[data-k="fd"] { background: #ff8a3c; }
+.bz-penb[data-k="sb"] { background: var(--pen-fd); color: #0b1424; }
+.bz-penb[data-k="sb"] :is(small, b, b.pn) { color: #0b1424; }
+.bz-penb[data-k="sb"] i { color: rgba(11, 20, 36, .8); }
+.bz-penb[data-k="sb"] em { border-color: rgba(11, 20, 36, .3); }
+.bz-pfl { width: clamp(4.5rem, 20vw, 7rem); height: auto; color: #0b1424; }

@@ -442,6 +442,8 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
   const edit = editing || (raw !== null && !who);
   const [sail, setSail] = useState("");
   const [name, setName] = useState("");
+  // Ana sayfa Katıl ?oto=1 ile gelir (Seyhun 2026-12-22 "kart bir an görünüyor, böyle olmaz"): kimlik hazırsa kart hiç çizilmez, doğrudan katılır
+  const [otoQ] = useState(() => typeof window !== "undefined" && /[?&]oto=1/.test(window.location.search));
   const go = (oto = false) => {
     if (acct) {
       const s = acct.sail || sail.trim();
@@ -480,7 +482,7 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
       </svg>
     </button>
   ) : null;
-  if (raw === null || kanal === undefined || (acct && !acct.ready)) return <div className="bz-go">{x}</div>;
+  if (raw === null || kanal === undefined || (acct && !acct.ready) || (otoQ && kanal?.open && autoOk)) return <div className="bz-go">{x}</div>;
   if (!kanal?.open)
     return (
       <div className="bz-go">
@@ -815,9 +817,10 @@ function penSaid(at) {
   } catch {}
   return false;
 }
+const SB_BIG_MS = 6e3;
 function PenAlert({ pen, now }) {
   const [seen, setSeen] = useState(null);
-  if (pen?.at && seen?.at !== pen.at) setSeen({ at: pen.at, k: pen.k, until: now + PEN_BIG_MS });
+  if (pen?.at && seen?.at !== pen.at) setSeen({ at: pen.at, k: pen.k, until: now + (pen.k === "sb" ? SB_BIG_MS : PEN_BIG_MS) });
   // Antrenör cezayı 5 sn sonra kaldırır (2026-11-26); tam ekran yine de 10 sn'sini bitirir, sonra şerit çıkmaz
   const big = seen && now < seen.until ? seen : null;
   const p = PEN[pen?.k] || (big && PEN[big.k]);
@@ -834,10 +837,17 @@ function PenAlert({ pen, now }) {
   if (left > 0)
     return (
       <button type="button" className="bz-penb" data-k={big.k} onClick={() => setSeen((x) => x && { ...x, until: 0 })} aria-live="assertive">
-        <small>{tr("Antrenör")}</small>
-        {/* Ad büyük, açıklama altında soluk; derece ve Fransızca yok (Seyhun 2026-11-29) */}
+        {big.k === "sb" ? (
+          <svg className="bz-pfl" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M12 4v40" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+            <path d="M14 7h24l-5 8 5 8H14z" fill="currentColor" />
+          </svg>
+        ) : (
+          <small>{tr("Antrenör")}</small>
+        )}
+        {/* Ad büyük, açıklama altında; derece ve Fransızca yok (Seyhun 2026-11-29). Sarı bayrak: tam sarı ekran, 6 sn (2026-12-22) */}
         <b className="pn">{p.name}</b>
-        {p.deg ? <i>{p.deg}</i> : null}
+        {big.k === "sb" ? <i>{tr("2 ceza dönüşü yap")}</i> : p.deg ? <i>{p.deg}</i> : null}
         <em className="num">{left}</em>
       </button>
     );
@@ -1123,7 +1133,9 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
     document.addEventListener("visibilitychange", v);
     return () => document.removeEventListener("visibilitychange", v);
   }, []);
-  const [big, setBig] = useState(false);
+  // Antrenör düğmesi (Seyhun 2026-12-22): sürekli açık harita ve Konuş kutusu yerine tek düğme; basınca Konuş | Harita seçilir
+  const [pn, setPn] = useState("");
+  const koc = useBilgiDoc(pn === "harita" ? org : "", "koc");
   const kor = useKoruyucu();
   const now = useTick(250);
   const h = useHeading(on);
@@ -1245,11 +1257,16 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   // Yarışta (Seyhun 2026-12-10 "navigasyonu ve antrenöre konuşu kaldıralım"): pusula, rüzgâr oku, harita ve Konuş kutusu yok;
   // bayraklar, kendi grup süresi, diğer gruplar ve saat kalır
   const nav = !yaris;
-  const showMap = nav && !izle && mode !== "last" && (mode !== "race" || show.parkur);
-  const mapNote = pos.me ? "" : big ? pos.denied ? <GeoAsk pos={pos} /> : pos.err || tr("Konum bekleniyor…") : pos.denied ? tr("Konum izni") : tr("Konum…");
+  const showMap = nav && !izle && active && pn === "harita";
+  const mapNote = pos.me ? "" : pos.denied ? <GeoAsk pos={pos} /> : pos.err || tr("Konum bekleniyor…");
+  // Haritada yalnız sen ve antrenör (son 10 dk konumu); diğer sporcular yok
+  const kocB = koc && Number.isFinite(koc.lat) && now - (koc.t || 0) < 600e3 ? [{ id: "koc", lat: koc.lat, lon: koc.lon, sail: tr("Antrenör") }] : [];
   const map = (
-    <div className={`bz-rt${big ? " big" : ""}`} role="button" tabIndex={0} aria-label={big ? tr("Haritayı küçült") : tr("Haritayı büyüt")} onClick={(e) => !e.target.closest("button") && setBig((x) => !x)}>
-      <CourseMap course={course} me={pos.me} head={hh} trail={pos.trail} className="bz-map" note={mapNote} />
+    <div className="bz-rt big" role="button" tabIndex={0} aria-label={tr("Haritayı kapat")} onClick={(e) => !e.target.closest("button") && setPn("")}>
+      <CourseMap course={course} me={pos.me} head={hh} trail={pos.trail} boats={kocB} className="bz-map" note={mapNote} />
+      <button type="button" className="bz-mx" onClick={() => setPn("")} aria-label={tr("Kapat")} data-press>
+        ✕
+      </button>
     </div>
   );
   const csLine = b?.state ? <div className="bz-cs">{b.state}</div> : null;
@@ -1308,7 +1325,7 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
     ) : null;
 
   return (
-    <main className={`bz dz dzp ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active && nav ? " bz-pton" : ""}${showMap ? " bz-mapon" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
+    <main className={`bz dz dzp ${liveHead.variable}${kor ? ` bz-kor bz-kor-${kor}` : ""}${active && nav ? " bz-pton" : ""} bz-day bz-m-${mode}${mode === "pre" && sv.phase !== "none" ? " bz-cnt" : ""}`} data-bilgi>
       {active && (
         <button type="button" className="bz-out" data-ask={bye ? "1" : undefined} onClick={exit} disabled={bye === 2} data-press>
           {bye === 2 ? tr("Çıkılıyor…") : bye ? tr("Çıkılsın mı?") : tr("Çıkış")}
@@ -1321,7 +1338,47 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
           <Wave />
         </span>
       )}
-      {active && nav && <TalkTile ptt={ptt} now={now} />}
+      {active && nav && (pn === "konus" || ptt.rec || ptt.arm || ptt.sending) && (
+        <>
+          {!ptt.rec && (
+            <button type="button" className="bz-tcx" onClick={() => setPn("")} aria-label={tr("Kapat")} data-press>
+              ✕
+            </button>
+          )}
+          <TalkTile ptt={ptt} now={now} />
+        </>
+      )}
+      {active && nav && !(pn === "konus" || ptt.rec || ptt.arm || ptt.sending) && (
+        <button type="button" className="bz-tt bz-ant" onClick={() => setPn("menu")} aria-haspopup="dialog" data-press>
+          <small>{tr("Antrenör")}</small>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20c1-3.5 3.8-5.5 7-5.5s6 2 7 5.5" />
+          </svg>
+        </button>
+      )}
+      {active && nav && pn === "menu" && (
+        <div className="bz-anm-dim" onClick={(e) => e.target === e.currentTarget && setPn("")}>
+          <div className="bz-anm" role="dialog" aria-label={tr("Antrenör")}>
+            <button type="button" onClick={() => setPn("konus")} data-press>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+              </svg>
+              {tr("Konuş")}
+            </button>
+            <button type="button" onClick={() => setPn("harita")} data-press>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
+              </svg>
+              {tr("Harita")}
+            </button>
+            <button type="button" className="bz-anx" onClick={() => setPn("")} data-press>
+              {tr("Vazgeç")}
+            </button>
+          </div>
+        </div>
+      )}
       {mode === "last" && (
         <div className="bz-last">
           <div className="bz-lm num">{sv.txt}</div>
