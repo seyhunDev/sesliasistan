@@ -13,6 +13,7 @@ import { SharedResults } from "./SharedResults";
 import { WatchBridge } from "./WatchBridge";
 import { WidgetFeed } from "./WidgetFeed";
 import { openOutside } from "@/lib/openOutside";
+import "@/lib/nativeGeo";
 
 // iPhone uygulamasının yerel parçalarını web'e bağlar (uygulama düzeninde bir kez durur; tarayıcıda hiçbir şey yapmaz):
 // - bas-konuş: Siri / Eylem tuşu / Denetim Merkezi düğmesi → asistan açılır ve dinler
@@ -22,6 +23,7 @@ import { openOutside } from "@/lib/openOutside";
 // - eski navigator.vibrate çağrıları Taptic olur (lib/haptic.js)
 // - Apple Watch: saatten asistana iş ve tek sayaç (WatchBridge)
 // - Paylaş › Velora: WhatsApp'taki sonuç PDF'i ya da fotoğrafı yarışa eklenir (SharedResults)
+// - konum telefonun kendisinden (lib/nativeGeo.js): izin her açılışta yeniden sorulmaz
 export function IosBridge() {
   const router = useRouter();
   const toast = useToast();
