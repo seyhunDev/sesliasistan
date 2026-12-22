@@ -100,6 +100,22 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
   const meDone = useRef(false);
   // Telefon yan (Seyhun 2026-12-21): harita solda küçük, hep seni ortalar
   const [follow, setFollow] = useState(false);
+  // Açılış (Seyhun 2026-12-22 "pat diye tekne geliyor"): harita, konumun ve tekneler hazır olana dek sakin
+  // bir yükleniyor; sonra hepsi birlikte yumuşakça görünür. En çok 3 sn beklenir.
+  const [tiles, setTiles] = useState(false);
+  const [late, setLate] = useState(false);
+  const hasBoats = (boats || []).some((b) => Number.isFinite(b.lat) && Number.isFinite(b.lon));
+  const [gave, setGave] = useState(false);
+  const shown = err || gave || (ready && tiles && (late || ((!me || !!mePos) && hasBoats)));
+  useEffect(() => {
+    const t = setTimeout(() => setGave(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!ready) return undefined;
+    const t = setTimeout(() => setLate(true), 3000);
+    return () => clearTimeout(t);
+  }, [ready]);
   useEffect(() => {
     if (!me || !full || typeof window === "undefined" || !window.matchMedia) return undefined;
     const q = window.matchMedia("(orientation: landscape) and (max-height: 32rem)");
@@ -149,6 +165,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
         m.touchZoomRotate?.disableRotation();
         map.current = m;
         m.on("load", () => live && setReady(true));
+        m.once("idle", () => live && setTiles(true));
         const z = () => live && setSmall(m.getZoom() < SMALL_Z);
         m.on("zoomend", z);
         m.on("load", z);
@@ -347,8 +364,14 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
 
   if (err && !full) return null;
   return (
-    <div ref={box} className={`tkm-map${full ? " tkm-full" : ""}`} aria-label={tr("Tekneler haritası")}>
+    <div ref={box} className={`tkm-map${full ? " tkm-full" : ""}`} data-on={shown ? "" : undefined} aria-label={tr("Tekneler haritası")} aria-busy={!shown}>
       {pick && <div className="tkm-pick" aria-hidden="true" />}
+      <div className="tkm-load" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <b />
+      </div>
     </div>
   );
 }

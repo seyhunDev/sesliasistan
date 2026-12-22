@@ -59,3 +59,10 @@
 
 ## Nerede kaldım (2026-12-22, yatay Yönet düzeltme)
 - Yatay Antrenmanı yönet: harita artık ekranın sol kenarından (çentik dahil) üstten alta tam boy; video kayıt ve klavye düğmeleri sekme satırından çıkıp haritanın sağ üstüne, büyüt'ün altına yuvarlak düğme olarak taşındı; sekmeler (Konuş/Ceza/Kalıp) tüm sütunu kaplıyor, yazı tek satır. "{n} kişi", "Tekne yok", "{a}/{b} bağlı" çevrildi.
+
+## Nerede kaldım (2026-12-22, harita açılışı)
+- TekneMap açılışı: harita, konumun (Yönet'te) ve tekneler hazır olana dek sonar halkalı "yükleniyor" (.tkm-load); hazır olunca harita açılır, tekneler küçük bir büyüyerek-belirme ile gelir (sonradan katılan tekne de aynı yumuşak girişle). En çok 3 sn (harita yüklendikten sonra), her durumda 8 sn sonra açılır. Telefonda denenmedi.
+
+## Nerede kaldım (2026-12-22, Bitir yeri + ana sayfada açık antrenman)
+- Antrenmanı yönet: üst çubuktaki Bitir kalktı; ⋯ Araçlar penceresinin en altında sabit kırmızı "Bitir" (Sheet footer, liste kaysa da görünür).
+- Ana sayfa (DenizHome Focus, useSimdi): Yönet'te gün açıkken (kanalLive) "Antrenmanı başlat" yerine "Devam ediyor · ad · HH:MM'den beri" + "Devam et" ve "Bitir". Bitir → /bilgi/yonet?bitir=1, orada Günü bitir penceresi bir kez açılır (bitirQ).
