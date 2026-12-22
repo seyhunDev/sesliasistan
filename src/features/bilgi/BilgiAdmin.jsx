@@ -234,7 +234,7 @@ function LiveChip({ on, of }) {
   const n = nowOf(w);
   return (
     <div className="bzy-live" aria-label={tr("Durum")}>
-      <span className="num">{of ? `${on}/${of} bağlı` : "Tekne yok"}</span>
+      <span className="num">{of ? tr("{a}/{b} bağlı", { a: on, b: of }) : tr("Tekne yok")}</span>
       {n?.wind != null && (
         <>
           <i>·</i>
@@ -1446,7 +1446,7 @@ export function BilgiAdmin() {
               <b>{kanal.name}</b>
               <span className="num">
                 {kday === dayKey(now) ? "" : `${dayLabel(kday)} · `}
-                {members.length} kişi
+                {tr("{n} kişi", { n: members.length })}
               </span>
             </button>
             <button type="button" className="bzy-endb" onClick={endDay} data-press>

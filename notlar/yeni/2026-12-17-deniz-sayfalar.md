@@ -56,3 +56,6 @@
 
 ## Antrenmanı yönet telefon yan · C "Büyük sayaç" (2026-12-21, örnek AeqUANxcdB8FMsfX3Nyg3w, Seyhun "C")
 - bilgi.css sonundaki yan blok yeniden: solda dar harita kutusu (--lw ~14rem), sağ üstte ad·kişi·Bitir, panel ızgara: sol üst büyük sayaç + büyük dakika düğmeleri (cam kutu, .bzk-clk display:contents), sağ üst büyük Başlat/Durdur, altında Konuş·Ceza·Kalıp; Ceza türleri 3. satır; en altta sporcular tek sıra yana kayan kareler. Büyüt (mini) aynı. Dik ekran değişmedi.
+
+## Nerede kaldım (2026-12-22, yatay Yönet düzeltme)
+- Yatay Antrenmanı yönet: harita artık ekranın sol kenarından (çentik dahil) üstten alta tam boy; video kayıt ve klavye düğmeleri sekme satırından çıkıp haritanın sağ üstüne, büyüt'ün altına yuvarlak düğme olarak taşındı; sekmeler (Konuş/Ceza/Kalıp) tüm sütunu kaplıyor, yazı tek satır. "{n} kişi", "Tekne yok", "{a}/{b} bağlı" çevrildi.
