@@ -442,6 +442,8 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
   const edit = editing || (raw !== null && !who);
   const [sail, setSail] = useState("");
   const [name, setName] = useState("");
+  // Ana sayfa Katıl ?oto=1 ile gelir (Seyhun 2026-12-22 "kart bir an görünüyor, böyle olmaz"): kimlik hazırsa kart hiç çizilmez, doğrudan katılır
+  const [otoQ] = useState(() => typeof window !== "undefined" && /[?&]oto=1/.test(window.location.search));
   const go = (oto = false) => {
     if (acct) {
       const s = acct.sail || sail.trim();
@@ -480,7 +482,7 @@ function StartCard({ onGo, onClose, kanal, why = "", acct = null, uid = "" }) {
       </svg>
     </button>
   ) : null;
-  if (raw === null || kanal === undefined || (acct && !acct.ready)) return <div className="bz-go">{x}</div>;
+  if (raw === null || kanal === undefined || (acct && !acct.ready) || (otoQ && kanal?.open && autoOk)) return <div className="bz-go">{x}</div>;
   if (!kanal?.open)
     return (
       <div className="bz-go">
