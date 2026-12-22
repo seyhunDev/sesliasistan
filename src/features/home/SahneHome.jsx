@@ -176,8 +176,8 @@ function Plans({ date, nowH, skip = null }) {
   );
 }
 
-// Sporcu ana sayfasında iPad'de (dik ve yatay) Hava kutusu grafiğiyle ve 7 gün (Seyhun 2026-11-27): ortak HavaKutu + Days, ana sayfadakiyle aynı.
-// Telefonda gizli (sporcu.css .sh-ipwx): orada selamın altındaki tek satır hava, dokununca Hava sayfası.
+// Sporcu ana sayfasında Hava (Seyhun 2026-12-22 "sporcu neden hava durumunu göremiyor"): ortak HavaKutu + 7 gün, ana sayfadakiyle aynı;
+// telefonda da görünür (eskiden yalnız iPad'deydi, #1876 sade sporcu ekranında hiç kalmamıştı).
 export function SporcuHava() {
   const now = useNow(30000);
   const today = todayStr();
@@ -193,9 +193,7 @@ export function SporcuHava() {
   const date = days.includes(sel) ? sel : today;
   const nowH = now.getHours() + now.getMinutes() / 60;
   return (
-    <div className="sh-ipwx">
-      <HavaKutu date={date} today={today} nowH={date === today ? nowH : null} compact days={days} onSel={setSel} />
-    </div>
+    <HavaKutu date={date} today={today} nowH={date === today ? nowH : null} compact days={days} onSel={setSel} />
   );
 }
 
