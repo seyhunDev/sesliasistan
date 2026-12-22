@@ -4233,6 +4233,10 @@ const EN = {
   // ---- Ana sayfa İngilizce kartı ----
   "İngilizce, kaldığın yerden devam": "English, continue where you left off",
   "İngilizce · kaldığın yer": "English · where you left off",
+  "{n} · {m} verildi": "{n} · {m} given",
+  "{n} · ceza kaldırıldı": "{n} · penalty removed",
+  "Ceza kaldırılıyor": "Removing penalty",
+  "2 ceza dönüşü yap": "Do 2 penalty turns",
 };
 
 export default EN;

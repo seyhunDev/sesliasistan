@@ -817,9 +817,10 @@ function penSaid(at) {
   } catch {}
   return false;
 }
+const SB_BIG_MS = 6e3;
 function PenAlert({ pen, now }) {
   const [seen, setSeen] = useState(null);
-  if (pen?.at && seen?.at !== pen.at) setSeen({ at: pen.at, k: pen.k, until: now + PEN_BIG_MS });
+  if (pen?.at && seen?.at !== pen.at) setSeen({ at: pen.at, k: pen.k, until: now + (pen.k === "sb" ? SB_BIG_MS : PEN_BIG_MS) });
   // Antrenör cezayı 5 sn sonra kaldırır (2026-11-26); tam ekran yine de 10 sn'sini bitirir, sonra şerit çıkmaz
   const big = seen && now < seen.until ? seen : null;
   const p = PEN[pen?.k] || (big && PEN[big.k]);
@@ -836,10 +837,17 @@ function PenAlert({ pen, now }) {
   if (left > 0)
     return (
       <button type="button" className="bz-penb" data-k={big.k} onClick={() => setSeen((x) => x && { ...x, until: 0 })} aria-live="assertive">
-        <small>{tr("Antrenör")}</small>
-        {/* Ad büyük, açıklama altında soluk; derece ve Fransızca yok (Seyhun 2026-11-29) */}
+        {big.k === "sb" ? (
+          <svg className="bz-pfl" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M12 4v40" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+            <path d="M14 7h24l-5 8 5 8H14z" fill="currentColor" />
+          </svg>
+        ) : (
+          <small>{tr("Antrenör")}</small>
+        )}
+        {/* Ad büyük, açıklama altında; derece ve Fransızca yok (Seyhun 2026-11-29). Sarı bayrak: tam sarı ekran, 6 sn (2026-12-22) */}
         <b className="pn">{p.name}</b>
-        {p.deg ? <i>{p.deg}</i> : null}
+        {big.k === "sb" ? <i>{tr("2 ceza dönüşü yap")}</i> : p.deg ? <i>{p.deg}</i> : null}
         <em className="num">{left}</em>
       </button>
     );
