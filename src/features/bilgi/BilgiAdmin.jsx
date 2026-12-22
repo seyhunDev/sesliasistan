@@ -5,6 +5,7 @@ import { PdfViewer } from "@/components/ui/PdfViewer";
 import { isLive, syncClock } from "@/lib/serverClock";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { bilgiOrg } from "@/lib/kinds";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
@@ -258,23 +259,35 @@ function PanelClock({ org, mini = false }) {
   const go = () => raceStart({ onStart: (end) => noteStart(org, end) }, "start", "Bilgi ekranı", "/bilgi/yonet", 3000);
   const flag = rem > 240 ? "5" : rem > 60 ? "4" : "1";
   const left = up || !running ? 0 : Math.max(0, Math.min(100, (rem / (t.dur || 1)) * 100));
+  // 3-2-1 ekranın ortasında büyük (Seyhun 2026-12-22 "ortalayarak yapalım"), altında Vazgeç
+  const say =
+    pre > 0 && typeof document !== "undefined"
+      ? createPortal(
+          <div className="bzk-321" role="status" aria-live="assertive">
+            <b className="num" key={pre}>
+              {pre}
+            </b>
+            <button type="button" onClick={stop} data-press>
+              {tr("Vazgeç")}
+            </button>
+          </div>,
+          document.body,
+        )
+      : null;
   if (mini)
     return (
-      <button type="button" className="bzk-mclk" data-run={running ? "1" : undefined} data-pre={pre ? "1" : undefined} onClick={running ? stop : go} data-press>
-        <b className="num">{pre ? pre : running && !up ? `−${time}` : time}</b>
-        <small>{pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}</small>
-      </button>
+      <>
+        <button type="button" className="bzk-mclk" data-run={running ? "1" : undefined} data-pre={pre ? "1" : undefined} onClick={running ? stop : go} data-press>
+          <b className="num">{running && !up ? `−${time}` : time}</b>
+          <small>{pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}</small>
+        </button>
+        {say}
+      </>
     );
   return (
-    <div className="bzk-clk" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined} style={{ "--p": `${pre ? 100 : left}%` }}>
+    <div className="bzk-clk" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined} style={{ "--p": `${pre ? 100 : left}%`, "--pn": (pre ? 100 : left) / 100 }}>
       <div className="bzk-clt">
-        {pre ? (
-          <b className="num bzk-pre" key={pre}>
-            {pre}
-          </b>
-        ) : (
-          <b className="num">{running && !up ? `−${time}` : time}</b>
-        )}
+        <b className="num">{running && !up ? `−${time}` : time}</b>
         <button type="button" className="bzk-go" data-stop={running ? "1" : undefined} onClick={running ? stop : go} data-press>
           {pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}
         </button>
@@ -298,6 +311,7 @@ function PanelClock({ org, mini = false }) {
           ))}
         </span>
       ) : null}
+      {say}
     </div>
   );
 }
