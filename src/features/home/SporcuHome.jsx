@@ -167,7 +167,15 @@ function Gun({ live, tr }) {
         {cur.now ? <span>{cur.now}</span> : null}
       </Link>
     );
-  if (live || tr) {
+  // Antrenman henüz başlamadıysa (kanal kapalı) Katıl yok (Seyhun 2026-12-22 "tıklanınca açılmıyor zaten"): yalnız sade bilgi satırı
+  if (tr && !live)
+    return (
+      <div className="sp-quiet">
+        <b>{[T("Bugün antrenman"), tr.time ? tr.time.slice(0, 5) : ""].filter(Boolean).join(" · ")}</b>
+        {tr.place ? <span>{tr.place}</span> : null}
+      </div>
+    );
+  if (live) {
     const wind = hava ? `${hava.kn} kn${hava.dir ? ` ${hava.dir}` : ""}` : "";
     // Katıl doğrudan katılır (Seyhun 2026-12-22 "tekrar Katıl ve başlat çıkıyor, gerek yok"): ?oto=1 ile tekne ekranı yelken no/adla kendisi katılır
     return (
