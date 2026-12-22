@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { PdfViewer } from "@/components/ui/PdfViewer";
 import { isLive, syncClock } from "@/lib/serverClock";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { bilgiOrg } from "@/lib/kinds";
@@ -1101,6 +1101,7 @@ export function BilgiAdmin() {
   // Bugünün antrenmanından gelindi (Seyhun 2026-11-17 "antrenmanı oradan yöneteceğim"): ?ant=plan id, ?ad=antrenmanın adı.
   // Kanal adı antrenmanın adıyla hazır gelir; soldaki Antrenman düğmesi Yoklama, Günlük ve "Antrenman olarak kaydet" penceresini açar (BilgiAntrenman.jsx)
   const q = useSearchParams();
+  const router = useRouter();
   const ant = (q.get("ant") || "").replace(/[^\w-]/g, "").slice(0, 60);
   const antAd = (q.get("ad") || "").trim().slice(0, 30);
   const toast = useToast();
@@ -1488,6 +1489,7 @@ export function BilgiAdmin() {
       : []),
     ...(antOnTop ? [["ant", tr("Antrenman")]] : []),
     ["parkur", tr("Parkur")],
+    ["kur", tr("Parkur kur")],
     ["ekran", tr("Ekran")],
     ["hava", tr("Hava")],
     ["mesaj", tr("Mesajlar")],
@@ -1533,6 +1535,7 @@ export function BilgiAdmin() {
   const antDoc = antBase?.id ? { ...antBase, ...(kanallar?.find((x) => x.id === antBase.id) || {}) } : null;
   const pickTool = (k) => {
     if (k === "rota") return setSheet(""), setIzK(kanal);
+    if (k === "kur") return setSheet(""), router.push("/parkur"); // ayrı sayfa (Seyhun 2026-12-22)
     setSheet(k);
   };
   const names = [...new Set([antAd, yaris.data?.race?.name?.slice(0, 30), "Antrenman"].filter(Boolean))];
