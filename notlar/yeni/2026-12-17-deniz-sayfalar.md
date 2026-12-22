@@ -86,3 +86,4 @@
 ## Nerede kaldım (2026-12-22, sporcu Katıl)
 - Otomatik katılım 3-2-1 penceresi (OtoKatil .ok-sh) deniz görünümünde şeffaftı: deniz-sayfa.css'te koyu bulanık örtü + opak lacivert pencere.
 - Sporcu ana sayfası büyük Katıl artık /bilgi?oto=1 açar: yelken no hesapta/telefonda varsa StartCard ("Katıl ve başlat") görünmeden doğrudan katılır; yoksa form kalır.
+- Yatay Yönet: "✓✓ … gördü / iletildi" satırı (.bzy-kl) kareler satırına (grid-row 4) biniyordu; artık kendi ince satırında (row 3), karelerin üstünde.
