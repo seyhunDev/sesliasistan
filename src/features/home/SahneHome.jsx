@@ -1,37 +1,32 @@
 "use client";
 
+import { Fold, Simdi, raceLinked, havaText, useHavaOzet, useSimdi } from "./Simdi";
+import "@/features/liveScreen/takip.css";
 import "./sporcu.css";
 import "./pano.css";
-import Link from "next/link";
+import "./kagit.css";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase/clientApp";
 import { useHesap } from "@/features/auth/useHesap";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { useData } from "@/features/data/DataProvider";
 import { usePlanOpen } from "@/features/athletes/usePlanOpen";
-import { useRaceHome } from "@/features/athletes/raceHome";
-import { useOpenInvoices } from "@/features/invoices/openInvoices";
 import { liveHead } from "@/features/liveScreen/fonts";
-import { useWeather } from "@/features/weather/useWeather";
-import { dayHours, dirDeg, nowOf, windName, windTop } from "@/features/weather/weather";
-import { SkyIcon, WindArrow, WindChart, rainText, useObsRows } from "@/features/weather/WxPanel";
+import { HavaKutu } from "@/features/weather/HavaKutu";
 import { useNow } from "@/hooks/useNow";
-import { invoiceTile } from "@/lib/invoices";
 import { isFit } from "@/lib/fitness/model";
 import { canReceipts } from "@/lib/kinds";
-import { attHref, clubDues, dayPlans, dayWeather, duesLive, fitDays, fitWeek, lastTraining, liveRace, planTone, readSum, saveSum } from "@/lib/homeTiles";
+import { dayPlans, lastTraining, planTone, readSum, saveSum } from "@/lib/homeTiles";
 import { isTraining } from "@/lib/trainingLog";
 import { todayStr } from "@/lib/utils/format";
 import { InboxSheet, useInbox } from "./Inbox";
-import { RaceLive } from "./RaceLive";
 import { loadAthletes } from "@/features/athletes/data";
-import { useMoney } from "./TeamMoney";
-import { FitWide, useTodayFit } from "./SporcuHome";
 import { ADDS, BIG, SahneTop, SporcuAdd, SporcuMenu } from "./SporcuMenu";
 import { Vitrin } from "./Vitrin";
+import { Deniz } from "./DenizHome";
 import { useAdd } from "@/features/add/AddProvider";
+import { useLang } from "@/features/i18n/LangProvider";
+import { locale } from "@/lib/i18n";
 
 // ANA HESAP ve NORMAL KULLANICI ana sayfası · "Sahne" (Seyhun 2026-11-25 "benim ana sayfamı da normal kullanıcınınkini de bu sporcu gibi yapalım,
 // selamlama olmasın"; örnek velora-tarama/ana-normal-sahne.html). Sporcu sayfasıyla aynı koyu dil (sporcu.css), aynı üst çubuk, menü ve + Ekle.
@@ -47,18 +42,20 @@ const hOf = (t) => (t && /^\d{1,2}:\d{2}/.test(t) ? +t.split(":")[0] + +t.split(
 
 // Ana hesabın büyük kutuları (menü) ve + Ekle seçenekleri; normal kullanıcınınki aşağıda
 // İlk kutu (Seyhun 2026-11-30): ana hesapta ve Yönet'i açabilen normal kullanıcıda Yönet; Tekne ekranı yalnız sporcunun menüsünde
-const YONET_BIG = { href: "/bilgi/yonet", label: "Yönet", sub: "Süre · yoklama · günlük", cls: "shm-blue" };
+const YONET_BIG = { href: "/bilgi/yonet", label: "Antrenmanı yönet", sub: "Süre · yoklama · günlük", cls: "shm-blue" };
 const OWNER_BIG = (athletes) => [
   YONET_BIG,
   athletes ? { href: "/athletes", label: "Sporcular", sub: "Liste · yoklama · yarış", cls: "shm-blue" } : BIG[2],
   { ...BIG[1], sub: "Sporcuların programı" },
   BIG[3],
 ];
+// Kayıt olan antrenör (Velora sahibi olmayan ana hesap; sade menü, Seyhun 2026-12-07): Yönet, Sporcular, Velora Sailing, Fitness
+const SADE_BIG = (athletes) => [YONET_BIG, athletes ? { href: "/athletes", label: "Sporcular", sub: "Liste · yoklama · yarış", cls: "shm-blue" } : BIG[2], BIG[3], BIG[1]];
 const NORMAL_BIG = (yonet) => [yonet ? { ...YONET_BIG, sub: "Sporcularım" } : BIG[0], BIG[1], BIG[2], BIG[3]];
 const addsFor = (kind) => [...ADDS.slice(0, 3), canReceipts(kind) ? { href: "/receipts", label: "Fiş", sub: "Fiş · fatura", icon: "receipt", cls: "shm-a-blue" } : ADDS[3]];
 
 // Ortak çerçeve: koyu sahne, üst çubuk, menü, + Ekle, zil penceresi; children(inbox, onInbox)
-function SahneFrame({ big, children }) {
+function SahneFrame({ big, children, dz = false }) {
   const h = useHesap();
   const inbox = useInbox();
   const setSheet = inbox.setOpen;
@@ -71,13 +68,13 @@ function SahneFrame({ big, children }) {
     window.history.replaceState(null, "", "/");
   }, [setSheet]);
   useEffect(() => {
-    document.body.classList.add("sh-body", "sh-pro");
-    return () => document.body.classList.remove("sh-body", "sh-pro");
+    document.body.classList.add("sh-body", "sh-pro", "sh-kg");
+    return () => document.body.classList.remove("sh-body", "sh-pro", "sh-kg");
   }, []);
   const onInbox = () => setSheet(true);
   return (
     <>
-      <main data-theme="dark" className={`sh pro ${liveHead.variable}`} data-home-sahne>
+      <main data-theme="light" className={`sh pro kg ${dz ? "dz" : ""} ${liveHead.variable}`} data-home-sahne>
         <SahneTop inbox={inbox} onInbox={onInbox} onMenu={() => setMenu(true)} onAdd={() => setAdd(true)} />
         {children(inbox, onInbox)}
       </main>
@@ -88,11 +85,12 @@ function SahneFrame({ big, children }) {
   );
 }
 
-// Üç alan: a hava, b günler ve planlar, c hesaba göre kartlar
-// iPad düzeni (Seyhun 2026-11-25 "yap", örnek velora-tarama/ana-ipad-duzen.html): telefonda hava, günler, planlar, sağ sütun, Bekleyen;
-// dik iPad'de hava ve 7 gün tam genişlik, altında solda planlar + Bekleyen, sağda kartlar; yatayda solda hava, günler, planlar, sağda kartlar + Bekleyen.
-// Bekleyen iki yerde çizilir, ekran genişliğine göre biri görünür (sporcu.css .sh-wl / .sh-wr).
-function Layout({ side, inbox, onInbox, vitrin }) {
+// B TASARIMI kâğıt görünüm (Seyhun 2026-12-06, kagit.css .kg) + YENİ DÜZEN (Seyhun 2026-12-09 "Yap", örnek https://claude.ai/artifact/5vDXbnBDwJxsNiJeMe8y7W):
+// selam; en üstte tek "Şimdi" kartı (Simdi.jsx useSimdi: canlı yarış, kuvvetli rüzgâr, çok iş, antrenman, fitness, yakın yarış, sıradaki plan);
+// Bugün (planlar + bekleyen işler); gerisi kapalı özet satırları (Hava, Yarışlar, Kulüp, Fitness, Uygulamalar), dokununca açılır.
+// iPad'de iki sütun: solda Şimdi ve Bugün, sağda satırlar (Hava ve Uygulamalar açık gelir).
+export function Layout({ inbox, onInbox, folds, fit = null, simdi, bugun = null }) {
+  const { lang, t: T } = useLang();
   const now = useNow(30000);
   const today = todayStr();
   const [sel, setSel] = useState(today);
@@ -106,191 +104,58 @@ function Layout({ side, inbox, onInbox, vitrin }) {
   }, [today]);
   const date = days.includes(sel) ? sel : today;
   const nowH = now.getHours() + now.getMinutes() / 60;
+  const card = useSimdi({ inbox, onInbox, fit });
+  const hava = useHavaOzet();
+  // Bir şey ana sayfada bir kez (Seyhun 2026-12-10): yarışa bağlı bugünkü planlar Şimdi kartının içinde, Bugün'de yok;
+  // Bekleyen'de günün özeti ve bugünkü planların hatırlatması yok (ikisi de Bugün listesinde zaten)
+  const { plans } = useData();
+  const todayList = dayPlans(plans, today);
+  const steps = simdi === undefined && card?.race ? todayList.filter((p) => raceLinked(p, card.race)) : [];
+  const skip = date === today ? new Set(steps.map((p) => p.id)) : null;
+  const todayIds = new Set(todayList.map((p) => p.id));
+  const drop = (tag = "") => tag.startsWith("summary-") || (tag.startsWith("remind-") && todayIds.has(tag.slice(7)));
   return (
-    <div className="sh-g3">
-      <div className="sh-o">
-        <Ozet today={today} inbox={inbox} />
+    <div className="kg-g kg-v2">
+      <div className="kg-l">
+        {simdi === undefined ? <Simdi card={card} steps={steps} /> : simdi}
+        <section className="kg-blk">
+          <h3 className="kg-lab">{date === today ? T("Bugün") : new Date(`${date}T12:00`).toLocaleDateString(locale(lang), { weekday: "long" })}</h3>
+          <Plans date={date} nowH={date === today ? nowH : null} skip={skip} />
+          <Waiting inbox={inbox} onAll={onInbox} drop={drop} />
+          {bugun}
+        </section>
       </div>
-      <div className="sh-f">{vitrin}</div>
-      <div className="sh-a">
-        <SahneHava date={date} today={today} nowH={nowH} />
-      </div>
-      <div className="sh-d">
-        <Days days={days} date={date} today={today} onSel={setSel} />
-      </div>
-      <div className="sh-b">
-        <BugunHead date={date} today={today} />
-        <Plans date={date} nowH={date === today ? nowH : null} />
-        <div className="sh-wl">
-          <Waiting inbox={inbox} onAll={onInbox} />
-        </div>
-      </div>
-      <div className="sh-c3">
-        {side}
-        <div className="sh-wr">
-          <Waiting inbox={inbox} onAll={onInbox} />
-        </div>
+      <div className="kg-r">
+        <Fold id="hava" title="Hava" sum={havaText(hava)} open={!!hava?.bad} wideOpen>
+          <HavaKutu date={date} today={today} nowH={nowH} compact days={days} onSel={setSel} />
+        </Fold>
+        {folds}
       </div>
     </div>
-  );
-}
-
-// ÖZET (yönetim paneli, Seyhun 2026-11-28 örnek yonetim-paneli/ornek.html): bugünkü plan sayısı, bekleyen iş, sıradaki yarışa kalan gün.
-// Telefonda yalnız ana hesapta ilk ikisi (pano.css); bilgisi olmayan kutu çizilmez (yarış yalnız sporcusu olan hesapta).
-function Ozet({ today, inbox }) {
-  const { plans } = useData();
-  const h = useHesap();
-  const race = useRaceHome();
-  const n = dayPlans(plans, today).length;
-  const wait = inbox.list?.length || 0;
-  const r = h.athletes ? (race.open || []).filter((x) => x?.startDate && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0] : null;
-  const left = r ? Math.max(0, Math.round((Date.parse(`${r.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5)) : null;
-  return (
-    <div className={`sh-oz ${h.owner ? "sh-oz-own" : ""}`}>
-      <span className="sh-ozk">
-        <small>Bugün</small>
-        <b className="num">
-          {n} <em>plan</em>
-        </b>
-      </span>
-      {r && (
-        <Link href={`/athletes/races/${r.id}`} className="sh-ozk sh-ozk-on">
-          <small>Yaklaşan yarış</small>
-          <b className="num">{left === 0 ? "Bugün" : <>{left} <em>gün</em></>}</b>
-        </Link>
-      )}
-      <span className="sh-ozk">
-        <small>Bekleyen</small>
-        <b className="num">
-          {wait} <em>iş</em>
-        </b>
-      </span>
-    </div>
-  );
-}
-
-// iPad "Bugün" kartının başlığı (telefonda gizli): seçili gün ve plan sayısı
-function BugunHead({ date, today }) {
-  const { plans } = useData();
-  const n = dayPlans(plans, date).length;
-  const day = date === today ? "Bugün" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long" });
-  return (
-    <span className="sh-bh">
-      {day.toLocaleUpperCase("tr-TR")}
-      <span className="flex-1" />
-      {n > 0 && <em className="num">{n} PLAN</em>}
-    </span>
-  );
-}
-
-// HAVA (Sahne): üstte ölçülen ya da tahmin rüzgâr dev rakamla, ok, adı ve derece, sağanak; sağda sıcaklık ve gün aralığı.
-// Altında ortak rüzgâr eğrisi (WindChart; renkleri sporcu.css .sh-wxp: ölçülen limon, tahmin beyaz kesik) ve 3 saatlik aralıklar; en altta tek satır yağış.
-// Dokununca Hava sayfası.
-function SahneHava({ date, today, nowH }) {
-  const { w, err, refresh } = useWeather();
-  const router = useRouter();
-  const isToday = date === today;
-  const rows = dayHours(w, date);
-  const n = nowOf(w);
-  const dw = dayWeather(w, rows, date);
-  const nowObs = useObsRows(today, today);
-  const day = useObsRows(date, today);
-  const last = nowObs.rows.at(-1);
-  const real = last && new Date().getHours() - +last.hh <= 2 ? last : null;
-  const cur = n && (real ? { ...n, wind: Math.round(real.wind), gust: real.gust != null ? Math.round(real.gust) : n.gust, dir: real.dir ?? n.dir } : n);
-  const rain = rainText(rows, isToday ? nowH : -1, null);
-  const open = () => (w ? router.push("/weather") : refresh(true));
-  const dname = isToday ? "" : new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric" });
-  return (
-    <section className="sh-wxp" aria-label="Hava">
-      <button type="button" onClick={open} className="sh-wx-now" aria-label="Hava ayrıntısı">
-        {cur ? (
-          <>
-            <span className="sh-wx-live">
-              {real ? <i /> : null}
-              {real ? `ÖLÇÜLEN ${real.hh}:00` : "TAHMİN"}
-              {dname ? ` · ${dname}` : ""}
-            </span>
-            <span className="sh-wx-row">
-              <WindArrow dir={cur.dir} size={34} color="var(--sh-lime)" className="sh-wx-ar" />
-              <b className="sh-c sh-wx-big">
-                {Math.round(cur.wind ?? 0)}
-                <small>KN</small>
-              </b>
-              <span className="sh-wx-info">
-                <b>
-                  {windName(cur.dir)?.[0] || ""} {dirDeg(cur.dir)}
-                </b>
-                <span>sağanak {Math.round(cur.gust ?? cur.wind ?? 0)}</span>
-              </span>
-              <span className="sh-wx-t">
-                <b className="num">{cur.t}°</b>
-                <small className="num">
-                  <SkyIcon code={cur.code} day={cur.day} size="size-4" />
-                  {dw ? `${dw.min}° / ${dw.max}°` : ""}
-                </small>
-              </span>
-            </span>
-          </>
-        ) : (
-          <span className="sh-wx-wait">{err ? "Hava alınamadı · dokun, yenile" : "Hava yükleniyor…"}</span>
-        )}
-      </button>
-      <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} maxKn={windTop(w)} />
-      {rain && <p className="sh-wx-rain">Yağış · {rain}</p>}
-    </section>
   );
 }
 
 // Gün şeridi: 7 gün (telefonda yana kayar), gün adı, tarih, gündüzün rüzgârı dört çubukta, en düşük–en yüksek kn. Dokununca hava ve planlar o güne geçer.
-function Days({ days, date, today, onSel }) {
-  const { w } = useWeather();
-  return (
-    <div className="sh-days" role="tablist" aria-label="Günler">
-      {days.map((d) => {
-        const rows = (dayHours(w, d) || []).filter((r) => r.hh >= "06" && r.hh <= "21");
-        const ws = rows.map((r) => r.wind ?? 0);
-        const bars = [6, 10, 14, 18].map((h) => Math.max(0, ...rows.filter((r) => +r.hh >= h && +r.hh < h + 4).map((r) => r.wind ?? 0)));
-        const top = Math.max(15, ...bars);
-        const x = new Date(`${d}T12:00`);
-        return (
-          <button key={d} type="button" role="tab" aria-selected={d === date} data-press onClick={() => onSel(d)} className={`sh-day ${d === date ? "sh-day-on" : ""}`}>
-            {d === today ? "BUGÜN" : x.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "").toLocaleUpperCase("tr-TR")}
-            <b>{x.getDate()}</b>
-            {rows.length > 0 && (
-              <span className="sh-day-w" aria-hidden="true">
-                {bars.map((v, i) => (
-                  <i key={i} style={{ height: `${Math.max(12, (v / top) * 100)}%` }} />
-                ))}
-              </span>
-            )}
-            <span className="num">{ws.length ? `${Math.round(Math.min(...ws))}–${Math.round(Math.max(...ws))} kn` : "—"}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 // Seçili günün planları: saat, tür rengi, başlık, yer ya da kişi sayısı; şu an süren plan limon zeminli. Dokununca plan açılır.
 // Ana hesapta fitness planı Fitness sayfasında o günün sporcularıyla açılır (Seyhun 2026-11-25 "fitness'a basınca benim fitness'ıma gidiyor, yanlış;
 // benimkine de fitness sayfasına gitmeli"); diğer hesaplarda plan kendisi açılır.
-function Plans({ date, nowH }) {
+function Plans({ date, nowH, skip = null }) {
+  const { t: T } = useLang();
   const { plans } = useData();
   const { open: openPlan } = usePlanOpen();
   const { openAdd } = useAdd();
   const { owner } = useHesap();
   const router = useRouter();
   const open = (p) => (owner && isFit(p) ? router.push(`/fitness?sporcular=1&gun=${date}`) : openPlan(p));
-  const list = dayPlans(plans, date);
+  const list = dayPlans(plans, date).filter((p) => !skip?.has(p.id));
   const end = (p) => Math.max(hOf(p.endTime) ?? hOf(p.time) + (p.durationMin ? p.durationMin / 60 : isTraining(p) ? 2 : 1), hOf(p.time) + 0.5);
   const live = (p) => nowH != null && hOf(p.time) != null && nowH >= hOf(p.time) && nowH < end(p);
   if (!list.length)
     return (
       <p className="sh-noplan">
-        Plan yok
+        {T("Plan yok")}
         <button type="button" data-press onClick={() => openAdd({ type: "plan" })} className="sh-noplan-add">
-          + Plan
+          {T("+ Plan")}
         </button>
       </p>
     );
@@ -300,10 +165,10 @@ function Plans({ date, nowH }) {
         const n = p.people?.length || 0;
         return (
           <button key={p.id} type="button" data-press onClick={() => open(p)} className={`sh-pl tone-${planTone(p)} ${live(p) ? "sh-pl-now" : ""}`}>
-            <span className="num sh-pl-t">{p.time ? p.time.slice(0, 5) : "Gün boyu"}</span>
+            <span className="num sh-pl-t">{p.time ? p.time.slice(0, 5) : T("Gün boyu")}</span>
             <i />
-            <b>{p.title || "Plan"}</b>
-            <small>{p.place || (n > 1 ? `${n} kişi` : "")}</small>
+            <b>{p.title || T("Plan")}</b>
+            <small>{p.place || (n > 1 ? T("{n} kişi", { n }) : "")}</small>
           </button>
         );
       })}
@@ -311,7 +176,7 @@ function Plans({ date, nowH }) {
   );
 }
 
-// Sporcu ana sayfasında iPad'de (dik ve yatay) Hava kutusu grafiğiyle ve 7 gün (Seyhun 2026-11-27): ortak SahneHava + Days, ana sayfadakiyle aynı.
+// Sporcu ana sayfasında iPad'de (dik ve yatay) Hava kutusu grafiğiyle ve 7 gün (Seyhun 2026-11-27): ortak HavaKutu + Days, ana sayfadakiyle aynı.
 // Telefonda gizli (sporcu.css .sh-ipwx): orada selamın altındaki tek satır hava, dokununca Hava sayfası.
 export function SporcuHava() {
   const now = useNow(30000);
@@ -329,193 +194,42 @@ export function SporcuHava() {
   const nowH = now.getHours() + now.getMinutes() / 60;
   return (
     <div className="sh-ipwx">
-      <SahneHava date={date} today={today} nowH={date === today ? nowH : null} />
-      <Days days={days} date={date} today={today} onSel={setSel} />
+      <HavaKutu date={date} today={today} nowH={date === today ? nowH : null} compact days={days} onSel={setSel} />
     </div>
   );
 }
 
 // ─── ANA HESAP ───
+// Deniz + kutular (Seyhun 2026-12-17, DenizHome.jsx): üstte canlı deniz ve günün tek işi, altında hareketli kutular
 export function OwnerSahne() {
   const h = useHesap();
   return (
-    <SahneFrame big={OWNER_BIG(h.athletes)}>
-      {(inbox, onInbox) => (
-        <Layout inbox={inbox} onInbox={onInbox} side={<Kokpit />} vitrin={<Vitrin yonet={h.owner || h.coach} profile={h.profile} />} />
-      )}
+    <SahneFrame dz big={isVeloraAdmin(h.profile?.email) ? OWNER_BIG(h.athletes) : SADE_BIG(h.athletes)}>
+      {(inbox, onInbox) => <Deniz inbox={inbox} onInbox={onInbox} />}
     </SahneFrame>
   );
 }
 
-// Kulüp kokpiti: süren yarış (canlı satır) ya da sıradaki yarışın geri sayımı; kutular: yoklama, fitness bu hafta, aidat, hesaplar.
-// Bilgisi olmayan kutu çizilmez; hiç kutu yoksa KULÜP başlığı da görünmez (pano.css). Yönet ve Velora Sailing üstte vitrin kartı (Vitrin.jsx, 2026-11-28).
-function Kokpit() {
-  const h = useHesap();
-  const { plans, members, fitOthers } = useData();
-  const race = useRaceHome();
-  const today = todayStr();
-  const fit = useMemo(() => fitDays(plans, fitOthers || [], members, h.profile?.uid), [plans, fitOthers, members, h.profile?.uid]);
-  const fw = fitWeek(fit, today);
-  const sport = !!h.athletes;
-  const live = sport && liveRace(race.open, today);
-  return (
-    <>
-      <span className="sh-sec">KULÜP</span>
-      <div className="sh-tiles">
-        {sport && <div className="sh-span">{live ? <div className="sh-rl">{<RaceLive open={race.open} />}</div> : <NextRace open={race.open} today={today} />}</div>}
-        {sport && <AttTile today={today} />}
-        {fw.n > 0 && (
-          <Link href={`/fitness?sporcular=1&gun=${today}`} data-press className="sh-tile">
-            <span className="sh-k">Fitness · bu hafta</span>
-            <b className="sh-c sh-kn">
-              {fw.done}/{fw.n}
-            </b>
-            <span className="sh-bar">
-              <i style={{ width: `${Math.round((fw.done / fw.n) * 100)}%` }} />
-            </span>
-          </Link>
-        )}
-        {sport && <DuesTile />}
-        {isVeloraAdmin(h.profile?.email) && <MoneyTile />}
-      </div>
-    </>
-  );
-}
-
-// Sıradaki yarış: kaç gün kaldı büyük, adı, tarih · yer · sporcu sayısı; dokununca yarışın sayfası
-const DAY = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" });
-function NextRace({ open, today }) {
-  const r = (open || []).filter((x) => x?.startDate && (x.endDate || x.startDate) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
-  if (!r) return null;
-  const n = Math.round((Date.parse(`${r.startDate}T12:00`) - Date.parse(`${today}T12:00`)) / 864e5);
-  const a = new Date(`${r.startDate}T12:00`);
-  const b = new Date(`${r.endDate || r.startDate}T12:00`);
-  const dates = r.endDate && r.endDate !== r.startDate ? (a.getMonth() === b.getMonth() ? `${a.getDate()}–${DAY.format(b)}` : `${DAY.format(a)} – ${DAY.format(b)}`) : DAY.format(a);
-  return (
-    <Link href={`/athletes/races/${r.id}`} data-press className="sh-race">
-      <span className="sh-c sh-race-n">
-        {n <= 0 ? "BUGÜN" : n}
-        {n > 0 && <small>GÜN KALDI</small>}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="sh-k sh-lime">SIRADAKİ YARIŞ</span>
-        <span className="sh-c sh-race-t">{r.name || "Yarış"}</span>
-        <small>{[dates, r.place, r.count ? `${r.count} sporcu` : ""].filter(Boolean).join(" · ")}</small>
-      </span>
-    </Link>
-  );
-}
-
-// Yoklama: bugün alındıysa gelen sayısı; bugün antrenman var ama alınmadıysa "—" ve saati; yoksa son yoklamalı gün
-function AttTile({ today }) {
-  const { plans } = useData();
-  const train = useLastTraining(plans, today);
-  const tr = dayPlans(plans, today).find(isTraining);
-  const got = train?.date === today;
-  if (!got && !tr && !train) return null;
-  const href = got || tr ? attHref(today, today) : `/athletes/attendance?gun=${train.date}`;
-  return (
-    <Link href={href} data-press className="sh-tile">
-      <span className="sh-k">{got || tr ? "Yoklama · bugün" : `Yoklama · ${train.when}`}</span>
-      <b className="sh-c sh-kn">{got || !tr ? train.n : "—"}</b>
-      <small className="sh-s">{got || !tr ? "kişi geldi" : tr.time ? `${tr.time.slice(0, 5)}'te alınacak` : "alınacak"}</small>
-    </Link>
-  );
-}
-
-// Aidat: bu ay ödemeyen sayısı (onay bekleyen varsa o); herkes ödediyse çizilmez. Açılışta bu ayın aidat kaydı okunur (2 okuma, HomeSummary gibi)
-function DuesTile() {
-  const orgId = useHesap().profile?.orgId;
-  const today = todayStr();
-  const ym = today.slice(0, 7);
-  const [sum, setSum] = useState(() => readSum().dues || null);
-  useEffect(() => {
-    if (!orgId) return;
-    let live = true;
-    Promise.all([getDoc(doc(db, "orgs", orgId, "dues", "settings")), getDoc(doc(db, "orgs", orgId, "dues", ym))])
-      .then(([c, m]) => {
-        const next = duesLive(c.data(), m.data(), ym, readSum().dues);
-        if (!live || !next) return;
-        saveSum("dues", next);
-        setSum(next);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [orgId, ym]);
-  const t = clubDues(sum, ym);
-  if (!t) return null;
-  const left = Math.max(0, sum.count - sum.paidCount);
-  const mon = new Date(`${ym}-15T12:00`).toLocaleDateString("tr-TR", { month: "long" });
-  return (
-    <Link href="/dues" data-press className="sh-tile">
-      <span className="sh-k">Aidat · {mon}</span>
-      <b className="sh-c sh-kn">{sum.pending > 0 ? sum.pending : left}</b>
-      <small className="sh-s">{sum.pending > 0 ? "onay bekliyor" : "ödemedi"}</small>
-    </Link>
-  );
-}
-
-// Hesaplar: kasa (yoksa banka) ve açık fatura sayısı; banka/kasa bilgisi yoksa yalnız açık faturalar
-function MoneyTile() {
-  const m = useMoney();
-  const orgId = useHesap().profile?.orgId;
-  const list = useOpenInvoices(orgId, true);
-  const inv = list ? invoiceTile(list, todayStr()) : null;
-  const nInv = inv ? parseInt(inv.sub, 10) || 1 : 0;
-  // Büyük rakam banka + nakit toplamı, altında nakit ayrıca (Seyhun 2026-11-25 "sadece nakit değil, banka artı nakit toplam; altta nakit ayrıca")
-  if (m.bank) {
-    const tl = (n) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.round(n || 0))} ₺`;
-    const total = (m.bank.bankTL || 0) + (m.bank.kasa || 0);
-    return (
-      <Link href="/mail" data-press className="sh-tile">
-        <span className="sh-k">Hesaplar · toplam</span>
-        <b className="sh-c sh-kn num">{tl(total)}</b>
-        <small className="sh-s">
-          Nakit {tl(m.bank.kasa)}
-          {nInv > 0 && <span className={inv?.warn ? "sh-warn" : ""}> · {nInv} açık fatura</span>}
-        </small>
-      </Link>
-    );
-  }
-  if (!inv) return null;
-  return (
-    <Link href="/receipts" data-press className="sh-tile">
-      <span className="sh-k">Fatura</span>
-      <b className="sh-c sh-kn">{nInv}</b>
-      <small className={`sh-s ${inv.warn ? "sh-warn" : ""}`}>açık · {inv.big}</small>
-    </Link>
-  );
-}
-
 // ─── NORMAL KULLANICI ───
-// Vitrin (2026-11-28): herkeste Velora Sailing, çalışanda Yönet (kendi alanı) görselli kart. Fitness varsa yatay kart, Bekleyen.
+// Deniz + kutular (Seyhun 2026-12-17 "normal kullanıcı… ana sayfalarını da"): ana hesapla aynı DenizHome; kutular hesaba göre (Aidat yalnız ana hesapta)
 export function NormalSahne() {
   const h = useHesap();
-  const fit = useTodayFit();
   return (
-    <SahneFrame big={NORMAL_BIG(h.coach || h.athletes)}>
-      {(inbox, onInbox) => (
-        <Layout
-          side={fit ? <FitWide fit={fit} /> : null}
-          vitrin={<Vitrin yonet={h.coach} profile={h.profile} />}
-          inbox={inbox}
-          onInbox={onInbox}
-        />
-      )}
+    <SahneFrame dz big={NORMAL_BIG(h.coach || h.athletes)}>
+      {(inbox, onInbox) => <Deniz inbox={inbox} onInbox={onInbox} />}
     </SahneFrame>
   );
 }
 
 // "Bekleyen" (zil penceresindeki "Senin için" listesinin ilk satırları; eski IpadHome.jsx'ten taşındı)
-export function Waiting({ inbox, onAll }) {
-  const list = inbox.list || [];
+export function Waiting({ inbox, onAll, drop = null }) {
+  const { t: T } = useLang();
+  const list = (inbox.list || []).filter((x) => !drop?.(x.tag));
   if (!list.length) return null;
   return (
-    <section className="iph-pn" aria-label="Bekleyen">
+    <section className="iph-pn" aria-label={T("Bekleyen")}>
       <span className="iph-pt">
-        Bekleyen<span className="flex-1" />
+        {T("Bekleyen")}<span className="flex-1" />
         <button type="button" onClick={onAll} className="num">
           {list.length}
         </button>

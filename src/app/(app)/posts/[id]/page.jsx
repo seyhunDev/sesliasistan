@@ -14,9 +14,12 @@ import { loadRaces } from "@/features/athletes/races";
 import { loadAthletes } from "@/features/athletes/data";
 import { todayStr } from "@/lib/utils/format";
 import { goBack } from "@/lib/navTrail";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Tek gönderi (yeni gönderi için /posts/new)
 export default function PostPage() {
+  useT();
   const { user, profile } = useAuth();
   const router = useRouter();
   const owner = !!profile && profile.role !== "staff";
@@ -74,16 +77,16 @@ function Post({ orgId, uid, news }) {
   };
 
   const onArchive = (archived) => {
-    toast(archived ? "Gönderi arşive kaldırıldı" : "Gönderi arşivden çıkarıldı");
+    toast(archived ? tr("Gönderi arşive kaldırıldı") : tr("Gönderi arşivden çıkarıldı"));
     goBack(router, "/posts");
   };
 
-  const head = id === "new" ? "Yeni gönderi" : "Gönderi";
+  const head = id === "new" ? tr("Yeni gönderi") : tr("Gönderi");
   return (
-    <main className="sahne-pg mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
       {(missing || !state) && <PageHeader title={head} back="/posts" />}
       {missing ? (
-        <p className="mt-6 text-center text-[0.875rem] text-mut">Gönderi bulunamadı.</p>
+        <p className="mt-6 text-center text-[0.875rem] text-mut">{tr("Gönderi bulunamadı.")}</p>
       ) : !state ? (
         <Loading label="Gönderi yükleniyor" />
       ) : (

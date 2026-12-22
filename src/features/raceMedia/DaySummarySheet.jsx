@@ -9,6 +9,7 @@ import { resultLine } from "@/lib/resultSheet";
 import { daySummary } from "@/lib/raceLive";
 import { authFetch } from "@/lib/authFetch";
 import { drawDayCard } from "./dayCard";
+import { t as tr } from "@/lib/i18n";
 
 // En yakın istasyonun o gün ölçtüğü rüzgâr (100 km'ye kadar); bugün ve geçmiş günler için
 async function windObs(d, day) {
@@ -76,8 +77,8 @@ export function DaySummarySheet({ open, onClose, race, day, live, ours }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={card.url} alt="Gün özeti kartı" className="mx-auto max-h-[55vh] w-auto rounded-xl ring-1 ring-line" />
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" onClick={shareImage} data-press className="btn btn-primary">Resmi paylaş</button>
-            <button type="button" onClick={shareText} data-press className="btn btn-secondary">Yazıyı paylaş</button>
+            <button type="button" onClick={shareImage} data-press className="btn btn-primary">{tr("Resmi paylaş")}</button>
+            <button type="button" onClick={shareText} data-press className="btn btn-secondary">{tr("Yazıyı paylaş")}</button>
           </div>
         </div>
       )}

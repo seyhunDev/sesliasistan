@@ -381,17 +381,19 @@ export function setRestAll(prog, sec, dow = null) {
 
 // ---- Hareket satırı ----
 const kgText = (kg) => `${String(kg).replace(".", ",")} kg`;
-export function itemLine(it) {
+// Ekranda yazılar seçili dilde: arayüz t (çeviri) verir; verilmezse Türkçe (ses, asistan)
+const fillTr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
+export function itemLine(it, t = fillTr) {
   if (!it) return "";
-  if (it.kind === "cardio") return `${it.min} dk`;
-  const side = it.side ? "/yan" : "";
-  const per = it.kind === "time" ? `${it.sec}${it.secTo ? `–${it.secTo}` : ""} sn${side}` : `${it.reps}${it.repsTo ? `–${it.repsTo}` : ""}${side}`;
-  return `${it.sets} × ${per}${it.kg ? ` · ${kgText(it.kg)}` : ""}${it.bag ? ` · çanta ${kgText(it.bag)}` : ""}`;
+  if (it.kind === "cardio") return t("{n} dk", { n: it.min });
+  const side = it.side ? t("/yan") : "";
+  const per = it.kind === "time" ? `${it.sec}${it.secTo ? `–${it.secTo}` : ""} ${t("sn")}${side}` : `${it.reps}${it.repsTo ? `–${it.repsTo}` : ""}${side}`;
+  return `${it.sets} × ${per}${it.kg ? ` · ${kgText(it.kg)}` : ""}${it.bag ? ` · ${t("çanta {n}", { n: kgText(it.bag) })}` : ""}`;
 }
 // Hareketin ayrıntıları (satır altında): dinlenme, tempo, zorluk, nefes
-export function itemMore(it) {
+export function itemMore(it, t = fillTr) {
   if (!it) return "";
-  return [it.rest ? `dinlenme ${it.rest} sn` : "", it.gap && it.gap !== it.rest ? `sonraki hareketten önce ${it.gap} sn` : "", it.tempo ? `tempo ${it.tempo}` : "", it.rpe ? `RPE ${it.rpe}` : "", it.breath ? `nefes: ${it.breath}` : ""].filter(Boolean).join(" · ");
+  return [it.rest ? t("dinlenme {n} sn", { n: it.rest }) : "", it.gap && it.gap !== it.rest ? t("sonraki hareketten önce {n} sn", { n: it.gap }) : "", it.tempo ? t("tempo {n}", { n: it.tempo }) : "", it.rpe ? `RPE ${it.rpe}` : "", it.breath ? t("nefes: {n}", { n: it.breath }) : ""].filter(Boolean).join(" · ");
 }
 
 // Tahmini süre (dk): set başına tekrar ~4 sn ya da süre + dinlenme, kardiyo dakikası; başa 5 dk ısınma, 5'e yuvarlanır
@@ -685,26 +687,26 @@ export function clockText(sec) {
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 // Setin süre kaydı: "Tamamlandı · 0:30" ya da "0:18'de geçildi (hedef 0:30)"; kayıt yoksa boş
-export function setTimeText(it, s = {}) {
+export function setTimeText(it, s = {}, t = fillTr) {
   if (!isTimed(it) || !s.took) return "";
-  return s.full ? `Tamamlandı · ${clockText(s.took)}` : `${clockText(s.took)}'de geçildi (hedef ${clockText(goalSec(it, s))})`;
+  return s.full ? `${t("Tamamlandı")} · ${clockText(s.took)}` : t("{n}'de geçildi (hedef {m})", { n: clockText(s.took), m: clockText(goalSec(it, s)) });
 }
 // Süresi dolmadan geçilen setler: "2. set 0:18'de geçildi"
-function earlyText(it, sets = []) {
+function earlyText(it, sets = [], t = fillTr) {
   return sets
-    .map((s, k) => (s.ok && s.took && !s.full ? `${k + 1}. set ${clockText(s.took)}'de geçildi` : ""))
+    .map((s, k) => (s.ok && s.took && !s.full ? t("{n}. set {m}'de geçildi", { n: k + 1, m: clockText(s.took) }) : ""))
     .filter(Boolean)
     .join(", ");
 }
 
-export function resLine(fit) {
+export function resLine(fit, t = fillTr) {
   const parts = (fit?.items || [])
     .map((it, i) => {
       const sets = fit.res?.ex?.[i]?.sets?.filter((s) => s.ok) || [];
       if (!sets.length) return "";
       const s = sets.at(-1);
-      const per = it.kind === "cardio" ? `${s.min || it.min} dk` : it.kind === "time" ? `${sets.length} × ${s.sec || it.sec} sn` : `${sets.length} × ${s.reps || it.reps}${s.kg ? ` · ${kgText(s.kg)}` : ""}`;
-      const early = earlyText(it, fit.res?.ex?.[i]?.sets || []);
+      const per = it.kind === "cardio" ? t("{n} dk", { n: s.min || it.min }) : it.kind === "time" ? `${sets.length} × ${s.sec || it.sec} ${t("sn")}` : `${sets.length} × ${s.reps || it.reps}${s.kg ? ` · ${kgText(s.kg)}` : ""}`;
+      const early = earlyText(it, fit.res?.ex?.[i]?.sets || [], t);
       return `${it.name} ${per}${early ? ` (${early})` : ""}`;
     })
     .filter(Boolean);

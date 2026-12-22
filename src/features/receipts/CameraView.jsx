@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { openCamera } from "@/lib/permissions";
 import { Loader } from "@/components/ui/Loader";
+import { t as tr } from "@/lib/i18n";
 
 // Uygulama içi canlı kamera: sesli komutla ("fiş yükle") ve bilgisayarda kullanılır.
 // Dokunma gerektirmediği için yapay zeka beklemeden hemen açılabilir.
@@ -45,7 +46,7 @@ export function CameraView({ onShot, onError, onGallery, onCancel }) {
     const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
     streamRef.current?.getTracks().forEach((t) => t.stop());
     if (blob) onShot(blob);
-    else cb.current.onError?.(new Error("Fotoğraf alınamadı"));
+    else cb.current.onError?.(new Error(tr("Fotoğraf alınamadı")));
   }
 
   return (
@@ -68,21 +69,21 @@ export function CameraView({ onShot, onError, onGallery, onCancel }) {
         )}
         {flash && <span aria-hidden="true" className="absolute inset-0 bg-white/70" />}
       </div>
-      <p className="mt-3 text-[0.875rem] text-mut">Fişi çerçeveye sığdır, düz tut</p>
+      <p className="mt-3 text-[0.875rem] text-mut">{tr("Fişi çerçeveye sığdır, düz tut")}</p>
 
       <div className="mt-4 flex w-full max-w-[20rem] items-center justify-between">
-        <button onClick={onGallery} aria-label="Galeriden seç" data-press className="btn btn-round btn-sm size-12 text-mut">
+        <button onClick={onGallery} aria-label={tr("Galeriden seç")} data-press className="btn btn-round btn-sm size-12 text-mut">
           <Icon name="image" className="size-5" />
         </button>
         <button
           onClick={shoot}
           disabled={!ready}
-          aria-label="Fotoğraf çek"
+          aria-label={tr("Fotoğraf çek")}
           className="grid size-[4.5rem] place-items-center rounded-full bg-acc text-white shadow-lg ring-4 ring-acc/25 transition active:scale-90 disabled:opacity-50"
         >
           <Icon name="camera" className="size-7" />
         </button>
-        <button onClick={onCancel} aria-label="Vazgeç" data-press className="btn btn-round btn-sm size-12 text-mut">
+        <button onClick={onCancel} aria-label={tr("Vazgeç")} data-press className="btn btn-round btn-sm size-12 text-mut">
           <Icon name="x" className="size-5" />
         </button>
       </div>

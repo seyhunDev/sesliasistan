@@ -11,6 +11,7 @@ import { introKey } from "@/lib/fitness/forecast";
 import { cleanReview, reviewId } from "@/lib/fitness/review";
 import { cleanLib, customCatalog, itemsWithLib, libAdd, libAliases, libList, libMediaIds, libNew, progWithLib, sameMedia } from "@/lib/fitness/library";
 import { dropAllMedia, dropMedia } from "./fitMedia";
+import { fastGet, fromCopy } from "@/lib/firebase/swr";
 
 // Fitness programları: orgs/{orgId}/fitPrograms/{id} (yalnız ana hesap; kural ana hesaba orgs altını zaten açıyor).
 // Sporcuya hazırlanan programda for = sporcunun hesabı, forName = adı (boşsa ana hesabın kendi programı). Sporcu programını
@@ -25,9 +26,9 @@ const told = () => window.dispatchEvent(new CustomEvent(FIT_SAVED));
 const byNew = (a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
 export async function loadPrograms(orgId, { force = false } = {}) {
   if (!force && cache.org === orgId && cache.list && Date.now() - cache.at < TTL) return cache.list;
-  const snap = await getDocs(col(orgId));
+  const snap = await fastGet(col(orgId));
   const list = snap.docs.map((d) => ({ id: d.id, ...d.data(), ...cleanProgram(d.data()) })).sort(byNew);
-  cache = { org: orgId, at: Date.now(), list };
+  cache = { org: orgId, at: fromCopy(snap) ? 0 : Date.now(), list };
   keep(orgId, list);
   return list;
 }
@@ -418,7 +419,7 @@ export async function spreadLib(orgId, plans = []) {
 // Haftalık değerlendirmeler: orgs/{orgId}/fitReviews/{sporcu}_{pazartesi} (yalnız ana hesap yazar ve okur; review.js)
 const revCol = (orgId) => collection(db, "orgs", orgId, "fitReviews");
 export async function loadReviews(orgId, forUid) {
-  const snap = await getDocs(query(revCol(orgId), where("for", "==", forUid)));
+  const snap = await fastGet(query(revCol(orgId), where("for", "==", forUid)));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.week).localeCompare(String(a.week)));
 }
 export async function saveReview(orgId, rev) {

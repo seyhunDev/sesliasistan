@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { mmss } from "@/lib/raceScore";
 import { UP_MAX, beepAt, ownedBy, upSec } from "@/lib/raceLive";
+import { t as tr } from "@/lib/i18n";
 
 // Antrenman sayacı: hazır 2/5/10 dk ya da Ayarla (dakika + saniye). Son 5 saniye her saniye kısa bip, 0'da uzun bip;
 // 0'dan sonra ileri sayar ("Startan beri") ve bu an yarış startı olarak kullanılabilir (readTimer().zero).
@@ -33,7 +34,10 @@ export function lastZero(t = readTimer(), now = Date.now()) {
 const parse = (raw) => {
   try {
     const t = JSON.parse(raw || "null");
-    return t && Number.isFinite(t.dur) ? t : { ...blank, dur: prefDur() ?? blank.dur };
+    if (!t || !Number.isFinite(t.dur)) return { ...blank, dur: prefDur() ?? blank.dur };
+    // 3 saattir duran sayaç unutulmuştur (Seyhun 2026-12-10: iPhone üstünde günlerce "4:42" duruyordu): kapalı sayılır
+    if (t.end == null && t.left != null && t.at && Date.now() - t.at > 3 * 3600e3) return { dur: t.dur, end: null, left: null, zero: t.zero ?? null };
+    return t;
   } catch {
     return blank;
   }
@@ -140,7 +144,9 @@ export function useTimerRun({ onZero } = {}) {
   const running = t.end != null;
   // Saat en az son yazış anı: Başlat'a basınca ilk karede eski saatle dev bir süre ("kod gibi" yazı) görünüp titremesin
   const n = Math.max(now, t.at || 0);
-  const rem = running ? Math.ceil((t.end - n) / 1000) : t.left ?? t.dur;
+  // pre: 3-2-1 bekleyişi (raceStart delay); bu sürede kalan süre seçilen sürede durur
+  const pre = running && t.pre && n < t.pre ? Math.ceil((t.pre - n) / 1000) : 0;
+  const rem = running ? (pre ? Math.ceil((t.end - t.pre) / 1000) : Math.ceil((t.end - n) / 1000)) : t.left ?? t.dur;
   const up = running && rem <= 0; // 0'dan sonra ileri sayım
 
   useEffect(() => {
@@ -158,7 +164,7 @@ export function useTimerRun({ onZero } = {}) {
     return () => clearInterval(id);
   }, [running, t.end, t.mode, t.rid, t.own]);
 
-  return { t, now: n, running, rem, up };
+  return { t, now: n, running, rem, up, pre };
 }
 
 // Bipler, ses oturumu ve ekranın açık kalması: uygulama düzeninde bir kez durur ((app)/layout.jsx), sayfa ya da sekme değişse de çalışır.
@@ -193,6 +199,16 @@ export function TimerSound() {
     last.current = null;
     const tick = () => {
       const n = Date.now();
+      // 3-2-1: her saniye kısa bip, süre akmaya başlarken orta bip
+      if (t.pre && n < t.pre + 1500) {
+        const p = Math.max(0, Math.ceil((t.pre - n) / 1000));
+        const k = p > 0 ? "short" : "mid";
+        if (last.current !== `p${p}` && (p > 0 || n - t.pre < 1500)) {
+          last.current = `p${p}`;
+          beep(k);
+        }
+        if (n < t.pre) return;
+      }
       const s = Math.ceil((t.end - n) / 1000);
       const late = (t.end - n) / 1000 - (s - 1); // bu saniyeye girileli geçen
       const kind = beepAt(s, t.mode || "");
@@ -204,7 +220,7 @@ export function TimerSound() {
     tick();
     const id = setInterval(tick, 200);
     return () => clearInterval(id);
-  }, [active, t.end, t.mode]);
+  }, [active, t.end, t.mode, t.pre]);
 
   // Ses: yalnız geri sayım sürerken oturum çalma kipinde; dokununca ve uygulamaya dönünce bağlam yeniden uyandırılır.
   // Sayaç yokken, durunca ya da bitince kip bırakılır: diğer uygulamaların sesine (YouTube, müzik) dokunulmaz.
@@ -279,7 +295,7 @@ function LeadIn() {
   }, [at]);
   if (!at || !n) return null;
   return createPortal(
-    <div role="status" aria-label={`Başlıyor ${n}`} className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center bg-black/55">
+    <div role="status" aria-label={tr("Başlıyor {n}", { n: n })} className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center bg-black/55">
       <span className="text-[9rem] font-bold leading-none text-white tabular-nums">{n}</span>
     </div>,
     document.body,
@@ -294,6 +310,12 @@ function LeadIn() {
 // own: sayacın sahibi sayfa (ana sayfadaki yarış şeridi yarışın multimedya sayfası adına başlatır/bitirir; Seyhun 2026-10-27)
 const flowOf = (race, t, own) => (race && t.rid && (own ? ownedBy(t.own, own) : mineHere(t)) ? race : null);
 // Süre seçimi (Yayın satırlarındaki 5 · 4 · 2 · 1 dk): duran sayacın süresi, bu telefonda saklanır (Countdown'daki choose ile aynı)
+// Yalnız seçili süreyi sakla (Yarış Yönet › Ayarlar: sayaç başka yarışı sayarken de sıradaki startın süresi)
+export function keepDur(sec) {
+  try {
+    localStorage.setItem(DUR, String(sec));
+  } catch {}
+}
 export function chooseDur(sec) {
   try {
     localStorage.setItem(DUR, String(sec));
@@ -301,14 +323,15 @@ export function chooseDur(sec) {
   const t = readTimer();
   write({ dur: sec, end: null, left: null, zero: t.zero, own: "", where: "" });
 }
-export function raceStart(race, mode = "start", where = "", own = ownHere()) { // race yoksa düz start (yarış açılmaz)
+// delay (ms): Yönet'te 3-2-1 (Seyhun 2026-12-22): süre hemen yazılır, sporculara ulaşır, `pre` anında herkeste birlikte akmaya başlar
+export function raceStart(race, mode = "start", where = "", own = ownHere(), delay = 0) { // race yoksa düz start (yarış açılmaz)
   const t = { ...readTimer(), own, where };
   audio();
   const left = t.left ?? t.dur;
-  if (mode === "start" && t.left == null && !beepAt(left, mode)) beep("mid"); // start dizisi: başlarken bip (1 ya da 4 dk'da zaten çalar)
-  const end = Date.now() + left * 1000;
+  if (!delay && mode === "start" && t.left == null && !beepAt(left, mode)) beep("mid"); // start dizisi: başlarken bip (1 ya da 4 dk'da zaten çalar)
+  const end = Date.now() + delay + left * 1000;
   const rid = race ? `s${end.toString(36)}` : undefined;
-  write({ ...t, mode, end, left: null, rid });
+  write({ ...t, mode, end, left: null, rid, pre: delay ? end - left * 1000 : null });
   race?.onStart(end, rid, t);
 }
 export function raceCancel(race, own) {
@@ -380,7 +403,7 @@ export function Countdown({ mode = "", presets = PRESETS, onZero, race: all = nu
   };
 
   const hot = running && !up && rem <= 10;
-  const head = up ? "Startan beri" : running ? "Starta kalan" : paused ? "Durdu" : "Start sayacı";
+  const head = up ? tr("Startan beri") : running ? tr("Starta kalan") : paused ? tr("Durdu") : tr("Start sayacı");
   const time = up ? `+${mmss(upSec(t.end, now))}` : mmss(Math.max(0, paused ? t.left : rem));
   // Düğmeler ortak düğme (.btn; Seyhun 2026-11-12): lacivertte de açıkta da aynı çeşitler, renkleri globals.css'ten
   const btn = "btn btn-secondary h-12 min-w-0 flex-1 px-2";
@@ -390,18 +413,18 @@ export function Countdown({ mode = "", presets = PRESETS, onZero, race: all = nu
   const main = (cls) =>
     away ? (
       <Link href={ownHref} data-press className={cls(true)}>
-        {t.where || "Sayacın sayfası"} ›
+        {t.where || tr("Sayacın sayfası")} ›
       </Link>
     ) : (
       <button type="button" onClick={idle ? start : up ? (race ? () => raceFinish(race) : reset) : running ? pause : resume} data-press className={cls(!running || up)}>
-        <span className="truncate px-3">{idle ? startText || "Başlat" : up ? (race ? "Bitti" : "Bitir") : running ? "Durdur" : "Devam"}</span>
+        <span className="truncate px-3">{idle ? startText || tr("Başlat") : up ? (race ? tr("Bitti") : tr("Bitir")) : running ? tr("Durdur") : tr("Devam")}</span>
       </button>
     );
   const red = dark ? "text-[#f4a49c]" : "text-rec"; // lacivertte koyu kırmızı okunmuyor
   // iPhone saati gibi: ikinci düğme (Sıfırla / İptal) ana düğmenin hemen solunda; varken side (Sonucu söyle) yer açar
   const sub2 = bottom && !away && (paused || up) && (
     <button type="button" onClick={paused ? (race ? () => raceCancel(race) : reset) : race ? () => raceVoid(race) : reset} data-press className={barCls(false).replace("btn-secondary", "btn-danger")}>
-      {paused ? "Sıfırla" : race ? "Abandone" : "İptal"}
+      {paused ? tr("Sıfırla") : race ? tr("Abandone") : tr("İptal")}
     </button>
   );
   const left = sub2 || side;
@@ -417,9 +440,9 @@ export function Countdown({ mode = "", presets = PRESETS, onZero, race: all = nu
         {!dark && !bottom ? (
           <div className="flex h-7 items-center justify-center gap-1.5 truncate text-[0.9375rem] font-semibold text-mut">
             {idle ? (
-              <span className="truncate">{title ? `${title} hazır` : "Start sayacı"}</span>
+              <span className="truncate">{title ? tr("{n} hazır", { n: title }) : tr("Start sayacı")}</span>
             ) : !mine && t.own ? (
-              <Link href={ownHref} className="truncate text-acc">{t.where || "Sayacın sayfası"} ›</Link>
+              <Link href={ownHref} className="truncate text-acc">{t.where || tr("Sayacın sayfası")} ›</Link>
             ) : (
               <span className="truncate">{title && <b className="font-semibold text-fg">{title} · </b>}{head}</span>
             )}
@@ -429,7 +452,7 @@ export function Countdown({ mode = "", presets = PRESETS, onZero, race: all = nu
           <span>{idle && noHead ? "" : head}</span>
           {idle ? null : !mine && t.own ? (
             <Link href={ownHref} className={`truncate ${accTx}`}>
-              {t.where || "Sayacın sayfası"} ›
+              {t.where || tr("Sayacın sayfası")} ›
             </Link>
           ) : (
             <span className="truncate">{title}</span>
@@ -448,22 +471,22 @@ export function Countdown({ mode = "", presets = PRESETS, onZero, race: all = nu
         )}
         {running && !up && !away && (
           <div className="mt-3.5 flex gap-2">
-            <button type="button" onClick={() => add(-60)} disabled={rem <= 60} data-press className={btn}>−1 dk</button>
-            <button type="button" onClick={even} data-press className={btn}>Eşitle</button>
-            <button type="button" onClick={() => add(60)} data-press className={btn}>+1 dk</button>
+            <button type="button" onClick={() => add(-60)} disabled={rem <= 60} data-press className={btn}>{tr("−1 dk")}</button>
+            <button type="button" onClick={even} data-press className={btn}>{tr("Eşitle")}</button>
+            <button type="button" onClick={() => add(60)} data-press className={btn}>{tr("+1 dk")}</button>
           </div>
         )}
         {paused && !away && !bottom && (
           <div className="mt-3.5 flex gap-2">
-            <button type="button" onClick={race ? () => raceCancel(race) : reset} data-press className={btn.replace("btn-secondary", "btn-danger")}>Sıfırla</button>
+            <button type="button" onClick={race ? () => raceCancel(race) : reset} data-press className={btn.replace("btn-secondary", "btn-danger")}>{tr("Sıfırla")}</button>
           </div>
         )}
         {up && !away && (!bottom || (all && !race && mine)) && (
           <div className="mt-3.5 flex gap-2">
             {all && !race && mine && (
-              <button type="button" onClick={() => makeRace(all)} data-press className={btn.replace("btn-secondary", "btn-primary")}>+ Yarış yap</button>
+              <button type="button" onClick={() => makeRace(all)} data-press className={btn.replace("btn-secondary", "btn-primary")}>{tr("+ Yarış yap")}</button>
             )}
-            {!bottom && !(dark && race) && <button type="button" onClick={race ? () => raceVoid(race) : reset} data-press className={btn.replace("btn-secondary", "btn-danger")}>{race ? "Abandone" : "İptal"}</button>}
+            {!bottom && !(dark && race) && <button type="button" onClick={race ? () => raceVoid(race) : reset} data-press className={btn.replace("btn-secondary", "btn-danger")}>{race ? tr("Abandone") : tr("İptal")}</button>}
           </div>
         )}
         {!dark && !bottom && (
@@ -488,7 +511,7 @@ export function Countdown({ mode = "", presets = PRESETS, onZero, race: all = nu
         // Yarışta yalnız iki düğme yan yana (Seyhun 2026-11-02 tasarım "startlar-yeni"): Abandone · Bitti
         <div className="mt-3 flex gap-2">
           <button type="button" onClick={() => raceVoid(race)} data-press className={mainCls(false).replace("mt-3 ", "").replace("w-full", "min-w-0 flex-1").replace("btn-secondary", "btn-danger")}>
-            <span className="truncate px-3">Abandone</span>
+            <span className="truncate px-3">{tr("Abandone")}</span>
           </button>
           {main((on) => mainCls(on).replace("mt-3 ", "").replace("w-full", "min-w-0 flex-1"))}
         </div>

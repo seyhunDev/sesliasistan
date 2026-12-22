@@ -12,6 +12,7 @@ import { withLib } from "@/lib/fitness/library";
 import { cleanHazir, hazirOzet } from "@/lib/fitness/ortak";
 import { TEMPLATES } from "@/lib/fitness/templates";
 import { useOrtak } from "./useOrtak";
+import { t as tr } from "@/lib/i18n";
 
 // Hazır programlar (Seyhun 2026-11-27, örnek onaylı): Velora'nın hazırladığı programlar herkese kart kart; "Programıma ekle"
 // Program ekle › Hazır program'ı o program seçili açar (saat Tam gün / Saat seç). Velora sahibi kendi programlarından birini
@@ -37,15 +38,15 @@ function Kart({ t, lib, onPick, onDrop }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {foto && <img src={foto} alt="" className="absolute inset-0 size-full object-cover" />}
         <span className="absolute inset-0 bg-gradient-to-b from-transparent from-30% to-black/85" />
-        {t.sport && <span className="absolute right-3 top-3 rounded-[0.625rem] bg-acc px-2 py-0.5 text-[0.75rem] font-extrabold uppercase text-[#111]">{labelOf(SPORTS, t.sport) || t.sport}</span>}
+        {t.sport && <span className="absolute right-3 top-3 rounded-[0.625rem] bg-acc px-2 py-0.5 text-[0.75rem] font-extrabold uppercase text-[#111]">{tr(labelOf(SPORTS, t.sport)) || t.sport}</span>}
         <b className="fs-c relative text-[1.875rem]">{t.title}</b>
       </div>
       <div className="space-y-2.5 p-3.5">
         <div className="grid grid-cols-3 gap-2">
           {[
             [o.weeks, "hafta"],
-            [o.days, "gün"],
-            [labelOf(PLACES, o.place) || "–", "yer"],
+            [o.days, tr("gün")],
+            [tr(labelOf(PLACES, o.place)) || "–", "yer"],
           ].map(([v, l]) => (
             <span key={l} className="rounded-xl bg-fill px-2.5 py-2">
               <b className="block truncate text-[1.0625rem]">{v}</b>
@@ -55,11 +56,11 @@ function Kart({ t, lib, onPick, onDrop }) {
         </div>
         {t.sub && <p className="text-[0.875rem] leading-snug text-fg2">{t.sub}</p>}
         <button type="button" onClick={() => onPick(t)} data-press className="btn btn-primary w-full">
-          Programıma ekle
+          {tr("Programıma ekle")}
         </button>
         {onDrop && (
           <button type="button" onClick={() => onDrop(t)} className="block w-full py-1 text-center text-[0.8125rem] font-semibold text-mut">
-            Hazır programlardan kaldır
+            {tr("Hazır programlardan kaldır")}
           </button>
         )}
       </div>
@@ -87,7 +88,7 @@ export function HazirProgramlar({ open, onClose, onPick, orgId, mine = [] }) {
   };
   const kaldir = (t) =>
     ask({
-      title: `${t.title} hazır programlardan kaldırılsın mı?`,
+      title: tr("{n} hazır programlardan kaldırılsın mı?", { n: t.title }),
       text: "Senin programın silinmez; yalnız herkesin listesinden çıkar.",
       yes: "Kaldır",
       run: async () => {
@@ -98,7 +99,7 @@ export function HazirProgramlar({ open, onClose, onPick, orgId, mine = [] }) {
   const yayinda = new Set(ortak.published.map((t) => t.id));
   return (
     <Sheet open={open} onClose={onClose} title="Hazır programlar" big>
-      <p className="mb-3 text-[0.875rem] text-mut">Velora&apos;nın hazırladığı programlar. Seç, saatini ayarla, programına eklensin.</p>
+      <p className="mb-3 text-[0.875rem] text-mut">{tr("Velora'nın hazırladığı programlar. Seç, saatini ayarla, programına eklensin.")}</p>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {ortak.hazir.map((t) => (
           <Kart key={t.id} t={t} lib={ortak.lib} onPick={onPick} onDrop={ortak.velora && !TEMPLATES.some((x) => x.id === t.id) ? kaldir : null} />
@@ -107,17 +108,17 @@ export function HazirProgramlar({ open, onClose, onPick, orgId, mine = [] }) {
       {ortak.velora && (
         <div className="mt-4">
           <button type="button" onClick={() => setSec(!sec)} aria-expanded={sec} className="h-11 text-[0.9375rem] font-semibold text-acc">
-            + Programımdan ekle
+            {tr("+ Programımdan ekle")}
           </button>
           {sec && (
             <div className="fs-list divide-y divide-line">
               {mine.filter((p) => p.days?.length).map((p) => (
                 <button key={p.id} type="button" disabled={yayinda.has(`p-${p.id}`)} onClick={() => yayinla(p)} className="flex min-h-[3.25rem] w-full items-center justify-between gap-2 px-3.5 text-left disabled:opacity-50">
                   <span className="min-w-0 truncate text-[0.9375rem]">{p.title}</span>
-                  <span className="shrink-0 text-[0.8125rem] font-semibold text-acc">{yayinda.has(`p-${p.id}`) ? "Eklendi" : "Ekle"}</span>
+                  <span className="shrink-0 text-[0.8125rem] font-semibold text-acc">{yayinda.has(`p-${p.id}`) ? tr("Eklendi") : tr("Ekle")}</span>
                 </button>
               ))}
-              {!mine.length && <p className="px-3.5 py-4 text-[0.875rem] text-mut">Henüz programın yok.</p>}
+              {!mine.length && <p className="px-3.5 py-4 text-[0.875rem] text-mut">{tr("Henüz programın yok.")}</p>}
             </div>
           )}
         </div>

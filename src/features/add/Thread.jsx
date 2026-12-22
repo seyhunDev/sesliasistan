@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { t as tr } from "@/lib/i18n";
 
 // Yeni yanıt klavyede yazılıyormuş gibi harf harf belirir (Seyhun 2026-10-25); bir yanıt bir kez yazılır (yeniden çizimde,
 // eski yanıtlarda ve akışla gelmiş yanıtta yazma yok). Uzun yanıt da en çok TYPE_MS içinde biter.
@@ -73,7 +74,7 @@ export function Thread({ turns, ask, canFix, onFix, extra, typeLast = false }) {
                           onClick={c.onPick}
                           data-press className="btn btn-secondary btn-sm"
                         >
-                          {c.label}
+                          {tr(c.label)}
                         </button>
                       ))}
                     </div>

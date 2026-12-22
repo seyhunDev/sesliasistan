@@ -1,0 +1,152 @@
+/* DENİZ SAYFALARI (Seyhun 2026-12-17 "takvim, yoklama, hava… bu tasarıma uygun yapalım"; örnek https://claude.ai/artifact/731rrT9z2rqzRT1ScXzWEX).
+   Ana sayfanın (features/home/deniz.css) dili bütün sayfalara: koyu deniz zemin, üstte açıktan koyuya tek renk geçiş, buzlu cam kutular,
+   beyaz yazı, ince büyük rakamlar, tek aksiyon rengi turuncu. Sayfa main'ine "dz dzp" sınıfı verilir; kâğıt (kagit-sayfa.css) kuralları ezilir.
+   Değişkenler body'de de değişir: alttan açılan pencereler, alt çubuk ve iPad sol menü de koyu olur. */
+html:has(main.dz.dz.dz), html body:has(main.dz.dz.dz), body.sh-body:has(main.dz) { background: #0b1424 !important; }
+html main.dzp.dzp, html body:has(main.dzp.dzp) {
+  color-scheme: dark;
+  --bg: #0b1424; --card: rgba(255, 255, 255, .07); --fg: #f4f6fb; --fg2: rgba(244, 246, 251, .86); --mut: rgba(235, 242, 250, .62); --mut2: rgba(235, 242, 250, .4);
+  --line: rgba(255, 255, 255, .1); --fill: rgba(255, 255, 255, .08); --deep: rgba(255, 255, 255, .06);
+  --acc: #ff6b4a; --acc2: #ff8a6a; --on-acc: #fff; --accbg: rgba(255, 107, 74, .16);
+  --rec: #ff8a80; --ok: #5fd3a8; --on-ok: #0b1424; --warn: #f5c76b; --warnbg: rgba(245, 199, 107, .14);
+  /* kâğıt dosyalarının renk değişkenleri (var(--k-*, kâğıt rengi)) burada koyu denize döner */
+  --k-bg-rgb: 11, 20, 36; --k-card-rgb: 14, 31, 54; --k-inv: rgba(255, 255, 255, .2); --k-bg: #0b1424; --k-card: rgba(255, 255, 255, .07); --k-ink: #f4f6fb; --k-ink2: rgba(244, 246, 251, .86); --k-ink3: rgba(235, 242, 250, .72);
+  --k-mut: rgba(235, 242, 250, .62); --k-faint: rgba(235, 242, 250, .4); --k-line: rgba(255, 255, 255, .1); --k-fill: rgba(255, 255, 255, .08);
+  --k-acc: #ff6b4a; --k-acc-d: #e5553a; --k-accbg: rgba(255, 107, 74, .16); --k-red: #ff8a80; --k-redbg: rgba(255, 138, 128, .14);
+  --k-blue: #8fc1ff; --k-amber: #f5c76b; --k-amberbg: rgba(245, 199, 107, .14);
+  --dz-or: #ff6b4a; --dz-glass: rgba(255, 255, 255, .07); --dz-line: rgba(255, 255, 255, .1);
+}
+html body:has(main.dzp) .btn { --btn-gray: rgba(255, 255, 255, .1); --btn-fg: #f4f6fb; }
+html body:has(main.dzp) :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: #ff6b4a; --btn-fg: #fff; }
+html body:has(main.dzp) .btn-text { --btn-fg: #ff8a6a; color: #ff8a6a; }
+/* Zemin: üstte gökyüzü laciverdinden koyu denize tek geçiş (ana sayfanın gece tonu), sonra derin deniz. Sayfanın tamamında
+   (html), böylece iPad'de dar sütunlu sayfalarda da kenardan kenara */
+html:has(main.dzp.dzp.dzp) { background: #0b1424 linear-gradient(180deg, #1c3463 0, #0d3552 22rem, #0e1f36 44rem, #0b1424 64rem) no-repeat !important; }
+html body:has(main.dzp.dzp.dzp) { background: transparent !important; }
+html main.dzp.dzp { background: transparent !important; color: #f4f6fb; }
+html main.dzp.dzp :is(.bg-card, .bg-white) { background-color: rgba(255, 255, 255, .07); box-shadow: none; }
+html main.dzp.dzp :is(.border-line) { border-color: rgba(255, 255, 255, .1); }
+html main.dzp.dzp .text-fg { color: #f4f6fb; }
+html main.dzp.dzp .bg-fg { background-color: #fff; } html main.dzp.dzp .text-bg { color: #0d1f3a; }
+html main.dzp.dzp .sahne-t, html main.dzp.dzp .sh-date { color: #f4f6fb; }
+html main.dzp.dzp .sh-top { background: transparent; box-shadow: none; }
+html main.dzp.dzp .sh-top[data-s] { background: rgba(10, 30, 52, .72); box-shadow: 0 1px 0 rgba(255, 255, 255, .08); }
+html main.dzp.dzp :is(.sh-rb, .btn-round, .iph-me) { color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+/* Alttan açılan pencereler (Sheet) bu sayfalarda koyu cam */
+/* (Seyhun 2026-12-17 "açılan pencerelerde arka taraf çok şeffaf, yazılar karışıyor"): panel bg-card (= %7 beyaz) olduğu için
+   arkadaki sayfa içinden okunuyordu. Panel artık neredeyse opak koyu deniz + güçlü bulanıklık; içteki kutular cam kalır. */
+html body:has(main.dz) .sheet-panel.sheet-panel, html body:has(main.dz) [role="dialog"].sheet {
+  background: rgba(14, 29, 50, .96) !important; color: #f4f6fb;
+  -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .45);
+}
+/* Ana sayfa (main.kg.dz, dzp değil) da: pencerenin içi kâğıt renklerinde kalıyordu (krem kutular, koyu başlık; Seyhun 2026-12-21 "Yeni plan").
+   Pencerenin kendisinde koyu deniz değişkenleri: kâğıt kuralları (var(--k-*)) burada koyuya döner. */
+html body:has(main.dz) :is(.sheet-panel, .screen-panel).sheet-panel, html body:has(main.dz) .screen-panel.screen-panel {
+  color-scheme: dark;
+  --k-bg-rgb: 11, 20, 36; --k-card-rgb: 14, 31, 54; --k-inv: rgba(255, 255, 255, .2); --k-bg: #0b1424; --k-card: rgba(255, 255, 255, .07); --k-ink: #f4f6fb; --k-ink2: rgba(244, 246, 251, .86); --k-ink3: rgba(235, 242, 250, .72);
+  --k-mut: rgba(235, 242, 250, .62); --k-faint: rgba(235, 242, 250, .4); --k-line: rgba(255, 255, 255, .1); --k-fill: rgba(255, 255, 255, .08);
+  --k-acc: #ff6b4a; --k-acc-d: #e5553a; --k-accbg: rgba(255, 107, 74, .16); --k-red: #ff8a80; --k-redbg: rgba(255, 138, 128, .14); --k-blue: #8fc1ff; --k-amber: #f5c76b; --k-amberbg: rgba(245, 199, 107, .14);
+  --bg: #0b1424; --card: rgba(255, 255, 255, .07); --fill: rgba(255, 255, 255, .08); --fg: #f4f6fb; --fg2: rgba(244, 246, 251, .86); --mut: rgba(235, 242, 250, .62); --mut2: rgba(235, 242, 250, .4);
+  --line: rgba(255, 255, 255, .1); --deep: rgba(255, 255, 255, .06); --acc: #ff6b4a; --acc2: #ff8a6a; --on-acc: #fff; --accbg: rgba(255, 107, 74, .16);
+}
+html body:has(main.dz) :is(.sheet-panel, .screen-panel) .btn { --btn-gray: rgba(255, 255, 255, .1); --btn-fg: #f4f6fb; }
+html body:has(main.dz) :is(.sheet-panel, .screen-panel) :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: #ff6b4a; --btn-fg: #fff; }
+html body:has(main.dz) :is(.sheet-panel, .screen-panel) .btn-text { --btn-fg: #ff8a6a; color: #ff8a6a; }
+html body:has(main.dz) .screen-panel.screen-panel { background: #0b1424 linear-gradient(180deg, #1c3463 0, #0d3552 22rem, #0b1424 44rem) no-repeat; color: #f4f6fb; }
+html body:has(main.dz) .screen-panel :is(.bg-card, .bg-white) { background-color: rgba(255, 255, 255, .07); box-shadow: none; }
+html body:has(main.dz) .screen-panel .bg-bg { background-color: rgba(255, 255, 255, .1); }
+
+/* Alt çubuk, asistan ve iPad sol menüsü bu sayfada koyu cam (kâğıt kuralını ezer) */
+html body:has(main.dz) .atabbar.atabbar { --tk-fg: #f4f6fb; --tk-bg: rgba(255, 255, 255, .08); --card: #0e1f36; --line: rgba(255, 255, 255, .12); background: rgba(12, 26, 46, .82); box-shadow: 0 -1px 0 rgba(255, 255, 255, .06); }
+html body:has(main.dz) .atabbar.atabbar a { color: rgba(235, 242, 250, .5); }
+html body:has(main.dz) .atabbar.atabbar a[aria-current="page"] { color: #fff; }
+html body:has(main.dz) .atab[aria-current="page"]::after { background: var(--dz-or, #ff6b4a); }
+html body:has(main.dz) .acenter.acenter { background: #0c1a2e; box-shadow: none; }
+html body:has(main.dz) .sidenav.sidenav { background: #0c1a2e; --sn-fg: rgba(235, 242, 250, .72); --sn-on: #fff; --sn-on-bg: rgba(255, 255, 255, .08); --sn-bar: #ff6b4a; --sn-hover: rgba(255, 255, 255, .05); --sn-line: rgba(255, 255, 255, .08); --sn-logo: #fff; color: #fff; }
+html body:has(main.dz) .atalk-bars i { background: #ff8a6a; }
+
+/* HAVA (WeatherTop, main.hv-kg.dzp): gün kareleri cam, seçili beyaz */
+html main.dzp.dzp .hk-sqd { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .1); box-shadow: none; }
+html main.dzp.dzp .hk-sqd.on { background: #fff; border-color: #fff; box-shadow: none; --k-ink: #0d1f3a; --k-mut: #56647a; --k-faint: #8090a6; --k-line: #d5dbe5; color: #0d1f3a; }
+html main.dzp.hv-kg .iph-pn { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.35rem; }
+html main.dzp.dzp :is(.bg-\[\#ebe9e3\], .bg-\[\#fbfaf7\]) { background-color: rgba(255, 255, 255, .08); }
+
+/* TAKVİM (CalendarView, main.cal-sh.dzp): ay ve gün listesi cam kutuda; bugün turuncu halka, seçili gün turuncu dolgu */
+html main.dzp.cal-sh :is(.cal-sh-mo, .cal-sh-ls) { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.35rem; padding: .6rem .5rem; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html main.dzp.cal-sh .cal-sh-ls { padding: .2rem .9rem; }
+html main.dzp.cal-sh .cal-sh-cl[data-today]:not([data-on]) > b { box-shadow: inset 0 0 0 1.5px #ff6b4a; color: #fff; }
+html main.dzp.cal-sh .cal-sh-cl[data-on] > b { background: #fff; color: #0d1f3a; font-weight: 500; }
+html main.dzp.cal-sh .cal-sh-mh h2, html main.dzp.cal-sh .cal-sh-dh h3 { font-weight: 200; }
+
+/* ☰ MENÜ ve + EKLE (SporcuMenu.jsx .shm.kg-m / .shm-dim.kg-m): deniz sayfalarında (ana sayfa dahil) koyu deniz */
+html body:has(main.dz) :is(.shm, .shm-dim).kg-m {
+  --k-bg-rgb: 11, 20, 36; --k-card-rgb: 14, 31, 54; --k-inv: rgba(255, 255, 255, .2); --k-bg: #0b1424; --k-card: rgba(255, 255, 255, .07); --k-ink: #f4f6fb; --k-ink2: rgba(244, 246, 251, .86); --k-ink3: rgba(235, 242, 250, .72);
+  --k-mut: rgba(235, 242, 250, .62); --k-faint: rgba(235, 242, 250, .4); --k-line: rgba(255, 255, 255, .1); --k-fill: rgba(255, 255, 255, .08);
+  --k-acc: #ff6b4a; --k-acc-d: #e5553a; --k-accbg: rgba(255, 107, 74, .16); --k-red: #ff8a80; --k-blue: #8fc1ff; --k-amber: #f5c76b;
+  --fg: #f4f6fb; --mut: rgba(235, 242, 250, .62); --line: rgba(255, 255, 255, .1); --card: rgba(255, 255, 255, .07); color-scheme: dark;
+}
+html body:has(main.dz) .shm.kg-m { background: linear-gradient(180deg, #1c3463 0, #0d3552 22rem, #0b1424 100%); }
+/* + EKLE: arka plan karartılır, sayfa opak koyu (arkadaki kutular yazıya karışmasın) */
+html body:has(main.dz) .shm-dim.kg-m { background: rgba(5, 10, 20, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html body:has(main.dz) .shm-dim.kg-m .shm-sheet { background: linear-gradient(180deg, #14294a 0, #0e1f36 100%); border-top: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 -10px 40px rgba(0, 0, 0, .45); }
+
+/* Sayfa içindeki düz zemin katmanları (bg-bg) geçişi örtmesin; Aidatlar'ın yukarı kalkan alt paneli hafif cam */
+html main.dzp.dzp .bg-bg.bg-bg { background-color: transparent; }
+html main.dzp.dzp .rounded-t-\[1\.75rem\].bg-bg { background-color: transparent; box-shadow: none; }
+
+/* AYARLAR (main.ayr.dzp): gruplar cam kutu */
+html main.dzp.dzp.ayr .ayr-g { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.35rem; overflow: hidden; }
+html main.dzp.dzp.ayr .ayr-g .px-4 { padding-left: 1rem; padding-right: 1rem; }
+html main.dzp.dzp.ayr .ayr-g :is(.bg-card, .bg-white) { background: transparent; }
+
+/* Seçili gün kutuları (Ders programı vb.): beyaz kutu, koyu yazı */
+html main.dzp.dzp :is(.raised.act-main, .raised.ck-sel) { background: #fff; color: #0d1f3a; border-color: #fff; }
+
+/* SPORCU ANA SAYFASI (SporcuHome main.sp.dzp): açık kareler cam */
+html main.dzp.dzp :is(.kg-art.kg-art-en, .kg-art.kg-art-w) { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .1); }
+
+/* YOKLAMAM (sporcu, main.ya-sh.dzp; yoklamaSahne.css eski koyu Sahne): kutular cam, geldi yeşil, seçili beyaz */
+html main.dzp.dzp :is(.ya-hero, .ya-seg, .ya-ls) { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .1); }
+html main.dzp.dzp .ya-seg button[aria-pressed="true"] { background: #fff; color: #0d1f3a; }
+html main.dzp.dzp .ya-ring .ya-ring-bg { stroke: rgba(255, 255, 255, .12); }
+html main.dzp.dzp :is(.ya-chart, .ya-ls li + li) { border-color: rgba(255, 255, 255, .08); }
+html main.dzp.ya-sh [data-s="present"] { --ya-c: #5fd3a8; }
+html main.dzp.ya-sh [data-s="absent"] { --ya-c: #ff8a80; }
+html main.dzp.ya-sh [data-s="excused"] { --ya-c: #f5c76b; }
+html main.dzp.dzp :is(.ya-k, .ya-sec, .ya-ax span, .ya-ring-in small) { color: rgba(235, 242, 250, .62); }
+
+/* ANTRENMAN OYNATICI (FitPlanView .fs-root, body.fs-body): deniz zemini, limon yerine turuncu */
+html .fs-root.fs-root, html body.fs-body.fs-body {
+  --bg: #0b1424; --card: rgba(255, 255, 255, .07); --fg: #f4f6fb; --mut: rgba(235, 242, 250, .62); --line: rgba(255, 255, 255, .1); --fill: rgba(255, 255, 255, .08); --deep: rgba(255, 255, 255, .06);
+  --acc: #ff6b4a; --acc2: #ff8a6a; --on-acc: #fff; --accbg: rgba(255, 107, 74, .16); --ok: #5fd3a8; --on-ok: #0b1424; --fs-lime: #ff6b4a;
+}
+html .fs-root.fs-root { background: linear-gradient(180deg, #1c3463 0, #0d3552 22rem, #0b1424 100%); }
+html body.fs-body.fs-body { background: #0b1424 !important; }
+/* Sporcu Fitness ve İngilizce çalışma (main.navy.fit-dark.dzp): limon vurgu turuncu */
+html main.dzp.dzp.navy { --fs-lime: #ff6b4a; --sh-lime: #ff6b4a; }
+html main.dzp.dzp.af { --af-card: rgba(255, 255, 255, .07); --af-lime: #ff6b4a; }
+html main.dzp.dzp :is(.bg-\[\#17171a\], .bg-\[\#141416\], .bg-\[\#1f1f22\], .bg-\[\#0b0b0c\]) { background-color: rgba(255, 255, 255, .07); }
+html main.dzp.dzp :is(.border-\[\#26262b\], .border-\[\#1f1f22\], .border-\[\#2e2e33\]) { border-color: rgba(255, 255, 255, .1); }
+
+/* ANTRENMANI YÖNET (BilgiAdmin .bzy-app.dzp): harita üstündeki buzlu öğeler koyu cam */
+html main.dzp.dzp.bzy-app { --frost: rgba(14, 31, 54, .66); --card: #102540; }
+html main.dzp.dzp.bzy-app :is(.bzy-fab, .bzy-tool) { color: #f4f6fb; }
+html main.dzp.dzp.bzy-app :is(.bzy-fab, .bzy-zm, .bzy-rail) { border-color: rgba(255, 255, 255, .12); box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+
+/* TEKNE EKRANI: pusula boş durumu ince tek çizgi (eskiden "---°" kalın bloklar + büyük halka); küçük harita koyu deniz */
+html main.dzp.dzp .bz-hd.bz-hd0 { font-weight: 300; color: var(--bz-mut, rgba(235, 242, 250, .5)); letter-spacing: 0; }
+html main.dzp.dzp .bzm { background: #0f2240; border-color: rgba(255, 255, 255, .12); --m-grid: #1a2f52; --m-mark: #f5c76b; --m-n: #cfd9ef; --m-line: #8fc1ff; --m-me: #fff; --m-trail: #5fd3a8; --m-sc: #9fb1cf; --m-boat: #8fc1ff; }
+html main.dzp.dzp .bzm-base.on { opacity: .7; filter: invert(1) hue-rotate(180deg) saturate(.7) brightness(.85); }
+
+/* AYARLAR durum kutuları (Harcama, Açılış, Telefonda…; Durum.jsx .ayr-t) ve Paketim: kâğıttaki çizgi düzeni yerine iç boşluklu cam kutu */
+html main.dzp.dzp.ayr .ayr-dg { gap: 0.625rem; border-top: 0; }
+html main.dzp.dzp.ayr .ayr-t { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.25rem; padding: 0.875rem 1rem; }
+html main.dzp.dzp.ayr a[aria-label="Paketim"] > div { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 1.25rem; padding: 0.875rem 1rem; }
+
+/* SAYFA GEÇİŞİ (Seyhun 2026-12-17 "Ayarlar'a geçerken gariplik"): deniz sayfalarının zemini html'de, main saydam. Geçişte kayan sayfanın
+   görüntüsü de saydam kalınca yeni sayfa eski sayfanın (ana sayfa grafiği) üstünden içi görünür kayıyordu. Sayfa sarmalayıcısı
+   (app/(app)/template.jsx .page-in) html ile aynı deniz zeminini taşır: görünüm aynı, geçişte her sayfa kendi zeminiyle kayar. */
+html .page-in:has(main.dz.dz) {
+  background: #0b1424 linear-gradient(180deg, #1c3463 0, #0d3552 22rem, #0e1f36 44rem, #0b1424 64rem) no-repeat;
+}

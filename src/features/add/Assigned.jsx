@@ -4,6 +4,7 @@ import { doneOf } from "@/lib/doneWords";
 import { Icon } from "@/components/ui/Icon";
 import { rel, when } from "@/lib/utils/format";
 import { stamp } from "./EditCard";
+import { t as tr } from "@/lib/i18n";
 
 const KIND = { plan: "Plan", task: "Görev", note: "Not" };
 
@@ -27,12 +28,12 @@ export function recordFocus(kind, rec) {
 // extra: kayda özel bölüm (sporcunun fitness antrenmanı); varsa "Tamamladım" düğmesi yerine o görünür
 export function AssignedView({ kind, rec, planTitle, myUid, nameOf, onDone, extra = null }) {
   const mine = rec.doneBy?.[myUid];
-  const by = nameOf(rec.createdByUid) || "Ana hesap";
+  const by = nameOf(rec.createdByUid) || tr("Ana hesap");
   const rows = [
     kind === "plan" && rec.date && ["cal", "Zaman", when(rec)],
     kind === "task" && rec.due && ["cal", "Son gün", rel(rec.due)],
     kind === "plan" && rec.place && ["pin", "Yer", rec.place],
-    rec.cat && rec.cat !== "Genel" && ["tag", "Kategori", rec.cat],
+    rec.cat && rec.cat !== "Genel" && ["tag", "Kategori", tr(rec.cat)],
     planTitle && ["cal", "Bağlı plan", planTitle],
   ].filter(Boolean);
 
@@ -41,7 +42,7 @@ export function AssignedView({ kind, rec, planTitle, myUid, nameOf, onDone, extr
       {/* Sporcunun fitness antrenmanında genel kart yok: antrenman kartı (extra) zaman, yer ve içeriği kendisi gösterir */}
       {!extra && (
       <div className="rounded-2xl bg-card px-4 py-4 shadow-[0_1px_3px_rgba(38,40,44,.05)]">
-        <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-acc">{KIND[kind]}</p>
+        <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-acc">{tr(KIND[kind])}</p>
         <h3 className="mt-1 text-[1.25rem] font-semibold leading-snug">{rec.title}</h3>
         {kind === "note" && rec.body && rec.body !== rec.title && <p className="mt-2 whitespace-pre-wrap text-[0.9375rem] leading-relaxed">{rec.body}</p>}
         {rows.length > 0 && (
@@ -49,14 +50,14 @@ export function AssignedView({ kind, rec, planTitle, myUid, nameOf, onDone, extr
             {rows.map(([ic, label, value]) => (
               <li key={label} className="flex items-center gap-3 py-2.5 text-[0.9375rem]">
                 <Icon name={ic} className="size-5 shrink-0 text-mut" />
-                <span>{label}</span>
+                <span>{tr(label)}</span>
                 <span className="ml-auto min-w-0 truncate text-right font-medium">{value}</span>
               </li>
             ))}
           </ul>
         )}
         <p className="mt-3 flex items-center gap-1.5 text-[0.8125rem] text-mut">
-          <Icon name="user" className="size-4" /> {by} verdi{rec.createdAt ? ` · ${stamp(rec.createdAt)}` : ""} · değiştiremezsin
+          <Icon name="user" className="size-4" /> {tr("{x} verdi", { x: by })}{rec.createdAt ? ` · ${stamp(rec.createdAt)}` : ""} · {tr("değiştiremezsin")}
         </p>
       </div>
       )}
@@ -72,7 +73,7 @@ export function AssignedView({ kind, rec, planTitle, myUid, nameOf, onDone, extr
         {mine ? `${doneOf(kind).mine} · ${stamp(mine)}` : doneOf(kind).act}
       </button>
       )}
-      {mine && !extra && <p className="mt-1 text-center text-[0.75rem] text-mut">Geri almak için tekrar dokun</p>}
+      {mine && !extra && <p className="mt-1 text-center text-[0.75rem] text-mut">{tr("Geri almak için tekrar dokun")}</p>}
 
     </div>
   );

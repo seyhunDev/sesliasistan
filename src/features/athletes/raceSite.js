@@ -20,6 +20,7 @@ import { todayStr } from "@/lib/utils/format";
 import { loadEntryDoc, readEntryFile, saveEntries, saveGroups } from "@/features/rounds/roundsStore";
 import { dropSheetDoc } from "./raceLiveStore";
 import { raceGone, saveRaceResults } from "./races";
+import { fastGet } from "@/lib/firebase/swr";
 
 const col = (orgId, raceId) => collection(db, "orgs", orgId, "raceLive", raceId, "site");
 const entryRef = (orgId, raceId) => doc(db, "orgs", orgId, "raceLive", raceId, "entries", "list");
@@ -89,7 +90,7 @@ export async function mergeSite(raceId, into) {
 
 // Yarışın sitedeki belgeleri, yeni yüklenen önce; canlı (sunucu belge alıp işledikçe liste kendiliğinden yenilenir)
 const sorted = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-export const loadSiteDocs = (orgId, raceId) => getDocs(col(orgId, raceId)).then(sorted);
+export const loadSiteDocs = (orgId, raceId) => fastGet(col(orgId, raceId)).then(sorted);
 export const watchSiteDocs = (orgId, raceId, cb, onErr) => onSnapshot(col(orgId, raceId), (snap) => cb(sorted(snap)), onErr);
 const mark = (orgId, raceId, key, patch) => setDoc(doc(col(orgId, raceId), key), patch, { merge: true });
 

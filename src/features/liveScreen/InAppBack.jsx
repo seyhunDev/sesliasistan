@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { goBack } from "@/lib/navTrail";
 import { useRouter } from "next/navigation";
 import { edgeStart, swipeAxis, swipeDone } from "@/lib/swipeBack";
 
@@ -40,8 +41,7 @@ export function useInAppBack() {
     try {
       sessionStorage.removeItem(KEY);
     } catch {}
-    if (window.history.length > 1) router.back();
-    else router.replace(back);
+    goBack(router, back);
   };
 }
 

@@ -5,9 +5,10 @@ import { Icon } from "@/components/ui/Icon";
 import { Label, card } from "@/components/ui/Page";
 import { Sheet } from "@/components/ui/Sheet";
 import { classesOf } from "@/lib/sharedRace";
+import { t as tr, locale } from "@/lib/i18n";
 
 const day = (s) => new Date(`${s}T12:00:00`);
-const short = (s) => day(s).toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short" });
+const short = (s) => day(s).toLocaleDateString(locale(), { day: "numeric", month: "short", weekday: "short" });
 const tel = (p) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 
 // Talimat satırları (Seyhun 2026-11-09 "üç yol", yeni yarış sade): kart, ikon, açıklama yok; "Dosya seç" ve "Metin yapıştır" iki düz satır
@@ -18,15 +19,15 @@ export function NoticeRows({ busy, onFile, onText }) {
   return (
     <div className="ra-rows">
       {busy ? (
-        <p className="ra-r ra-wait">Talimat okunuyor…</p>
+        <p className="ra-r ra-wait">{tr("Talimat okunuyor…")}</p>
       ) : (
         <>
           <button type="button" onClick={() => input.current?.click()} data-press="row" className="ra-r ra-go">
-            <b>Dosya seç</b>
+            <b>{tr("Dosya seç")}</b>
             <span aria-hidden="true">›</span>
           </button>
           <button type="button" onClick={() => setPaste(true)} data-press="row" className="ra-r ra-go">
-            <b>Metin yapıştır</b>
+            <b>{tr("Metin yapıştır")}</b>
             <span aria-hidden="true">›</span>
           </button>
         </>
@@ -46,7 +47,7 @@ export function NoticeRows({ busy, onFile, onText }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={12}
-          aria-label="Talimat metni"
+          aria-label={tr("Talimat metni")}
           className="block w-full resize-none rounded-2xl bg-bg px-4 py-3 text-[0.9375rem] leading-relaxed outline-none"
         />
         <button
@@ -55,7 +56,7 @@ export function NoticeRows({ busy, onFile, onText }) {
           onClick={() => (setPaste(false), onText(text), setText(""))}
           className="sticky bottom-0 mt-3 h-12 w-full rounded-xl bg-acc text-[0.9375rem] font-semibold text-white disabled:opacity-50"
         >
-          Talimatı oku
+          {tr("Talimatı oku")}
         </button>
       </Sheet>
     </div>
@@ -75,18 +76,18 @@ export function NoticeUpload({ busy, onFile, onText, title = "Yarış talimatın
           <Icon name={busy ? "load" : "paperclip"} className={`size-5 ${busy ? "animate-spin" : ""}`} />
         </span>
         <span className="min-w-0 flex-1">
-          <b className="block text-[0.9375rem] font-semibold">{busy ? "Talimat okunuyor…" : title}</b>
-          <span className="block text-[0.8125rem] leading-snug text-mut">{busy ? "Biraz sürebilir, sayfadan çıkma." : sub}</span>
+          <b className="block text-[0.9375rem] font-semibold">{busy ? tr("Talimat okunuyor…") : tr(title)}</b>
+          <span className="block text-[0.8125rem] leading-snug text-mut">{busy ? tr("Biraz sürebilir, sayfadan çıkma.") : tr(sub)}</span>
         </span>
       </div>
       <div className="mt-3 flex gap-2">
         <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`${btn} bg-acc text-white`}>
           <Icon name="paperclip" className="size-[1.125rem]" />
-          Dosya seç
+          {tr("Dosya seç")}
         </button>
         <button type="button" disabled={busy} onClick={() => setPaste(true)} className={`${btn} bg-bg text-acc`}>
           <Icon name="note" className="size-[1.125rem]" />
-          Metin yapıştır
+          {tr("Metin yapıştır")}
         </button>
       </div>
       {/* accept yok: iPhone uzantısız dosyaları (WhatsApp'tan gelen talimat) soluk gösterip seçtirmiyor; tür içerikten anlaşılır */}
@@ -104,7 +105,7 @@ export function NoticeUpload({ busy, onFile, onText, title = "Yarış talimatın
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Talimatın tamamını ya da önemli bölümlerini (tarihler, kayıt, ücret, program, konaklama) buraya yapıştır"
+          placeholder={tr("Talimatın tamamını ya da önemli bölümlerini (tarihler, kayıt, ücret, program, konaklama) buraya yapıştır")}
           rows={12}
           className="block w-full resize-none rounded-2xl bg-bg px-4 py-3 text-[0.9375rem] leading-relaxed outline-none placeholder:text-mut/70"
         />
@@ -118,7 +119,7 @@ export function NoticeUpload({ busy, onFile, onText, title = "Yarış talimatın
           }}
           className="sticky bottom-0 mt-3 h-12 w-full rounded-xl bg-acc text-[0.9375rem] font-semibold text-white disabled:opacity-50"
         >
-          Talimatı oku
+          {tr("Talimatı oku")}
         </button>
       </Sheet>
     </div>
@@ -140,7 +141,7 @@ export function NoticeDetails({ n }) {
   }
   return (
     <>
-      <Label>TALİMAT BİLGİLERİ</Label>
+      <Label>{tr("TALİMAT BİLGİLERİ")}</Label>
       {(n.summary || n.organizer || n.venue || classesOf(n).length > 0) && (
         <>
           <div className={`${card} space-y-1.5 px-4 py-3 text-[0.875rem]`}>
@@ -149,7 +150,7 @@ export function NoticeDetails({ n }) {
               ([k, v]) =>
                 v && (
                   <p key={k} className="flex gap-2">
-                    <span className="w-24 shrink-0 text-mut">{k}</span>
+                    <span className="w-24 shrink-0 text-mut">{tr(k)}</span>
                     <span className="min-w-0 flex-1">{v}</span>
                   </p>
                 ),
@@ -160,11 +161,11 @@ export function NoticeDetails({ n }) {
 
       {days.length > 0 && (
         <>
-          <Label>PROGRAM</Label>
+          <Label>{tr("PROGRAM")}</Label>
           <List>
             {days.map((d) => (
               <li key={d.date} className="px-4 py-3">
-                <b className="block text-[0.75rem] font-bold tracking-wide text-mut">{short(d.date).toLocaleUpperCase("tr-TR")}</b>
+                <b className="block text-[0.75rem] font-bold tracking-wide text-mut">{short(d.date).toLocaleUpperCase(locale())}</b>
                 <ul className="mt-1 space-y-1">
                   {d.items.map((s, i) => (
                     <li key={i} className="flex gap-3 text-[0.875rem]">
@@ -181,7 +182,7 @@ export function NoticeDetails({ n }) {
 
       {n.fees?.length > 0 && (
         <>
-          <Label>ÜCRETLER</Label>
+          <Label>{tr("ÜCRETLER")}</Label>
           <List>
             {n.fees.map((f, i) => (
               <li key={i} className="px-4 py-2.5">
@@ -198,7 +199,7 @@ export function NoticeDetails({ n }) {
 
       {n.contacts?.length > 0 && (
         <>
-          <Label>İLETİŞİM</Label>
+          <Label>{tr("İLETİŞİM")}</Label>
           <List>
             {n.contacts.map((c, i) => (
               <li key={i} className="flex items-center gap-3 px-4 py-2.5">
@@ -207,12 +208,12 @@ export function NoticeDetails({ n }) {
                   <span className="block truncate text-[0.8125rem] text-mut">{[c.role, c.email].filter(Boolean).join(" · ")}</span>
                 </span>
                 {c.email && (
-                  <a href={`mailto:${c.email}`} aria-label="E-posta" className="grid size-9 shrink-0 place-items-center rounded-full bg-acc/10 text-acc">
+                  <a href={`mailto:${c.email}`} aria-label={tr("E-posta")} className="grid size-9 shrink-0 place-items-center rounded-full bg-acc/10 text-acc">
                     <Icon name="mail" className="size-[1.125rem]" />
                   </a>
                 )}
                 {c.phone && (
-                  <a href={tel(c.phone)} aria-label={`${c.name} ara`} className="grid size-9 shrink-0 place-items-center rounded-full bg-acc/10 text-acc">
+                  <a href={tel(c.phone)} aria-label={tr("{n} ara", { n: c.name })} className="grid size-9 shrink-0 place-items-center rounded-full bg-acc/10 text-acc">
                     <Icon name="phone" className="size-[1.125rem]" />
                   </a>
                 )}
@@ -224,7 +225,7 @@ export function NoticeDetails({ n }) {
 
       {n.notes && (
         <>
-          <Label>ÖNEMLİ</Label>
+          <Label>{tr("ÖNEMLİ")}</Label>
           <div className={`${card} whitespace-pre-line px-4 py-3 text-[0.875rem] leading-relaxed`}>{n.notes}</div>
         </>
       )}

@@ -9,18 +9,26 @@ export function syncClock() {
   if (pending && Date.now() - at < 10 * 60e3) return pending;
   at = Date.now();
   pending = (async () => {
-    try {
-      const t0 = Date.now();
-      const r = await fetch(`/api/saat?t=${t0}`, { cache: "no-store" });
-      const t1 = Date.now();
-      const { t } = await r.json();
-      if (Number.isFinite(t) && t1 - t0 < 5000) offset = t - (t0 + t1) / 2;
-    } catch {}
+    // Üç ölçüm, en kısa gidiş-dönüşlü olan alınır (Seyhun 2026-12-22 süre sporcuda geç başlıyor: tek ölçümde hata gidiş-dönüşün yarısına çıkabiliyordu)
+    let best = Infinity;
+    for (let i = 0; i < 3; i++) {
+      try {
+        const t0 = Date.now();
+        const r = await fetch(`/api/saat?t=${t0}-${i}`, { cache: "no-store" });
+        const { t } = await r.json();
+        const t1 = Date.now();
+        if (Number.isFinite(t) && t1 - t0 < 5000 && t1 - t0 < best) {
+          best = t1 - t0;
+          offset = t - (t0 + t1) / 2;
+        }
+      } catch {}
+    }
     return offset;
   })();
   return pending;
 }
 export const serverNow = () => Date.now() + offset;
+export const clockOffset = () => offset;
 // Anlık ses/mesajın sesli çalınma süresi: bundan eskisi çalınmaz (yalnız yazılı günlükte durur)
 export const LIVE_SES_MS = 20e3;
 export const isLive = (t, ms = LIVE_SES_MS) => !!t && Math.abs(serverNow() - t) < ms;

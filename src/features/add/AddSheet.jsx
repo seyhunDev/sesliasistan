@@ -36,6 +36,7 @@ import { TaskInvoice } from "@/features/invoices/TaskInvoice";
 import { blank, check, firstNeed, fresh, tidy, toPatch } from "./drafts";
 import { seeInbox } from "@/features/home/InboxSeen";
 import { scoreEdit } from "@/lib/brain/scoreStore";
+import { locale, t as tr } from "@/lib/i18n";
 
 const TIME_CHIPS = [["Sabah 09:00", "09:00"], ["Öğleden sonra 14:00", "14:00"], ["Akşam 18:00", "18:00"]];
 
@@ -55,7 +56,7 @@ const fromRecord = (kind, r) => ({
 // "bugün", "dün" küçük; diğer tarihler olduğu gibi ("27 Eyl Paz")
 const relLow = (isoStr) => {
   const t = rel(isoStr.slice(0, 10));
-  return /^(Bugün|Dün|Yarın)$/.test(t) ? t.toLocaleLowerCase("tr-TR") : t;
+  return /^(Bugün|Dün|Yarın|Today|Yesterday|Tomorrow)$/.test(t) ? t.toLocaleLowerCase(locale()) : t;
 };
 
 // Düzenlemede değişiklik var mı: kaydedilecek alanlar + sorumlular
@@ -115,12 +116,12 @@ export function AddSheet({ open, onClose, seed }) {
   const dirty = !!edit && !!drafts[0] && editKey(drafts[0]) !== orig.current;
   const recMeta = rec
     ? [
-      rec.createdByUid ? (nameOf(rec.createdByUid) === "Sen" ? "Sen ekledin" : `${nameOf(rec.createdByUid) || "Başkası"} ekledi`) : "",
+      rec.createdByUid ? (nameOf(rec.createdByUid) === "Sen" ? tr("Sen ekledin") : tr("{x} ekledi", { x: nameOf(rec.createdByUid) || tr("Başkası") })) : "",
       rec.createdAt ? relLow(rec.createdAt) : "",
-      rec.updatedAt ? `düzenlendi ${relLow(rec.updatedAt)}` : "",
+      rec.updatedAt ? `${tr("düzenlendi")} ${relLow(rec.updatedAt)}` : "",
     ].filter(Boolean).join(" · ")
     : "";
-  const title = edit ? EDIT_TITLE[edit.kind] : manual && drafts.length === 1 ? NEW_TITLE[drafts[0].type] : "Yeni kayıt";
+  const title = tr(edit ? EDIT_TITLE[edit.kind] : manual && drafts.length === 1 ? NEW_TITLE[drafts[0].type] : "Yeni kayıt");
   const chat = turns.length > 0;
 
   const scrollToReply = () =>
@@ -241,11 +242,11 @@ export function AddSheet({ open, onClose, seed }) {
     const said = turns.find((t) => t.role === "user" && !t.chip)?.text || heard;
     if (said) record(said, labelFromItems(list), "user");
     const parts = [];
-    if (r.plans) parts.push(`${r.plans} plan${r.weeks ? ` (${r.weeks} hafta)` : ""}`);
-    if (r.tasks) parts.push(`${r.tasks} görev`);
-    if (r.notes) parts.push(`${r.notes} not`);
+    if (r.plans) parts.push(`${tr("{n} plan", { n: r.plans })}${r.weeks ? ` (${tr("{n} hafta", { n: r.weeks })})` : ""}`);
+    if (r.tasks) parts.push(tr("{n} görev", { n: r.tasks }));
+    if (r.notes) parts.push(tr("{n} not", { n: r.notes }));
     const who = uidsToNames([...new Set(list.flatMap((d) => d.assignees || []))], members).map((n) => n.split(" ")[0]);
-    toast(`${parts.join(", ")} ${r.queued ? "kaydedildi, bağlantı gelince gönderilecek" : "kaydedildi"}${who.length ? ` · ${who.join(", ")}` : ""}${noTime ? " · saat yok, tüm gün" : ""}`);
+    toast(`${parts.join(", ")} ${tr(r.queued ? "kaydedildi, bağlantı gelince gönderilecek" : "kaydedildi")}${who.length ? ` · ${who.join(", ")}` : ""}${noTime ? ` · ${tr("saat yok, tüm gün")}` : ""}`);
     navigator.vibrate?.([10, 40, 10]);
     onClose();
   }
@@ -313,7 +314,7 @@ export function AddSheet({ open, onClose, seed }) {
   // Fitness antrenmanı Plan sayfasında değil kendi ekranında açılır (Seyhun 2026-11-25; sporcuya verilen salt okunur görünüm aynı kalır)
   if (edit?.kind === "plan" && rec?.fit && !locked) {
     return (
-      <Screen voice full open={open} onClose={shut} title="Antrenman">
+      <Screen voice full open={open} onClose={shut} title={tr("Antrenman")}>
         <FitPlanView key={rec.id} rec={rec} by={by} open={open} onClose={shut} onDelete={removeRecord} />
       </Screen>
     );
@@ -349,13 +350,13 @@ export function AddSheet({ open, onClose, seed }) {
         <h2 className="text-xl font-bold tracking-tight">{title}</h2>
         <div className="flex items-center gap-2">
           {edit && (locked || edit.kind === "note" || edit.kind === "plan") ? null : edit ? (
-            <button onClick={removeRecord} aria-label="Sil" data-press className="btn btn-icon btn-sm text-rec">
+            <button onClick={removeRecord} aria-label={tr("Sil")} data-press className="btn btn-icon btn-sm text-rec">
               <Icon name="trash" className="size-5" />
             </button>
           ) : (
             <SpeakToggle />
           )}
-          <button onClick={shut} aria-label="Kapat" data-press className="btn btn-round btn-sm text-mut">
+          <button onClick={shut} aria-label={tr("Kapat")} data-press className="btn btn-round btn-sm text-mut">
             <Icon name="x" className="size-[1.125rem]" />
           </button>
         </div>
@@ -384,9 +385,9 @@ export function AddSheet({ open, onClose, seed }) {
                 meta={recMeta}
                 planTitle={linkedPlan}
                 done={!!rec?.done}
-                noteState={edit.kind === "note" && rec && (rec.done || rec.archived) ? `${rec.done ? "Yapıldı" : "Arşivde"}${rec.doneAt || rec.archivedAt ? ` ${relLow(rec.doneAt || rec.archivedAt)}` : ""}` : ""}
+                noteState={edit.kind === "note" && rec && (rec.done || rec.archived) ? `${tr(rec.done ? "Yapıldı" : "Arşivde")}${rec.doneAt || rec.archivedAt ? ` ${relLow(rec.doneAt || rec.archivedAt)}` : ""}` : ""}
                 cancelled={edit.kind === "plan" && rec?.status === "cancelled"}
-                repeat={edit.kind === "plan" && rec?.seriesId ? (rec.repeat?.every === "bulk" ? "Toplu antrenman" : repeatLabel(rec.repeat?.until)) : ""}
+                repeat={edit.kind === "plan" && rec?.seriesId ? (rec.repeat?.every === "bulk" ? tr("Toplu antrenman") : repeatLabel(rec.repeat?.until, tr, locale())) : ""}
                 onToggleDone={() => {
                   toggleTask(edit.id);
                   toast(rec?.done ? "Görev yeniden açıldı" : "Görev yapıldı");
@@ -418,8 +419,8 @@ export function AddSheet({ open, onClose, seed }) {
               >
                 <Icon name="clock" className="size-5 shrink-0 text-acc" />
                 <span className="min-w-0 flex-1">
-                  <b className="block text-[0.9375rem] font-medium">Yönet</b>
-                  <small className="block truncate text-[0.8125rem] text-mut">Süre, yoklama, günlük</small>
+                  <b className="block text-[0.9375rem] font-medium">{tr("Antrenmanı yönet")}</b>
+                  <small className="block truncate text-[0.8125rem] text-mut">{tr("Süre, yoklama, günlük")}</small>
                 </span>
                 <Icon name="chev" className="size-4 text-mut" />
               </button>
@@ -441,7 +442,7 @@ export function AddSheet({ open, onClose, seed }) {
                     ? async () => {
                       const n = await deleteSeries(rec.seriesId, rec.date);
                       if (n) {
-                        toast(`${n} ${rec.repeat?.every === "bulk" ? "" : "haftalık "}plan silindi`);
+                        toast(tr(rec.repeat?.every === "bulk" ? "{n} plan silindi" : "{n} haftalık plan silindi", { n }));
                         onClose();
                       }
                     }
@@ -462,15 +463,15 @@ export function AddSheet({ open, onClose, seed }) {
                   </div>
                 ))}
                 <button onClick={() => setDrafts((p) => [...p, blank(drafts[drafts.length - 1].type)])} data-press className="btn btn-text btn-sm mx-auto mt-5 text-mut flex">
-                  + Bir kayıt daha
+                  {tr("+ Bir kayıt daha")}
                 </button>
               </>
             ) : !chat ? (
               /* Başlangıç: elle ekleme için üç sade düğme (sesle ekleme sekme çubuğundaki ana asistanla) */
               <div className="pt-6">
-                <p className="px-1 text-[1.375rem] font-semibold leading-snug tracking-tight">Ne eklemek istersin?</p>
+                <p className="px-1 text-[1.375rem] font-semibold leading-snug tracking-tight">{tr("Ne eklemek istersin?")}</p>
                 <div className="mt-8 flex items-center gap-2 px-1">
-                  <span className="mr-1 text-[0.8125rem] text-mut">Elle ekle</span>
+                  <span className="mr-1 text-[0.8125rem] text-mut">{tr("Elle ekle")}</span>
                   {MANUAL.map(([t, l, ic]) => (
                     <button
                       key={t}
@@ -497,7 +498,7 @@ export function AddSheet({ open, onClose, seed }) {
                         </button>
                       ))}
                       <button type="button" onClick={() => setWhoAsk(null)} data-press className="btn btn-text btn-sm text-mut">
-                        Hiçbiri
+                        {tr("Hiçbiri")}
                       </button>
                     </div>
                   </div>
@@ -527,19 +528,19 @@ export function AddSheet({ open, onClose, seed }) {
           ) : edit?.kind === "note" ? (
             <>
               <button onClick={() => setDrafts([fromRecord("note", rec)])} data-press className="btn btn-secondary flex-1">
-                Vazgeç
+                {tr("Vazgeç")}
               </button>
               <button onClick={saveEdit} className={primary}>
-                Kaydet
+                {tr("Kaydet")}
               </button>
             </>
           ) : edit ? (
             <button onClick={saveEdit} disabled={!dirty} className={`${primary} flex-1`}>
-              {dirty ? "Kaydet" : "Değişiklik yok"}
+              {tr(dirty ? "Kaydet" : "Değişiklik yok")}
             </button>
           ) : (
             <button onClick={create} className={`${primary} flex-1`}>
-              {drafts.length > 1 ? `Kaydet (${drafts.length})` : "Kaydet"}
+              {drafts.length > 1 ? `${tr("Kaydet")} (${drafts.length})` : tr("Kaydet")}
             </button>
           )}
         </footer>

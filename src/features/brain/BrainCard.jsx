@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { reportText } from "@/lib/brain/score";
 import { quickOn, setQuick } from "@/lib/quickMode";
 import { resetScore, scoreReport, subscribeScore } from "@/lib/brain/scoreStore";
+import { t as tr } from "@/lib/i18n";
 
 const kb = (b) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`);
 const labelName = (l) => LABELS[l] || (l.startsWith("nav:") ? `Sayfa: ${l.slice(4)}` : l);
@@ -92,9 +93,9 @@ export function BrainCard({ bare, owner }) {
   return (
     <div className={bare ? "px-4 pb-4" : "mt-4 rounded-xl bg-bg p-3.5"}>
       <div className="flex items-center justify-between gap-3">
-        <b className={`text-[0.9375rem] font-medium ${bare ? "text-mut" : ""}`}>{bare ? "Ayrıntılar" : "Öğrenme verisi"}</b>
+        <b className={`text-[0.9375rem] font-medium ${bare ? "text-mut" : ""}`}>{bare ? tr("Ayrıntılar") : tr("Öğrenme verisi")}</b>
         <button onClick={sync} data-press className="btn btn-secondary btn-sm">
-          Şimdi eşitle
+          {tr("Şimdi eşitle")}
         </button>
       </div>
       {/* Aç / kapat */}
@@ -103,7 +104,7 @@ export function BrainCard({ bare, owner }) {
           <b className="block font-semibold">Öğrenme {s.off ? "kapalı" : "açık"}</b>
           <span className="text-[0.8125rem] text-mut">{s.off ? "Söylediklerin kaydedilmiyor, öğrenilenler kullanılmıyor." : "Söylediklerinden öğrenir, sık işleri yapay zekasız yapar."}</span>
         </span>
-        <Switch on={!s.off} onChange={toggle} label="Öğrenme" />
+        <Switch on={!s.off} onChange={toggle} label={tr("Öğrenme")} />
       </div>
       {/* Hazır cevaplar: telefonda yapay zekasız cevap (varsayılan kapalı) */}
       <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-card px-2.5 py-2 text-[0.875rem] ring-1 ring-line">
@@ -111,14 +112,14 @@ export function BrainCard({ bare, owner }) {
           <b className="block font-semibold">Hazır cevaplar {quick ? "açık" : "kapalı"}</b>
           <span className="text-[0.8125rem] text-mut">{quick ? "Kısa komutlar ve özet soruları telefonda cevaplanır." : "Her istek yapay zekaya gider."}</span>
         </span>
-        <Switch on={quick} onChange={toggleQuick} label="Hazır cevaplar" />
+        <Switch on={quick} onChange={toggleQuick} label={tr("Hazır cevaplar")} />
       </div>
 
       {/* Bu ay: kaç istek yapay zekasız çözüldü (hız ve tasarruf) */}
       <div className="mt-2 rounded-lg bg-card px-2.5 py-2 text-[0.8125rem] ring-1 ring-line">
-        <p className="text-mut">Bu ay asistana söylenenler</p>
+        <p className="text-mut">{tr("Bu ay asistana söylenenler")}</p>
         <p className="mt-0.5 font-semibold tabular-nums">
-          {total ? `${total} istek · %${saved} yapay zekasız` : "Henüz yok"}
+          {total ? tr("{n} istek · %{m} yapay zekasız", { n: total, m: saved }) : tr("Henüz yok")}
         </p>
         {total > 0 && (
           <p className="mt-0.5 text-mut tabular-nums">
@@ -131,18 +132,18 @@ export function BrainCard({ bare, owner }) {
       {r && (
         <div className="mt-2 rounded-lg bg-card px-2.5 py-2 text-[0.8125rem] ring-1 ring-line">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-mut">Asistan puanı · bu hafta</p>
+            <p className="text-mut">{tr("Asistan puanı · bu hafta")}</p>
             {r.week.n + r.weeks[1].n > 0 && (
               <button
                 onClick={() => navigator.clipboard?.writeText(reportText(r)).then(() => toast("Kopyalandı"), () => toast("Kopyalanamadı"))}
                 className="font-semibold text-acc"
               >
-                Kopyala
+                {tr("Kopyala")}
               </button>
             )}
           </div>
           <p className="mt-0.5 font-semibold tabular-nums">
-            {r.week.n ? `${r.week.n} komut · %${r.week.ok} doğru · puan ${r.week.p}` : "Bu hafta komut yok"}
+            {r.week.n ? tr("{n} komut · %{m} doğru · puan {k}", { n: r.week.n, m: r.week.ok, k: r.week.p }) : tr("Bu hafta komut yok")}
           </p>
           <p className="mt-0.5 text-mut tabular-nums">
             {r.weeks
@@ -152,7 +153,7 @@ export function BrainCard({ bare, owner }) {
           </p>
           {r.worst.length > 0 && (
             <>
-              <p className="mt-1.5 text-mut">En çok hata</p>
+              <p className="mt-1.5 text-mut">{tr("En çok hata")}</p>
               <ul className="mt-0.5 space-y-0.5">
                 {r.worst.slice(0, 5).map((x) => (
                   <li key={x.x} className="flex justify-between gap-2">
@@ -168,12 +169,12 @@ export function BrainCard({ bare, owner }) {
 
       <dl className="mt-2 grid grid-cols-2 gap-2 text-[0.8125rem]">
         {[
-          ["Örnek", s.team ? `${s.count} · ${s.team} ekipten` : s.count],
-          ["Bekleyen", s.pending],
-          ["Cihazdaki boyut", kb(s.bytes)],
-          ["Bu ayki belge", `${kb(s.docBytes)} · %${pct}`],
-          ["Bu ay okuma", s.reads],
-          ["Bu ay yazma", s.writes],
+          [tr("Örnek"), s.team ? `${s.count} · ${s.team} ekipten` : s.count],
+          [tr("Bekleyen"), s.pending],
+          [tr("Cihazdaki boyut"), kb(s.bytes)],
+          [tr("Bu ayki belge"), `${kb(s.docBytes)} · %${pct}`],
+          [tr("Bu ay okuma"), s.reads],
+          [tr("Bu ay yazma"), s.writes],
         ].map(([k, v]) => (
           <div key={k} className="rounded-lg bg-card px-2.5 py-2 ring-1 ring-line">
             <dt className="text-mut">{k}</dt>
@@ -198,7 +199,7 @@ export function BrainCard({ bare, owner }) {
               }
               className="font-semibold text-acc"
             >
-              Kopyala
+              {tr("Kopyala")}
             </button>
           </div>
           <ul className="mt-1 space-y-0.5">
@@ -222,7 +223,7 @@ export function BrainCard({ bare, owner }) {
               }
               className="font-semibold text-acc"
             >
-              Kopyala
+              {tr("Kopyala")}
             </button>
           </div>
           <ul className="mt-1 space-y-0.5">
@@ -231,7 +232,7 @@ export function BrainCard({ bare, owner }) {
                 <span className="truncate">{labelName(r.label)}</span>
                 <span className="shrink-0 tabular-nums">
                   {r.full}/{r.n}
-                  {r.ready ? " · hazır" : ""}
+                  {r.ready ? tr(" · hazır") : ""}
                 </span>
               </li>
             ))}
@@ -255,7 +256,7 @@ export function BrainCard({ bare, owner }) {
               }
               className="font-semibold text-acc"
             >
-              Kopyala
+              {tr("Kopyala")}
             </button>
           </div>
           <ul className="mt-1 divide-y divide-line">
@@ -264,11 +265,11 @@ export function BrainCard({ bare, owner }) {
                 <span className="min-w-0">
                   <span className="block truncate">{x.p}</span>
                   <span className="block truncate text-mut tabular-nums">
-                    {x.ok}/{x.n} doğru{x.ready ? " · hazır" : x.n < READY.n ? ` · ${READY.n - x.n} kez daha` : ""}
+                    {x.ok}/{x.n} doğru{x.ready ? tr(" · hazır") : x.n < READY.n ? tr(" · {n} kez daha", { n: READY.n - x.n }) : ""}
                   </span>
                 </span>
                 <Button variant="text" size="sm" onClick={() => dropPat(x.key)} className="shrink-0 text-mut">
-                  Sil
+                  {tr("Sil")}
                 </Button>
               </li>
             ))}
@@ -279,17 +280,17 @@ export function BrainCard({ bare, owner }) {
       {/* Sıfırla */}
       {!ask ? (
         <button onClick={() => setAsk(true)} data-press className="btn btn-danger btn-sm mt-3 w-full">
-          Öğrenilenleri sıfırla
+          {tr("Öğrenilenleri sıfırla")}
         </button>
       ) : (
         <div className="mt-3 rounded-lg bg-card p-2.5 text-[0.8125rem] ring-1 ring-red-200">
-          <p>{owner ? "Herkesin (ekip dahil) öğrenme verisi silinecek." : "Senin öğrenme verin silinecek."} Kayıtların, mesajların silinmez.</p>
+          <p>{owner ? tr("Herkesin (ekip dahil) öğrenme verisi silinecek.") : tr("Senin öğrenme verin silinecek.")} Kayıtların, mesajların silinmez.</p>
           <div className="mt-2 flex justify-end gap-2">
             <button onClick={() => setAsk(false)} data-press className="btn btn-text btn-sm text-mut">
-              Vazgeç
+              {tr("Vazgeç")}
             </button>
             <button disabled={busy} onClick={reset} className="rounded-full bg-red-600 px-3 py-1.5 font-semibold text-white disabled:opacity-60">
-              {busy ? "Siliniyor…" : "Sıfırla"}
+              {busy ? tr("Siliniyor…") : tr("Sıfırla")}
             </button>
           </div>
         </div>
@@ -299,7 +300,7 @@ export function BrainCard({ bare, owner }) {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Modeli dene · örn. “cuma antrenman koy”"
+        placeholder={tr("Modeli dene · örn. “cuma antrenman koy”")}
         className="mt-3 h-10 w-full rounded-lg border border-line bg-card px-3 text-[0.875rem] outline-none focus:border-acc"
       />
       {q.trim() && (
@@ -307,7 +308,7 @@ export function BrainCard({ bare, owner }) {
           {g ? (
             <>
               <p>
-                Tahmin: <b>{labelName(g.label)}</b> · güven %{Math.round(g.score * 100)} {g.score < 0.55 && <span className="text-mut">(kullanmak için düşük)</span>}
+                {tr("Tahmin:")} <b>{labelName(g.label)}</b> · güven %{Math.round(g.score * 100)} {g.score < 0.55 && <span className="text-mut">(kullanmak için düşük)</span>}
               </p>
               <ul className="mt-1 space-y-0.5 text-mut">
                 {g.near.slice(0, 3).map((n, i) => (

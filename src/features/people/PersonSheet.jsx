@@ -19,11 +19,12 @@ import { assigneesOf } from "@/lib/people";
 import { LoginResult } from "./LoginResult";
 import { TLk, totalOf } from "@/lib/receipts";
 import { isUpcoming } from "@/lib/utils/format";
+import { t as tr } from "@/lib/i18n";
 
 async function call(method, body) {
   const res = await afterSent(() => authFetch("/api/staff", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), 8000);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "İşlem yapılamadı");
+  if (!res.ok) throw new Error(data.error || tr("İşlem yapılamadı"));
   return data;
 }
 
@@ -99,10 +100,10 @@ export function PersonSheet({ open, onClose, person, defaultKind = "staff", init
             const athleteId = await clubAthleteFor({ name, birth: f.birth, phone: data.phone }, members);
             await updateDoc(ref, { athleteId });
           } catch {
-            club = " (kulüp listesine eklenemedi; Sporcular'dan ekle)";
+            club = ` ${tr("(kulüp listesine eklenemedi; Sporcular'dan ekle)")}`;
           }
         }
-        toast(`${name} eklendi${club}`);
+        toast(tr("{n} eklendi{m}", { n: name, m: club }));
         onClose(ref.id);
       } else {
         await updateDoc(doc(db, "orgs", myUid, "members", person.uid), data);
@@ -112,7 +113,7 @@ export function PersonSheet({ open, onClose, person, defaultKind = "staff", init
         onClose();
       }
     } catch (err) {
-      toast(err.message || "Kaydedilemedi");
+      toast(err.message || tr("Kaydedilemedi"));
     }
     setBusy(false);
   }
@@ -163,14 +164,14 @@ export function PersonSheet({ open, onClose, person, defaultKind = "staff", init
     setStep("account");
   };
 
-  const title = isNew ? "Kişi ekle" : step === "delete" ? `${person.name} · sil` : person.name;
+  const title = isNew ? tr("Kişi ekle") : step === "delete" ? tr("{n} · sil", { n: person.name }) : person.name;
   return (
     <Sheet open={open} onClose={() => onClose()} title={title}>
       {step === "edit" && (
         <form onSubmit={save} className="space-y-4 pb-2">
           <Field label="Ad soyad" autoCapitalize="words" value={f.name} onChange={set("name")} required autoFocus={isNew} />
           <div>
-            <span className="text-[0.8125rem] font-medium text-mut">Tür</span>
+            <span className="text-[0.8125rem] font-medium text-mut">{tr("Tür")}</span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {KINDS.map((k) => (
                 <button key={k} type="button" onClick={() => set("kind")(k)} aria-pressed={f.kind === k} className={chip(f.kind === k)}>
@@ -181,7 +182,7 @@ export function PersonSheet({ open, onClose, person, defaultKind = "staff", init
           </div>
           {f.kind === "family" && (
             <div>
-              <span className="text-[0.8125rem] font-medium text-mut">Yakınlık</span>
+              <span className="text-[0.8125rem] font-medium text-mut">{tr("Yakınlık")}</span>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {RELATIONS.map((r) => (
                   <button key={r} type="button" onClick={() => set("relation")(f.relation === r ? "" : r)} aria-pressed={f.relation === r} className={chip(f.relation === r)}>
@@ -191,38 +192,38 @@ export function PersonSheet({ open, onClose, person, defaultKind = "staff", init
               </div>
             </div>
           )}
-          {f.kind === "staff" && <Field label="Görevi / unvanı (isteğe bağlı)" placeholder="Antrenör, muhasebe…" value={f.title} onChange={set("title")} />}
+          {f.kind === "staff" && <Field label="Görevi / unvanı (isteğe bağlı)" placeholder={tr("Antrenör, muhasebe…")} value={f.title} onChange={set("title")} />}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Telefon" type="tel" inputMode="tel" autoComplete="off" placeholder="05xx…" value={f.phone} onChange={set("phone")} />
+            <Field label="Telefon" type="tel" inputMode="tel" autoComplete="off" placeholder={tr("05xx…")} value={f.phone} onChange={set("phone")} />
             <Field label="Doğum günü" type="date" value={f.birth} onChange={set("birth")} />
           </div>
           <Field label="E-posta" type="email" inputMode="email" autoComplete="off" value={f.email} onChange={set("email")} />
-          {f.birth && <p className="-mt-2 text-[0.75rem] text-mut">Doğum günü takvimine eklenir; o gün ana sayfada hatırlatılır.</p>}
+          {f.birth && <p className="-mt-2 text-[0.75rem] text-mut">{tr("Doğum günü takvimine eklenir; o gün ana sayfada hatırlatılır.")}</p>}
 
           {!isNew && (
             <div className={section}>
               <b className="flex items-center gap-2 text-[0.9375rem] font-semibold">
-                <Icon name="user" className="size-4 text-acc" /> Uygulama hesabı
+                <Icon name="user" className="size-4 text-acc" /> {tr("Uygulama hesabı")}
               </b>
               {hasAccount ? (
                 <>
                   <p className="mt-1 text-[0.8125rem] text-mut">
-                    Giriş: <b className="font-semibold text-fg">{shownLogin(person.loginName || person.email) || "—"}</b>
+                    {tr("Giriş:")} <b className="font-semibold text-fg">{shownLogin(person.loginName || person.email) || "—"}</b>
                   </p>
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     <button type="button" onClick={() => (setAcc({ login: "", password: randomPw() }), setMade(null), setStep("password"))} data-press className="btn btn-secondary btn-sm text-acc">
-                      Şifreyi değiştir
+                      {tr("Şifreyi değiştir")}
                     </button>
                     <button type="button" onClick={closeAccount} disabled={busy} data-press className="btn btn-danger btn-sm">
-                      Hesabı kapat
+                      {tr("Hesabı kapat")}
                     </button>
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="mt-1 text-[0.8125rem] leading-snug text-mut">Hesap açınca kendi telefonundan girer; yalnızca kendine verilen işleri ve grubunu görür.</p>
+                  <p className="mt-1 text-[0.8125rem] leading-snug text-mut">{tr("Hesap açınca kendi telefonundan girer; yalnızca kendine verilen işleri ve grubunu görür.")}</p>
                   <button type="button" onClick={startAccount} data-press className="btn btn-primary btn-sm mt-2.5">
-                    Hesap aç
+                    {tr("Hesap aç")}
                   </button>
                 </>
               )}
@@ -232,11 +233,11 @@ export function PersonSheet({ open, onClose, person, defaultKind = "staff", init
           <div className="flex gap-2">
             {!isNew && (
               <Button type="button" variant="ghost" onClick={() => setStep("delete")} className="text-rec">
-                Sil
+                {tr("Sil")}
               </Button>
             )}
             <Button type="submit" loading={busy} className="flex-1">
-              {isNew ? "Ekle" : "Kaydet"}
+              {isNew ? tr("Ekle") : tr("Kaydet")}
             </Button>
           </div>
         </form>
@@ -259,13 +260,13 @@ export function PersonSheet({ open, onClose, person, defaultKind = "staff", init
                 required
               />
             )}
-            <PasswordField label={step === "account" ? "Şifre" : "Yeni şifre"} autoComplete="new-password" hint="En az 6 karakter. Önerilen şifreyi kullanabilir ya da değiştirebilirsin." value={acc.password} onChange={(e) => setAcc((a) => ({ ...a, password: e.target.value }))} required />
+            <PasswordField label={step === "account" ? tr("Şifre") : tr("Yeni şifre")} autoComplete="new-password" hint="En az 6 karakter. Önerilen şifreyi kullanabilir ya da değiştirebilirsin." value={acc.password} onChange={(e) => setAcc((a) => ({ ...a, password: e.target.value }))} required />
             <div className="flex gap-2">
               <Button type="button" variant="ghost" onClick={() => setStep("edit")} className="flex-1">
-                Geri
+                {tr("Geri")}
               </Button>
               <Button type="submit" loading={busy} className="flex-1">
-                {step === "account" ? "Hesabı aç" : "Değiştir"}
+                {step === "account" ? tr("Hesabı aç") : tr("Değiştir")}
               </Button>
             </div>
           </form>
@@ -305,10 +306,10 @@ function DeleteStep({ person, linkedBday, data, myUid, onBack, onDone, deps }) {
       if (dropBday && linkedBday) deleteRecord("birthday", linkedBday.id);
       if (person.account === false) await updateDoc(doc(db, "orgs", myUid, "members", id), { status: "left", leftAt: new Date().toISOString() });
       else await call("DELETE", { uid: id, mode: "person" });
-      toast(`${person.name} silindi`);
+      toast(tr("{n} silindi", { n: person.name }));
       onDone();
     } catch (err) {
-      toast(err.message || "Silinemedi");
+      toast(err.message || tr("Silinemedi"));
     }
     setBusy(false);
   }
@@ -326,20 +327,20 @@ function DeleteStep({ person, linkedBday, data, myUid, onBack, onDone, deps }) {
   return (
     <div className="space-y-4 pb-2">
       <p className="text-[0.875rem] leading-snug text-mut">
-        {person.account === false ? "" : "Hesabı kapanır, giriş yapamaz. "}Kişi listeden kalkar; arşivde ve eski mesajlarda adı görünmeye devam eder.
+        {person.account === false ? "" : tr("Hesabı kapanır, giriş yapamaz. ")}{tr("Kişi listeden kalkar; arşivde ve eski mesajlarda adı görünmeye devam eder.")}
       </p>
       {open.length > 0 && (
         <div className="space-y-2">
           <b className="block text-[0.875rem] font-semibold">Ona verilmiş {open.length} açık iş var</b>
-          {opt("me", "Bana devret", "Sorumlu sen olursun")}
-          {opt("none", "Sorumlusuz bırak", "İşler kalır, sorumlusu boşalır")}
-          {opt("delete", "Sil", "Onun için açılan işler silinir (kendi eklediklerine dokunulmaz)")}
+          {opt("me", tr("Bana devret"), tr("Sorumlu sen olursun"))}
+          {opt("none", tr("Sorumlusuz bırak"), tr("İşler kalır, sorumlusu boşalır"))}
+          {opt("delete", tr("Sil"), tr("Onun için açılan işler silinir (kendi eklediklerine dokunulmaz)"))}
         </div>
       )}
       {linkedBday && (
         <label className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5 ring-1 ring-line">
           <input type="checkbox" checked={dropBday} onChange={(e) => setDropBday(e.target.checked)} className="size-5 accent-deep" />
-          <span className="text-[0.9375rem]">Doğum günü takvimden silinsin</span>
+          <span className="text-[0.9375rem]">{tr("Doğum günü takvimden silinsin")}</span>
         </label>
       )}
       {pending.length > 0 && (
@@ -349,10 +350,10 @@ function DeleteStep({ person, linkedBday, data, myUid, onBack, onDone, deps }) {
       )}
       <div className="flex gap-2">
         <Button type="button" variant="ghost" onClick={onBack} className="flex-1">
-          Vazgeç
+          {tr("Vazgeç")}
         </Button>
         <button type="button" onClick={go} disabled={busy} data-press className="btn btn-danger flex-1">
-          {busy ? "Siliniyor…" : "Sil"}
+          {busy ? tr("Siliniyor…") : tr("Sil")}
         </button>
       </div>
     </div>

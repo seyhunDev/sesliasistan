@@ -17,6 +17,7 @@ import { pickPlan } from "@/lib/trainingLog";
 import { antField, antOzet } from "@/lib/antKayit";
 import { todayStr } from "@/lib/utils/format";
 import { markKanalPlan } from "./bilgiStore";
+import { t as tr } from "@/lib/i18n";
 
 // Yönet'te antrenman (Seyhun 2026-11-23, örnek antrenman-yonet/ornek.html onaylandı "Yap"): antrenman sayfası kalktı, antrenmanın ekranı
 // burası. Soldaki Antrenman düğmesi: Yoklama (sporcular, + Sporcu), Günlük, start sayısı ve "Antrenman olarak kaydet". Kanal kapanınca
@@ -94,7 +95,7 @@ export function AntrenmanSheets({ org, view, onView, k, boats, ant = "", onEnd =
         title="Günü bitir"
         footer={<SheetActions cancel="Yalnız bitir" onCancel={() => endSave(false)} yes="Bitir ve kaydet" onYes={() => endSave(true)} disabled={busy || !o} />}
       >
-        <p className="mb-3 text-mut">Sporcuların ekranı durur. Antrenman, katılanlar ve start sayısıyla kaydedilir.</p>
+        <p className="mb-3 text-mut">{tr("Sporcuların ekranı durur. Antrenman, katılanlar ve start sayısıyla kaydedilir.")}</p>
         {o && (
           <RowList>
             <Row title="Saat" right={`${o.time}–${o.endTime}`} />
@@ -109,18 +110,18 @@ export function AntrenmanSheets({ org, view, onView, k, boats, ant = "", onEnd =
           </RowList>
         )}
       </Sheet>
-      <Sheet open={view === "ant"} onClose={() => onView("")} title="Antrenman" footer={<Button full onClick={() => onView("kaydet")} disabled={!k}>Antrenman olarak kaydet</Button>}>
+      <Sheet open={view === "ant"} onClose={() => onView("")} title="Antrenman" footer={<Button full onClick={() => onView("kaydet")} disabled={!k}>{tr("Antrenman olarak kaydet")}</Button>}>
         <p className="-mt-1 mb-2 text-[0.8125rem] text-mut">
           {dayText(day)}
           {k?.at ? ` · ${o?.time}'den beri` : ""}
         </p>
         <RowList>
-          <Row title="Yoklama" right={active.length ? (came ? `${came} geldi` : "Al") : "Sporcu yok"} onClick={() => setInner("roll")} />
+          <Row title="Yoklama" right={active.length ? (came ? tr("{n} geldi", { n: came }) : "Al") : "Sporcu yok"} onClick={() => setInner("roll")} />
           <Row title="Günlük" right={plan?.log ? "Yazıldı" : "Yazılmadı"} warn={!plan?.log} onClick={() => (plan ? (setLogId(plan.id), setInner("log")) : onView("kaydet"))} />
           <Row title="Start" right={starts} />
         </RowList>
         <div className="mt-3 flex justify-end">
-          <AddButton onClick={() => setInner("add")}>Sporcu</AddButton>
+          <AddButton onClick={() => setInner("add")}>{tr("Sporcu")}</AddButton>
         </div>
       </Sheet>
 
@@ -142,8 +143,8 @@ export function AntrenmanSheets({ org, view, onView, k, boats, ant = "", onEnd =
             <RollPanel inSheet day={day} onSaved={(d, ch) => d === day && setAtt((m) => ({ ...m, ...ch }))} />
           ) : (
             <div className="py-6 text-center">
-              <p className="mb-3 text-mut">Sporcu yok</p>
-              <AddButton onClick={() => setInner("add")}>Sporcu</AddButton>
+              <p className="mb-3 text-mut">{tr("Sporcu yok")}</p>
+              <AddButton onClick={() => setInner("add")}>{tr("Sporcu")}</AddButton>
             </div>
           ))}
       </Sheet>

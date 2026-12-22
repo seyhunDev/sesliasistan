@@ -9,9 +9,10 @@ import { handoff, report } from "@/lib/bankAnalyze";
 import { deleteStatement, loadStatements, readStatement, saveStatement } from "@/features/dues/duesData";
 import { analyzeMoves, firstMailDay } from "@/features/bank/analyzeData";
 import { resetLedger } from "@/features/bank/ledgerData";
+import { t as tr, locale } from "@/lib/i18n";
 
 const card = "overflow-hidden rounded-2xl bg-card shadow-[0_1px_3px_rgba(38,40,44,.05)]";
-const day = (s) => (s ? new Date(`${s}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric" }) : "");
+const day = (s) => (s ? new Date(`${s}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }) : "");
 const tl = (n) => `${n < 0 ? "−" : n > 0 ? "+" : ""}${money(Math.abs(n))} TL`;
 const ROWS = 25;
 // Excel'i deftere yükleme şimdilik kapalı (Seyhun, 2026-10-05: "kullanmayacağız, artık günlük mailleri takip ediyoruz").
@@ -53,7 +54,7 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
       const a = await analyzeMoves(read.all, read.holder || self, (k, n) => n > 1 && setProg(`${k}/${n}`));
       setRes({ read, moves: a.moves, rep: report(a.moves, payee), failed: a.failed, parts: a.parts, error: a.error });
     } catch (x) {
-      toast(x?.message || "Dosya okunamadı");
+      toast(x?.message || tr("Dosya okunamadı"));
     }
     setStep("");
   }
@@ -68,21 +69,21 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
       refresh();
       onSaved?.();
     } catch (x) {
-      toast(x?.message || "Kaydedilemedi");
+      toast(x?.message || tr("Kaydedilemedi"));
     }
     setStep("");
   }
 
   // Baştan kur: defter ve yüklenen Excel kayıtları silinir, yalnız maillerden yeniden kurulur
   async function reset() {
-    if (!(await confirmAsk({ title: "Defter baştan kurulsun mu?", text: "Yüklenen Excel'ler silinir, defter günlük maillerden yeniden kurulur. Mailler, aidat onayları ve faturalar kalır.", yes: "Baştan kur" }))) return;
+    if (!(await confirmAsk({ title: tr("Defter baştan kurulsun mu?"), text: tr("Yüklenen Excel'ler silinir, defter günlük maillerden yeniden kurulur. Mailler, aidat onayları ve faturalar kalır."), yes: tr("Baştan kur") }))) return;
     setStep("kuruluyor");
     try {
       await resetLedger(uid);
       setRes(null);
       refresh();
       onSaved?.();
-      toast(EXCEL_UPLOAD ? "Defter baştan kuruldu. Şimdi Excel'i yükle." : "Defter günlük maillerden baştan kuruldu.");
+      toast(EXCEL_UPLOAD ? tr("Defter baştan kuruldu. Şimdi Excel'i yükle.") : tr("Defter günlük maillerden baştan kuruldu."));
     } catch {
       toast("Baştan kurulamadı, internet bağlantını kontrol et");
     }
@@ -90,7 +91,7 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
   }
 
   async function del(f) {
-    if (!(await confirmAsk({ title: "Dosya silinsin mi?", text: `${f.name} · getirdiği hareketler defterden çıkar, maillerden gelenler kalır.` }))) return;
+    if (!(await confirmAsk({ title: tr("Dosya silinsin mi?"), text: tr("{n} · getirdiği hareketler defterden çıkar, maillerden gelenler kalır.", { n: f.name }) }))) return;
     await deleteStatement(uid, f).catch(() => toast("Silinemedi"));
     refresh();
     onSaved?.();
@@ -100,17 +101,17 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
   const rep = res?.rep;
   return (
     <section className="mt-5">
-      <h2 className="px-1 pb-2 text-[0.8125rem] font-semibold text-mut">Banka defteri</h2>
+      <h2 className="px-1 pb-2 text-[0.8125rem] font-semibold text-mut">{tr("Banka defteri")}</h2>
       <div className={card}>
         <div className="px-4 py-3.5">
           <p className="text-[0.875rem] leading-snug">
             {!EXCEL_UPLOAD ? (
               <>
-                Banka hareketleri günlük hesap özeti maillerinden ekleniyor.
+                {tr("Banka hareketleri günlük hesap özeti maillerinden ekleniyor.")}
                 {last && (
                   <>
                     {" "}
-                    Daha önce yüklenen Excel:{" "}
+                    {tr("Daha önce yüklenen Excel:")}{" "}
                     <b className="font-semibold">
                       {day(last.from)} – {day(last.to)}
                     </b>
@@ -120,17 +121,17 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
               </>
             ) : last ? (
               <>
-                Geçmiş dönem Excel’den:{" "}
+                {tr("Geçmiş dönem Excel’den:")}{" "}
                 <b className="font-semibold">
                   {day(last.from)} – {day(last.to)}
                 </b>
-                . Sonrası günlük maillerden ekleniyor.
+                {tr(". Sonrası günlük maillerden ekleniyor.")}
               </>
             ) : (
-              "Geçmiş dönemi eklemek için bankadan indirdiğin hesap özeti Excel’ini yükle. Yapay zeka inceler, sen onaylayınca deftere eklenir. Sonrası günlük maillerden gelir."
+              tr("Geçmiş dönemi eklemek için bankadan indirdiğin hesap özeti Excel’ini yükle. Yapay zeka inceler, sen onaylayınca deftere eklenir. Sonrası günlük maillerden gelir.")
             )}
           </p>
-          {mailDay && <p className="mt-1 text-[0.75rem] text-mut">Günlük mailler {day(mailDay)} gününden beri kayıtlı.</p>}
+          {mailDay && <p className="mt-1 text-[0.75rem] text-mut">{tr("Günlük mailler {n} gününden beri kayıtlı.", { n: day(mailDay) })}</p>}
           {EXCEL_UPLOAD && (
             <>
               <input ref={input} type="file" accept=".xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" className="hidden" onChange={pick} />
@@ -142,14 +143,14 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
               >
                 <Icon name={step ? "load" : "download"} className={`size-[1.125rem] ${step ? "animate-spin" : "rotate-180"}`} />
                 {step === "okunuyor"
-                  ? "Excel okunuyor…"
+                  ? tr("Excel okunuyor…")
                   : step === "inceleniyor"
-                    ? `Yapay zeka inceliyor… ${prog}`
+                    ? tr("Yapay zeka inceliyor… {n}", { n: prog })
                     : step === "kaydediliyor"
-                      ? "Deftere ekleniyor…"
+                      ? tr("Deftere ekleniyor…")
                       : step === "kuruluyor"
-                        ? "Defter baştan kuruluyor…"
-                        : "Banka Excel’i yükle"}
+                        ? tr("Defter baştan kuruluyor…")
+                        : tr("Banka Excel’i yükle")}
               </button>
             </>
           )}
@@ -157,17 +158,17 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
 
         {rep && (
           <div className="fade-in border-t border-line px-4 py-3.5">
-            <p className="text-[0.75rem] font-semibold tracking-[.06em] text-mut">İNCELEME · {res.read.name}</p>
+            <p className="text-[0.75rem] font-semibold tracking-[.06em] text-mut">{tr("İNCELEME")} · {res.read.name}</p>
             <p className="mt-1 text-[1rem] font-semibold">
-              {day(rep.from)} – {day(rep.to)} · {rep.count} hareket
+              {day(rep.from)} – {day(rep.to)} · {tr("{n} hareket", { n: rep.count })}
             </p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-ok/10 px-3 py-2">
-                <p className="text-[0.6875rem] font-semibold text-ok">GELEN · {rep.inN}</p>
+                <p className="text-[0.6875rem] font-semibold text-ok">{tr("GELEN")} · {rep.inN}</p>
                 <p className="text-[1rem] font-bold tabular-nums text-ok">{tl(rep.inSum)}</p>
               </div>
               <div className="rounded-xl bg-rec/10 px-3 py-2">
-                <p className="text-[0.6875rem] font-semibold text-rec">GİDEN · {rep.outN}</p>
+                <p className="text-[0.6875rem] font-semibold text-rec">{tr("GİDEN")} · {rep.outN}</p>
                 <p className="text-[1rem] font-bold tabular-nums text-rec">{tl(rep.outSum)}</p>
               </div>
             </div>
@@ -175,7 +176,7 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
             <ul className="mt-3 space-y-1 text-[0.8125rem]">
               {rep.cats.map((c) => (
                 <li key={c.cat} className="flex gap-2">
-                  <span className="min-w-0 flex-1 truncate">{c.cat}</span>
+                  <span className="min-w-0 flex-1 truncate">{tr(c.cat)}</span>
                   <span className="shrink-0 text-mut">{c.n}</span>
                   <span className="w-28 shrink-0 text-right tabular-nums">{tl(c.sum)}</span>
                 </li>
@@ -184,7 +185,7 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
 
             {rep.top.length > 0 && (
               <>
-                <p className="mt-3 text-[0.75rem] font-semibold text-mut">En çok gönderenler</p>
+                <p className="mt-3 text-[0.75rem] font-semibold text-mut">{tr("En çok gönderenler")}</p>
                 <ul className="mt-1 space-y-1 text-[0.8125rem]">
                   {rep.top.map((w) => (
                     <li key={w.who} className="flex gap-2">
@@ -200,16 +201,16 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
             <div className="mt-3 space-y-1 text-[0.75rem] leading-snug text-mut">
               {rep.got && (
                 <p className="text-[0.8125rem] font-semibold text-fg">
-                  {rep.got.name || "Kişisel hesap"} aldı: {rep.got.n} ödeme, {money(rep.got.sum)} TL
+                  {tr("{n} aldı: {m} ödeme, {s} TL", { n: rep.got.name || tr("Kişisel hesap"), m: rep.got.n, s: money(rep.got.sum) })}
                 </p>
               )}
-              {rep.noWho > 0 && <p>{rep.noWho} gelen paranın gönderen adı açıklamada bulunamadı.</p>}
+              {rep.noWho > 0 && <p>{tr("{n} gelen paranın gönderen adı açıklamada bulunamadı.", { n: rep.noWho })}</p>}
               {res.failed > 0 && (
                 <p className="text-rec">
-                  Yapay zeka {res.failed === res.parts ? "yanıt vermedi" : "bir kısmına yanıt vermedi"} ({res.error}); türler yerel kurala göre yazıldı.
+                  {res.failed === res.parts ? tr("Yapay zeka yanıt vermedi ({n}); türler yerel kurala göre yazıldı.", { n: res.error }) : tr("Yapay zeka bir kısmına yanıt vermedi ({n}); türler yerel kurala göre yazıldı.", { n: res.error })}
                 </p>
               )}
-              <p>{handoff(rep.to, mailDay)}</p>
+              <p>{handoff(rep.to, mailDay, tr)}</p>
             </div>
 
             <ul className="mt-3 divide-y divide-line rounded-xl bg-bg px-3">
@@ -225,16 +226,16 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
             </ul>
             {res.moves.length > ROWS && (
               <button type="button" onClick={() => setAll((v) => !v)} data-press className="btn btn-text btn-sm mt-1 w-full text-acc">
-                {all ? "Daha az göster" : `Bütün hareketler (${res.moves.length})`}
+                {all ? tr("Daha az göster") : tr("Bütün hareketler ({n})", { n: res.moves.length })}
               </button>
             )}
 
             <div className="mt-3 flex gap-2">
               <button type="button" disabled={!!step} onClick={() => setRes(null)} data-press className="btn btn-secondary flex-1">
-                Vazgeç
+                {tr("Vazgeç")}
               </button>
               <button type="button" disabled={!!step} onClick={save} data-press className="btn btn-primary flex-[2]">
-                Deftere ekle
+                {tr("Deftere ekle")}
               </button>
             </div>
           </div>
@@ -242,7 +243,7 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
 
         {files && !rep && (
           <button type="button" disabled={!!step} onClick={reset} data-press className="btn btn-danger btn-sm w-full">
-            {step === "kuruluyor" ? "Defter baştan kuruluyor…" : EXCEL_UPLOAD ? "Baştan kur (defteri sil, Excel’i yeniden yükle)" : "Baştan kur (defteri maillerden yeniden kur)"}
+            {step === "kuruluyor" ? tr("Defter baştan kuruluyor…") : EXCEL_UPLOAD ? tr("Baştan kur (defteri sil, Excel’i yeniden yükle)") : tr("Baştan kur (defteri maillerden yeniden kur)")}
           </button>
         )}
         {files?.length > 0 && (
@@ -253,10 +254,10 @@ export function LedgerCard({ uid, self, payee, onSaved }) {
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-[0.8125rem] font-medium">{f.name}</b>
                   <small className="text-[0.75rem] text-mut">
-                    {day(f.from)} – {day(f.to)} · {f.total || f.count} hareket{f.ai ? " · yapay zeka inceledi" : ""}
+                    {day(f.from)} – {day(f.to)} · {tr("{n} hareket", { n: f.total || f.count })}{f.ai ? ` · ${tr("yapay zeka inceledi")}` : ""}
                   </small>
                 </span>
-                <button type="button" onClick={() => del(f)} aria-label="Sil" data-press className="btn btn-icon btn-sm size-8 text-mut">
+                <button type="button" onClick={() => del(f)} aria-label={tr("Sil")} data-press className="btn btn-icon btn-sm size-8 text-mut">
                   <Icon name="trash" className="size-4" />
                 </button>
               </li>

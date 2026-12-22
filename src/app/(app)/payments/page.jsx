@@ -18,9 +18,11 @@ import { db } from "@/lib/firebase/clientApp";
 import { money } from "@/lib/bankSheet";
 import { canConv, withoutConv } from "@/lib/cashbook";
 import { monthName, nameMoves, payeeCsv, payeeMoves, payeeOf, payeeSummary, whoIn } from "@/lib/payee";
+import { t as tr, locale } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 const thisMonth = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date()).slice(0, 7);
-const dayText = (m) => new Date((m.ts || 0) + 3 * 3600e3).toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" });
+const dayText = (m) => new Date((m.ts || 0) + 3 * 3600e3).toLocaleDateString(locale(), { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" });
 const hmOf = (m) => /\d{1,2}:\d{2}/.exec(m.date)?.[0] || "";
 
 // Kişisel hesap (yalnız ana hesap): banka defterinde (günlük mailler + yüklenen Excel) belli bir kişinin aldığı ödemeler,
@@ -28,6 +30,7 @@ const hmOf = (m) => /\d{1,2}:\d{2}/.exec(m.date)?.[0] || "";
 // Ad ve hesap ayarı users/{uid}.payee; okuma sayfa açılınca bir kez, defterin başından bu aya.
 // ?ad=… : Hesaplar'da eklenen başka bir ad (users/{uid}.payeeNames); o adla ilgili gelen ve giden bütün hareketler.
 export default function PaymentsPage() {
+  useT();
   return (
     <Suspense fallback={null}>
       <Payments />
@@ -104,13 +107,13 @@ function Payments() {
       .then(() => (setAct(""), setData((d) => ({ ...d, movements: d.movements.filter((x) => x.id !== m.id) })), toast("Kulüp kasasına nakit olarak eklendi")))
       .catch(() => toast("Kaydedilemedi, internet bağlantını kontrol et"));
   const shown = open || sum.byMonth[0]?.ym || "";
-  const title = named || payee.name || "Kişisel hesap";
+  const title = named || payee.name || tr("Kişisel hesap");
   const nIn = list.filter((m) => m.amount > 0).length;
   const nOut = list.filter((m) => m.amount < 0).length;
   // Lacivertte iki büyük sayı yan yana
   const big = (label, value, sub, line) => (
     <div className={`min-w-0 ${line ? "border-l border-white/15 pl-3" : ""}`}>
-      <small className="block truncate text-[0.8125rem] text-white/65">{label}</small>
+      <small className="block truncate text-[0.8125rem] text-white/65">{tr(label)}</small>
       <b className="block truncate text-[1.625rem] font-bold leading-tight tracking-[-.02em] tabular-nums text-white">{value}</b>
       <small className="block truncate text-[0.8125rem] text-white/65">{sub}</small>
     </div>
@@ -118,23 +121,23 @@ function Payments() {
 
   // Yeni tasarım (velora-tasarim, 2026-11-03): lacivert üstte ad, Yenile ve ayar düğmeleri, büyük tutarlar, Excel; altta ay ay ödemeler
   return (
-    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
       <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={title}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/mail" />
           <div className="min-w-0 flex-1 leading-tight">
             <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{title}</h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{data && !data.error ? `${data.sources || 0} banka hareketi` : named ? "Gelen ve giden" : "Aldığı ödemeler"}</p>
+            <p className="truncate text-[0.8125rem] text-white/65">{data && !data.error ? tr("{n} banka hareketi", { n: data.sources || 0 }) : named ? tr("Gelen ve giden") : tr("Aldığı ödemeler")}</p>
           </div>
-          <button type="button" disabled={busy} onClick={refresh} aria-label="Yenile" data-press className={`${buttonClass({ variant: "round" })} size-10`}>
+          <button type="button" disabled={busy} onClick={refresh} aria-label={tr("Yenile")} data-press className={`${buttonClass({ variant: "round" })} size-10`}>
             <Icon name="repeat" className={`size-5 ${busy ? "animate-spin" : ""}`} />
           </button>
           {named ? (
-            <button type="button" onClick={() => setEdit((v) => !v)} aria-label="İsmi kaldır" data-press className={`${buttonClass({ variant: "round" })} size-10`}>
+            <button type="button" onClick={() => setEdit((v) => !v)} aria-label={tr("İsmi kaldır")} data-press className={`${buttonClass({ variant: "round" })} size-10`}>
               <Icon name="trash" className="size-5" />
             </button>
           ) : (
-            <button type="button" onClick={() => setEdit((v) => !v)} aria-label="Hesap ayarı" data-press className={`${buttonClass({ variant: "round" })} size-10`}>
+            <button type="button" onClick={() => setEdit((v) => !v)} aria-label={tr("Hesap ayarı")} data-press className={`${buttonClass({ variant: "round" })} size-10`}>
               <Icon name="edit" className="size-5" />
             </button>
           )}
@@ -144,13 +147,13 @@ function Payments() {
           <div className="mt-4 grid grid-cols-2 gap-3">
             {named ? (
               <>
-                {big("Gelen", money(sum.in), `${nIn} ödeme · ₺`)}
-                {big("Giden", money(sum.out), `${nOut} ödeme · ₺`, true)}
+                {big("Gelen", money(sum.in), tr("{n} ödeme · ₺", { n: nIn }))}
+                {big("Giden", money(sum.out), tr("{n} ödeme · ₺", { n: nOut }), true)}
               </>
             ) : (
               <>
-                {big("Bu ay", money(sum.month.total), `${sum.month.count} ödeme · ₺`)}
-                {big("Bugüne kadar", money(sum.total), `${sum.count} ödeme · ₺`, true)}
+                {big("Bu ay", money(sum.month.total), tr("{n} ödeme · ₺", { n: sum.month.count }))}
+                {big("Bugüne kadar", money(sum.total), tr("{n} ödeme · ₺", { n: sum.count }), true)}
               </>
             )}
           </div>
@@ -163,7 +166,7 @@ function Payments() {
             data-press
             className="btn btn-secondary mt-4 h-10 w-full text-[0.9375rem]"
           >
-            Excel indir
+            {tr("Excel indir")}
           </button>
         )}
       </section>
@@ -175,10 +178,10 @@ function Payments() {
               <p className="text-[0.875rem] leading-snug">“{named}” Hesaplar sayfasından kaldırılsın mı? Banka hareketleri silinmez.</p>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setEdit(false)} data-press className="btn btn-secondary flex-1">
-                  Vazgeç
+                  {tr("Vazgeç")}
                 </button>
                 <button type="button" onClick={drop} data-press className="btn btn-danger flex-1">
-                  Kaldır
+                  {tr("Kaldır")}
                 </button>
               </div>
             </section>
@@ -191,7 +194,7 @@ function Payments() {
         ) : data.error ? (
           <Empty icon="wallet" title="Banka hareketleri okunamadı" />
         ) : !list.length ? (
-          <Empty icon="wallet" title={data.sources ? `${named || payee.name ? `${named || payee.name} adına ` : ""}ödeme yok` : "Banka hesap özeti yok"} />
+          <Empty icon="wallet" title={data.sources ? (named || payee.name ? tr("{n} adına ödeme yok", { n: named || payee.name }) : tr("Ödeme yok")) : tr("Banka hesap özeti yok")} />
         ) : (
           <section>
             <ListHead title="Aylar" count={sum.byMonth.length} />
@@ -200,8 +203,8 @@ function Payments() {
                 <li key={mo.ym}>
                   <button type="button" onClick={() => setOpen(mo.ym === shown ? "-" : mo.ym)} aria-expanded={mo.ym === shown} data-press="row" className="flex min-h-[3.5rem] w-full items-center gap-3 px-3.5 py-2.5 text-left">
                     <span className="min-w-0 flex-1">
-                      <b className="block truncate text-[0.9375rem] font-semibold first-letter:uppercase">{monthName(mo.ym)}</b>
-                      <small className="block truncate text-[0.8125rem] text-mut">{mo.count} ödeme</small>
+                      <b className="block truncate text-[0.9375rem] font-semibold first-letter:uppercase">{monthName(mo.ym, locale())}</b>
+                      <small className="block truncate text-[0.8125rem] text-mut">{tr("{n} ödeme", { n: mo.count })}</small>
                     </span>
                     {named ? (
                       <span className="shrink-0 text-right text-[0.8125rem] font-semibold tabular-nums leading-tight">
@@ -226,13 +229,13 @@ function Payments() {
                             {hmOf(m) && <span className="block font-normal tabular-nums">{hmOf(m)}</span>}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <b className="block truncate text-[0.875rem] font-semibold">{m.note || (m.out ? "Hesaptan gönderildi" : whoIn(m) || m.desc)}</b>
-                            <small className="block truncate text-[0.8125rem] text-mut">{m.cash ? "Nakit ödendi" : [m.out || m.amount < 0 ? "Giden" : "Gelen", m.accountLabel, m.out || named ? "" : whoIn(m)].filter(Boolean).join(" · ")}</small>
+                            <b className="block truncate text-[0.875rem] font-semibold">{m.note || (m.out ? tr("Hesaptan gönderildi") : whoIn(m) || m.desc)}</b>
+                            <small className="block truncate text-[0.8125rem] text-mut">{m.cash ? tr("Nakit ödendi") : [m.out || m.amount < 0 ? tr("Giden") : tr("Gelen"), m.accountLabel, m.out || named ? "" : whoIn(m)].filter(Boolean).join(" · ")}</small>
                           </span>
                           <b className={`shrink-0 text-[0.875rem] font-bold tabular-nums ${m.amount < 0 ? "" : "text-ok"}`}>{m.amount < 0 ? `−${money(-m.amount)}` : `+${money(m.amount)}`}</b>
                           {act === m.id && (
                             <button type="button" onClick={(e) => (e.stopPropagation(), toCash(m))} data-press className="btn btn-primary btn-sm fade-in mt-2 w-full">
-                              Nakite çevir · kulüp kasasına
+                              {tr("Nakite çevir · kulüp kasasına")}
                             </button>
                           )}
                         </li>
@@ -256,12 +259,12 @@ function Settings({ payee, accounts, onSave, onClose }) {
   return (
     <section className="fade-in space-y-3 rounded-[1.25rem] border border-line bg-card px-4 py-4">
       <label className="block">
-        <span className="text-[0.8125rem] font-semibold text-mut">Ad (bankada alıcı olarak yazılan)</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ad Soyad" className="mt-1 h-11 w-full rounded-xl bg-bg px-3.5 text-[1rem] outline-none" />
+        <span className="text-[0.8125rem] font-semibold text-mut">{tr("Ad (bankada alıcı olarak yazılan)")}</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Ad Soyad")} className="mt-1 h-11 w-full rounded-xl bg-bg px-3.5 text-[1rem] outline-none" />
       </label>
       {accounts.length > 1 && (
         <div>
-          <p className="text-[0.8125rem] font-semibold text-mut">Banka hesabı</p>
+          <p className="text-[0.8125rem] font-semibold text-mut">{tr("Banka hesabı")}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {[{ key: "", label: "Hepsi" }, ...accounts].map((a) => (
               <button key={a.key} type="button" onClick={() => setAccount(a.key)} aria-pressed={account === a.key} className={`h-8 max-w-full truncate rounded-full px-3 text-[0.8125rem] font-semibold ${account === a.key ? "bg-acc text-white" : "bg-bg text-fg"}`}>
@@ -273,10 +276,10 @@ function Settings({ payee, accounts, onSave, onClose }) {
       )}
       <div className="flex gap-2">
         <button type="button" onClick={onClose} data-press className="btn btn-secondary flex-1">
-          Vazgeç
+          {tr("Vazgeç")}
         </button>
         <button type="button" onClick={() => onSave({ name: name.trim(), account })} data-press className="btn btn-primary flex-1">
-          Kaydet
+          {tr("Kaydet")}
         </button>
       </div>
     </section>

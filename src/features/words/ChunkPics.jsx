@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CHUNKS } from "@/lib/englishChunks";
 import { loadPics, makePic } from "./chunkPics";
+import { trOnly as tr } from "@/lib/i18n";
 
 // İngilizce › Kalıplar › ⋯ › Resimler (yalnız ana hesap): 37 kalıbın resmi. Eksikleri sırayla çizer; resme dokununca büyür,
 // orada "Yeniden çiz" ve "Çalış". Resimler bir kez çizilir, kaydedilir (chunkPics.js).
@@ -51,17 +52,17 @@ export function ChunkPics({ orgId, onOpen }) {
           <p className="truncate text-[1rem] font-semibold">{`${s.head} ${s.fills[0][0]}${s.tail ? ` ${s.tail}` : ""}`.replace(/\s+([?.!,])/g, "$1")}</p>
           <div className="flex gap-2">
             <Button variant="secondary" disabled={!!run} onClick={() => draw([s.id])}>
-              {run === s.id ? "Çiziliyor…" : "Yeniden çiz"}
+              {run === s.id ? tr("Çiziliyor…") : tr("Yeniden çiz")}
             </Button>
             <Button variant="primary" onClick={() => onOpen(s.id)}>
-              Çalış
+              {tr("Çalış")}
             </Button>
           </div>
         </div>
       )}
       {missing.length > 0 && (
         <Button variant="primary" disabled={!!run} onClick={() => draw(missing)}>
-          {run ? `Çiziliyor · ${CHUNKS.length - missing.length}/${CHUNKS.length}` : `Eksikleri çiz (${missing.length})`}
+          {run ? tr("Çiziliyor · {n}/{m}", { n: CHUNKS.length - missing.length, m: CHUNKS.length }) : tr("Eksikleri çiz ({n})", { n: missing.length })}
         </Button>
       )}
       {err && <p className="text-[0.9375rem] font-semibold text-[#f3a39a]">{err}</p>}

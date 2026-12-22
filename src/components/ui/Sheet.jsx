@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { Button } from "./Button";
 import { useWide } from "@/hooks/useWide";
+import { useT } from "@/features/i18n/LangProvider";
 
 const CLOSE_AT = 110; // bu kadar piksel aşağı çekilirse kapanır (tam boydaysa yarıma iner)
 const GROW_AT = 40; // bu kadar yukarı çekilirse tam boy olur
@@ -36,6 +37,8 @@ const typing = () => {
 export const SheetTone = createContext("");
 // mid: iPad ve geniş ekranda orta boy pencere (yeni plan: solda tür, sağda bilgiler)
 export function Sheet({ open, onClose, title, navy: navyProp, children, footer, dirty, anchor, top, big, mid }) {
+  const T = useT();
+  title = T(title);
   const sahne = useContext(SheetTone) === "sahne" && !navyProp;
   const navy = navyProp || sahne;
   const zBack = top ? "z-[95]" : "z-40";
@@ -127,25 +130,25 @@ export function Sheet({ open, onClose, title, navy: navyProp, children, footer, 
 
   const askBar = asking && (
     <div role="alert" className="mb-3 flex items-center gap-2 rounded-2xl border border-warn/30 bg-warnbg px-3 py-2 text-[0.875rem] font-semibold text-warn">
-      <span className="min-w-0 flex-1">Yazdıkların silinsin mi?</span>
+      <span className="min-w-0 flex-1">{T("Yazdıkların silinsin mi?")}</span>
       <button type="button" onClick={() => setAsk(false)} data-press className="btn btn-secondary btn-sm">
-        Devam
+        {T("Devam")}
       </button>
       <button type="button" onClick={onClose} data-press className="btn btn-danger btn-sm">
-        Sil
+        {T("Sil")}
       </button>
     </div>
   );
   const head = (
     <div className="flex items-center justify-between gap-3 pb-2">
       <h2 className="min-w-0 truncate text-[1.0625rem] font-semibold">{title}</h2>
-      <button onClick={want} aria-label="Kapat" data-press className="btn btn-round btn-sm shrink-0 text-mut">
+      <button onClick={want} aria-label={T("Kapat")} data-press className="btn btn-round btn-sm shrink-0 text-mut">
         <Icon name="x" className="size-[1.125rem]" />
       </button>
     </div>
   );
   const foot = footer && <div className="shrink-0 border-t border-line px-5 pt-3">{footer}</div>;
-  const panel = `flex flex-col ${navy ? (sahne ? "navy sahne" : "navy") : "bg-card"}`;
+  const panel = `sheet-panel flex flex-col ${navy ? (sahne ? "navy sahne" : "navy") : "bg-card"}`;
 
   let ui;
   if (wide) {
@@ -200,7 +203,7 @@ export function Sheet({ open, onClose, title, navy: navyProp, children, footer, 
           >
             {/* Tutamaç + başlık + X: buradan her zaman çekilebilir (yukarı: tam boy, aşağı: yarım / kapat) */}
             <div onTouchStart={startHead} onTouchMove={move} onTouchEnd={end} className="shrink-0 touch-none px-5 pt-3">
-              <button type="button" onClick={() => setFull((f) => !f)} aria-label={full ? "Küçült" : "Büyüt"} className="mx-auto block h-3 w-12">
+              <button type="button" onClick={() => setFull((f) => !f)} aria-label={T(full ? "Küçült" : "Büyüt")} className="mx-auto block h-3 w-12">
                 <span className="mx-auto block h-1 w-9 rounded-full bg-line" />
               </button>
               <div className="mt-1">{head}</div>
@@ -223,19 +226,20 @@ export function Sheet({ open, onClose, title, navy: navyProp, children, footer, 
 //   <Sheet footer={<SheetActions onCancel={close} yes="Kaydet" onYes={save} />}>
 //   formla: <SheetActions form="urun-formu" yes="Kaydet" onDelete={del} />  (ana düğme o formu gönderir)
 export function SheetActions({ onCancel, cancel = "Vazgeç", onDelete, del = "Sil", yes = "Kaydet", onYes, form, disabled, danger }) {
+  const T = useT();
   return (
     <div className={`grid gap-2 ${onDelete ? "grid-cols-[auto_1fr]" : "grid-cols-2"}`}>
       {onDelete ? (
         <Button variant="text" onClick={onDelete} className="px-3 text-rec">
-          {del}
+          {T(del)}
         </Button>
       ) : (
         <Button variant="secondary" onClick={onCancel}>
-          {cancel}
+          {T(cancel)}
         </Button>
       )}
       <Button variant={danger ? "danger" : "primary"} type={form ? "submit" : "button"} form={form} onClick={onYes} disabled={disabled}>
-        {yes}
+        {T(yes)}
       </Button>
     </div>
   );

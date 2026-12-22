@@ -1,0 +1,171 @@
+/* DENİZ + KUTULAR · ana hesap ana sayfası (DenizHome.jsx; Seyhun 2026-12-17, örnek https://claude.ai/artifact/8CXPsGMkAKhEoQ8T5uvk9R A+C).
+   Üst bant canlı deniz (canvas), altında derin deniz zemini üstünde buzlu cam kutular. Yazı beyaz, büyük rakamlar ince (200),
+   tek aksiyon rengi turuncu. Kutular açılışta sırayla yumuşakça gelir (--i). Alt çubuk ve iPad sol menüsü bu sayfada koyu cam. */
+main.sh.kg.dz {
+  --dz-band: calc(27rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))); --dz-or: #ff6b4a; --dz-glass: rgba(255, 255, 255, .075); --dz-line: rgba(255, 255, 255, .06); --dz-mut: rgba(235, 242, 250, .66);
+  position: relative; max-width: none; color: #fff; isolation: isolate;
+  background: linear-gradient(180deg, #0d3552 0, #0d3552 var(--dz-band), #0e1f36 calc(var(--dz-band) + 18rem), #0b1424 100%);
+}
+@media (min-width: 48rem) { main.sh.kg.dz { --dz-band: calc(25rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))); } }
+main.sh.kg.dz .num { font-variant-numeric: tabular-nums; }
+
+/* Üst çubuk: denizin üstünde beyaz; kaydırınca koyu cam */
+main.sh.kg.dz .sh-top { background: transparent; box-shadow: none; }
+main.sh.kg.dz .sh-top[data-s] { background: rgba(10, 30, 52, .72); box-shadow: 0 1px 0 rgba(255, 255, 255, .08); }
+main.sh.kg.dz .sh-date { color: rgba(255, 255, 255, .92); font-weight: 500; text-shadow: 0 1px 8px rgba(0, 20, 40, .25); }
+main.sh.kg.dz .sh-rb { color: #fff; background: rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+main.sh.kg.dz .sh-me { background: linear-gradient(135deg, #ffb38a, var(--dz-or)); color: #fff; }
+main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
+
+/* Alt çubuk, sol menü: src/app/deniz-sayfa.css (bütün deniz sayfaları) */
+
+/* Canlı deniz: main'in üst bandı, kenardan kenara (üst çubuğun ve durum çubuğunun arkasına da) */
+.dz-sea { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: var(--dz-band); display: block; pointer-events: none; }
+
+/* Üst: büyük rüzgâr + günün tek işi. iPad'de yan yana */
+.dz-top { display: flex; flex-direction: column; gap: 1.1rem; padding-top: .6rem; }
+@media (min-width: 48rem) { .dz-top { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 2rem; padding-top: 1rem; min-height: 17rem; } }
+/* Üst sol: rüzgâr rakamı + yanında günün rüzgâr grafiği (tahmin beyaz, ölçülen turuncu) */
+.dz-wx { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 1rem; min-width: 0; }
+@media (min-width: 48rem) { .dz-wx { flex: 1; column-gap: 2rem; } }
+.dz-chart { display: flex; flex-direction: column; min-width: 0; color: #fff; text-decoration: none; padding-bottom: .2rem; }
+.dz-chart svg { display: block; overflow: visible; filter: drop-shadow(0 1px 4px rgba(0, 20, 40, .35)); }
+.dz-ch-h { fill: rgba(255, 255, 255, .85); font-size: 10px; }
+.dz-ch-pk { fill: #fff; font-size: 11px; font-weight: 600; }
+.dz-ch-l { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dzDraw 1.6s .25s cubic-bezier(.2, .8, .2, 1) forwards; }
+.dz-ch-a { opacity: 0; animation: dzFade 1.2s .6s ease forwards; }
+.dz-ch-now { animation: dzNow 2s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes dzDraw { to { stroke-dashoffset: 0; } }
+@keyframes dzFade { to { opacity: 1; } }
+@keyframes dzNow { 50% { transform: scale(1.6); opacity: .6; } }
+.dz-ch-lg { display: flex; align-items: center; gap: .35rem; font-size: .72rem; color: rgba(255, 255, 255, .88); text-shadow: 0 1px 6px rgba(0, 20, 40, .35); margin-top: .2rem; white-space: nowrap; }
+.dz-ch-lg i { width: .8rem; height: 2px; border-radius: 1px; background: #fff; }
+.dz-ch-lg i[data-o] { background: #ffb38a; margin-left: .4rem; }
+.dz-hero { display: flex; flex-direction: column; color: #fff; text-decoration: none; text-shadow: 0 2px 24px rgba(0, 20, 40, .22); align-self: flex-start; }
+.dz-place { font-size: .85rem; font-weight: 500; opacity: .85; }
+.dz-kn { font-size: 5.6rem; font-weight: 200; letter-spacing: -.05em; line-height: .92; margin-top: .1rem; }
+.dz-kn small { font-size: 1.6rem; font-weight: 400; letter-spacing: 0; margin-left: .35rem; }
+.dz-wl { display: flex; align-items: center; gap: .3rem; font-size: .85rem; font-weight: 500; margin-top: .35rem; white-space: nowrap; }
+.dz-wl2 { font-size: .85rem; font-weight: 400; opacity: .85; white-space: nowrap; }
+.dz-wl svg { transition: transform 1s cubic-bezier(.2, .8, .2, 1); }
+@media (min-width: 48rem) { .dz-kn { font-size: 7.5rem; } }
+.dz-sk i { display: block; border-radius: .6rem; background: rgba(255, 255, 255, .16); }
+.dz-sk-big { width: 9rem; height: 6rem; margin-top: 1.2rem; }
+.dz-sk-l { width: 12rem; height: 1rem; margin-top: .6rem; }
+.dz-focus { display: flex; flex-direction: column; color: #fff; }
+/* Günün işi + diğer planlar: kutusuz, üstteki geçişle bütün; iPad'de sağ sütun */
+.dz-day { display: flex; flex-direction: column; gap: 1.2rem; margin-top: .6rem; text-shadow: 0 1px 10px rgba(0, 20, 40, .3); }
+@media (min-width: 48rem) { .dz-day { width: 27rem; flex: none; margin-top: 1.6rem; } }
+.dz-focus.dz-al .dz-kick { color: #ffb38a; }
+.dz-kick { display: flex; align-items: center; gap: .45rem; font-size: .8rem; font-weight: 600; opacity: .88; }
+.dz-dot { width: .5rem; height: .5rem; border-radius: 50%; background: #ff8a6a; box-shadow: 0 0 0 0 rgba(255, 138, 106, .6); animation: dzP 2s infinite; }
+@keyframes dzP { 50% { box-shadow: 0 0 0 .45rem rgba(255, 138, 106, 0); } }
+.dz-ft { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; margin-top: .25rem; }
+.dz-fs { font-size: .95rem; opacity: .85; margin-top: .2rem; }
+.dz-btn { text-shadow: none; margin-top: .9rem; border: 0; border-radius: 1rem; padding: .95rem 1rem; font-size: 1rem; font-weight: 600; color: #fff; background: var(--dz-or, #ff6b4a); box-shadow: 0 8px 22px rgba(255, 107, 74, .35); transition: transform .15s; }
+.dz-btn:active { transform: scale(.96); }
+.dz-btns { display: grid; grid-template-columns: 2fr 1fr; gap: .6rem; }
+.dz-btn.dz-btn-end { color: #ffb3a3; background: rgba(255, 255, 255, .1); box-shadow: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.dz-steps { display: flex; flex-direction: column; margin-top: .6rem; border-top: 1px solid rgba(255, 255, 255, .15); }
+.dz-steps button { display: flex; gap: .8rem; padding: .55rem 0; text-align: left; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .1); font-size: .92rem; }
+.dz-steps span { opacity: .7; width: 4.2rem; flex: none; }
+.dz-steps b { font-weight: 500; }
+
+/* Kutular: telefonda 2 sütun, iPad'de 4 sütun; Bugün geniş */
+.dz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1.4rem; padding-bottom: 2rem; }
+@media (min-width: 48rem) {
+  .dz-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; margin-top: 1.2rem; }
+  .dz-grid { grid-auto-flow: row dense; }
+  .dz-grid .dz-apps { grid-column: span 2; }
+  .dz-apps .kg-art { aspect-ratio: 16 / 10; }
+}
+.dz-t { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 8.2rem; padding: 1rem; border-radius: 1.5rem; text-align: left; color: #fff; text-decoration: none;
+  background: var(--dz-glass); border: 1px solid var(--dz-line); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  animation: dzIn .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); transition: transform .2s; }
+.dz-t:active { transform: scale(.97); }
+@keyframes dzIn { from { opacity: 0; transform: translateY(10px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.dz-k { display: flex; align-items: center; justify-content: space-between; font-size: .8rem; font-weight: 600; color: var(--dz-mut); }
+.dz-v { margin-top: auto; font-size: 2.7rem; font-weight: 200; letter-spacing: -.04em; line-height: 1; }
+.dz-v small { font-size: 1rem; font-weight: 500; letter-spacing: 0; margin-left: .2rem; opacity: .8; }
+.dz-v-m { font-size: 1.9rem; letter-spacing: -.03em; }
+.dz-s { font-size: .82rem; color: var(--dz-mut); margin-top: .3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-warn { color: #ffb38a; }
+.dz-ft2 { margin-top: auto; font-size: 1.1rem; font-weight: 500; }
+.dz-tk { margin-top: .5rem; }
+.dz-bar { display: block; height: .35rem; border-radius: .2rem; background: rgba(255, 255, 255, .14); margin-top: .65rem; overflow: hidden; }
+.dz-bar i { display: block; height: 100%; border-radius: .2rem; background: #9fc2ff; transition: width 1.4s cubic-bezier(.2, .8, .2, 1); }
+.dz-yar { background: linear-gradient(160deg, rgba(70, 100, 170, .42), rgba(30, 45, 90, .42)); }
+.dz-ring { position: absolute; top: .9rem; right: .9rem; width: 3.6rem; height: 3.6rem; }
+.dz-ring circle { fill: none; stroke-width: 7; }
+.dz-ring .bg { stroke: rgba(255, 255, 255, .12); }
+.dz-ring .fg { stroke: #ffb38a; stroke-linecap: round; transition: stroke-dashoffset 1.6s cubic-bezier(.2, .8, .2, 1); }
+.dz-bub { position: absolute; top: 1rem; right: 1rem; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
+.dz-bub i { display: block; height: .95rem; border-radius: .5rem; background: #3aa3c9; animation: dzB 3.2s infinite both; }
+.dz-bub i:first-child { width: 3.2rem; }
+.dz-bub i:last-child { width: 2.1rem; background: #5a6b8a; animation-delay: .6s; }
+@keyframes dzB { 0% { opacity: 0; transform: scale(.6) translateY(6px); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+.dz-apps { grid-column: 1 / -1; }
+.dz-bugun { display: flex; flex-direction: column; }
+@media (min-width: 48rem) { .dz-apps { grid-column: span 2; } }
+.dz-pl { display: flex; flex-direction: column; margin-top: .4rem; }
+.dz-pl button { position: relative; display: flex; align-items: baseline; gap: .8rem; padding: .6rem 0; text-align: left; color: #fff; border-top: 1px solid rgba(255, 255, 255, .12); min-width: 0; }
+.dz-pl button:first-child { border-top: 0; }
+.dz-pl span { width: 4.2rem; flex: none; font-size: .88rem; color: rgba(255, 255, 255, .75); }
+.dz-pl b { font-weight: 500; font-size: 1rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-pl small { margin-left: auto; flex: none; max-width: 40%; font-size: .8rem; color: rgba(255, 255, 255, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-pl .past { opacity: .5; }
+.dz-pl .on span { color: #ffb38a; }
+.dz-pl .on b::after { content: ""; display: inline-block; width: .4rem; height: .4rem; margin-left: .45rem; vertical-align: .15em; border-radius: 50%; background: #ff8a6a; animation: dzP 2s infinite; }
+.dz-more { font-size: .85rem; color: var(--dz-mut); padding-top: .4rem; }
+
+.dz-apps { min-height: 0; }
+.dz-apps .kg-apps { margin-top: .8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+.dz-apps .kg-app { color: #fff; }
+.dz-apps .kg-app-t small { color: var(--dz-mut); }
+.dz-apps .kg-art-en { background: rgba(255, 255, 255, .08); border-color: var(--dz-line); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-ch-l { animation: none; stroke-dashoffset: 0; }
+  .dz-ch-a { animation: none; opacity: 1; }
+  .dz-ch-now,
+  .dz-t, .dz-dot, .dz-bub i, .dz-pl .on b::after { animation: none; }
+  .dz-bar i, .dz-ring .fg, .dz-wl svg { transition: none; }
+}
+
+/* İNGİLİZCE kaldığın yer (ana hesap Uygulamalar; EnKare genis, Seyhun 2026-12-18): telefonda iki animasyon karesinin altında tam genişlik,
+   iPad'de üçüncü sütun. Kalıp büyük ve ince, boşluk turuncu tonunda dolar, altında Türkçesi, Devam turuncu düğme. */
+.dz-apps .kg-apps-en .kg-app-en { grid-column: 1 / -1; }
+.dz-apps .kg-app-en .kg-app-t { display: none; }
+.dz-apps .kg-art.kg-en-w { aspect-ratio: auto; min-height: 10.5rem; padding: 2.4rem .95rem .9rem; gap: .4rem; justify-content: flex-end; }
+.kg-en-k { position: absolute; top: .75rem; left: .95rem; font-style: normal; font-size: .75rem; color: var(--dz-mut, rgba(235, 242, 250, .62)); }
+.dz-apps .kg-en-w > .kg-en-s { font-size: 1.3rem; font-weight: 300; line-height: 1.25; letter-spacing: -.01em; }
+.dz-apps .kg-art-en .sp-sl { color: #ffb38a; }
+.dz-apps .kg-art-en .sp-sl > span { border-bottom-color: rgba(255, 179, 138, .45); }
+.dz-apps .kg-en-tr { font-size: .82rem; color: var(--dz-mut, rgba(235, 242, 250, .62)); }
+.kg-en-go { align-self: flex-start; margin-top: .3rem; display: inline-flex; align-items: center; height: 2.1rem; padding: 0 .9rem; border-radius: 999px; background: #ff6b4a; color: #fff; font-weight: 600; font-size: .875rem; box-shadow: 0 3px 0 #c9472b; }
+.kg-en-w:active .kg-en-go { transform: translateY(3px); box-shadow: none; }
+@media (min-width: 48rem) {
+  .dz-grid .dz-apps:has(.kg-apps-en) { grid-column: span 3; }
+  .dz-apps .kg-apps.kg-apps-en { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dz-apps .kg-apps-en .kg-app-en { grid-column: auto; }
+  .dz-apps .kg-art.kg-en-w { aspect-ratio: 16 / 10; min-height: 0; padding: 2rem .85rem .75rem; gap: .3rem; }
+  .dz-apps .kg-en-w > .kg-en-s { font-size: 1.05rem; }
+  .dz-apps .kg-en-w .kg-en-k, .dz-apps .kg-en-w .kg-en-tr { display: none; }
+  .dz-apps .kg-app-en .kg-app-t { display: block; }
+  .kg-en-go { height: 1.85rem; font-size: .8rem; }
+}
+
+/* C · Şimdi büyük (Seyhun 2026-12-20): süren/sıradaki plan büyük, ilerleme çubuğu; diğer planlar altında ince çizgili liste */
+.dz-lead { display: flex; flex-direction: column; text-align: left; color: #fff; padding: 0; min-width: 0; }
+.dz-lead .dz-kick { min-width: 0; }
+.dz-lead.on .dz-kick { color: #ffb38a; opacity: 1; }
+.dz-lt { font-size: 1.65rem; font-weight: 400; letter-spacing: -.015em; line-height: 1.15; margin-top: .3rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dz-ls { font-size: .9rem; opacity: .8; margin-top: .25rem; }
+.dz-prog { display: block; height: .25rem; border-radius: .2rem; background: rgba(255, 255, 255, .16); margin-top: .7rem; overflow: hidden; }
+.dz-prog i { display: block; height: 100%; border-radius: .2rem; background: #ff6b4a; transition: width 1s ease; }
+.dz-pt { display: flex; justify-content: space-between; font-size: .75rem; opacity: .7; margin-top: .3rem; }
+.dz-pl-u { margin-top: .6rem; border-top: 1px solid rgba(255, 255, 255, .14); }
+.dz-pl-u button { border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.dz-pl-u button:first-child { border-top: 0; }
+.dz-pl-u span { width: 3.2rem; }

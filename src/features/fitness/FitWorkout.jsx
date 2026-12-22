@@ -18,6 +18,7 @@ import { ytThumb } from "@/lib/fitness/youtube";
 import { forSex } from "@/lib/fitness/library";
 import { FEELS, PARTS, cheerOf, clockText, cleanRes, isTimed, restAfter, itemLine, itemMore, resRows, setTimeText, statusOf, STATUS, targetFor } from "@/lib/fitness/model";
 import { todayStr, when } from "@/lib/utils/format";
+import { t as tr } from "@/lib/i18n";
 
 // Fitness planının ekranında (AddSheet): antrenman. Her hareketin setleri tek tek işaretlenir (yapılan tekrar, kilo, süre);
 // önerilen değer hazır gelir (geçen sefer bütün setler tamamsa biraz artırılmış; targetFor). Set işaretlenince dinlenme sayacı.
@@ -148,7 +149,7 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
     setRest(null);
     setGuide(false);
     setEdit(false);
-    toast(stv === "done" ? "Antrenman kaydedildi" : "Atlandı olarak işaretlendi");
+    toast(stv === "done" ? tr("Antrenman kaydedildi") : tr("Atlandı olarak işaretlendi"));
   }
 
   const done = sets.reduce((t, s) => t + s.filter((x) => x.ok).length, 0);
@@ -168,15 +169,15 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
     }
     return null;
   })();
-  const name = fit.name || String(rec.title || "").replace(/^Fitness · /, "") || "Antrenman";
+  const name = fit.name || String(rec.title || "").replace(/^Fitness · /, "") || tr("Antrenman");
   const startBar = (
     <>
       <button type="button" onClick={() => setGuide(true)} data-press className="btn btn-primary h-14 w-full">
-        {done ? "Kaldığın yerden devam et" : "Antrenmana başla"}
+        {done ? tr("Kaldığın yerden devam et") : tr("Antrenmana başla")}
       </button>
       {done > 0 && (
         <button type="button" onClick={restart} data-press className="btn btn-text btn-sm w-full text-acc">
-          Baştan başlat
+          {tr("Baştan başlat")}
         </button>
       )}
     </>
@@ -193,12 +194,12 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
           <div className="flex flex-wrap items-center gap-1.5 text-[0.75rem] font-semibold">
             <span className="rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">{when(rec)}</span>
             {rec.place && <span className="max-w-full truncate rounded-full bg-white/15 px-2.5 py-1 backdrop-blur">{rec.place}</span>}
-            {st === "missed" && <span className="rounded-full bg-rec px-2.5 py-1">Günü geçti</span>}
+            {st === "missed" && <span className="rounded-full bg-rec px-2.5 py-1">{tr("Günü geçti")}</span>}
           </div>
           <h3 className="mt-2 text-[1.75rem] font-semibold leading-tight tracking-tight">{name}</h3>
           {items.length > 0 && (
             <p className="mt-0.5 truncate text-[0.875rem] text-white/85">
-              {allDone ? "Bütün setler yapıldı" : done && next ? `Sıradaki: ${items[next.i]?.name} · ${next.k + 1}. set` : `İlk hareket: ${items[0].name}`}
+              {allDone ? tr("Bütün setler yapıldı") : done && next ? tr("Sıradaki: {n} · {m}. set", { n: items[next.i]?.name, m: next.k + 1 }) : tr("İlk hareket: {n}", { n: items[0].name })}
             </p>
           )}
         </div>
@@ -207,7 +208,7 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
       {done > 0 ? (
         <section className={`${box} mt-2.5 px-4 py-3`}>
           <div className="flex justify-between text-[0.8125rem] font-semibold">
-            <span>{allDone ? "Bütün setler yapıldı" : "Devam ediyor"}</span>
+            <span>{allDone ? tr("Bütün setler yapıldı") : tr("Devam ediyor")}</span>
             <span className="tabular-nums text-mut">
               {done} / {total} set
             </span>
@@ -229,7 +230,7 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
               </div>
             ))}
           </div>
-          {total > 0 && <p className="border-t border-line px-4 py-2.5 text-center text-[0.875rem] text-fg2">{cheerOf(rec.date)}</p>}
+          {total > 0 && <p className="border-t border-line px-4 py-2.5 text-center text-[0.875rem] text-fg2">{tr(cheerOf(rec.date))}</p>}
         </section>
       )}
       {guide && (
@@ -252,12 +253,12 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
       {/* Bitirme: yalnız bütün setler yapılınca (adım adım ekranda bitirmeyen sporcu buradan bitirir) */}
       {allDone && (
         <section className={`${box} mt-3 p-4`}>
-          <b className="block text-[1rem] font-semibold">Tebrikler, hepsi tamam</b>
-          <small className="mt-2 block text-[0.8125rem] font-semibold text-mut">Nasıl geçti?</small>
+          <b className="block text-[1rem] font-semibold">{tr("Tebrikler, hepsi tamam")}</b>
+          <small className="mt-2 block text-[0.8125rem] font-semibold text-mut">{tr("Nasıl geçti?")}</small>
           <div className="mt-1.5 flex gap-1.5">
             {FEELS.map(([k, l]) => (
               <button key={k} type="button" aria-pressed={feel === k} onClick={() => setFeel(feel === k ? 0 : k)} className={`h-11 flex-1 rounded-xl text-[0.875rem] font-semibold ${feel === k ? "bg-acc text-white" : "bg-bg"}`}>
-                {l}
+                {tr(l)}
               </button>
             ))}
           </div>
@@ -265,19 +266,19 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
             <div className="mt-2 flex gap-2">
               {!lock && (
                 <label className="flex w-24 shrink-0 items-center gap-1 rounded-xl bg-bg pr-3">
-                  <input inputMode="numeric" value={mins} onChange={(e) => setMins(n(e.target.value))} aria-label="Süre" className="h-10 w-full min-w-0 bg-transparent px-3 text-[0.9375rem] tabular-nums outline-none" />
-                  <span className="text-[0.8125rem] text-mut">dk</span>
+                  <input inputMode="numeric" value={mins} onChange={(e) => setMins(n(e.target.value))} aria-label={tr("Süre")} className="h-10 w-full min-w-0 bg-transparent px-3 text-[0.9375rem] tabular-nums outline-none" />
+                  <span className="text-[0.8125rem] text-mut">{tr("dk")}</span>
                 </label>
               )}
-              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Not (isteğe bağlı)" className="h-10 w-full min-w-0 rounded-xl bg-bg px-3 text-[0.9375rem] outline-none" />
+              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("Not (isteğe bağlı)")} className="h-10 w-full min-w-0 rounded-xl bg-bg px-3 text-[0.9375rem] outline-none" />
             </div>
           ) : (
             <button type="button" onClick={() => setExtra(true)} data-press className="btn btn-text btn-sm mt-2 text-acc">
-              {lock ? "+ Not ekle" : "+ Süre ve not ekle"}
+              {lock ? tr("+ Not ekle") : tr("+ Süre ve not ekle")}
             </button>
           )}
           <button type="button" onClick={() => finish("done")} data-press className="btn btn-primary mt-3 w-full">
-            Antrenmanı bitir
+            {tr("Antrenmanı bitir")}
           </button>
         </section>
       )}
@@ -286,7 +287,7 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
       {items.length > 0 &&
         partsOf(items).map(([label, idx]) => (
           <div key={label || "all"}>
-            <p className={`px-1 font-semibold text-mut ${bare ? "mt-4 text-[1rem]" : "mt-5 text-[0.9375rem]"}`}>{label || (bare ? "Hareketler" : "Bu antrenmanda")}</p>
+            <p className={`px-1 font-semibold text-mut ${bare ? "mt-4 text-[1rem]" : "mt-5 text-[0.9375rem]"}`}>{tr(label) || (bare ? tr("Hareketler") : tr("Bu antrenmanda"))}</p>
             <ul className={`${box} mt-2 divide-y divide-line`}>
               {idx.map((i) => {
             const it = items[i];
@@ -311,7 +312,7 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
                   <span className="min-w-0 flex-1">
                     <b className={`block truncate font-semibold ${bare ? "text-[1.0625rem]" : "text-[0.9375rem]"} ${all ? "text-mut" : ""}`}>{it.name}</b>
                     <small className={`block truncate text-mut ${bare ? "text-[0.9375rem]" : "text-[0.8125rem]"}`}>
-                      {itemLine(it)}
+                      {itemLine(it, tr)}
                       {t.up && <span className="ml-1 font-semibold text-acc">↑</span>}
                     </small>
                   </span>
@@ -324,10 +325,10 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
                 {on && (
                   <div className="px-4 pb-4">
                     {ex?.how && <p className="text-[0.8125rem] leading-snug text-mut">{ex.how}</p>}
-                    {itemMore(it) && <p className="mt-1 text-[0.8125rem] leading-snug text-mut">{itemMore(it)}</p>}
+                    {itemMore(it, tr) && <p className="mt-1 text-[0.8125rem] leading-snug text-mut">{itemMore(it, tr)}</p>}
                     {it.note && <p className="mt-1 text-[0.875rem] leading-snug">{it.note}</p>}
                     {it.alt && <p className="mt-1 text-[0.8125rem] leading-snug text-mut">Kolay seçenek: {it.alt}</p>}
-                    {t.up && <p className="mt-1 text-[0.75rem] font-semibold text-acc">↑ geçen sefere göre artırıldı</p>}
+                    {t.up && <p className="mt-1 text-[0.75rem] font-semibold text-acc">{tr("↑ geçen sefere göre artırıldı")}</p>}
                     <MediaShow media={it.media} className="mt-2" />
                     <YtPlayer yt={it.yt} className="mt-2" />
                     <div className="mt-2 space-y-1.5">
@@ -343,8 +344,8 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
                               </label>
                               {it.kind === "reps" && (
                                 <label className="flex min-w-0 flex-1 items-center gap-1">
-                                  <input inputMode="decimal" aria-label="kilo" value={x.kg} onChange={(e) => setVal(i, k, "kg", e.target.value)} placeholder="–" className={inp} />
-                                  <span className="w-5 shrink-0 text-[0.75rem] text-mut">kg</span>
+                                  <input inputMode="decimal" aria-label={tr("kilo")} value={x.kg} onChange={(e) => setVal(i, k, "kg", e.target.value)} placeholder="–" className={inp} />
+                                  <span className="w-5 shrink-0 text-[0.75rem] text-mut">{tr("kg")}</span>
                                 </label>
                               )}
                             </>
@@ -354,12 +355,12 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
                             </span>
                           ) : (
                             <button type="button" onClick={() => setCell(`${i}-${k}`)} className={`h-9 min-w-0 flex-1 truncate rounded-lg px-2 text-left text-[0.9375rem] tabular-nums ${x.ok ? "text-mut" : ""}`}>
-                              {[x[key] ? `${x[key]} ${unit}` : "", x.kg ? `${String(x.kg).replace(".", ",")} kg` : ""].filter(Boolean).join(" · ") || "Değer yaz"}
+                              {[x[key] ? `${x[key]} ${unit}` : "", x.kg ? `${String(x.kg).replace(".", ",")} kg` : ""].filter(Boolean).join(" · ") || tr("Değer yaz")}
                             </button>
                           )}
                           <button
                             type="button"
-                            aria-label={x.ok ? "Yapılmadı" : isTimed(it) ? "Süreyi başlat" : "Yapıldı"}
+                            aria-label={x.ok ? tr("Yapılmadı") : isTimed(it) ? tr("Süreyi başlat") : tr("Yapıldı")}
                             aria-pressed={x.ok}
                             onClick={() => {
                               setCell("");
@@ -374,13 +375,13 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
                             <Icon name={!x.ok && isTimed(it) ? "clock" : "check"} className={`size-4 ${!x.ok && isTimed(it) ? "text-mut" : ""}`} />
                           </button>
                         </div>
-                        {setTimeText(it, x) && <small className={`ml-11 block text-[0.75rem] ${x.full ? "text-acc" : "text-rec"}`}>{setTimeText(it, x)}</small>}
+                        {setTimeText(it, x, tr) && <small className={`ml-11 block text-[0.75rem] ${x.full ? "text-acc" : "text-rec"}`}>{setTimeText(it, x, tr)}</small>}
                         </div>
                       ))}
                     </div>
                     {!lock && (
                       <button type="button" onClick={() => addSet(i)} data-press className="btn btn-text btn-sm mt-1.5 text-acc">
-                        + Set
+                        {tr("+ Set")}
                       </button>
                     )}
                   </div>
@@ -405,14 +406,14 @@ export function FitWorkout({ rec, by, hero = false, bare = false, dock = null })
             +15
           </button>
           <button type="button" onClick={() => setRest(null)} className="rounded-full bg-white/15 px-3 py-1.5 text-[0.8125rem] font-semibold">
-            Geç
+            {tr("Geç")}
           </button>
         </div>
       )}
 
       {!allDone && total > 0 && (
         <button type="button" onClick={() => finish("skip")} data-press className="btn btn-text btn-sm mt-4 w-full text-mut">
-          Bugün yapamayacağım
+          {tr("Bugün yapamayacağım")}
         </button>
       )}
 
@@ -431,12 +432,12 @@ function ResultCard({ rec, fit, hero, onEdit }) {
   const r = fit.res;
   const ok = r.st === "done";
   const { rows, done, total, active } = resRows(fit);
-  const feel = r.feel && FEELS.find(([k]) => k === r.feel)?.[1];
-  const time = r.min ? `${r.min} dk` : active ? clockText(active) : "";
+  const feel = r.feel && tr(FEELS.find(([k]) => k === r.feel)?.[1] || "");
+  const time = r.min ? tr("{n} dk", { n: r.min }) : active ? clockText(active) : "";
   const stats = [
-    ["Süre", time || "–"],
+    [tr("Süre"), time || "–"],
     ["Set", `${done}/${total}`],
-    ["Nasıl geçti", feel || "–"],
+    [tr("Nasıl geçti"), feel || "–"],
   ];
   return (
     <div className={`${box} ${hero ? "" : "mt-3"} overflow-hidden`}>
@@ -444,10 +445,10 @@ function ResultCard({ rec, fit, hero, onEdit }) {
         <div className="flex items-center justify-between gap-2">
           <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.75rem] font-bold ${ok ? "bg-acc/10 text-acc" : "bg-rec/10 text-rec"}`}>
             {ok && <Icon name="check" className="size-3.5" />}
-            {STATUS[r.st]}
+            {tr(STATUS[r.st])}
           </span>
           <Link href="/fitness" className="text-[0.8125rem] font-semibold text-acc">
-            Fitness
+            {tr("Fitness")}
           </Link>
         </div>
         {hero && <h3 className="mt-2 text-[1.25rem] font-bold leading-snug">{fit.name || String(rec.title || "").replace(/^Fitness · /, "")}</h3>}
@@ -487,7 +488,7 @@ function ResultCard({ rec, fit, hero, onEdit }) {
       {r.note && <p className="border-t border-line/60 px-4 py-2.5 text-[0.875rem] text-mut">{r.note}</p>}
       <div className="px-4 pb-4 pt-1">
         <button type="button" onClick={onEdit} data-press className="btn btn-secondary btn-sm w-full">
-          Düzenle
+          {tr("Düzenle")}
         </button>
       </div>
     </div>

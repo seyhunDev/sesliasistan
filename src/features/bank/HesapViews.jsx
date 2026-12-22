@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { amt, byMonth, monthText, para } from "@/lib/hesapRows";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Hesaplar sekmelerinin ortak parçaları (Seyhun 2026-10-17, "sade, kullanışlı"): her sekme tek liste, aylara göre;
-// satır = solda başlık + gün · açıklama, sağda tutar + durum; dokununca ayrıntı penceresi. Ekleme düğmesi alt çubuğun üstünde.
+// satır = solda başlık + gün · açıklama, sağda tutar + durum; dokununca ayrıntı penceresi. Ekleme düğmesi başlıkta (ortak AddButton).
 // Yeni tasarım (2026-11-03): liste kartı ve bölüm başlığı ortak listeyle (Row.jsx RowList / ListHead) aynı görünür
 export const card = "overflow-hidden rounded-[1.25rem] border border-line bg-card";
 export const head = "mb-1.5 flex items-baseline gap-2 px-1 text-[0.8125rem] font-bold tracking-[.04em] text-mut";
-const up = (t) => String(t || "").toLocaleUpperCase("tr-TR");
+const up = (t) => String(t || "").toLocaleUpperCase(locale());
 
 // Aylara bölünmüş tek liste; ilk `step` satır, "Daha fazla göster" ile devamı
 export function MonthList({ rows, step = 30, empty }) {
@@ -26,7 +27,7 @@ export function MonthList({ rows, step = 30, empty }) {
       {groups.map((g) => (
         <section key={g.ym}>
           <h3 className={head}>
-            <span className="min-w-0 flex-1 truncate">{up(monthText(g.ym))}</span>
+            <span className="min-w-0 flex-1 truncate">{up(g.ym ? monthText(g.ym, locale()) : tr("Tarihsiz"))}</span>
             <span className="shrink-0 font-semibold tracking-normal tabular-nums">{[g.in > 0 && `+${para(g.in)}`, g.out > 0 && `−${para(g.out)}`].filter(Boolean).join(" · ")}</span>
           </h3>
           <ul className={`${card} divide-y divide-line`}>
@@ -38,7 +39,7 @@ export function MonthList({ rows, step = 30, empty }) {
       ))}
       {rows.length > max && (
         <button type="button" onClick={() => setMax((n) => n + 50)} className={`${card} h-11 w-full text-[0.875rem] font-semibold text-acc`}>
-          Daha fazla göster
+          {tr("Daha fazla göster")}
         </button>
       )}
     </div>
@@ -51,17 +52,17 @@ export function Line({ title, sub, amount, status, warn, done, onClick, action }
     <li className="flex items-center">
       <button type="button" onClick={onClick} data-press="row" className="flex min-h-[3.5rem] min-w-0 flex-1 items-center gap-3 px-3.5 py-2.5 text-left">
         <span className="min-w-0 flex-1">
-          <b className={`block truncate text-[0.9375rem] font-semibold ${done ? "text-mut line-through" : ""}`}>{title || "İsimsiz"}</b>
+          <b className={`block truncate text-[0.9375rem] font-semibold ${done ? "text-mut line-through" : ""}`}>{title || tr("İsimsiz")}</b>
           {sub && <small className="block truncate text-[0.8125rem] text-mut">{sub}</small>}
         </span>
         <span className="shrink-0 text-right">
           <span className={`block text-[0.9375rem] font-bold tabular-nums ${amount > 0 ? "text-ok" : ""}`}>{amt(amount)}</span>
-          {status && <small className={`block max-w-[7.5rem] truncate text-[0.75rem] ${warn ? "font-semibold text-warn" : "text-mut"}`}>{status}</small>}
+          {status && <small className={`block max-w-[7.5rem] truncate text-[0.75rem] ${warn ? "font-semibold text-warn" : "text-mut"}`}>{tr(status)}</small>}
         </span>
       </button>
       {action && (
         <button type="button" onClick={action.onClick} data-press className="btn btn-secondary btn-sm mr-3 shrink-0">
-          {action.label}
+          {tr(action.label)}
         </button>
       )}
     </li>
@@ -74,7 +75,7 @@ export function Group({ title, total, rows, className = "" }) {
   return (
     <section className={className}>
       <h3 className={head}>
-        <span className="min-w-0 flex-1 truncate">{up(title)}</span>
+        <span className="min-w-0 flex-1 truncate">{up(tr(title))}</span>
         {total ? <span className="shrink-0 font-semibold tracking-normal tabular-nums">{para(total)} ₺</span> : null}
       </h3>
       <ul className={`${card} divide-y divide-line`}>
@@ -94,9 +95,9 @@ export function Fold({ title, rows, children }) {
     <section className="mt-6">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} data-press="row" className={`${head} w-full text-left`}>
         <span className="min-w-0 flex-1 truncate">
-          {up(title)} <span className="font-semibold tabular-nums">{rows.length}</span>
+          {up(tr(title))} <span className="font-semibold tabular-nums">{rows.length}</span>
         </span>
-        <span className="shrink-0 font-semibold tracking-normal text-acc">{open ? "Gizle" : "Göster"}</span>
+        <span className="shrink-0 font-semibold tracking-normal text-acc">{open ? tr("Gizle") : tr("Göster")}</span>
       </button>
       {open && (
         <ul className={`${card} divide-y divide-line`}>
@@ -110,17 +111,6 @@ export function Fold({ title, rows, children }) {
   );
 }
 
-// Sekmenin tek ekleme düğmesi: alt çubuğun hemen üstünde sabit (globals.css body[data-dock] .fixed[data-pagebar])
-export function AddBar({ label, onClick }) {
-  return (
-    <div data-pagebar="" className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-bg via-bg to-transparent px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-6">
-      <button type="button" onClick={onClick} data-press className="btn btn-primary mx-auto flex w-full max-w-[26.25rem]">
-        {label}
-      </button>
-    </div>
-  );
-}
-
 // Ne ekleneceğini seçme penceresi: [[etiket, iş], …]
 export function Choose({ open, onClose, title, options }) {
   return (
@@ -128,7 +118,7 @@ export function Choose({ open, onClose, title, options }) {
       <div className="space-y-2 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {(options || []).map(([label, fn]) => (
           <button key={label} type="button" onClick={() => (onClose(), fn())} data-press className="btn btn-secondary w-full">
-            {label}
+            {tr(label)}
           </button>
         ))}
       </div>

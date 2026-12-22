@@ -29,7 +29,8 @@ export const canliDay = (data, ms = Date.now()) => (data?.see && data.see > trDa
 
 // O günün yarışı (Seyhun 2026-11-19 Bilgi Yönet ve sporcu ekranı): canlı ekranı açık yarışlardan bugün süren, yoksa en yakını; veri /api/canli
 // (herkese açık, sunucu okur; sporcu ekranı girişsiz). ms aralıkla tazelenir, sekme gizliyken sormaz
-export function useCanliRace(on = true, ms = 60e3) {
+// want: belli bir yarış (Yönet yarış detayından ?yaris= ile açılınca); yoksa bugünün yarışı
+export function useCanliRace(on = true, ms = 60e3, want = "") {
   const [st, setSt] = useState({ id: "", data: null });
   const [n, setN] = useState(0);
   const reload = useCallback(() => setN((x) => x + 1), []);
@@ -37,7 +38,7 @@ export function useCanliRace(on = true, ms = 60e3) {
     if (!on) return undefined;
     let live = true;
     let t = 0;
-    let id = "";
+    let id = want || "";
     const load = async () => {
       clearTimeout(t);
       try {
@@ -61,7 +62,7 @@ export function useCanliRace(on = true, ms = 60e3) {
       live = false;
       clearTimeout(t);
     };
-  }, [on, ms, n]);
+  }, [on, ms, n, want]);
   return { ...st, reload };
 }
 

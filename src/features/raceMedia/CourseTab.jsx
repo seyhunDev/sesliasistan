@@ -14,6 +14,7 @@ import { CompassSight, askCompass } from "./CompassSight";
 import { angDiff, compassReader } from "@/lib/compass";
 import { startCompass } from "@/lib/nativeIos";
 import { setCourseView } from "./courseView";
+import { t as tr } from "@/lib/i18n";
 
 // Parkur sekmesi (Seyhun 2026-10-28): üstte rota kartı (lib/courseCard.js, komitenin ekseni yukarıda; harita kaldırıldı).
 // Ekleme yalnız "Yön ekle" ve "Pusula" (2026-10-29: "burada" düğmeleri ve söyle/yaz kutusu kaldırıldı, sonra asistanla yapılacak).
@@ -95,7 +96,7 @@ export function CourseTab({ orgId, race, day, wind = [], onDropWind, onDay, wx =
     fromShared.current = false;
     saveCourse(orgId, race.id, day, next).catch(() => toast("Kaydedilemedi, interneti kontrol et"));
     share(next);
-    if (undoText) toast(undoText, { action: { label: "Geri al", onClick: () => (setC(before), saveCourse(orgId, race.id, day, before).catch(() => {}), share(before)) } });
+    if (undoText) toast(undoText, { action: { label: tr("Geri al"), onClick: () => (setC(before), saveCourse(orgId, race.id, day, before).catch(() => {}), share(before)) } });
   };
   const addObs = (o) => {
     const x = cleanObs({ ...o, at: new Date().toISOString(), ...(o.lat == null && here && o.kind === "wind" && !o.spot && (o.by || "ben") === "ben" ? { lat: here.lat, lon: here.lon } : {}) });
@@ -119,7 +120,7 @@ export function CourseTab({ orgId, race, day, wind = [], onDropWind, onDay, wx =
           kart kutusuz ve büyük; altında iki ince çerçeveli düğme; Özet ve Ölçümler aynı hizada ince çizgili liste (ad · açıklama · değer) */}
       {wx && <RaceWx r={race} pinned={day} onDay={onDay} />}
       {types && (
-        <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label="Parkur türü">
+        <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label={tr("Parkur türü")}>
           {Object.entries(CARD_TYPES).map(([k, l]) => {
             const on = cardType(selCard(c)) === k;
             return (
@@ -132,42 +133,42 @@ export function CourseTab({ orgId, race, day, wind = [], onDropWind, onDay, wx =
       )}
       <div className={`-mx-2 ${wx ? "mt-4" : "mt-2"}`}>
         {kart ? (
-          <div aria-label="Rota kartı" role="img" dangerouslySetInnerHTML={{ __html: kart }} />
+          <div aria-label={tr("Rota kartı")} role="img" dangerouslySetInnerHTML={{ __html: kart }} />
         ) : (
-          <p className="px-4 py-16 text-center text-[0.9375rem] text-white/60">Rüzgârı ya da parkur eksenini ekle, kart çizilsin</p>
+          <p className="px-4 py-16 text-center text-[0.9375rem] text-white/60">{tr("Rüzgârı ya da parkur eksenini ekle, kart çizilsin")}</p>
         )}
       </div>
       {big && kart && (
         <button type="button" onClick={() => setFull(true)} data-press className="btn btn-primary mt-3 w-full">
-          Büyük göster
+          {tr("Büyük göster")}
         </button>
       )}
       {full && kart && (
-        <button type="button" aria-label="Kapat" onClick={() => setFull(false)} className="fixed inset-0 z-[60] grid place-items-center bg-[#0b1626] p-4">
+        <button type="button" aria-label={tr("Kapat")} onClick={() => setFull(false)} className="fixed inset-0 z-[60] grid place-items-center bg-[#0b1626] p-4">
           <span className="block w-full max-w-[60rem]" dangerouslySetInnerHTML={{ __html: kart }} />
         </button>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2.5">
-        <button type="button" data-press onClick={() => setAdd({})} className="btn btn-secondary">Yön ekle</button>
-        <button type="button" data-press onClick={async () => ((await askCompass()) ? setSight(true) : toast("Pusula izni verilmedi"))} className="btn btn-secondary">Pusula</button>
+        <button type="button" data-press onClick={() => setAdd({})} className="btn btn-secondary">{tr("Yön ekle")}</button>
+        <button type="button" data-press onClick={async () => ((await askCompass()) ? setSight(true) : toast("Pusula izni verilmedi"))} className="btn btn-secondary">{tr("Pusula")}</button>
       </div>
       {trend && (
-        <section className="mt-7" aria-label="Özet">
-          <h3 className={secHead}>Özet</h3>
+        <section className="mt-7" aria-label={tr("Özet")}>
+          <h3 className={secHead}>{tr("Özet")}</h3>
           <ul className={list}>
-            {Math.abs(trend.deg) >= 3 && <Line name={`Rüzgâr ${trend.deg > 0 ? "sağa" : "sola"} dönüyor`} sub={`${degText(trend.from)} → ${degText(trend.to)}`} value={`${trend.deg > 0 ? "+" : "−"}${Math.abs(trend.deg)}°`} acc />}
-            {trend.kn !== null && Math.abs(trend.kn) >= 1 && <Line name={`Rüzgâr ${trend.kn > 0 ? "artıyor" : "düşüyor"}`} sub={`${trend.from.kn} → ${trend.to.kn} kn`} value={`${trend.kn > 0 ? "+" : "−"}${String(Math.abs(trend.kn)).replace(".", ",")} kn`} />}
+            {Math.abs(trend.deg) >= 3 && <Line name={tr("Rüzgâr {n} dönüyor", { n: trend.deg > 0 ? tr("sağa") : tr("sola") })} sub={`${degText(trend.from)} → ${degText(trend.to)}`} value={`${trend.deg > 0 ? "+" : "−"}${Math.abs(trend.deg)}°`} acc />}
+            {trend.kn !== null && Math.abs(trend.kn) >= 1 && <Line name={tr("Rüzgâr {n}", { n: trend.kn > 0 ? tr("artıyor") : tr("düşüyor") })} sub={tr("{n} → {m} kn", { n: trend.from.kn, m: trend.to.kn })} value={`${trend.kn > 0 ? "+" : "−"}${String(Math.abs(trend.kn)).replace(".", ",")} kn`} />}
             {Math.abs(trend.deg) < 3 && (trend.kn === null || Math.abs(trend.kn) < 1) && <Line name="Rüzgâr sabit" />}
           </ul>
         </section>
       )}
-      <section className="mt-7" aria-label="Ölçümler">
+      <section className="mt-7" aria-label={tr("Ölçümler")}>
         <h3 className={secHead}>
-          Ölçümler
+          {tr("Ölçümler")}
           {all.obs.length > 0 && <span className="tabular-nums text-white/45">{all.obs.length}</span>}
         </h3>
         <ul className={list}>
-          {!all.obs.length && <li className="py-3 text-[0.9375rem] text-white/55">Henüz ölçüm yok</li>}
+          {!all.obs.length && <li className="py-3 text-[0.9375rem] text-white/55">{tr("Henüz ölçüm yok")}</li>}
           {[...all.obs].reverse().map((o) => (
             <li key={o.id}>
               <button type="button" onClick={() => setOpen(o)} data-press="row" className="w-full text-left">
@@ -185,7 +186,7 @@ export function CourseTab({ orgId, race, day, wind = [], onDropWind, onDay, wx =
           <div className="pb-2">
             <p className="text-[2.25rem] font-bold tabular-nums">{obsValue(open)}</p>
             <p className="text-[0.875rem] text-mut">{BY[open.by]} · {hm(open.at)}</p>
-            <Button variant="danger" className="mt-4" onClick={() => (open.live ? onDropWind?.(open.at) : save({ ...latest.current, obs: latest.current.obs.filter((x) => x.id !== open.id) }, "Ölçüm silindi"), setOpen(null))}>Sil</Button>
+            <Button variant="danger" className="mt-4" onClick={() => (open.live ? onDropWind?.(open.at) : save({ ...latest.current, obs: latest.current.obs.filter((x) => x.id !== open.id) }, "Ölçüm silindi"), setOpen(null))}>{tr("Sil")}</Button>
           </div>
         )}
       </Sheet>
@@ -283,7 +284,7 @@ function Dial({ deg, live, onDeg, className = "" }) {
       <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
         <div>
           <b className="block text-[2.375rem] font-bold leading-none tracking-[-.03em] tabular-nums">{deg}°</b>
-          <span className="mt-1 block text-[0.875rem] font-semibold text-mut">{dirOf(deg)}{live ? " · canlı" : ""}</span>
+          <span className="mt-1 block text-[0.875rem] font-semibold text-mut">{dirOf(deg)}{live ? tr(" · canlı") : ""}</span>
         </div>
       </div>
     </div>
@@ -310,7 +311,7 @@ function AddBody({ at, c, onAdd, pick0 = 0, onVoice = null }) {
   const use = () => (live !== null && setDeg(live), setComp(false));
   const row = (name, val, minus, plus, off = false) => (
     <div className="flex h-14 items-center border-t border-line pl-3.5 pr-1.5 first:border-t-0">
-      <span className="flex-1 text-[0.9375rem] font-semibold text-fg2">{name}</span>
+      <span className="flex-1 text-[0.9375rem] font-semibold text-fg2">{tr(name)}</span>
       <button type="button" aria-label={`${name} azalt`} onClick={minus} data-press className={`${step} w-11`}>−</button>
       <b className={`min-w-[5.5rem] text-center tabular-nums ${off ? "text-[0.9375rem] font-semibold text-mut" : "text-[1.375rem] font-bold"}`}>{val}</b>
       <button type="button" aria-label={`${name} artır`} onClick={plus} data-press className={`${step} w-11`}>+</button>
@@ -319,11 +320,11 @@ function AddBody({ at, c, onAdd, pick0 = 0, onVoice = null }) {
   const tool = "btn btn-secondary text-[0.9375rem]";
   const tools = onVoice ? (
     <div className="grid grid-cols-2 gap-1.5">
-      <button type="button" onClick={openComp} data-press className={tool}>Pusula</button>
-      <button type="button" onClick={onVoice} data-press className={tool}>Sesle</button>
+      <button type="button" onClick={openComp} data-press className={tool}>{tr("Pusula")}</button>
+      <button type="button" onClick={onVoice} data-press className={tool}>{tr("Sesle")}</button>
     </div>
   ) : (
-    <button type="button" onClick={openComp} data-press className={tool}>Pusula</button>
+    <button type="button" onClick={openComp} data-press className={tool}>{tr("Pusula")}</button>
   );
   const out = { kind, ref, deg, by, kn: wind ? kn : null, ...(wind && gust !== null && gust > kn ? { gust } : {}), ...(wind && span ? { range: [deg, norm(deg + span)] } : {}), ...(at?.lat != null ? { lat: at.lat, lon: at.lon } : {}) };
   return (
@@ -331,7 +332,7 @@ function AddBody({ at, c, onAdd, pick0 = 0, onVoice = null }) {
       <div className="grid grid-cols-4 gap-1.5">
         {PICKS.map(([, , l], i) => (
           <button key={l} type="button" aria-pressed={pick === i} onClick={() => (setPick(i), setDeg(lastOf(PICKS[i][0])?.deg ?? deg))} className={tile(pick === i)}>
-            {SHORT[l] || l}
+            {tr(SHORT[l] || l)}
           </button>
         ))}
       </div>
@@ -342,10 +343,10 @@ function AddBody({ at, c, onAdd, pick0 = 0, onVoice = null }) {
             {comp ? (
               <>
                 <button type="button" onClick={use} disabled={live === null} data-press className="btn btn-primary h-14 flex-col gap-0.5">
-                  <b className="text-[0.9375rem]">Bunu kullan</b>
-                  <small className="text-[0.75rem] font-semibold opacity-80">{live === null ? "Pusula okunuyor" : `Pusula · ${live}°`}</small>
+                  <b className="text-[0.9375rem]">{tr("Bunu kullan")}</b>
+                  <small className="text-[0.75rem] font-semibold opacity-80">{live === null ? tr("Pusula okunuyor") : tr("Pusula · {n}°", { n: live })}</small>
                 </button>
-                <button type="button" onClick={() => (setComp(false), setSight(true))} data-press className="btn btn-secondary text-[0.875rem]">Kamerayla nişan al</button>
+                <button type="button" onClick={() => (setComp(false), setSight(true))} data-press className="btn btn-secondary text-[0.875rem]">{tr("Kamerayla nişan al")}</button>
               </>
             ) : (
               <>
@@ -362,9 +363,9 @@ function AddBody({ at, c, onAdd, pick0 = 0, onVoice = null }) {
         <div className="min-w-0">
           {wind && (
             <div className="mt-4 overflow-hidden rounded-2xl bg-bg/60">
-              {row("Hız", `${kn} kn`, () => setKn((v) => Math.max(0, v - 1)), () => setKn((v) => Math.min(60, v + 1)))}
-              {row("Sağanak", gust === null ? "Yok" : `${gust} kn`, () => setGust((v) => (v === null || v - 1 <= kn ? null : v - 1)), () => setGust((v) => Math.min(60, v === null ? kn + 4 : v + 1)), gust === null)}
-              {row("Aralık", span ? `${deg}–${norm(deg + span)}°` : "Yok", () => setSpan((v) => Math.max(0, v - 5)), () => setSpan((v) => Math.min(90, v + 5)), !span)}
+              {row("Hız", tr("{n} kn", { n: kn }), () => setKn((v) => Math.max(0, v - 1)), () => setKn((v) => Math.min(60, v + 1)))}
+              {row("Sağanak", gust === null ? tr("Yok") : tr("{n} kn", { n: gust }), () => setGust((v) => (v === null || v - 1 <= kn ? null : v - 1)), () => setGust((v) => Math.min(60, v === null ? kn + 4 : v + 1)), gust === null)}
+              {row("Aralık", span ? `${deg}–${norm(deg + span)}°` : tr("Yok"), () => setSpan((v) => Math.max(0, v - 5)), () => setSpan((v) => Math.min(90, v + 5)), !span)}
             </div>
           )}
           <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-bg/60 p-1">
@@ -375,7 +376,7 @@ function AddBody({ at, c, onAdd, pick0 = 0, onVoice = null }) {
         </div>
       </div>
       <Button className="mt-4 h-14 w-full" disabled={comp} onClick={() => onAdd(out)}>
-        {`Ekle · ${dirOf(deg)} ${span && wind ? `${deg}–${norm(deg + span)}` : deg}°${wind ? ` · ${kn} kn` : ""}`}
+        {`${tr("Ekle")} · ${dirOf(deg)} ${span && wind ? `${deg}–${norm(deg + span)}` : deg}°${wind ? ` · ${kn} kn` : ""}`}
       </Button>
       <CompassSight open={sight} onClose={() => setSight(false)} onAdd={(o) => (setDeg(o.deg), setSight(false))} />
     </div>

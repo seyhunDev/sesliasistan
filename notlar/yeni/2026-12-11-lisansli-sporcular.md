@@ -1,0 +1,2 @@
+## Nerede kaldım
+- Sporcular sayfasında "Kulübünün sporcuları" yazısı "Lisanslı sporcular" oldu (Seyhun: "oraya lisanslı sporcular yazalım, onları listeden aldık, lisansları var"; telefonda denenmedi): ana hesaptaki düğme, açılan pencerenin başlığı ve çalışan hesabındaki liste başlığı (`KulupSporcu`, `KulupListe`, src/features/havuz/KulupSporcu.jsx). Sayı aynı kaynaktan: havuzdaki (yarış listelerinden gelen) kulüp sporcuları; düğmede henüz listene eklenmemiş olanlar, çalışan listesinde hepsi. Yalnız yazı değişti, veri ve kural değişikliği yok.

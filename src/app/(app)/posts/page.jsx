@@ -12,9 +12,12 @@ import { PostList } from "@/features/posts/PostList";
 import { archivePost, loadPosts, postsNow } from "@/features/posts/posts";
 import { useToast } from "@/components/ui/ToastProvider";
 import { saveSum } from "@/lib/homeTiles";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Instagram gönderileri (yeni tasarım, 2026-11-03): görsel + açıklama hazırla, kaydet, paylaş (yalnız ana hesap)
 export default function PostsPage() {
+  useT();
   const { profile } = useAuth();
   const router = useRouter();
   const owner = !!profile && profile.role !== "staff";
@@ -43,7 +46,7 @@ function Posts({ orgId }) {
         setPosts(list);
         sum(list);
       },
-      (e) => (setPosts((l) => l || []), setError(e?.message || "Gönderiler alınamadı.")),
+      (e) => (setPosts((l) => l || []), setError(e?.message || tr("Gönderiler alınamadı."))),
     );
   }, [orgId]);
 
@@ -56,11 +59,11 @@ function Posts({ orgId }) {
     sum(next);
     try {
       await archivePost(orgId, p.id, !p.archived);
-      toast(p.archived ? "Arşivden çıkarıldı" : "Arşive kaldırıldı");
+      toast(p.archived ? tr("Arşivden çıkarıldı") : tr("Arşive kaldırıldı"));
     } catch {
       setPosts(posts);
       sum(posts);
-      toast(p.archived ? "Arşivden çıkarılamadı" : "Arşive kaldırılamadı");
+      toast(p.archived ? tr("Arşivden çıkarılamadı") : tr("Arşive kaldırılamadı"));
     }
   };
 
@@ -68,17 +71,17 @@ function Posts({ orgId }) {
   const pill0 = "flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[0.8125rem] font-semibold";
   const shown = tab === "old" ? old : live;
   return (
-    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Instagram">
+    <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Instagram")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Instagram</h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{posts ? (live.length ? `${live.length} gönderi` : "Gönderi yok") : "Yükleniyor…"}</p>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Instagram")}</h1>
+            <p className="truncate text-[0.8125rem] text-white/65">{posts ? (live.length ? tr("{n} gönderi", { n: live.length }) : tr("Gönderi yok")) : tr("Yükleniyor…")}</p>
           </div>
           <Link href="/posts/new" data-press className="btn btn-primary btn-sm shrink-0 gap-1">
             <Icon name="plus" className="size-4" />
-            Gönderi
+            {tr("Gönderi")}
           </Link>
         </header>
         {posts && (old.length > 0 || tab === "old") && (
@@ -88,7 +91,7 @@ function Posts({ orgId }) {
               ["old", "Arşiv", old.length],
             ].map(([k, l, c]) => (
               <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k} data-press className={`${pill0} ${tab === k ? "border-white bg-white text-deep" : "ck-glass text-white"}`}>
-                {l}
+                {tr(l)}
                 <span className="ml-1.5 tabular-nums opacity-70">{c}</span>
               </button>
             ))}

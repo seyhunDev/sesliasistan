@@ -8,14 +8,16 @@ const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz"
 const DAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 const D = (s) => new Date(`${s}T12:00:00`);
 const hm = (t) => (/^\d{1,2}:\d{2}/.test(t || "") ? t.slice(0, 5).padStart(5, "0") : "");
-export const monthTitle = (ym) => `${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
-export const periodTitle = (months) => {
+// loc verilirse ay adı o dilde (ekran); PDF Türkçe
+const monName = (ym, loc) => (loc ? D(`${ym}-15`).toLocaleDateString(loc, { month: "long" }) : MONTHS[+ym.slice(5) - 1]);
+export const monthTitle = (ym, loc) => `${monName(ym, loc)} ${ym.slice(0, 4)}`;
+export const periodTitle = (months, loc) => {
   const s = [...months].sort();
   if (!s.length) return "";
-  if (s.length === 1) return monthTitle(s[0]);
+  if (s.length === 1) return monthTitle(s[0], loc);
   const a = s[0];
   const b = s.at(-1);
-  return a.slice(0, 4) === b.slice(0, 4) ? `${MONTHS[+a.slice(5) - 1]} – ${monthTitle(b)}` : `${monthTitle(a)} – ${monthTitle(b)}`;
+  return a.slice(0, 4) === b.slice(0, 4) ? `${monName(a, loc)} – ${monthTitle(b, loc)}` : `${monthTitle(a, loc)} – ${monthTitle(b, loc)}`;
 };
 
 // Seçilen kitle (sel) bu planın kitlesini kapsıyor mu: kitlesiz plan herkese; planın belirttiği takım/sınıf, seçimde o boyut
@@ -75,9 +77,32 @@ export function parentRaces(plans = [], months = [], sel = null, real = {}) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+// Diğer etkinlikler (Seyhun 2026-12-17 "kamp varsa kampları da… plan oluştururken seçtiğimiz kategoriler"): yarış, kamp, toplantı
+// PDF'te ve canlı takvimde gün kutusunda kendi renginde (kind). "Diğer" (Genel) kişisel olabileceği için girmez.
+export const EVENT_KINDS = ["Yarış", "Kamp", "Toplantı"];
+const isEventPlan = (p) => ["Kamp", "Toplantı"].includes(p?.cat || p?.category) && p.status !== "cancelled" && !!p.date;
+export function parentEvents(plans = [], months = [], sel = null, real = {}) {
+  const s = [...months].sort();
+  if (!s.length) return [];
+  const from = `${s[0]}-01`;
+  const to = `${s.at(-1)}-31`;
+  const other = plans
+    .filter((p) => isEventPlan(p) && audIncludes(sel, p.aud))
+    .map((p) => ({ ...p, kind: p.cat || p.category, endDate: p.endDate && p.endDate >= p.date ? p.endDate : p.date }))
+    .filter((p) => p.date <= to && p.endDate >= from);
+  return [...parentRaces(plans, months, sel, real).map((r) => ({ ...r, kind: "Yarış" })), ...other].sort((a, b) => a.date.localeCompare(b.date));
+}
+// Ayda hangi türler var (renk açıklaması): EVENT_KINDS sırasıyla
+// Gösterilecek türler (Seyhun 2026-12-17 "kampı çıkarırsam kamplar gösterilmesin, canlı linkte de"): PDF hazırla'da seçilir,
+// canlı link için sunucuda saklanır (veliTakvim/{token}.hide). hide = kapatılan türler; Tatil = resmi tatiller + Tatil planları
+export const SHOW_KINDS = ["Antrenman", "Yarış", "Kamp", "Toplantı", "Tatil"];
+export const cleanHide = (h) => (Array.isArray(h) ? SHOW_KINDS.filter((k) => h.includes(k)) : []);
+export const shownEvents = (events = [], hide = []) => events.filter((e) => !hide.includes(e.kind || "Yarış"));
+export const eventKinds = (events = []) => EVENT_KINDS.filter((k) => events.some((e) => (e.kind || "Yarış") === k));
+
 // Bir ay: { ym, title, lead (Pazartesi'den önceki boş hücre), cells [{ date, day, train, hol }], count, notes }
 // notes: tatiller (çok günlü bayram tek satır "9–11 Ramazan Bayramı") ve tatildeki antrenman işareti
-export function monthOf(ym, trainings = [], races = []) {
+export function monthOf(ym, trainings = [], races = [], { noHol = false } = {}) {
   const [y, m] = ym.split("-").map(Number);
   const n = new Date(y, m, 0).getDate();
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
@@ -86,7 +111,7 @@ export function monthOf(ym, trainings = [], races = []) {
   const cells = [];
   for (let d = 1; d <= n; d++) {
     const date = `${ym}-${String(d).padStart(2, "0")}`;
-    cells.push({ date, day: d, train: byDay.get(date) || [], hol: holidayOn(date), race: races.filter((r) => r.date <= date && (r.endDate || r.date) >= date) });
+    cells.push({ date, day: d, train: byDay.get(date) || [], hol: noHol ? null : holidayOn(date), race: races.filter((r) => r.date <= date && (r.endDate || r.date) >= date) });
   }
   const notes = [];
   // Yarış satırları önce: "12–14 İzmir Kupası · A takım · Optimist"
@@ -96,23 +121,28 @@ export function monthOf(ym, trainings = [], races = []) {
     .map((r) => {
       const a = r.date < `${ym}-01` ? 1 : +r.date.slice(8);
       const b = (r.endDate || r.date) > last ? n : +(r.endDate || r.date).slice(8);
-      return { label: `${a === b ? a : `${a}–${b}`} ${r.title}${r.aud ? ` · ${audLabel(r.aud)}` : ""}`, race: true };
+      return { label: `${a === b ? a : `${a}–${b}`} ${r.title}${r.aud ? ` · ${audLabel(r.aud)}` : ""}`, race: true, kind: r.kind || "Yarış" };
     });
-  for (const h of holidaysIn(`${ym}-01`, `${ym}-${String(n).padStart(2, "0")}`)) {
+  for (const h of noHol ? [] : holidaysIn(`${ym}-01`, `${ym}-${String(n).padStart(2, "0")}`)) {
     const last = notes.at(-1);
     const train = byDay.has(h.date);
     const name = h.half ? `${h.name} (yarım gün)` : h.name;
     if (last && last.name === name && last.to === +h.date.slice(8) - 1 && last.train === train) last.to++;
     else notes.push({ from: +h.date.slice(8), to: +h.date.slice(8), name, train, half: !!h.half });
   }
-  return { ym, title: monthTitle(ym), lead, cells, count: [...byDay.values()].reduce((a, x) => a + x.length, 0), races: raceNotes.length, notes: [...raceNotes, ...notes.map((x) => ({ ...x, label: `${x.from === x.to ? x.from : `${x.from}–${x.to}`} ${x.name}${x.train ? " · antrenman" : ""}` }))] };
+  return { ym, title: monthTitle(ym), lead, cells, count: [...byDay.values()].reduce((a, x) => a + x.length, 0), races: raceNotes.filter((x) => x.kind === "Yarış").length, notes: [...raceNotes, ...notes.map((x) => ({ ...x, label: `${x.from === x.to ? x.from : `${x.from}–${x.to}`} ${x.name}${x.train ? " · antrenman" : ""}` }))] };
 }
 
-// Kimler grupları (PDF'te her biri ayrı renk): "Herkes" önce, sonra adına göre
-export const audKey = (p) => audLabel(p?.aud);
+// Kimler grupları (PDF'te her biri ayrı renk): kitlesiz antrenman önce, sonra adına göre.
+// Veliye antrenmanın adı yazılır (Seyhun 2026-12-10 "Herkes yazısı doğru değil"): kitlesiz "Antrenman", takımlı "A takım antrenmanı"
+export const trainLabel = (aud) => {
+  const l = audLabel(aud);
+  return l === "Herkes" ? "Antrenman" : `${l} antrenmanı`;
+};
+export const audKey = (p) => trainLabel(p?.aud);
 export function audGroups(trainings = []) {
   const set = [...new Set(trainings.map(audKey))];
-  return [...set.filter((x) => x === "Herkes"), ...set.filter((x) => x !== "Herkes").sort((a, b) => a.localeCompare(b, "tr"))];
+  return [...set.filter((x) => x === "Antrenman"), ...set.filter((x) => x !== "Antrenman").sort((a, b) => a.localeCompare(b, "tr"))];
 }
 
 // Saatler: aynı gün ve saatte tekrar eden antrenmanlar tek satır ("Cumartesi, Pazar 10:30–13:00"); birden çok kitle varsa
@@ -206,10 +236,12 @@ export function fitLines(fit) {
   return out.map((x) => ({ label: x.dows.map((n) => WK[n - 1]).join(", "), name: x.main ? x.name : `${x.name} · yardımcı`, main: x.main }));
 }
 // Kısa özet: "her gün", "Pzt–Cum", "Sal, Per"
-export function fitSpan(fit) {
+// t: ekranda seçili dil (lib/i18n t); verilmezse Türkçe (PDF)
+export function fitSpan(fit, t = (s) => s) {
   const ds = (fit?.days || []).map((d) => d.dow);
   if (!ds.length) return "";
-  if (ds.length === 7) return "her gün";
+  if (ds.length === 7) return t("her gün");
   const run = ds.every((n, i) => !i || n === ds[i - 1] + 1);
-  return run && ds.length > 2 ? `${WK[ds[0] - 1]}–${WK[ds.at(-1) - 1]}` : ds.map((n) => WK[n - 1]).join(", ");
+  const w = (n) => t(WK[n - 1]);
+  return run && ds.length > 2 ? `${w(ds[0])}–${w(ds.at(-1))}` : ds.map(w).join(", ");
 }

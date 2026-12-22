@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useHesap } from "@/features/auth/useHesap";
 import { tabsOf } from "@/lib/hesapGorunum";
 import { usePages } from "./usePages";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Geniş ekran (bilgisayar, yatay tablet): alt sekme çubuğu yerine solda sabit menü (Seyhun 2026-10-18: "cep telefonu, tablet ve
 // web uyumlu olsun"). Telefonda ve dik tablette görünmez; sayfaların içi aynı kalır, yalnız genişler (globals.css "Geniş ekran").
@@ -35,6 +36,7 @@ function readOpen() {
 export function SideNav({ path, unread = 0, orb = null }) {
   const pages = usePages();
   const { view, kind, profile } = useHesap();
+  const T = useT();
   const TABS = tabsOf(view, kind); // alt çubukla aynı sekmeler (lib/hesapGorunum.js)
   const [open, setOpen] = useState(null); // null: henüz okunmadı (sunucu çizimiyle aynı başlar)
   useEffect(() => {
@@ -62,11 +64,11 @@ export function SideNav({ path, unread = 0, orb = null }) {
   return (
     // Lacivert (Seyhun 2026-11-13 "sol sidebar'ı uygulamayla uyumlu renge getir"); açık sayfada (main.acik, 2026-11-22) açık, renkler --sn-* (globals.css): üstte logo yok (iPad saat satırıyla çakışmasın), menü Ana sayfa ile başlar;
     // üstte saat satırıyla karışmasın diye boşluk; logo en altta solda, sağda klavye ve asistan küresi (TabBar orb)
-    <nav aria-label="Menü" className="sidenav navy fixed inset-y-0 left-0 z-[37] hidden w-60 flex-col border-r border-[var(--sn-line)] pt-[calc(env(safe-area-inset-top)+1.75rem)]">
+    <nav aria-label={T("Menü")} className="sidenav navy fixed inset-y-0 left-0 z-[37] hidden w-60 flex-col border-r border-[var(--sn-line)] pt-[calc(env(safe-area-inset-top)+1.75rem)]">
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:thin]">
         {TABS.map(([href, label]) => (
           <Link key={href} href={href} aria-current={at(href) ? "page" : undefined} className={`${row(at(href))} text-[0.9375rem] ${at(href) ? "" : "font-medium"}`}>
-            {label}
+            {T(label)}
             {href === "/messages" && unread > 0 && <span className="rounded-full bg-rec px-1.5 text-[0.6875rem] font-semibold tabular-nums text-white">{unread > 99 ? "99+" : unread}</span>}
           </Link>
         ))}
@@ -84,7 +86,7 @@ export function SideNav({ path, unread = 0, orb = null }) {
                 disabled={lock}
                 className="flex h-9 w-full items-center justify-between rounded-xl px-3.5 text-left text-[0.8125rem] font-semibold text-mut transition hover:bg-fg/[.04] disabled:cursor-default disabled:hover:bg-transparent"
               >
-                {g.title}
+                {T(g.title)}
                 {!lock && <Icon name="chev" className={`size-3.5 transition-transform ${on ? "rotate-90" : ""}`} />}
               </button>
               {on && (
@@ -92,11 +94,11 @@ export function SideNav({ path, unread = 0, orb = null }) {
                   {g.items.map((a) =>
                     a.href ? (
                       <Link key={a.href} href={a.href} aria-current={at(a.href) ? "page" : undefined} className={`${row(at(a.href))} pl-5 text-[0.875rem]`}>
-                        {a.label}
+                        {T(a.label)}
                       </Link>
                     ) : (
                       <button key={a.id} type="button" onClick={a.onClick} className={`${row(false)} pl-5 text-[0.875rem]`}>
-                        {a.label}
+                        {T(a.label)}
                       </button>
                     ),
                   )}
@@ -107,7 +109,7 @@ export function SideNav({ path, unread = 0, orb = null }) {
         })}
         <div className="mx-2 my-3 h-px bg-line" />
         <Link href="/settings" aria-current={at("/settings") ? "page" : undefined} className={`${row(at("/settings"))} text-[0.875rem] font-medium`}>
-          Ayarlar
+          {T("Ayarlar")}
           <span className="truncate pl-2 text-[0.75rem] font-normal text-mut">{profile?.name}</span>
         </Link>
       </div>

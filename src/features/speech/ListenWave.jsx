@@ -12,7 +12,14 @@ import { waveBars } from "@/lib/speech/waveBars";
 // geçişler 100 ms'de bir yeniden başladığı için hareket takılıyordu.
 // line: konuşma kutusundaki noktalı çizgi (Seyhun'un örneği, 2026-10-09): genişliği dolduran küçük noktalar, ses gelince
 // ortadakiler kısa çubuklara uzar. Nokta sayısı genişlikten hesaplanır.
-export function ListenWave({ className = "", round = false, line = false, count = round ? 5 : 9, bar = round ? 4.5 : line ? 3 : 3, gap = round ? 4 : line ? 4 : 3 }) {
+// flow: akan çizgi (İngilizce Konuş düğmesi, Seyhun 2026-12-01): sessizken düz akan ince dalga, ses gelince genliği büyür.
+// Akan çizginin iki katmanı: [frekans/genlik çarpanı, saydamlık, kalınlık]
+const FLOW = [
+  [1, 1, 2.4],
+  [0.55, 0.45, 1.6],
+];
+
+export function ListenWave({ className = "", round = false, line = false, flow = false, count = round ? 5 : 9, bar = round ? 4.5 : line ? 3 : 3, gap = round ? 4 : line ? 4 : 3 }) {
   const cv = useRef(null);
 
   useEffect(() => {
@@ -62,6 +69,26 @@ export function ListenWave({ className = "", round = false, line = false, count 
       }
 
       ctx.clearRect(0, 0, w, h);
+      if (flow) {
+        const s = now / 1000;
+        for (const [k, a, lw] of FLOW) {
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 2) {
+            const u = x / w;
+            const env = Math.sin(Math.PI * u) ** 1.4;
+            const y = h / 2 + env * (0.04 + lvl * 0.42 * k) * h * Math.sin(u * 12 * k - s * 5 * (k + 0.3)) * (0.7 + 0.3 * Math.sin(u * 5 + s * 2));
+            if (x) ctx.lineTo(x, y);
+            else ctx.moveTo(x, y);
+          }
+          ctx.globalAlpha = a;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lw;
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       ctx.fillStyle = color;
       const total = n * bar + (n - 1) * gap;
       const x0 = (w - total) / 2;
@@ -87,8 +114,9 @@ export function ListenWave({ className = "", round = false, line = false, count 
       orb?.style.removeProperty("--lvl");
       dome?.style.removeProperty("--lvl");
     };
-  }, [round, line, count, bar, gap]);
+  }, [round, line, flow, count, bar, gap]);
 
+  if (flow) return <canvas ref={cv} aria-hidden="true" className={`block h-9 min-w-0 flex-1 ${className}`} />;
   if (line) return <canvas ref={cv} aria-hidden="true" className={`block h-7 min-w-0 flex-1 ${className}`} />;
   if (round) return <canvas ref={cv} aria-hidden="true" className={`vl-live ${className}`} />;
   return <canvas ref={cv} aria-hidden="true" className={`block h-7 w-full max-w-[13rem] text-[#ffb3a8] ${className}`} />;

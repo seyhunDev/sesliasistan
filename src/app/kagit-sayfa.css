@@ -1,0 +1,207 @@
+/* B "KÂĞIT" SAYFALAR (Seyhun 2026-12-06 "diğer sayfaları da aynı tasarım anlayışına geçirelim"; ana sayfa features/home/kagit.css).
+   Koyu Sahne sayfaları (main.sahne-pg, Hava hariç: main.navy) tek yerden kâğıda geçer: zemin #f4f3ef, yazı #26262a, soluk #8a877e,
+   çizgi #e3e0d8, tek yeşil vurgu #2f6f5e; başlık ince (büyük harf ve kalın dar yazı yok), kutular zeminden çok az açık, gölge yok.
+   Değişkenler body'de de değişir: alttan açılan pencereler, alt çubuk ve iPad sol menü de kâğıt olur. Özel alanlar ayrı dosyada/sınıfta. */
+main.sahne-pg:not(.navy), body:has(main.sahne-pg:not(.navy)) {
+  color-scheme: light;
+  --bg: var(--k-bg, #f4f3ef); --card: var(--k-card, #fbfaf7); --fg: var(--k-ink, #26262a); --fg2: var(--k-ink2, #3d3b36); --mut: var(--k-mut, #8a877e); --mut2: var(--k-faint, #b3b0a6); --line: var(--k-line, #e3e0d8); --fill: var(--k-fill, #ebe9e3);
+  --acc: var(--k-acc, #2f6f5e); --acc2: var(--k-acc, #2f6f5e); --on-acc: #fff; --accbg: var(--k-accbg, #e3ebe7); --deep: var(--k-fill, #ebe9e3);
+  --rec: var(--k-red, #c2473f); --ok: var(--k-acc, #2f6f5e); --on-ok: #fff; --warn: var(--k-amber, #a66a1f); --warnbg: var(--k-amberbg, #f3e9d8);
+}
+html:has(main.sahne-pg:not(.navy)), body:has(main.sahne-pg:not(.navy)) { background: var(--k-bg, #f4f3ef) !important; }
+main.sahne-pg:not(.navy) { background: var(--k-bg, #f4f3ef); color: var(--k-ink, #26262a); }
+body:has(main.sahne-pg:not(.navy)) .btn { --btn-gray: var(--k-fill, #ebe9e3); --btn-fg: var(--k-ink, #26262a); }
+body:has(main.sahne-pg:not(.navy)) :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: var(--k-acc, #2f6f5e); --btn-fg: #fff; }
+body:has(main.sahne-pg:not(.navy)) .btn-text { --btn-fg: var(--k-acc, #2f6f5e); color: var(--k-acc, #2f6f5e); }
+main.sahne-pg:not(.navy) .ck { background: transparent; color: var(--k-ink, #26262a); }
+main.sahne-pg:not(.navy) .ck .btn-text { color: var(--k-acc, #2f6f5e); }
+main.sahne-pg:not(.navy) .ck .ring-bg, main.sahne-pg:not(.navy) .ck .btn-round .ring-bg { --tw-ring-color: var(--k-bg, #f4f3ef); }
+main.sahne-pg:not(.navy) .ck-plan { background: var(--k-card, #fbfaf7); border: 1px solid var(--k-line, #e3e0d8); }
+main.sahne-pg:not(.navy) :is([aria-pressed="true"], [aria-selected="true"]).bg-white { background: var(--k-acc, #2f6f5e); border-color: var(--k-acc, #2f6f5e); color: #fff; }
+main.sahne-pg.chat-view:not(.navy) .bg-deep { background-color: var(--k-accbg, #e3ebe7); }
+/* Başlık: dar kalın büyük harf yerine ince, büyük, normal harf */
+main.sahne-pg:not(.navy) .sahne-t { font-family: inherit; font-weight: 300; text-transform: none; letter-spacing: -.02em; line-height: 1.1; color: var(--k-ink, #26262a); }
+/* Kartlar: gölge ve kalın çerçeve yok, zeminden çok az açık */
+main.sahne-pg:not(.navy) :is(.bg-card, .bg-white) { background-color: var(--k-card, #fbfaf7); box-shadow: none; }
+main.sahne-pg:not(.navy) :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg) { box-shadow: none; }
+/* Sabit koyu renkler (Sahne döneminden kalan) kâğıtta okunur olsun */
+main.sahne-pg:not(.navy) .text-white:not(.bg-acc, .bg-rec, .bg-ok, .bg-black, [class*="bg-[#2"], [class*="bg-[#3"]) { color: var(--k-ink, #26262a); }
+main.sahne-pg:not(.navy) :is(.bg-\[\#17171a\], .bg-\[\#0b0b0c\], .bg-\[\#1f1f22\], .bg-\[\#111\]) { background-color: var(--k-card, #fbfaf7); }
+main.sahne-pg:not(.navy) :is(.border-\[\#26262b\], .border-\[\#1f1f22\], .border-\[\#2e2e33\]) { border-color: var(--k-line, #e3e0d8); }
+main.sahne-pg:not(.navy) :is(.text-\[\#d4ff3a\]) { color: var(--k-acc, #2f6f5e); }
+main.sahne-pg:not(.navy) :is(.bg-\[\#d4ff3a\]) { background-color: var(--k-acc, #2f6f5e); color: #fff; }
+main.sahne-pg:not(.navy) :is(.text-\[\#a1a1aa\], .text-\[\#a2a2a8\]) { color: var(--k-mut, #8a877e); }
+/* Alt çubuk ve iPad sol menü bu sayfalarda da kâğıt (ana sayfadaki gibi) */
+body:has(main.sahne-pg:not(.navy)) .atabbar { --tk-fg: var(--k-ink, #26262a); --tk-bg: var(--k-card, #fbfaf7); --card: var(--k-bg, #f4f3ef); --line: var(--k-line, #e3e0d8); background: rgba(var(--k-bg-rgb, 244, 243, 239), .94); box-shadow: 0 -1px 0 var(--k-line, #e3e0d8); }
+body:has(main.sahne-pg:not(.navy)) .atabbar a { color: var(--k-faint, #a5a296); }
+body:has(main.sahne-pg:not(.navy)) .atabbar a[aria-current="page"] { color: var(--k-ink, #26262a); }
+body:has(main.sahne-pg:not(.navy)) .sidenav { background: var(--k-fill, #ecebe6); --sn-fg: var(--k-ink2, #4a4843); --sn-on: var(--k-ink, #26262a); --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: var(--k-acc, #2f6f5e); --sn-hover: rgba(0, 0, 0, .04); --sn-line: var(--k-line, #e0ddd4); --sn-logo: var(--k-acc, #2f6f5e); color: var(--k-ink, #26262a); }
+/* Sahne döneminden kalan yarı saydam beyazlar (text-white/60, bg-white/10 …) kâğıtta soluk mürekkep ve çok açık gri olur */
+main.sahne-pg:not(.navy) [class*="text-white/"] { color: var(--k-mut, #8a877e); }
+main.sahne-pg:not(.navy) [class*="bg-white/"]:not(.bg-acc) { background-color: rgba(38, 38, 42, .05); }
+main.sahne-pg:not(.navy) [class*="border-white/"] { border-color: var(--k-line, #e3e0d8); }
+main.sahne-pg:not(.navy) :is(input, textarea)::placeholder { color: var(--k-faint, #b3b0a6); }
+main.sahne-pg:not(.navy) :is(input, select, textarea) { color: var(--k-ink, #26262a); }
+/* Asistan düğmesi ana sayfada ve kâğıt sayfalarda tek vurgu yeşil */
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.acenter, .sidenav) .vlight[data-state="idle"] { --vl-a: var(--k-acc, #2f6f5e); --vl-b: var(--k-acc, #3f8571); --vl-w: #fff; --vl-h: rgba(47, 111, 94, .3); --brand: var(--k-acc, #2f6f5e); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .acenter { background: var(--k-bg, #f4f3ef); box-shadow: 0 -0.5px 0 var(--k-line, #e3e0d8); }
+/* Sayfa başlıkları ince */
+main.sahne-pg:not(.navy) h1 { font-weight: 400; letter-spacing: -.015em; }
+/* Kâğıt sayfalardan açılan koyu "Sahne" pencereleri (SheetTone "sahne": + Ekle, Yönet araçları) de kâğıt */
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne {
+  color-scheme: light;
+  --bg: var(--k-bg, #f4f3ef); --card: var(--k-card, #fbfaf7); --fill: var(--k-fill, #ebe9e3); --fg: var(--k-ink, #26262a); --fg2: var(--k-ink2, #3d3b36); --mut: var(--k-mut, #8a877e); --mut2: var(--k-faint, #b3b0a6); --line: var(--k-line, #e3e0d8);
+  --acc: var(--k-acc, #2f6f5e); --acc2: var(--k-acc, #2f6f5e); --on-acc: #fff; --accbg: var(--k-accbg, #e3ebe7); --wx-acc: var(--k-acc, #2f6f5e); --deep: var(--k-fill, #ebe9e3);
+  background: var(--k-bg, #f4f3ef); color: var(--k-ink, #26262a);
+}
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .btn { --btn-gray: var(--k-fill, #ebe9e3); --btn-fg: var(--k-ink, #26262a); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: var(--k-acc, #2f6f5e); --btn-fg: #fff; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .btn-text { --btn-fg: var(--k-acc, #2f6f5e); color: var(--k-acc, #2f6f5e); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne :is(.bg-bg, .bg-card, .bg-white) { background-color: var(--k-card, #fbfaf7); color: inherit; }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne :is(input, select, textarea) { color: var(--k-ink, #26262a); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne [class*="text-white/"] { color: var(--k-mut, #8a877e); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .text-white:not(.bg-acc, .bg-rec, .bg-ok) { color: var(--k-ink, #26262a); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne [class*="bg-white/"] { background-color: rgba(38, 38, 42, .05); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne [class*="border-white/"] { border-color: var(--k-line, #e3e0d8); }
+/* Kâğıt sayfalarda (ana sayfa, takvim) pencereler için body değişkenleri */
+body:has(main.kg) {
+  --bg: var(--k-bg, #f4f3ef); --card: var(--k-card, #fbfaf7); --fg: var(--k-ink, #26262a); --fg2: var(--k-ink2, #3d3b36); --mut: var(--k-mut, #8a877e); --mut2: var(--k-faint, #b3b0a6); --line: var(--k-line, #e3e0d8); --fill: var(--k-fill, #ebe9e3);
+  --acc: var(--k-acc, #2f6f5e); --acc2: var(--k-acc, #2f6f5e); --on-acc: #fff; --accbg: var(--k-accbg, #e3ebe7);
+}
+/* Pencerelerde ve sayfalarda Sahne döneminden kalan sabit koyu dolgular (PlanForm kutuları, çipler) kâğıtta açık */
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg, main.kg) :is(.bg-\[\#141416\], .bg-\[\#26262b\], .bg-\[\#3f3f46\]) { background-color: var(--k-fill, #ebe9e3); }
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg) :is(.bg-\[\#17171a\], .bg-\[\#1f1f22\], .bg-\[\#111\]) { background-color: var(--k-card, #fbfaf7); }
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg, main.kg) .text-\[\#e4e4e7\] { color: var(--k-ink, #26262a); }
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg, main.kg) .bg-acc.text-\[\#111\] { color: #fff; }
+body:has(main.kg, main.sahne-pg:not(.navy)) :is(.navy.sahne, main.sahne-pg) .bg-\[\#141416\].border-line { background-color: var(--k-card, #fbfaf7); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .sahne-t { font-family: inherit; font-weight: 300; text-transform: none; letter-spacing: -.02em; color: var(--k-ink, #26262a); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .placeholder\:text-\[\#52525b\]::placeholder { color: var(--k-faint, #b3b0a6); }
+body:has(main.kg, main.sahne-pg:not(.navy)) .navy.sahne .caret-\[\#d4ff3a\] { caret-color: var(--k-acc, #2f6f5e); }
+/* Seçili sekme/düğme (eski lacivert mavi) yeşil */
+main.sahne-pg:not(.navy) .ck .raised.ck-sel, main.sahne-pg:not(.navy) .raised.ck-sel { background: var(--k-acc, #2f6f5e); color: #fff; }
+main.sahne-pg:not(.navy) .raised:not(.ck-sel) { color: var(--k-ink, #26262a); }
+
+/* HAVA SAYFASI kâğıt (main.iph.acik.sahne-pg.hv-kg; WeatherTop + weather/page): açık temanın (.acik) grafik renkleri, vurgu yeşil;
+   paneller kutusuz (ince çizgi), başlık ince, seçili gün yeşil çizgi */
+main.hv-kg { --wx-acc: var(--k-acc, #2f6f5e); --wx-obs: var(--k-acc, #2f6f5e); --wx-strong: var(--k-ink, #26262a); --wx-t2: var(--k-ink2, #3d3b36); --wx-t3: var(--k-ink3, #6d6a62); --wx-mut: var(--k-mut, #8a877e); --wx-faint: var(--k-faint, #b3b0a6);
+  --wx-line: var(--k-line, #e3e0d8); --wx-line2: var(--k-line, #d6d3ca); --wx-grid: var(--k-fill, #ebe9e3); --wx-axis: var(--k-faint, #b3b0a6); --wx-fc: var(--k-ink2, #3d3b36); --wx-area: rgba(38, 38, 42, .1); --wx-gust: var(--k-faint, #b3b0a6);
+  --wc0: var(--k-faint, #b3b0a6); --wc1: var(--k-mut, #8a877e); --wc2: var(--k-ink2, #3d3b36); --wc3: var(--k-ink, #26262a); --wc4: var(--k-amber, #a66a1f); }
+main.hv-kg .iph-pn, main.hv-kg .iph-wx { background: transparent; border: 0; border-top: 1px solid var(--k-line, #e3e0d8); border-radius: 0; box-shadow: none; }
+main.hv-kg .iph-me { background: var(--k-fill, #ebe9e3); }
+main.hv-kg .iph-date b { font-weight: 300; letter-spacing: -.02em; text-transform: none; }
+main.hv-kg .iph-day { background: transparent; border-color: var(--k-line, #e3e0d8); box-shadow: none; }
+main.hv-kg .iph-day[aria-pressed="true"] { background: var(--k-card, #fbfaf7); border-color: var(--k-acc, #2f6f5e); box-shadow: inset 0 0 0 .5px var(--k-acc, #2f6f5e); }
+main.hv-kg .iph-day[data-past] { background: transparent; opacity: .6; }
+main.hv-kg .iph-live i { background: var(--k-acc, #2f6f5e); box-shadow: 0 0 0 3px rgba(47, 111, 94, .16); }
+main.hv-kg .iph-rain em { color: var(--k-blue, #3b6590); }
+main.sahne-pg:not(.navy) .ck .btn-danger { --btn-bg: var(--k-redbg, #f3e1de); --btn-fg: var(--k-red, #c2473f); }
+
+/* FITNESS ve YARIŞ SAYFALARI (main.fs; fitSahne.css): kâğıt. Antrenman oynatıcı (.fs-root, body.fs-body) koyu kalır;
+   turuncu antrenman kartı (.fs-hero) kendi rengini korur */
+html main.fs, html body:has(main.fs) {
+  color-scheme: light;
+  --bg: var(--k-bg, #f4f3ef); --card: var(--k-card, #fbfaf7); --fg: var(--k-ink, #26262a); --fg2: var(--k-ink2, #3d3b36); --mut: var(--k-mut, #8a877e); --mut2: var(--k-faint, #b3b0a6); --line: var(--k-line, #e3e0d8); --fill: var(--k-fill, #ebe9e3);
+  --acc: var(--k-acc, #2f6f5e); --acc2: var(--k-acc, #2f6f5e); --on-acc: #fff; --accbg: var(--k-accbg, #e3ebe7); --deep: var(--k-fill, #ebe9e3);
+  --rec: var(--k-red, #c2473f); --ok: var(--k-acc, #2f6f5e); --on-ok: #fff; --warn: var(--k-amber, #a66a1f); --warnbg: var(--k-amberbg, #f3e9d8); --fs-lime: var(--k-acc, #2f6f5e);
+}
+html:has(main.fs), html body:has(main.fs) { background: var(--k-bg, #f4f3ef) !important; }
+html main.fs { background: var(--k-bg, #f4f3ef); color: var(--k-ink, #26262a); }
+html body:has(main.fs) .btn { --btn-gray: var(--k-fill, #ebe9e3); --btn-fg: var(--k-ink, #26262a); }
+html body:has(main.fs) :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: var(--k-acc, #2f6f5e); --btn-fg: #fff; }
+html body:has(main.fs) .btn-text { --btn-fg: var(--k-acc, #2f6f5e); color: var(--k-acc, #2f6f5e); }
+html main.fs .fs-c { font-family: inherit; font-weight: 300; text-transform: none; letter-spacing: -.02em; line-height: 1.1; }
+html main.fs .fs-k { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: .8rem; }
+html main.fs .fs-rb { background: transparent; border: 0; color: var(--k-ink, #26262a); }
+html main.fs .fs-rb.fs-add { background: transparent; color: var(--k-acc, #2f6f5e); }
+html main.fs .fs-date { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: .9rem; }
+html main.fs .fs-list { background: transparent; border: 0; border-radius: 0; }
+html main.fs .fs-pill { border-width: 1px; font-weight: 500; }
+html main.fs .fs-pill.fs-g { border-color: var(--k-line, #e3e0d8); color: var(--k-ink, #26262a); }
+html main.fs :is(.bg-card, .bg-white) { background-color: var(--k-card, #fbfaf7); box-shadow: none; }
+html main.fs .text-white:not(.bg-acc, .bg-rec, .bg-ok, .fs-hero *) { color: var(--k-ink, #26262a); }
+html main.fs [class*="text-white/"]:not(.fs-hero *) { color: var(--k-mut, #8a877e); }
+html main.fs [class*="bg-white/"]:not(.fs-hero *) { background-color: rgba(38, 38, 42, .05); }
+html main.fs [class*="border-white/"] { border-color: var(--k-line, #e3e0d8); }
+html main.fs :is(.bg-\[\#17171a\], .bg-\[\#1f1f22\], .bg-\[\#0b0b0c\], .bg-\[\#141416\]) { background-color: var(--k-card, #fbfaf7); }
+html main.fs :is(.bg-\[\#26262b\], .bg-\[\#3f3f46\]) { background-color: var(--k-fill, #ebe9e3); }
+html main.fs :is(.border-\[\#26262b\], .border-\[\#2e2e33\], .border-\[\#1f1f22\]) { border-color: var(--k-line, #e3e0d8); }
+html main.fs .text-\[\#d4ff3a\] { color: var(--k-acc, #2f6f5e); }
+html main.fs .bg-\[\#d4ff3a\] { background-color: var(--k-acc, #2f6f5e); color: #fff; }
+html main.fs :is(input, textarea)::placeholder { color: var(--k-faint, #b3b0a6); }
+html main.fs :is(input, select, textarea) { color: var(--k-ink, #26262a); }
+html body:has(main.fs) .atabbar { --tk-fg: var(--k-ink, #26262a); --tk-bg: var(--k-card, #fbfaf7); --card: var(--k-bg, #f4f3ef); --line: var(--k-line, #e3e0d8); background: rgba(var(--k-bg-rgb, 244, 243, 239), .94); box-shadow: 0 -1px 0 var(--k-line, #e3e0d8); }
+html body:has(main.fs) .atabbar a { color: var(--k-faint, #a5a296); }
+html body:has(main.fs) .atabbar a[aria-current="page"] { color: var(--k-ink, #26262a); }
+html body:has(main.fs) .sidenav { background: var(--k-fill, #ecebe6); --sn-fg: var(--k-ink2, #4a4843); --sn-on: var(--k-ink, #26262a); --sn-on-bg: rgba(47, 111, 94, .1); --sn-bar: var(--k-acc, #2f6f5e); --sn-hover: rgba(0, 0, 0, .04); --sn-line: var(--k-line, #e0ddd4); --sn-logo: var(--k-acc, #2f6f5e); color: var(--k-ink, #26262a); }
+html body:has(main.fs) :is(.acenter, .sidenav) .vlight[data-state="idle"] { --vl-a: var(--k-acc, #2f6f5e); --vl-b: var(--k-acc, #3f8571); --vl-w: #fff; --vl-h: rgba(47, 111, 94, .3); --brand: var(--k-acc, #2f6f5e); }
+html body:has(main.fs) .acenter { background: var(--k-bg, #f4f3ef); box-shadow: 0 -0.5px 0 var(--k-line, #e3e0d8); }
+
+/* VELORA ENGLISH menü ekranları (english/page main.en-kg: Bugün ne çalışalım, bölüm sayfası): kâğıt, kartlar ince çizgili düz;
+   bölüm rengi yalnız küçük yazıda kalır. Çalışma ekranları (kalıp, pratik) koyu ve kendi tasarımında kalır */
+main.en-kg [class*="font-[family-name:var(--en-font)]"] { font-family: inherit !important; font-weight: 300 !important; letter-spacing: -.02em; }
+main.en-kg h1 { font-weight: 300 !important; }
+main.en-kg .en-card { background: transparent !important; border: 0 !important; border-top: 1px solid var(--k-line, #e3e0d8) !important; border-radius: 0; padding-left: 0; padding-right: 0; min-height: 0; }
+main.en-kg .en-card > span:first-of-type { font-weight: 400; letter-spacing: 0; color: var(--k-mut, #8a877e); }
+main.en-kg .en-res { background: var(--k-acc, #2f6f5e) !important; color: #fff; }
+main.en-kg .en-res > span:last-child { background: rgba(255, 255, 255, .16); color: #fff !important; }
+main.en-kg .en-pr { background: transparent; border: 1px solid var(--k-line, #e3e0d8); }
+main.en-kg [style*="color: rgb(255, 255, 255)"], main.en-kg [style*="color:#fff"] { color: var(--k-ink, #26262a) !important; }
+main.en-kg button[style*="background"]:not(.en-res) { background: var(--k-card, #fbfaf7) !important; border: 1px solid var(--k-line, #e3e0d8); }
+main.en-kg .en-card span[style*="color"], main.en-kg .en-card i[style*="background"] { color: var(--k-acc, #2f6f5e) !important; }
+
+/* Alt çubuk C (Seyhun 2026-12-06 örnek AwQodDrTUYqqLuiKbXdvn6): yalnız simgeler, seçili sekmede kısa yeşil çizgi; sağda "Konuş" kapsülü (TabBar TalkPill) */
+.atabbar { --tk-fg: var(--k-bg, #f4f3ef); --tk-bg: #17171a; }
+.atab[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 0.375rem; width: 1rem; height: 2px; margin-left: -0.5rem; border-radius: 1px; background: var(--k-acc, #2f6f5e); }
+.atalk { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.75rem; padding: 0 1.125rem 0 0.875rem; border-radius: 1.375rem; border: 1px solid var(--line, var(--k-line, #e3e0d8)); background: var(--tk-bg, var(--k-card, #fbfaf7)); color: var(--tk-fg, var(--k-ink, #26262a)); font-size: 0.9375rem; font-weight: 400; letter-spacing: .01em; white-space: nowrap; touch-action: manipulation; transition: transform .15s, background-color .2s, color .2s; }
+.atalk:active { transform: scale(.96); }
+.atalk-bars { display: flex; align-items: center; gap: 2px; height: 1rem; }
+.atalk-bars i { width: 2.5px; border-radius: 2px; background: var(--k-acc, #2f6f5e); animation: atalkW 1.4s ease-in-out infinite; }
+.atalk-bars i:nth-child(1) { height: 6px; }
+.atalk-bars i:nth-child(2) { height: 12px; animation-delay: .2s; }
+.atalk-bars i:nth-child(3) { height: 16px; animation-delay: .4s; }
+.atalk-bars i:nth-child(4) { height: 10px; animation-delay: .6s; }
+@keyframes atalkW { 50% { transform: scaleY(.45); } }
+.atalk[data-state="listening"] { background: var(--k-red, #c2473f); border-color: var(--k-red, #c2473f); color: #fff; }
+.atalk[data-state="listening"] .atalk-bars i { background: #fff; animation-duration: .6s; }
+.atalk[data-state="busy"] .atalk-bars i { background: var(--k-amber, #a66a1f); animation-duration: .8s; }
+.atalk[data-state="speaking"] .atalk-bars i { animation-duration: .7s; }
+.sidenav .atalk { --tk-bg: transparent; --tk-fg: currentColor; border-color: var(--sn-line, var(--k-line, #e3e0d8)); }
+@media (prefers-reduced-motion: reduce) { .atalk-bars i { animation: none; } }
+
+/* Ayarlar kâğıt (Seyhun 2026-12-07 "Ayarlar sayfasını da yap"): kart yok; gruplar ince çizgili düz liste, Durum sayıları ince, başlıklar normal harf */
+html main.sahne-pg.ayr h1.sahne-t { font-family: inherit; font-weight: 300; text-transform: none; letter-spacing: -.02em; }
+html main.sahne-pg.ayr h2.lh { text-transform: none; font-weight: 400; letter-spacing: 0; font-size: 0.8125rem; color: var(--k-mut, #8a877e); padding: 0; }
+html main.sahne-pg.ayr .ayr-g { border: 0; border-radius: 0; background: transparent; border-top: 1px solid var(--k-line, #e3e0d8); border-bottom: 1px solid var(--k-line, #e3e0d8); overflow: visible; }
+html main.sahne-pg.ayr .ayr-g .px-4 { padding-left: 0; padding-right: 0; }
+html main.sahne-pg.ayr .ayr-g :is(.font-medium, .font-semibold) { font-weight: 400; }
+html main.sahne-pg.ayr .ayr-g a:active, html main.sahne-pg.ayr .ayr-g button:active { background: transparent; opacity: .6; }
+html main.sahne-pg.ayr .ayr-dg { gap: 0 1.25rem; border-top: 1px solid var(--k-line, #e3e0d8); }
+html main.sahne-pg.ayr .ayr-t { border: 0; border-bottom: 1px solid var(--k-line, #e3e0d8); border-radius: 0; background: transparent; padding: 0.875rem 0; }
+html main.sahne-pg.ayr .ayr-t .sahne-t, html main.sahne-pg.ayr a[aria-label="Paketim"] .sahne-t { font-family: inherit; font-weight: 200; text-transform: none; letter-spacing: -.02em; }
+html main.sahne-pg.ayr .ayr-t :is(.font-semibold, .font-bold) { font-weight: 400; }
+html main.sahne-pg.ayr .ayr-t button, html main.sahne-pg.ayr .ayr-t a.btn { font-weight: 400; }
+html main.sahne-pg.ayr a[aria-label="Paketim"] > div { border: 0; border-radius: 0; background: transparent; padding: 0.25rem 0 0.875rem; }
+html main.sahne-pg.ayr a[aria-label="Paketim"] :is(.font-semibold, .font-bold) { font-weight: 400; }
+
+/* Fitness · Sporcu üst kısmı (FitnessHome.jsx AthletePage .fs-ath, Seyhun 2026-12-07): kart yok, ince büyük ad, gün halkaları, tek yeşil */
+html main.fs .fs-ath { padding: .3rem .1rem 0; color: var(--k-ink, #26262a); }
+.fs-ath-who { display: flex; align-items: center; gap: .8rem; }
+.fs-ath-av { width: 2.9rem; height: 2.9rem; border-radius: 50%; background: var(--k-fill, #e8e5dc); color: var(--k-ink, #26262a); display: grid; place-items: center; font-size: .9rem; font-weight: 500; flex-shrink: 0; }
+.fs-ath-nm { display: block; font-weight: 300; font-size: 1.65rem; line-height: 1.15; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-ath-mt { display: block; color: var(--k-mut, #8a877e); font-size: .875rem; margin-top: .1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-ath-wk { text-align: right; flex-shrink: 0; }
+.fs-ath-wk b { display: block; font-weight: 200; font-size: 1.85rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.fs-ath-wk small { color: var(--k-mut, #8a877e); font-size: .72rem; }
+.fs-ath-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin-top: 1.3rem; }
+.fs-ath-days button { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.fs-ath-days small { font-size: .72rem; color: var(--k-mut, #8a877e); }
+.fs-ath-days span { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; font-size: .875rem; color: var(--k-ink, #26262a); border: 1px solid var(--k-line, #e3e0d8); font-variant-numeric: tabular-nums; }
+.fs-ath-days [data-st="done"] span { background: var(--k-acc, #2f6f5e); border-color: var(--k-acc, #2f6f5e); color: #fff; }
+.fs-ath-days [data-st="missed"] span { border-color: transparent; color: var(--k-red, #c2473f); }
+.fs-ath-days [data-st="skip"] span, .fs-ath-days [data-st="none"] span { border-color: transparent; color: var(--k-faint, #b3b0a6); }
+.fs-ath-days [data-today] small { color: var(--k-ink, #26262a); font-weight: 500; }
+.fs-ath-days [data-today]:not([data-st="done"]) span { border: 1.5px solid var(--k-acc, #2f6f5e); color: var(--k-acc, #2f6f5e); font-weight: 500; }
+.fs-ath-pg { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1.2rem; padding-top: .8rem; border-top: 1px solid var(--k-line, #e3e0d8); font-size: .875rem; }
+.fs-ath-pg span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-ath-pg i { font-style: normal; color: var(--k-mut, #8a877e); white-space: nowrap; }
+@media (min-width: 48rem) { .fs-ath-nm { font-size: 2rem; } }

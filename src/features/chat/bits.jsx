@@ -1,6 +1,7 @@
 import { Icon } from "@/components/ui/Icon";
 import { FadeImg } from "@/components/ui/FadeImg";
 import { toMs } from "./ChatProvider";
+import { locale, t as tr } from "@/lib/i18n";
 
 export const ONLINE_MS = 7 * 60e3; // "son görülme" 5 dakikada bir yazılır (ChatProvider SEEN_MS)
 const dayKey = (ms) => new Date(ms).toDateString();
@@ -9,17 +10,17 @@ const dayKey = (ms) => new Date(ms).toDateString();
 export function listTime(v) {
   const t = toMs(v);
   if (!t) return "";
-  if (dayKey(t) === dayKey(Date.now())) return new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-  if (dayKey(t) === dayKey(Date.now() - 864e5)) return "Dün";
-  if (Date.now() - t < 6 * 864e5) return new Date(t).toLocaleDateString("tr-TR", { weekday: "long" });
-  return new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+  if (dayKey(t) === dayKey(Date.now())) return new Date(t).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+  if (dayKey(t) === dayKey(Date.now() - 864e5)) return tr("Dün");
+  if (Date.now() - t < 6 * 864e5) return new Date(t).toLocaleDateString(locale(), { weekday: "long" });
+  return new Date(t).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 }
-export const hm = (v) => (toMs(v) ? new Date(toMs(v)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "");
+export const hm = (v) => (toMs(v) ? new Date(toMs(v)).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "");
 export function dayText(v) {
   const t = toMs(v);
-  if (dayKey(t) === dayKey(Date.now())) return "Bugün";
-  if (dayKey(t) === dayKey(Date.now() - 864e5)) return "Dün";
-  return new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
+  if (dayKey(t) === dayKey(Date.now())) return tr("Bugün");
+  if (dayKey(t) === dayKey(Date.now() - 864e5)) return tr("Dün");
+  return new Date(t).toLocaleDateString(locale(), { day: "numeric", month: "long", weekday: "short" });
 }
 export const sameDay = (a, b) => dayKey(toMs(a)) === dayKey(toMs(b));
 
@@ -27,10 +28,10 @@ export const sameDay = (a, b) => dayKey(toMs(a)) === dayKey(toMs(b));
 export function seenText(lastSeen) {
   const t = toMs(lastSeen);
   if (!t) return "";
-  if (Date.now() - t < ONLINE_MS) return "çevrimiçi";
-  if (dayKey(t) === dayKey(Date.now())) return `son görülme ${hm(t)}`;
-  if (dayKey(t) === dayKey(Date.now() - 864e5)) return `son görülme dün ${hm(t)}`;
-  return `son görülme ${new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}`;
+  if (Date.now() - t < ONLINE_MS) return tr("çevrimiçi");
+  if (dayKey(t) === dayKey(Date.now())) return tr("son görülme {t}", { t: hm(t) });
+  if (dayKey(t) === dayKey(Date.now() - 864e5)) return tr("son görülme dün {t}", { t: hm(t) });
+  return tr("son görülme {t}", { t: new Date(t).toLocaleDateString(locale(), { day: "numeric", month: "short" }) });
 }
 export const isOnline = (p) => !!p && Date.now() - toMs(p.lastSeen) < ONLINE_MS;
 

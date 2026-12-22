@@ -16,6 +16,7 @@ import { RaceResults } from "@/features/athletes/RaceResults";
 import { openFile } from "@/features/athletes/fileActions";
 import { placeMove, stampResults } from "@/lib/raceDay";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr } from "@/lib/i18n";
 
 // Sonuçlar (Seyhun 2026-10-29 onayı, örnek yaris-tasarim/sonuclar-genel-sira.png): süzgeçler Bizimkiler · Takip · Genel · Junior · Kızlar ·
 // Junior Kızlar, altında arama (ad, yelken no, kulüp). Her liste lacivert başlıklı ("ILCA 4 · 42 kişi") aynı satırlarla: solda her zaman büyük
@@ -35,7 +36,7 @@ const boxesOf = (x) =>
   [
     x?.grp && x.fp && [x.grp, x.fp, x.fn],
     x?.cp && SUB.includes(x.cat) && [x.cat, x.cp, x.cn],
-    x?.gp && ["Kızlar", x.gp, x.gn],
+    x?.gp && [tr("Kızlar"), x.gp, x.gn],
     x?.jp && SUB.includes(x.cat) && [`${x.cat} Kızlar`, x.jp, x.jn],
   ].filter(Boolean);
 
@@ -85,12 +86,12 @@ function Row({ pos, name, born, sail, club, ranks = [], pts, mine, star, followe
       {pts && (
         <span className="shrink-0 text-right leading-tight">
           <b className="block text-[1.0625rem] font-bold tabular-nums">{pts}</b>
-          <small className="text-[0.65625rem] text-mut">net</small>
+          <small className="text-[0.65625rem] text-mut">{tr("net")}</small>
         </span>
       )}
       {star &&
         (onStar ? (
-          <button type="button" onClick={onStar} aria-pressed={followed} aria-label={followed ? "Takibi bırak" : "Takip et"} className={`-my-1 w-6 shrink-0 self-center py-2 text-center text-[1.125rem] leading-none active:scale-90 ${followed ? "text-acc" : "text-mut"}`}>
+          <button type="button" onClick={onStar} aria-pressed={followed} aria-label={followed ? tr("Takibi bırak") : tr("Takip et")} className={`-my-1 w-6 shrink-0 self-center py-2 text-center text-[1.125rem] leading-none active:scale-90 ${followed ? "text-acc" : "text-mut"}`}>
             {followed ? "★" : "☆"}
           </button>
         ) : (
@@ -196,13 +197,13 @@ export function ResultsTab({ orgId, race, ours, club, onRace }) {
   const lastFile = (res.files || []).at(-1);
   const loaded = !!fleet || !!lastFile;
   const chip = (on) => `h-8 shrink-0 rounded-full px-3 text-[0.8125rem] font-semibold active:scale-95 ${on ? "bg-acc text-white" : "bg-card ring-1 ring-line"}`;
-  const filters = [...(mine.length || !fleet ? [["ours", `Bizimkiler · ${mine.length}`]] : []), ...(fleet ? [["follow", `Takip · ${nFollow}`], ...sheetFilters(fleet)] : [["all", "Genel"]])];
+  const filters = [...(mine.length || !fleet ? [["ours", tr("Bizimkiler · {n}", { n: mine.length })]] : []), ...(fleet ? [["follow", tr("Takip · {n}", { n: nFollow })], ...sheetFilters(fleet)] : [["all", tr("Genel")]])];
   const star = view === "all" || view === "follow";
 
   return (
     <>
       {fleets.length > 0 && (
-        <div className="mt-3 flex gap-1 overflow-x-auto rounded-2xl bg-line/60 p-1 [scrollbar-width:none]" role="tablist" aria-label="Sınıf">
+        <div className="mt-3 flex gap-1 overflow-x-auto rounded-2xl bg-line/60 p-1 [scrollbar-width:none]" role="tablist" aria-label={tr("Sınıf")}>
           {fleets.map((f, i) => (
             <button
               key={f.cls}
@@ -231,16 +232,16 @@ export function ResultsTab({ orgId, race, ours, club, onRace }) {
           type="search"
           value={q}
           onChange={(e) => (setQ(e.target.value), setMore(false))}
-          placeholder="Ara: ad, yelken no, kulüp"
-          aria-label="Sonuçlarda ara"
+          placeholder={tr("Ara: ad, yelken no, kulüp")}
+          aria-label={tr("Sonuçlarda ara")}
           enterKeyHint="search"
           className="mt-3 h-10 w-full rounded-xl bg-card px-3.5 text-[0.9375rem] ring-1 ring-line placeholder:text-mut focus:outline-none focus:ring-acc"
         />
       )}
 
       {view === "ours" ? (
-        <Table title={oursCls || "Bizimkiler"} count={oursN ? `${oursN} kişi` : ""}>
-          {!sorted.length && <li className="px-4 py-6 text-center text-[0.875rem] text-mut">{q.trim() && mine.length ? "Bulunamadı." : "Yarışta sporcu seçilmedi."}</li>}
+        <Table title={oursCls || tr("Bizimkiler")} count={oursN ? tr("{n} kişi", { n: oursN }) : ""}>
+          {!sorted.length && <li className="px-4 py-6 text-center text-[0.875rem] text-mut">{q.trim() && mine.length ? tr("Bulunamadı.") : tr("Yarışta sporcu seçilmedi.")}</li>}
           {sorted.map((a) => {
             const x = res.rows?.[a.id];
             const r = rowOf(a.id);
@@ -253,7 +254,7 @@ export function ResultsTab({ orgId, race, ours, club, onRace }) {
                 name={a.studentName}
                 born={yearOf(r?.born)}
                 sail={sailOf(a)}
-                club={x?.place ? r?.club || "" : x?.note || "Sonuç yok"}
+                club={x?.place ? r?.club || "" : x?.note || tr("Sonuç yok")}
                 ranks={x?.place ? (f && fleets[f.fi] === fleet ? ranks[f.ri] : boxesOf(x)) || [] : []}
                 pts={x?.place ? ptsOf(r?.pts) : ""}
                 move={placeMove(res, a.id)}
@@ -264,14 +265,14 @@ export function ResultsTab({ orgId, race, ours, club, onRace }) {
       ) : !sheets ? (
         <Loading label="Sonuçlar yükleniyor" className="py-8" />
       ) : !fleet ? (
-        <p className={`${card} mt-3 px-4 py-6 text-center text-[0.875rem] text-mut`}>{res.files?.length ? "Genel sıralama için sonuç PDF'ini yeniden yükle." : "Sonuç PDF'i yüklenmedi."}</p>
+        <p className={`${card} mt-3 px-4 py-6 text-center text-[0.875rem] text-mut`}>{res.files?.length ? tr("Genel sıralama için sonuç PDF'ini yeniden yükle.") : tr("Sonuç PDF'i yüklenmedi.")}</p>
       ) : (
         <Table
           title={[fleet.cls, filter !== "all" ? filters.find(([k]) => k === view)?.[1].replace(/ · \d+$/, "") : ""].filter(Boolean).join(" · ")}
           count={q.trim() ? `${rows.length} / ${all.length} kişi` : `${rows.length} kişi`}
           star={star}
         >
-          {!rows.length && <li className="px-4 py-6 text-center text-[0.875rem] text-mut">{view === "follow" && !q.trim() ? "Takip ettiğin sporcu yok." : "Bulunamadı."}</li>}
+          {!rows.length && <li className="px-4 py-6 text-center text-[0.875rem] text-mut">{view === "follow" && !q.trim() ? tr("Takip ettiğin sporcu yok.") : tr("Bulunamadı.")}</li>}
           {(more || q.trim() || view === "follow" ? rows : rows.slice(0, TOP)).map((r) => (
             <Row
               key={r.i}
@@ -291,7 +292,7 @@ export function ResultsTab({ orgId, race, ours, club, onRace }) {
           {!more && !q.trim() && view !== "follow" && rows.length > TOP && (
             <li>
               <button type="button" onClick={() => setMore(true)} data-press className="btn btn-text btn-sm w-full text-acc">
-                Tümünü göster · {rows.length}
+                {tr("Tümünü göster")} · {rows.length}
               </button>
             </li>
           )}
@@ -313,10 +314,10 @@ export function ResultsTab({ orgId, race, ours, club, onRace }) {
           )}
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => setHand(true)} data-press className="btn btn-secondary h-12 flex-1">
-              Elle yaz
+              {tr("Elle yaz")}
             </button>
             <button type="button" disabled={busy} onClick={() => pick.current?.click()} data-press className="btn btn-secondary h-12 flex-[2]">
-              {"Sonuç PDF'i ekle"}
+              {tr("Sonuç PDF'i ekle")}
             </button>
           </div>
         </>
@@ -324,11 +325,11 @@ export function ResultsTab({ orgId, race, ours, club, onRace }) {
         <Bar>
           {ours.length > 0 && (
             <button type="button" onClick={() => setHand(true)} data-press className="btn btn-text mb-1 w-full text-acc">
-              PDF yok, elle yaz
+              {tr("PDF yok, elle yaz")}
             </button>
           )}
           <button type="button" disabled={busy} onClick={() => pick.current?.click()} data-press className="btn btn-primary h-14 w-full">
-            {"Sonuç PDF'i yükle"}
+            {tr("Sonuç PDF'i yükle")}
           </button>
         </Bar>
       )}

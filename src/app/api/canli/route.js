@@ -1,18 +1,19 @@
-import { cleanSrcLive } from "@/lib/srcLive";
 import { NextResponse } from "next/server";
 import { getStorage } from "firebase-admin/storage";
 import { requireUser, unauthorized } from "@/lib/server/auth";
 import { adminDb, adminReady, profileOf } from "@/lib/server/admin";
-import { aheadWind, cleanLive, dayOf, dayTime, pickTimer, raceDays, raceName, rollPlan, screenDay, nextRaceDay } from "@/lib/raceLive";
+import { aheadWind, cleanLive, heldGrps, liveFlags, dayOf, dayTime, pickTimer, raceDays, raceName, rollPlan, screenDay, nextRaceDay } from "@/lib/raceLive";
 import { cleanCourse, withRaceCards } from "@/lib/raceCourse";
-import { cleanCourseShow, cleanRounds, cleanScreen, cleanStream, currentStart } from "@/lib/raceRounds";
+import { cleanCourseShow, cleanRounds, cleanScreen, cleanStream, currentStart, sbCount } from "@/lib/raceRounds";
 import { cleanSheet, joinGroups } from "@/lib/resultSheet";
 import { cleanEntries } from "@/lib/roundSay";
 import { cleanCamBy, cleanOnAir, onAirStart } from "@/lib/raceCams";
-import { cleanGroups } from "@/lib/roundScore";
+import { cleanGroups, groupMap, groupsOn } from "@/lib/roundScore";
+import { rowOf } from "@/lib/adEsle";
 import { nearestStation, obsRows, parseSynop, utcRange } from "@/lib/windObs";
 import { racePlace } from "@/features/athletes/raceWeather";
 import { GONE_MS, cleanBoats } from "@/lib/boatTrack";
+import { WX_MODEL } from "@/lib/wxModel";
 
 export const runtime = "nodejs";
 
@@ -20,7 +21,7 @@ export const runtime = "nodejs";
 // Firestore kuralları değişmedi, kulübün geri kalanı açılmaz. Yalnız ana hesabın "Canlı ekran"ı açtığı yarış okunur
 // (canliEkran/{yarış} = { org }). Sayfa 4 sn'de bir sorar; aynı cevap 2 sn bellekte ve CDN'de tutulur (okuma az kalsın).
 // GET ?id=<yarış>&y=<start>  → { race, starts, timer, rounds, screen, stream, media, wind, course, fleets, boats, entries, groups, plan, forecast, forecastNext, now }
-// POST { race } (ana hesap) → yarışı canlı ekrana açar, { id }
+// POST { race, takip? } (ana hesap) → yarışı canlı ekrana açar; takip true/false: Yarış Yönet › Takip, { id }
 // GET (id yok) → { list: [{ id, name, startDate, endDate, place }] } açık yarışlar (bitmemiş), genel sayfa /canli için
 // DELETE { race } (ana hesap) → yarış silinince (raceWipe.js) işaret ve yarışın bütün yayın verisi silinir; link "yarış kaldırıldı" der
 // DELETE { sweep: true } (ana hesap) → yarışı silinmiş ama yayın verisi kalmış (yetim) kayıtları bulur ve siler, { n, ids }
@@ -118,7 +119,7 @@ async function forecastOf(org, id, r, day) {
   try {
     // ertesi gün de alınır (Seyhun 2026-11-03 19:12 "bugün bitiyorsa beklenen rüzgâr yarına geçsin"): rows yalnız bu gün, next ertesi günün rüzgârı
     const d2 = new Date(Date.parse(`${day}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
-    const q = new URLSearchParams({ latitude: lat, longitude: lon, timezone: "Europe/Istanbul", wind_speed_unit: "kn", start_date: day, end_date: d2, hourly: "wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,temperature_2m,precipitation,precipitation_probability" });
+    const q = new URLSearchParams({ latitude: lat, longitude: lon, timezone: "Europe/Istanbul", wind_speed_unit: "kn", models: WX_MODEL, start_date: day, end_date: d2, hourly: "wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,temperature_2m,precipitation,precipitation_probability" });
     const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(8000) });
     if (res.ok) {
       const h = (await res.json()).hourly || {};
@@ -166,7 +167,7 @@ async function aheadOf(org, id, r, plan) {
     if (!Number.isFinite(Number(sp?.lat)) || !Number.isFinite(Number(sp?.lon))) sp = await racePlace(r).catch(() => null);
     const lat = Number(sp?.lat), lon = Number(sp?.lon);
     if (Number.isFinite(lat) && Number.isFinite(lon)) {
-      const q = new URLSearchParams({ latitude: lat, longitude: lon, timezone: "Europe/Istanbul", wind_speed_unit: "kn", start_date: days[0], end_date: days.at(-1), hourly: "wind_speed_10m,wind_direction_10m,wind_gusts_10m" });
+      const q = new URLSearchParams({ latitude: lat, longitude: lon, timezone: "Europe/Istanbul", wind_speed_unit: "kn", models: WX_MODEL, start_date: days[0], end_date: days.at(-1), hourly: "wind_speed_10m,wind_direction_10m,wind_gusts_10m" });
       const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(8000) });
       if (res.ok) {
         const h = (await res.json()).hourly || {};
@@ -221,7 +222,6 @@ async function build(id, y) {
     courseShow: cleanCourseShow(d.courseShow),
     camBy: cleanCamBy(d.camBy),
     onAir: cleanOnAir(d.onAir),
-    srcLive: cleanSrcLive(d.srcLive),
     stream: cleanStream(d.stream),
     media,
     wind: live.wind.filter((w) => dayOf(w.at) === day || trDay(Date.parse(w.at)) === day).slice(-40),
@@ -268,7 +268,7 @@ async function openList() {
       const grp = cur ? cur.grp || cleanRounds(ld.rounds)?.[cur.id]?.grp || "" : "";
       const w = [...cleanCourse(ld.course || {}).obs].reverse().find((o) => o.kind === "wind");
       const first = todayRace ? pl.at : dayTime(pl, S(x.startDate, 10)) || pl.daily || "";
-      return { id: d.id, name: S(x.name, 120), startDate: S(x.startDate, 10), endDate: S(x.endDate, 10), place: [x.district, x.city].filter(Boolean).join(", ").slice(0, 80), live, today: todayRace, status: pl.status, now: live ? [raceName(cur), grp ? `${grp} grup` : ""].filter(Boolean).join(" · ") : "", at: S(first, 5), wind: w ? { deg: w.deg, kn: w.kn ?? null } : null };
+      return { id: d.id, org, takip: d.data()?.takip === true, name: S(x.name, 120), startDate: S(x.startDate, 10), endDate: S(x.endDate, 10), place: [x.district, x.city].filter(Boolean).join(", ").slice(0, 80), live, today: todayRace, status: pl.status, now: live ? [raceName(cur), grp ? `${grp} grup` : ""].filter(Boolean).join(" · ") : "", at: S(first, 5), wind: w ? { deg: w.deg, kn: w.kn ?? null } : null };
     }),
   );
   const list = rows.filter(Boolean).sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -286,13 +286,85 @@ export async function GET(request) {
   if (!adminReady()) return NextResponse.json({ error: "nokey" }, { status: 503 });
   if (!id) {
     try {
-      return NextResponse.json({ list: await openList(), now: Date.now() }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10", "Netlify-Vary": "query" } });
+      // ?takip=1: yalnız Yarış Yönet'te takibe açılanlar (ana sayfa ve Yarışlar'daki "Canlı", Seyhun 2026-12-07)
+      const picked = (await openList()).filter((r) => !q.get("takip") || r.takip);
+      return NextResponse.json({ list: picked.map(({ org, ...r }) => r), now: Date.now() }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10", "Netlify-Vary": "query" } });
     } catch (e) {
       console.warn("[canli]", e?.message?.slice(0, 160));
       return NextResponse.json({ error: "fail" }, { status: 502 });
     }
   }
   if (!ID.test(id) || (y && !ID.test(y))) return NextResponse.json({ error: "bad" }, { status: 400 });
+  // ?sure=1: yalnız yarışın adı, sayacı ve süren yarışı (takip "İzle" → yarış ekranı, pusula + süre; Seyhun 2026-12-08).
+  // Hafif: iki belge okunur, takibe açık değilse yok; 1 sn önbellek.
+  if (q.get("sure")) {
+    try {
+      const ptr = await adminDb().collection("canliEkran").doc(id).get();
+      const org = ptr.exists ? S(ptr.data()?.org, 80) : "";
+      if (!org || ptr.data()?.takip !== true) return NextResponse.json({ error: "yok" }, { status: 404 });
+      const base = adminDb().collection("orgs").doc(org);
+      const [r, l] = await Promise.all([base.collection("races").doc(id).get(), base.collection("raceLive").doc(id).get()]);
+      if (!r.exists) return NextResponse.json({ error: "yok" }, { status: 404 });
+      const ld = l.exists ? l.data() : {};
+      const timer = ld.timer ? { ...pickTimer(ld.timer), at: Number(ld.timer.at) || 0 } : null;
+      const lv = cleanLive(ld);
+      const cur = currentStart(lv.starts, timer);
+      const flags = liveFlags(ld.plan, lv.starts, cleanRounds(ld.rounds), trDay());
+      const grp = cur ? cur.grp || cleanRounds(ld.rounds)?.[cur.id]?.grp || "" : "";
+      const label = cur ? [grp, raceName(cur)].filter(Boolean).join(" · ") : "";
+      // Cezalar (Seyhun 2026-12-08): her grubun bugünkü son yarışındaki ceza ve sarı bayraklar; sporcu ekranı yalnız kendininkini gösterir
+      const rds = cleanRounds(ld.rounds);
+      const lastG = new Map();
+      for (const st of lv.starts.filter((x) => x.day === trDay() && !x.void)) {
+        const g = st.grp || rds[st.id]?.grp || "";
+        if (!lastG.has(g) || String(st.at) > String(lastG.get(g).at)) lastG.set(g, st);
+      }
+      const sbN = sbCount(lv.starts, rds);
+      let pens = [];
+      for (const [g, st] of lastG) {
+        const e = rds[st.id] || {};
+        const race = [raceName(st), g].filter(Boolean).join(" · ");
+        for (const [sail, code] of Object.entries(e.pen || {})) pens.push({ sail, code, race });
+        for (const sail of Object.keys(e.sb || {})) pens.push({ sail, code: "SB", race, n: sbN[sail] || 1 });
+      }
+      if (pens.length) {
+        const en = await entriesOf(org, id).catch(() => ({ entries: [] }));
+        const nm = new Map(en.entries.map((x) => [x.sail, x.name]));
+        pens = pens.slice(0, 300).map((x) => ({ ...x, name: S(nm.get(x.sail) || "", 80) }));
+      }
+      // Grupların süresi (Seyhun 2026-12-10 "sporcu kendi grubunun startını görmeli", örnek 3DapDUfkjdHx6ncMUr6SBc): sporcunun grubu listeden
+      // adla (yoksa numarayla) bulunur; her grubun bugünkü son startı (geri sayım ya da yarışta), tehirde olanlar
+      let my = "";
+      let gs = [];
+      if (q.get("n") || q.get("s")) {
+        const en = await entriesOf(org, id).catch(() => ({ entries: [], groups: {} }));
+        const gm = groupMap(groupsOn(en.groups, trDay()));
+        const row = rowOf(en.entries, S(q.get("n"), 80), S(q.get("s"), 12));
+        my = row ? gm[row.sail] || "" : "";
+        const pl = rollPlan(ld.plan, trDay());
+        const held = new Set(heldGrps(pl.order).map((x) => x.grp));
+        const names = [...new Set([...Object.values(gm), ...[...lastG.keys()].filter(Boolean)])].slice(0, 12);
+        const lastAll = new Map();
+        for (const st of lv.starts.filter((x) => x.day === trDay() && !x.void)) {
+          const g = st.grp || rds[st.id]?.grp || "";
+          if (!lastAll.has(g) || String(st.at) > String(lastAll.get(g).at)) lastAll.set(g, st);
+        }
+        gs = names.map((g) => {
+          const st = lastAll.get(g);
+          const hold = pl.status === "ap" || held.has(g);
+          const at = st && !st.fin ? Date.parse(st.at) : 0;
+          return { g, k: hold && !(at && at <= Date.now()) ? "ap" : at ? (at > Date.now() ? "cd" : "run") : "", at: at || 0, no: st ? raceName(st) : "" };
+        });
+      }
+      return NextResponse.json(
+        { name: S(r.data()?.name, 120), timer: timer && { dur: timer.dur, end: timer.end, left: timer.left, mode: timer.mode }, label, grp, my, gs, flags, pens, now: Date.now() },
+        { headers: { "Cache-Control": "public, max-age=0, s-maxage=1", "Netlify-Vary": "query" } },
+      );
+    } catch (e) {
+      console.warn("[canli] sure", e?.message?.slice(0, 160));
+      return NextResponse.json({ error: "fail" }, { status: 502 });
+    }
+  }
   const key = `${id}/${y}`;
   const hit = memo.get(key);
   let body = hit && Date.now() - hit.t < MEMO ? hit.body : null;
@@ -334,10 +406,13 @@ export async function POST(request) {
   const ref = adminDb().collection("canliEkran").doc(race);
   const was = await ref.get();
   if (was.exists && was.data()?.org && was.data().org !== org) return NextResponse.json({ error: "Bu yarış başka kulüpte açık." }, { status: 409 });
-  if (!was.exists) await ref.set({ org, at: new Date().toISOString() });
+  // takip (true/false) verilirse: Yarış Yönet › ⋯ › Takip (herkesin ana sayfasında ve Yarışlar'da "Canlı")
+  const tk = typeof body?.takip === "boolean" ? { takip: body.takip } : {};
+  if (!was.exists) await ref.set({ org, at: new Date().toISOString(), ...tk });
+  else if ("takip" in tk) await ref.set(tk, { merge: true });
   ptrMemo.set(race, { t: Date.now(), org });
   listMemo = null;
-  return NextResponse.json({ id: race });
+  return NextResponse.json({ id: race, ...tk });
 }
 
 // Yarışın bütün yayın verisi (Seyhun 2026-11-03 "yarışı silince datalar silinmiyor; veri belki lazım olur diye tutulmasın"):
@@ -365,33 +440,12 @@ async function wipeLive(org, race) {
   const pref = db.collection("canliEkran").doc(race);
   const ptr = await pref.get().catch(() => null);
   if (ptr?.exists && ptr.data()?.org === org) await pref.delete().catch(() => {});
-  await dropVisits(race);
   ptrMemo.delete(race);
   sheetMemo.delete(`${org}/${race}`);
   entryMemo.delete(`${org}/${race}`);
   trackMemo.delete(race);
   for (const k of [...memo.keys()]) if (k.startsWith(`${race}/`)) memo.delete(k);
   listMemo = null;
-}
-// Herkese açık sayfanın isimsiz ziyaret sayıları (Netlify Blobs "canli-iz", api/canli-iz): o yarışın ham oturumları (z/<gün>/<yarış>/…)
-// ve gün özetlerindeki satırı (o/<gün>)
-async function dropVisits(race) {
-  try {
-    const { getStore } = await import("@netlify/blobs");
-    const st = getStore({ name: "canli-iz" });
-    const { blobs: z } = await st.list({ prefix: "z/" });
-    for (const b of z) if (b.key.split("/")[2] === race) await st.delete(b.key).catch(() => {});
-    const { blobs: o } = await st.list({ prefix: "o/" });
-    for (const b of o) {
-      const v = await st.get(b.key, { type: "json" }).catch(() => null);
-      if (v && typeof v === "object" && race in v) {
-        delete v[race];
-        await st.setJSON(b.key, v).catch(() => {});
-      }
-    }
-  } catch {
-    /* Netlify dışında (yerelde) depo yok */
-  }
 }
 // Yetimler: işareti, canlı kaydı ya da tekne takibi olup yarış belgesi olmayanlar. Antrenman kayıtları (ant-…) ve ortak yarışlar dokunulmaz.
 async function orphansOf(org) {

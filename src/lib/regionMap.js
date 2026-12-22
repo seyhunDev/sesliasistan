@@ -1,6 +1,7 @@
 // Bölge haritası (hava sayfası, 2026-10-28): seçilen yerin çevresinde 7 × 7 nokta (~5 km aralık), son 2 saat ve sonraki 12 saat;
 // saatlik rüzgâr (kn), yön ve yağış (mm). Kaynak Open-Meteo (ücretsiz, telefondan, tek istek). Çizim src/features/weather/RegionMap.jsx.
 import { gridOf } from "./windMap";
+import { WX_MODEL } from "./wxModel";
 
 export const SIZE = 7;
 // day ("YYYY-AA-GG", Seyhun 2026-11-04 "gün değiştirirsem alttaki haritanın da günü değişsin"): verilirse o günün 24 saati; yoksa şimdiden −2 … +24 sa
@@ -12,6 +13,7 @@ export function regionUrl(p, tz = "Europe/Istanbul", day = "") {
     longitude: pts.map((x) => x.lon).join(","),
     hourly: "wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,precipitation_probability",
     wind_speed_unit: "kn",
+    models: WX_MODEL,
     timezone: tz,
     ...span,
   });

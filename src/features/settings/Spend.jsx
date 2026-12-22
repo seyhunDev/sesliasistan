@@ -5,13 +5,14 @@ import { servicesOf } from "@/lib/aiUsage";
 import { tlText } from "@/lib/aiPrice";
 import { UsageDetail } from "./Usage";
 import { Btn, Group } from "./ui";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Durum › Harcama kartı penceresi: kullanılan her servis, bu ayın tahmini tutarı ve servisin kendi
 // fatura/kullanım sayfasını açan düğme (Seyhun 2026-11-26 "borcum var mı, harcamalar artmış mı görebilmek istiyorum").
 // Gemini satırına dokununca bütçe ve iş iş döküm açılır. data: /api/usage?ai=1 cevabı.
 export function SpendList({ data }) {
   const [open, setOpen] = useState(false);
-  if (!data) return <p className="px-1 text-[0.875rem] text-mut">Yükleniyor…</p>;
+  if (!data) return <p className="px-1 text-[0.875rem] text-mut">{tr("Yükleniyor…")}</p>;
   const { rows, total } = servicesOf(data);
   return (
     <>
@@ -44,11 +45,11 @@ export function SpendList({ data }) {
           );
         })}
         <div className="flex items-center justify-between px-4 py-3 text-[0.9375rem] font-semibold">
-          <span>Toplam · bu ay</span>
+          <span>{tr("Toplam · bu ay")}</span>
           <span className="tabular-nums">≈ {tlText(total)}</span>
         </div>
       </Group>
-      <p className="mt-2 px-1 text-[0.75rem] text-mut">Tahmini; gerçek tutar servisin faturasında.</p>
+      <p className="mt-2 px-1 text-[0.75rem] text-mut">{tr("Tahmini; gerçek tutar servisin faturasında.")}</p>
     </>
   );
 }

@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { VeloraGlyph } from "@/components/ui/AppLogo";
 import { SOON } from "./index";
-import { SeaBackdrop } from "./SeaBackdrop";
+import "./sportKagit.css";
 
 // "Hangi spor?" ekranı (2026-11-12). Kayıtta ilk adım; eski hesaplara SportGate ile bir kez.
 // Sailing → tekne animasyonu → onDone("sailing"). Diğer → Yakında (seçilemez).
-// Tam ekran, kendi lacivert deniz arka planıyla durur.
+// Tam ekran. B kâğıt görünüm (Seyhun 2026-12-09 "eski tasarımları yenilemeliyiz"; sportKagit.css): kâğıt zemin, ince başlık, düz satırlar, tek yeşil.
 
 const I = {
   sailing: <><path d="M15 4v20M15 5l10 17H15M13 9L6 22h7" /><path d="M4 26c3 2 6 2 8 0s6-2 8 0 6 2 8 0" /></>,
@@ -34,13 +34,12 @@ export function SportPick({ onDone, onBack }) {
   }, [step, onDone]);
 
   return (
-    <div className="sp-screen fixed inset-0 z-[70] overflow-hidden text-white" role="dialog" aria-modal="true" aria-label="Spor seçimi">
-      <SeaBackdrop />
+    <div className="sp-screen kg-sp fixed inset-0 z-[70] overflow-hidden" role="dialog" aria-modal="true" aria-label="Spor seçimi">
       <div className="relative mx-auto flex h-full max-w-[26.25rem] flex-col px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+3rem)]">
         {step === "pick" && (
           <div key="pick" className="sp-in flex flex-col">
-            <VeloraGlyph size={56} className="mx-auto" />
-            <h1 className="mt-6 text-center text-[1.75rem] font-semibold tracking-[-0.02em]">Hangi spor?</h1>
+            <VeloraGlyph size={56} color="#0f0f11" v="#d4ff3a" className="mx-auto" />
+            <h1 className="kg-sp-h mt-6 text-center">Hangi spor?</h1>
             <div className="mt-8 space-y-3">
               <button type="button" className="sp-opt sp-main" onClick={() => setStep("sail")}>
                 <span className="sp-ic"><Ico k="sailing" /></span>
@@ -54,7 +53,7 @@ export function SportPick({ onDone, onBack }) {
               </button>
             </div>
             {onBack && (
-              <button type="button" onClick={onBack} className="mt-6 self-center text-[0.9375rem] font-semibold text-[#8fb3ff]">
+              <button type="button" onClick={onBack} className="kg-sp-alt mt-6 self-center">
                 Girişe dön
               </button>
             )}
@@ -67,13 +66,13 @@ export function SportPick({ onDone, onBack }) {
               <button type="button" className="btn-round sp-back" aria-label="Geri" onClick={() => setStep("pick")}>
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
               </button>
-              <h1 className="text-[1.5rem] font-semibold tracking-[-0.02em]">Yakında</h1>
+              <h1 className="kg-sp-h">Yakında</h1>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3">
               {SOON.map((s, i) => (
                 <div key={s.id} className="sp-soon" style={{ "--i": i }}>
                   <Ico k={s.id} className="sp-dim" />
-                  <span className="text-[1.0625rem] font-semibold">{s.name}</span>
+                  <span className="text-[1.0625rem]">{s.name}</span>
                   <span className="sp-tag">Yakında</span>
                 </div>
               ))}
@@ -85,17 +84,17 @@ export function SportPick({ onDone, onBack }) {
           <div key="sail" className="sp-sail flex flex-1 flex-col items-center justify-center">
             <div className="sp-stage">
               <svg className="sp-boat" viewBox="0 0 84 96" aria-hidden="true">
-                <path d="M40 4v70" stroke="#fff" strokeWidth="2.5" />
-                <path d="M42 8l30 58H42z" fill="#fff" />
-                <path d="M38 18L12 66h26z" fill="#8fb3ff" />
-                <path d="M8 74h68l-8 12H18z" fill="#3d7bff" />
+                <path d="M40 4v70" stroke="#26262a" strokeWidth="2.5" />
+                <path d="M42 8l30 58H42z" fill="#26262a" />
+                <path d="M38 18L12 66h26z" fill="#8a877e" />
+                <path d="M8 74h68l-8 12H18z" fill="#2f6f5e" />
               </svg>
               <svg className="sp-line" viewBox="0 0 400 12" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M0 6q25-6 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0" stroke="#8fb3ff" strokeWidth="2" fill="none" vectorEffect="non-scaling-stroke" />
+                <path d="M0 6q25-6 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0" stroke="#2f6f5e" strokeWidth="2" fill="none" vectorEffect="non-scaling-stroke" />
               </svg>
             </div>
-            <p className="sp-word mt-6 text-[2rem] font-semibold tracking-[-0.02em]">
-              Velora <span className="text-[#8fb3ff]">Sailing</span>
+            <p className="sp-word kg-sp-h mt-6 text-[2rem]">
+              Velora <span className="text-[#2f6f5e]">Sailing</span>
             </p>
           </div>
         )}

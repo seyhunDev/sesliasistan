@@ -4,7 +4,6 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useR
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { liveUrl, sourcesOf, videoGroup } from "@/lib/raceCams";
-import { srcIsLive } from "@/lib/srcLive";
 import { momentRace, momentRaceName, apPlace, apSigId, apText, nextRaceNo, daysUntil, orangeUp, raceDays, dirShort, livePhase, planLabel, planStartMs, raceName, raceTime, raceTitle, seqState, seqSteps, windByHour, windPoints, bestOffset, winLeft, FIN_WIN } from "@/lib/raceLive";
 import { cardOf, cardSvg } from "@/lib/courseCard";
 import { CARD_IDS, CARD_TYPES, ORSA_M, cardFor, cardKey, cardType, cleanCards, cleanCourse, lineBias, selCard } from "@/lib/raceCourse";
@@ -19,13 +18,11 @@ import { BoatLive } from "@/features/tracking/BoatLive";
 import { BoatCtl } from "@/features/tracking/BoatCtl";
 import { fleetOf } from "@/lib/boatPlay";
 import { useDemo } from "./demo";
-import { useVisit } from "./useVisit";
 import { dayProgram, expText, expWind } from "./program";
 import { agendaView } from "@/lib/raceProgram";
 import { autoCaption } from "@/lib/raceCaption";
 import { flagSvg, signalOf, sigOnCard, soundText } from "@/lib/raceSignals";
 import dynamic from "next/dynamic";
-import { readWarmMe } from "@/lib/warmStart";
 import { useInAppBack } from "./InAppBack";
 import "./liveScreen.css";
 import "./sahne.css";
@@ -2722,8 +2719,6 @@ function viewPos(data, today) {
   gs.sort((a, b) => rank(a) - rank(b));
   return gs.length ? gs.map((g) => ({ grp: g, name: g })) : (data.entries || []).length ? [{ grp: "", name: "Tekneler" }] : [];
 }
-// Start penceresi yalnız uygulamaya girilmiş telefonda yüklenir (Firebase izleyiciye gitmez)
-const LiveStart = dynamic(() => import("./LiveStart"), { ssr: false });
 // Telefonda alt şerit (Seyhun 2026-11-05): solda görüntü (Yayın = yayın odasının seçtiği, sonra grupların kamerası), sağda Sıralama,
 // Sonuçlar, Rüzgâr, Parkur. Seçilen dolu; aynı düğmeye yeniden basınca yayının akışına döner. Geniş ekranda (TV) yok.
 // Alt çubuk (Seyhun 2026-11-05 "kamera, konum, ekran gibi; parkur, rüzgâr, sıralama ayrı düğme; dokununca alttan yukarı açılsın,
@@ -2754,7 +2749,7 @@ const BAR_ICON = {
   src: bi(<><rect x="3" y="5" width="18" height="12" rx="2.5" /><path d="M8 21h8M12 17v4" /></>),
   txt: bi(<><path d="M5 6h14M12 6v13M9 19h6" /></>),
 };
-function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, onOpen, rk = null, onFull, onStart = null, onWind = null, vidRef = null, myVid = "", ctl = null, hide = false, onHide, follow = false, onFollow = null, label = "", masaRef = null, onGive = null, airLabel = "", onAddSrc = null, boat = null, onMasa = null, masaTab = "", masaAyar = false, photos = [], defCam = "", onCards = null, onSrcMenu = null, onTalk = null, onResult = null, resMsg = "" }) {
+function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, onOpen, rk = null, onFull, ctl = null, hide = false, onHide, label = "", boat = null, photos = [], defCam = "", onCards = null }) {
   const [crsView, setCrsView] = useState(null); // Parkur panelinde bakılan sınıf (null: o anki yarışın parkuru, "": herkes)
   const [crsOpen, setCrsOpen] = useState(false); // üstteki Parkur kutusuna dokununca açılan seçim alanı
   const [more, setMore] = useState(false); // ⋯ menüsü açık
@@ -2771,10 +2766,8 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
   const nowW = !!curWind(data, null, true, now);
   const course = !!courseSvg(data, sceneRoute(data, mode === "race" ? sel : null, true, mode === "race" ? "race" : "wait"));
   const all = sourcesOf(data.stream); // Yayın › kaynaklar: kendi verdiğin adla (Start kamerası, Drone…)
-  // kaynak yayında mı (raceLive.srcLive, açık Yayın sayfası YouTube'a bakıp yazar; 6 dk'dan eskisi yayın yok): kırmızı nokta
-  const live = (id) => srcIsLive(data.srcLive, id, now);
   const off = all.filter((x) => !x.url); // bağlantısı olmayan kaynak: soluk
-  const picks = !!onFollow && (cams.length > 0 || pos.length > 0 || off.length > 0 || !!vidRef);
+  const picks = cams.length > 0 || pos.length > 0 || off.length > 0;
   // Program düğmesi (Seyhun 2026-11-07 "canlı sayfasında grupları görebilmeliyim, programı görebilmeliyim"): start sırası, talimattaki
   // program (plan.agenda) ve günün grupları (entries/list.groups; siteden ya da elle her eklenişte güncellenir)
   const pgDay = seeDay(data, now);
@@ -2782,23 +2775,21 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
   const ath = useMemo(() => scAth(data, pgDay), [data, pgDay]);
   const btns = [
     // Parkur ve rüzgâr tek düğme (Seyhun 2026-11-06): üstte şu anki ölçüm, ortada büyük parkur, altta beklenen rüzgâr
-    (course || onWind || wind || nowW) && ["course", "Parkur ve rüzgâr"],
+    (course || wind || nowW) && ["course", "Parkur ve rüzgâr"],
     // Sporcular (Seyhun 2026-11-09): Sıralama ve Gruplar tek düğme; genel sıra, bugünkü grup, puan, dokununca dereceler
-    (ath.length > 0 || onResult) && ["ath", "Sonuçlar"],
+    ath.length > 0 && ["ath", "Sonuçlar"],
     (prog.length > 0 || pgAg) && ["prog", "Program"],
-    vidRef && ["vid", "Video", !!myVid],
-    onStart && ["start", "Start"],
   ].filter(Boolean);
   // Ekranda penceresinin sekmeleri (Seyhun 2026-11-06 "ekranda sekmesi karman çorman, daha organize"): Arka plan · Yayınlar · Konum · Videolarım
   const [sTab, setSTab] = useState("");
   // Yayınla aynı anahtarı (Seyhun 2026-11-06 "kocaman butona gerek yok, bir anahtar olsun"): açıkken ekran yayını izler, seçenekler gizli;
   // kapatınca sekmeler açılır, bir şey seçince kendi seçimin ekrana gelir. Kendi seçimin varken anahtar kapalı; açınca yayına döner.
-  const synced = !cam && !myVid;
+  const synced = !cam;
   const [free, setFree] = useState(false);
   const sameOn = synced && !free;
   const flip = () => (sameOn ? (setFree(false), onCam(defCam || "")) : (setFree(false), setSTab(""), onCam("")));
   const tabNow = sTab || (cam.startsWith("ph:") ? "bg" : cam.startsWith("b:") ? "pos" : "yy");
-  const sTabs = [["bg", "Arka plan"], ["yy", "Yayınlar"], pos.length ? ["pos", "Konum"] : null, vidRef ? ["vid", "Videolarım"] : null].filter(Boolean);
+  const sTabs = [["bg", "Arka plan"], ["yy", "Yayınlar"], pos.length ? ["pos", "Konum"] : null].filter(Boolean);
   // kendi fotoğrafım bu cihazda kalır (küçültülmüş JPEG)
   const [myPh, setMyPh] = useState(() => {
     try {
@@ -2830,13 +2821,7 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
     img.src = u;
   };
   const phList = [...(myPh ? [myPh] : []), ...photos];
-  // Yayın'da çubukta yayının kendi düğmeleri (Seyhun 2026-11-06 "yayının butonları kendi butonları olsun"): yayın masasının bölümleri + Start
-  const airBtns = follow && onMasa;
-  // Ayarlar (Seyhun 2026-11-06 "bu ayarları kendi canlı yayın sekmemde de yapabilmeliyim; yuvarlak ayarlar butonu koy"): çarkla evre ayarları
-  // Sesle (Seyhun 2026-11-09 "butonların olduğu yerde sesli buton; tıklayıp konuşup rüzgâr bilgisini vereyim, mesajla değişiklikler gösterilsin"):
-  // yuvarlak mikrofon, Yayın › Parkur'daki sesle parkur penceresi (CourseTalk: rüzgâr, eksen, hat, rota, kart; yazılanlar listede)
-  const talkB = onTalk ? [["talk", "Sesle"]] : [];
-  const bar = airBtns ? [["m:now", "Şimdi"], ["m:ev", "Evreler"], ["m:src", "Kaynaklar"], ["m:txt", "Yazı"], ...(onStart ? [["start", "Start"]] : []), ...talkB] : [...btns, ...talkB, ...(onMasa ? [["m:ev", "Ayarlar"]] : [])];
+  const bar = btns;
   // açık panelin yeri: çubuğun üstü (--vb-b, alttan) ile süre kartının altı (--vb-t, üstten) arası
   useLayoutEffect(() => {
     const el = ref.current;
@@ -2873,9 +2858,9 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
   }, [shut]);
   // boşluğa dokununca kapat (Seyhun 2026-11-06 "herhangi bir yere tıklayınca da kapansın"): açık panel varken ekranda çubuğun dışına
   // dokunmak yalnız paneli kapatır (alttaki şeye tıklanmaz); ekranın dışındaki pencereler (ölçüm ekle vb.) etkilenmez
-  const openK = btns.some(([k]) => k === open) || open === "src" || open === "masa" ? open : "";
+  const openK = btns.some(([k]) => k === open) || open === "src" ? open : "";
   useEffect(() => {
-    if (!openK || openK === "start") return undefined;
+    if (!openK) return undefined;
     const down = (e) => {
       const el = ref.current;
       const sc = el?.closest(".lv") || el?.closest(".sc");
@@ -2892,9 +2877,8 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
     return () => document.removeEventListener("pointerdown", down, true);
   }, [openK, onOpen]);
   if (!btns.length && !picks) return null;
-  const on = btns.some(([k]) => k === open) || (open === "src" && picks) || (open === "masa" && masaRef) ? open : "";
-  const ayarOn = on === "masa" && masaAyar;
-  const isOn = (k) => (k.startsWith("m:") ? on === "masa" && masaTab === k.slice(2) && (k !== "m:ev" || airBtns || masaAyar) : on === k);
+  const on = btns.some(([k]) => k === open) || (open === "src" && picks) ? open : "";
+  const isOn = (k) => on === k;
   const close = () => {
     if (on) setShut(on);
     onOpen("");
@@ -2927,14 +2911,11 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
   };
   // ⋯ (Seyhun 2026-11-13 "o butonlar hiç kullanışlı değil"): iPad yatayda çubuk altta tek sıra; Ekranda, Ayarlar ve Gizle bu menüde (sahne.css)
   const menu = [
-    picks && (!follow || !masaRef) ? ["src", "Ekranda", label, () => tap("src")] : null,
-    onMasa && !airBtns ? ["ayar", "Ayarlar", "", () => onMasa("ev", true)] : null,
+    picks ? ["src", "Ekranda", label, () => tap("src")] : null,
     onHide ? ["hide", "Düğmeleri gizle", "", () => (onOpen(""), onHide(true))] : null,
   ].filter(Boolean);
   const tap = (k) => {
     if (on === k) return close();
-    if (k === "start") return (onOpen("start"), onStart());
-    if (k === "talk") return (close(), onTalk());
     onOpen(k);
   };
   const pick = (k) => {
@@ -2986,12 +2967,6 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
               ))}
             </div>
           </>
-        ) : tabNow === "vid" ? (
-          <>
-            <button type="button" className={`sc-vt wide${myVid ? " on" : ""}`} onClick={() => onOpen("vid")}>
-              {myVid ? "Videon ekranda · değiştir" : "Videolarından seç"}
-            </button>
-          </>
         ) : (
           <>
         {/* kategoriler (Seyhun 2026-11-06): Canlı yayınlar, Kanalımdaki canlılar, Etraftaki kameralar, YouTube videoları; boş olan görünmez */}
@@ -3012,7 +2987,6 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
                     <span className="sc-vth">
                       {/* eslint-disable-next-line @next/next/no-img-element -- YouTube küçük resmi */}
                       {yid ? <img src={`https://i.ytimg.com/vi/${yid}/mqdefault.jpg`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = "none")} /> : null}
-                      {live(x.id) ? <b className="sc-vlv" aria-label="yayında" /> : null}
                     </span>
                   );
                   const nm = (
@@ -3022,64 +2996,37 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
                       {x.url ? null : <small>bağlı değil</small>}
                     </span>
                   );
-                  const t = x.url ? (
+                  return x.url ? (
                     <button key={x.id} type="button" className={`sc-vt pv${cam === x.id ? " on" : ""}`} aria-pressed={cam === x.id} onClick={() => pick(x.id)}>
                       {th}
                       {nm}
                     </button>
                   ) : (
-                    <button key={x.id} type="button" className="sc-vt pv off" disabled={!onSrcMenu} onClick={() => onSrcMenu?.(x.id)}>
+                    <span key={x.id} className="sc-vt pv off">
                       {th}
                       {nm}
-                    </button>
-                  );
-                  // ⋯ kaynağın detay sayfası (Seyhun 2026-11-06 örnek kaynak-detay; yalnız yöneten)
-                  return onSrcMenu ? (
-                    <span key={x.id} className="sc-vtw">
-                      {t}
-                      <button type="button" className="sc-vmore" aria-label={`${x.name} ayrıntıları`} onClick={() => onSrcMenu(x.id)}>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
-                      </button>
                     </span>
-                  ) : t;
+                  );
                 })}
               </div> : null}
             </Fragment>
           );
         })}
-        {/* tek "+ Ekle" (Seyhun 2026-11-06 örnek kaynaklar-sade): Kaynaklar sayfası ekleme menüsüyle açılır */}
-        {onAddSrc ? (
-          <button type="button" className="sc-vadd one" onClick={() => onAddSrc("menu")}>
-            + Ekle
-          </button>
-        ) : null}
           </>
         )}
         </>)}
       </>
-    ) : k === "masa" ? (
-      // Yayın masası (LiveStart › LiveMasa buraya çizer; yalnız ana hesap, uygulama içinde)
-      <div ref={masaRef} className="sc-masa" />
     ) : k === "prog" ? (
       // günün programı (Seyhun 2026-11-06 "varsa program butonumuzda olsun"): biten soluk, süren mavi, sıradaki sarı
       <ScProgPanel prog={prog} ag={pgAg} />
     ) : k === "ath" ? (
-      <ScAthPanel data={data} ath={ath} day={pgDay} res={res} onFull={onFull} onResult={onResult} resMsg={resMsg} />
-    ) : k === "vid" ? (
-      // ana hesabın kendi videoları (LiveStart › LiveVideos buraya çizer; yalnız uygulama içinde)
-      <div ref={vidRef} />
+      <ScAthPanel data={data} ath={ath} day={pgDay} res={res} onFull={onFull} />
     ) : k === "course" ? (
       <>
         <ScWindNow data={data} now={now} pk={course || onCards ? { name: (CARD_TYPES[pkCard.type] || "").split(" ")[0], open: crsOpen, onTap: onCards ? () => (setCrsOpen(!crsOpen), setCrsView(null)) : null } : null} />
         {crsOpen && onCards ? <ScCrsPick data={data} view={crsView ?? ""} onView={setCrsView} onCards={onCards} onClose={() => (setCrsOpen(false), setCrsView(null))} /> : null}
         {course ? <ScCourseDrop data={data} sel={sel} mode={mode} bare view={crsOpen ? crsView : null} /> : <p className="sc-vno">Parkur yok</p>}
         <ScWindDay data={data} now={now} />
-        {/* rüzgâr / eksen / hat ölçümü (Seyhun 2026-11-05 "rüzgâr ekleme parkurda olmalı, adı Ölçüm ekle") */}
-        {onWind ? (
-          <button type="button" className="sc-vadd" onClick={onWind}>
-            + Ölçüm ekle
-          </button>
-        ) : null}
       </>
     ) : k === "rank" ? (
       <>
@@ -3091,22 +3038,13 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
         ) : null}
       </>
     ) : null;
-  const body = on && on !== "start" ? panel(on) : null;
-  const gone = !on && shut && shut !== "start" && shut !== "vid" && shut !== "masa" ? panel(shut) : null; // kapanış animasyonu (video paneli kendi yerine çizildiği için anında kalkar)
+  const body = on ? panel(on) : null;
+  const gone = !on && shut ? panel(shut) : null; // kapanış animasyonu
   // Gizle (Seyhun 2026-11-05 "arka planda video varken alt butonlar çok yer kaplıyor"): yalnız küçük "Düğmeler" kalır
-  if (boat && !follow)
+  if (boat)
     return (
       <nav className="sc-vb bar bt" ref={ref} aria-label="Tekne konumu">
         <div className="sc-btop">
-          {boat.onAir ? (
-            <button type="button" className="sc-give" onClick={boat.onAir}>
-              Yayına al
-            </button>
-          ) : boat.offAir ? (
-            <button type="button" className="sc-give off" onClick={boat.offAir}>
-              Yayından çıkar
-            </button>
-          ) : null}
           <button type="button" className="sc-bx" aria-label="Kapat" onClick={boat.onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
           </button>
@@ -3126,8 +3064,8 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
     <nav className={`sc-vb bar${picks ? " pk" : ""}`} ref={ref} aria-label="İzleyici seçimi">
       {/* Parkur, Rüzgâr, Sıralama, Program telefonda ve iPad'de tam ekran, tek X ile kapanır (Seyhun 2026-11-06; web ve Mac'te eskisi gibi) */}
       {body ? (
-        <div className={`sc-vp ${on}${FULL_VP.includes(on) || ayarOn ? " full" : ""}${ayarOn ? " ayar" : ""}`} {...drag}>
-          {FULL_VP.includes(on) || ayarOn ? (
+        <div className={`sc-vp ${on}${FULL_VP.includes(on) ? " full" : ""}`} {...drag}>
+          {FULL_VP.includes(on) ? (
             <button type="button" className="sc-vpx" aria-label="Kapat" onClick={close}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
             </button>
@@ -3135,43 +3073,18 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
           {body}
         </div>
       ) : gone ? <div className={`sc-vp ${shut} out`} aria-hidden="true" inert>{gone}</div> : null}
-      {!body && ctl && !follow ? ctl : null}
-      {!body && !ctl && !follow ? <ScOurs ath={ath} onTap={() => tap("ath")} /> : null}
+      {!body && ctl ? ctl : null}
+      {!body && !ctl ? <ScOurs ath={ath} onTap={() => tap("ath")} /> : null}
       <div className="sc-vrow">
         {picks || onHide ? (
           <div className="sc-vtop">
             {picks ? (
               <>
-                {/* Benim | Yayın yalnız yayın masası olan hesapta (Yayın'da çubuk masanın düğmeleri olur); başkasında fark yok, gösterilmez */}
-                {masaRef ? <div className={`sc-seg${follow ? " y" : ""}`} role="group" aria-label="Ekranda ne olsun">
-                  <button type="button" className={follow ? "" : "on"} aria-pressed={!follow} onClick={() => (onFollow(false), on === "masa" && close())}>
-                    Benim
-                  </button>
-                  <button type="button" className={`yy${follow ? " on" : ""}`} aria-pressed={follow} onClick={() => (onFollow(true), on === "src" && close())}>
-                    Yayın
-                  </button>
-                </div> : null}
-                {!follow || !masaRef ? (
-                  <>
-                    <button type="button" className={`sc-now${on === "src" ? " on" : ""}`} aria-expanded={on === "src"} onClick={() => tap("src")}>
-                      <span>Ekranda</span>
-                      <b>{label}</b>
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                    </button>
-                    {/* Yayına ver (Seyhun 2026-11-06 örnek yayin-masasi onaylandı): kendi ekranında baktığın izleyicilere de geçer */}
-                    {onGive ? (
-                      <button type="button" className="sc-give" onClick={onGive}>
-                        Yayına ver
-                      </button>
-                    ) : null}
-                  </>
-                ) : (
-                  <button type="button" className={`sc-now air${on === "masa" ? " on" : ""}`} aria-expanded={on === "masa"} onClick={() => tap("masa")}>
-                    <span>Yayında</span>
-                    <b>{airLabel || "Otomatik"}</b>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                  </button>
-                )}
+                <button type="button" className={`sc-now${on === "src" ? " on" : ""}`} aria-expanded={on === "src"} onClick={() => tap("src")}>
+                  <span>Ekranda</span>
+                  <b>{label}</b>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </button>
               </>
             ) : null}
             {onHide && !body && !bar.length ? (
@@ -3182,17 +3095,13 @@ function ScView({ data, sel, mode, now, prog = [], cams, pos, cam, onCam, open, 
           </div>
         ) : null}
         {bar.length ? (
-          <div className={`sc-vr2${airBtns ? " air" : ""}`}>
-            {bar.map(([k, l, dot]) => {
-              const gear = (!airBtns && k === "m:ev") || k === "talk";
-              return (
-                <button key={k} type="button" data-k={k} className={`${k === "start" ? "go" : ""}${gear ? " gear" : ""}${isOn(k) ? " on" : ""}`} aria-pressed={isOn(k)} aria-label={gear ? l : undefined} onClick={() => (k.startsWith("m:") ? (isOn(k) ? close() : onMasa(k.slice(2), gear)) : tap(k))}>
-                  {BAR_ICON[k === "talk" ? "mic" : gear ? "gear" : k.replace("m:", "")] || null}
-                  {gear ? null : <span>{k === "course" ? "Parkur" : l}</span>}
-                  {dot ? <i aria-hidden="true" /> : null}
-                </button>
-              );
-            })}
+          <div className="sc-vr2">
+            {bar.map(([k, l]) => (
+              <button key={k} type="button" data-k={k} className={isOn(k) ? "on" : ""} aria-pressed={isOn(k)} onClick={() => tap(k)}>
+                {BAR_ICON[k] || null}
+                <span>{k === "course" ? "Parkur" : l}</span>
+              </button>
+            ))}
             {onHide && !body ? (
               <button type="button" className="gear hide" aria-label="Düğmeleri gizle" onClick={() => (onOpen(""), onHide(true))}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -3336,27 +3245,16 @@ function Sahne({ data, sel, entry, cs, prog, today, now, mode, seqMode, fsLast, 
 
 export function LiveScreen({ id, y = "" }) {
   const demoOn = id === "ornek";
-  useVisit(id); // isimsiz ziyaret haberi (Ayarlar › Yayın)
   const real = useData(demoOn ? "" : id, y);
   const demo = useDemo(demoOn);
   const { data: data0, err, skew } = demoOn ? { data: demo.data, err: "", skew: real.skew } : real;
   const [list, setList] = useState(false);
   const [full, setFull] = useState(""); // "race" | "all": tam liste penceresi
   const [vCam, setVCam] = useState(""); // izleyicinin seçtiği kamera (kaynak id), boşsa yayının gösterdiği
-  const [adm, setAdm] = useState(false); // ana hesap bu yarışın sahibi (LiveStart söyler)
-  const [stOpen, setStOpen] = useState(false); // Start penceresi
-  const [wdOpen, setWdOpen] = useState(false); // Ölçüm ekle penceresi (Parkur paneli)
-  const [vidHost, setVidHost] = useState(null); // Video panelinde ana hesabın videolarının yeri
-  const [masaHost, setMasaHost] = useState(null); // Yayın masasının yeri (Yayın › "Yayında" paneli)
-  const [give, setGive] = useState(null); // Benim › Yayına ver isteği { s, n } (LiveStart yazar)
+  // Yayın masası, Start, kendi videolarım ve kaynak yönetimi kalktı (Seyhun 2026-12-07 "canlı yayını tamamen kaldıralım"; yarış Yarış Yönet'te):
+  // bu ekran yalnız izleme (Yarış Takip)
   const [boatX, setBoatX] = useState(""); // X ile bu ekranda kapatılan yayındaki tekne konumu ("b:<grup>")
-  const [newList, setNewList] = useState(null); // tekne ekranında Yeni liste { file, n } (LiveStart okur, bugünün grupları olur)
-  const [listMsg, setListMsg] = useState("");
-  const onListed = useCallback((t) => setListMsg(t), []);
-  const [masaAdd, setMasaAdd] = useState(null); // Ne izleyeyim? › + : masanın Kaynaklar'ında açılacak ekleme kutusu { c, n }
-  const [myVid, setMyVid] = useState({ id: "", url: "" }); // yalnız bu cihazda arka planda oynayan kendi videom (canlı yayına gitmez)
   const [barHide, setBarHide] = useState(false); // alt düğmeler gizli
-  const [follow, setFollow] = useState(false); // Yayın: izleyicilerin gördüğü (kendi seçimim beklemede kalır)
   const inApp = useInAppBack(); // uygulama içinden açıldı (link ile açılanda null)
   // Düğmeler, seçimler, listeye dokunma yalnız uygulama içinde "Ekrana aç" ile açılan ekranda (Seyhun 2026-11-05 "herkese açık linkte ve Yayın'daki
   // önizlemede kontrol olmayacak, sadece gösterilecek"); çerçevede (Yayın önizlemesi) hiç yok
@@ -3372,35 +3270,9 @@ export function LiveScreen({ id, y = "" }) {
   const locT = useLocalTimer(skew, id, own && !demoOn && !y, data0?.timer || null);
   // parkur seçimi (ScCrsPick): yazılana kadar ekranda hemen görünür; sunucudaki cardAt yenilenince sunucununki
   const [crsReq, setCrsReq] = useState(null); // { k: kartlar, n, at }
-  const [resFile, setResFile] = useState(null); // Sporcular › "+": LiveStart sonucu yükler
-  const [resMsg, setResMsg] = useState("");
-  const onResDone = useCallback((t) => setResMsg(t), []);
-  const [talkN, setTalkN] = useState(0); // Sesle düğmesi: LiveStart sesle parkur penceresini açar
   const crsOv = crsReq && data0 && !((data0.course?.cardAt || "") >= crsReq.at) ? crsReq.k : null;
   const data = useMemo(() => (data0 && (locT || crsOv) ? { ...data0, ...(locT ? { timer: locT } : {}), ...(crsOv ? { course: { ...data0.course, ...crsOv } } : {}) } : data0), [data0, locT, crsOv]);
   const [vTab, setVTab] = useState(""); // alt çubukta açık olan: cam, pos, course, wind, rank, start (boş = kapalı)
-  const myRef = useRef(null); // arka plandaki kendi videom (oynat, geri al, baştan)
-  const playMine = useCallback((vid, blob) => {
-    setMyVid((o) => {
-      if (o.url) URL.revokeObjectURL(o.url);
-      return vid && blob ? { id: vid, url: URL.createObjectURL(blob) } : { id: "", url: "" };
-    });
-    if (vid) (setVTab(""), setFollow(false)); // ekrana verince video paneli kapanır (Seyhun 2026-11-05); "Videolar" ile yeniden açılır
-  }, [setVTab]);
-  // Yayın'a geçince kendi videom duraklar, Benim'e dönünce kaldığı yerden sürer
-  useEffect(() => {
-    const v = myRef.current;
-    if (!v) return;
-    if (follow) v.pause();
-    else v.play().catch(() => {});
-  }, [follow]);
-  const warm = useSyncExternalStore(noSub, () => !!readWarmMe(), () => false); // bu telefonda uygulamaya girilmiş mi
-  const onGiven = useCallback((ok) => ok && setVCam(""), []); // yayına verilince kendi seçimim yayınla aynı olur
-  const addSrcAt = useCallback((c) => (setMasaAdd({ tab: "src", c, n: Date.now(), back: () => setVTab("src") }), setVTab("masa")), []);
-  const masaAt = useCallback((t, ayar = false) => (setMasaAdd({ tab: t, c: "", n: Date.now(), bare: true, back: () => setVTab(""), ...(ayar ? { ayar: true } : {}) }), setVTab("masa")), []);
-  // Ekranda › kaynağın ⋯: masanın kaynak detay sayfası açılır, X Ekranda'ya döner
-  const srcMenu = useCallback((id) => (setMasaAdd({ tab: "src", c: "", n: Date.now(), bare: true, det: id, back: () => setVTab("src") }), setVTab("masa")), []);
-  if (vTab !== "masa" && masaAdd) setMasaAdd(null); // masa kapanınca bir dahaki açılış Şimdi sekmesiyle
   const vView = ["rank", "wind", "course"].includes(vTab) ? vTab : ""; // izleyicinin açtığı Sıralama / Rüzgâr / Parkur
   const [rkTab, setRkTab] = useState(0); // izleyicinin Sıralama sekmesi (Genel, Kızlar…)
   const [rkAuto, setRkAuto] = useState(false); // Oto: sekmeler kendiliğinden geçer
@@ -3488,38 +3360,17 @@ export function LiveScreen({ id, y = "" }) {
   const camOn = posOn || cams.some((x) => x.src === vCam) ? vCam : "";
   // Arka plan fotoğrafı (Seyhun 2026-11-06 "yayını izlemek zorunda değilim; arka planda fotoğraf kalabilir, onu seçebilirim"): "ph:<adres>"
   const phOn = vCam.startsWith("ph:") ? vCam.slice(3) : "";
-  // Benim (varsayılan): kendi seçimim öncelikli; Yayın: izleyicilerin gördüğü
-  const mine = own && !follow;
+  // kendi seçimim (uygulama içinde) öncelikli
+  const mine = own;
   // yayından gelen tekne konumu X ile kapatıldıysa (yalnız bu ekranda, yayındaki değişene kadar) arkası boş kalır
   const airBoat = pk.sd.screen?.kind === "boats" ? `b:${pk.sd.screen.grp || ""}` : "";
   const sd = mine && phOn ? { ...pk.sd, screen: { kind: "" } } : mine && posOn ? { ...pk.sd, screen: { kind: "boats", grp: vCam.slice(2), zoom: 100 } } : mine && camOn ? { ...pk.sd, screen: { kind: "src", src: camOn } } : mine && airBoat && boatX === airBoat ? { ...pk.sd, screen: { kind: "" } } : pk.sd;
-  const vid = mine && phOn && !myVid.url ? false : mine && (camOn || myVid.url) ? true : pk.vid;
-  const onLabel = myVid.url ? "Videon" : vCam === BG_DEF ? "Yayın kapalı" : phOn ? "Fotoğraf" : posOn ? `${pos.find((x) => `b:${x.grp}` === vCam)?.name || "Tekneler"} konumu` : camOn ? sourcesOf(data.stream).find((x) => x.id === camOn)?.name || "Kamera" : "Yayınla aynı";
-  const pickCam = (k) => (setVCam(k), myVid.url && playMine("", null));
+  const vid = mine && phOn ? false : mine && camOn ? true : pk.vid;
+  const onLabel = vCam === BG_DEF ? "Yayın kapalı" : phOn ? "Fotoğraf" : posOn ? `${pos.find((x) => `b:${x.grp}` === vCam)?.name || "Tekneler"} konumu` : camOn ? sourcesOf(data.stream).find((x) => x.id === camOn)?.name || "Kamera" : "Yayınla aynı";
+  const pickCam = (k) => setVCam(k);
   const bgPhotos = [BG_PHOTO, ...(data?.media || []).filter((m) => m.kind !== "video" && m.url).map((m) => m.url)].slice(0, 8);
-  // Benim'de seçilen kaynak ya da konum yayındakinden farklıysa "Yayına ver" (yalnız ana hesap)
-  const giveS = posOn ? { kind: "boats", grp: vCam.slice(2), zoom: 100 } : camOn ? { kind: "src", src: camOn } : null;
-  const onAirS = data.screen || {};
-  const given = !!giveS && onAirS.kind === giveS.kind && (giveS.kind === "src" ? onAirS.src === giveS.src : (onAirS.grp || "") === (giveS.grp || ""));
-  const canGive = adm && inApp && !demoOn && mine && !!giveS && !given && !myVid.url;
-  const doGive = () => setGive((g) => ({ s: { ...giveS, caption: onAirS.caption || "" }, n: (g?.n || 0) + 1 }));
-  // Tekne konumu ekrandayken (Seyhun 2026-11-06 "alttaki butonlar kalksın; yukarıda X; yayına al / yayından çıkar buradan"): alt çubuk yerine
-  // üstte Yayına al / Yayından çıkar + X, altta yalnız tekne şeridi (BoatCtl). X: kendi seçimimse yayınla aynıya döner, yayınınkiyse bu ekranda gizlenir.
-  const boatOn = mine && sd.screen?.kind === "boats" && !myVid.url;
-  // yayındaki görüntü evrenin atanmış görüntüsünden de gelebilir (pk.sd.screen); Yayından çıkar ikisini de keser
-  const airScr0 = pk.sd.screen || {};
-  const boatAdm = adm && inApp && !demoOn;
-  const boatMode = boatOn
-    ? {
-        onClose: () => (posOn ? pickCam("") : setBoatX(airBoat)),
-        onAir: boatAdm && canGive ? doGive : null,
-        offAir: boatAdm && airScr0.kind === "boats" && (!posOn || given) ? () => (setBoatX(""), setGive((g) => ({ s: { kind: "", off: pk.evre, caption: onAirS.caption || "" }, n: (g?.n || 0) + 1 }))) : null,
-      }
-    : null;
-  // Yayında ne var (Yayın modundaki düğme): kaynağın adı, canlı konum, kayıt, yoksa evrenin öğesi
-  const airScr = pk.sd.screen || {};
-  const airLabel = airScr.kind === "src" ? sourcesOf(data.stream).find((x) => x.id === airScr.src)?.name || "Kaynak" : airScr.kind === "boats" ? `${airScr.grp || "Tekneler"} konumu` : airScr.kind === "rec" ? "Kayıt" : airScr.kind === "live" ? "Grubun kamerası" : EVRE_NAME[pk.evre] || "Otomatik";
-  const masaNow = { evre: pk.evre, auto: pk.auto, item: pk.item, next: pk.next, left: pk.left, pin: pk.pin, empty: pk.empty, has: pk.has };
+  const boatOn = mine && sd.screen?.kind === "boats";
+  const boatMode = boatOn ? { onClose: () => (posOn ? pickCam("") : setBoatX(airBoat)) } : null;
   const vwOn = vView === "rank" ? scBoards(sd).length > 0 : vView === "course" ? !!courseSvg(sd, sceneRoute(sd, mode === "race" ? sel : null, true, mode === "race" ? "race" : "wait")) : vView === "wind" ? windAhead(sd, nowMs).length >= 2 : false;
   // Rüzgâr sahne değiştirmez: süre kartının altından grafik açılır
   // açılan bölüm kartın altında; ortada aynı şey ikinci kez çıkmasın
@@ -3527,27 +3378,14 @@ export function LiveScreen({ id, y = "" }) {
   // geçmiş yarış (?y=, Seyhun 2026-11-05 eski düzen kalktı): o yarışın sıralaması
   // yayın kapalıyken / fotoğraf arkadayken ortada sahne dönmez (Seyhun 2026-11-06 "yayın kapalı olmasına rağmen arka planda rüzgâr dönüyor; rüzgâra
   // tıklayarak ulaşacağım"): yalnız süre kartı; Rüzgâr / Parkur / Sıralama alt çubuktan açılır
-  const still = mine && !!phOn && !myVid.url;
+  const still = mine && !!phOn;
   const { sc, item } = !isCur && scBoards(sd).length ? { sc: "03", item: "rank" } : same || still ? { sc: "01", item: "time" } : pk;
   const { evre } = pk;
   return (
-    <div className={`lv lv-bc lv-grx${vid ? " video" : ""}${follow ? " fol" : ""}${myVid.url && !follow ? " mine" : ""}${vid && sd.screen?.pause ? " pause" : ""} ${phase}`}>
+    <div className={`lv lv-bc lv-grx${vid ? " video" : ""}${vid && sd.screen?.pause ? " pause" : ""} ${phase}`}>
       <Backdrop data={sd} isCur={isCur} entry={entry} today={today} photo={mine ? phOn : ""} />
-      {/* Kendi videom (Seyhun 2026-11-06 "videoyu gösterirken düğmeler kalkmalı, yalnız videonun kontrol paneli, iPad gibi"): ekranın
-          düğmeleri, çubuğu ve kartları kalkar; video cihazın kendi oynatıcı kontrolleriyle (oynat, süre çubuğu, ses, tam ekran); Kapat ile canlı ekrana dönülür */}
-      {myVid.url ? (
-        <div className="lv-my">
-          <video key={myVid.id} ref={myRef} src={myVid.url} autoPlay muted playsInline controls />
-          {!follow ? (
-            <button type="button" className="lv-myx" onClick={() => playMine("", null)}>
-              Kapat
-            </button>
-          ) : null}
-        </div>
-      ) : null}
       <div className="lv-page lv-ov">
-        <Sahne data={sd} past={!isCur} sel={sel} entry={entry} cs={cs} prog={prog} today={today} now={nowMs} mode={mode} seqMode={seqMode} fsLast={fsLast} sc={sc} item={item} evre={evre} still={still} onAth={own ? () => setVTab("ath") : null} onFull={own ? setFull : null} bar={own ? <ScView data={data} sel={sel} mode={mode} now={nowMs} prog={prog} cams={cams} pos={pos} cam={phOn ? vCam : camOn} photos={bgPhotos} defCam={BG_DEF} onCam={pickCam} open={vTab} onOpen={setVTab} rk={vwOn && vView === "rank" ? { tab: rkTab, setTab: setRkTab, auto: rkAuto, setAuto: setRkAuto } : null} onFull={setFull} onStart={adm && !demoOn ? () => setStOpen(true) : null} onWind={adm && !demoOn ? () => setWdOpen(true) : null} vidRef={adm && inApp && !demoOn ? setVidHost : null} myVid={myVid.id} ctl={sd.screen?.kind === "boats" && !myVid.url ? <BoatCtl groups={pos} grp={sd.screen.grp || ""} onGrp={(g) => (setBoatX(""), pickCam(`b:${g}`))} onList={boatAdm ? (file) => (setListMsg("Okunuyor…"), setNewList((x) => ({ file, n: (x?.n || 0) + 1 }))) : null} listMsg={listMsg} /> : null} boat={boatMode} hide={barHide} onHide={setBarHide} follow={follow} onFollow={setFollow} label={onLabel} masaRef={adm && inApp && !demoOn ? setMasaHost : null} onGive={canGive ? doGive : null} airLabel={airLabel} onAddSrc={adm && inApp && !demoOn ? addSrcAt : null} onMasa={adm && inApp && !demoOn ? masaAt : null} masaTab={vTab === "masa" ? masaAdd?.tab || "now" : ""} masaAyar={vTab === "masa" && !!masaAdd?.ayar} onSrcMenu={adm && inApp && !demoOn ? srcMenu : null} onCards={(adm && inApp) || demoOn ? (k) => setCrsReq({ k, n: Date.now(), at: new Date().toISOString() }) : null} onTalk={adm && !demoOn ? () => setTalkN(Date.now()) : null} onResult={adm && inApp && !demoOn ? (file) => (setResMsg("Okunuyor…"), setResFile((x) => ({ file, n: (x?.n || 0) + 1 }))) : null} resMsg={resMsg} /> : null} />
-        {warm && !demoOn && id ? <LiveStart raceId={id} open={stOpen && vTab === "start"} onClose={() => (setStOpen(false), setVTab(""))} onReady={setAdm} wind={wdOpen} onWindClose={() => setWdOpen(false)} vidHost={vTab === "vid" ? vidHost : null} playing={myVid.id} onPlay={playMine} stream={data.stream || null} auto={own} masaHost={vTab === "masa" ? masaHost : null} addCat={masaAdd} now={masaNow} pos={pos} give={give} onGiven={onGiven} list={newList} onListed={onListed} cards={crsReq} talkN={talkN} resFile={resFile} onResDone={onResDone} /> : null}
+        <Sahne data={sd} past={!isCur} sel={sel} entry={entry} cs={cs} prog={prog} today={today} now={nowMs} mode={mode} seqMode={seqMode} fsLast={fsLast} sc={sc} item={item} evre={evre} still={still} onAth={own ? () => setVTab("ath") : null} onFull={own ? setFull : null} bar={own ? <ScView data={data} sel={sel} mode={mode} now={nowMs} prog={prog} cams={cams} pos={pos} cam={phOn ? vCam : camOn} photos={bgPhotos} defCam={BG_DEF} onCam={pickCam} open={vTab} onOpen={setVTab} rk={vwOn && vView === "rank" ? { tab: rkTab, setTab: setRkTab, auto: rkAuto, setAuto: setRkAuto } : null} onFull={setFull} ctl={sd.screen?.kind === "boats" ? <BoatCtl groups={pos} grp={sd.screen.grp || ""} onGrp={(g) => (setBoatX(""), pickCam(`b:${g}`))} /> : null} boat={boatMode} hide={barHide} onHide={setBarHide} label={onLabel} onCards={demoOn ? (k) => setCrsReq({ k, n: Date.now(), at: new Date().toISOString() }) : null} /> : null} />
       </div>
       {demoOn ? <DemoBar ctl={demo.ctl} /> : null}
       {list ? <Races id={id} starts={starts} cur={data.cur} sel={sel} fleets={data.fleets} rounds={data.rounds} entries={data.entries} onClose={() => setList(false)} /> : null}

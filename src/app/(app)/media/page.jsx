@@ -17,12 +17,15 @@ import { MediaViewer } from "@/features/raceMedia/MediaViewer";
 import { Thumb } from "@/features/raceMedia/Thumb";
 import { listKept } from "@/features/raceMedia/pendingStore";
 import { countText, librarySections } from "@/lib/mediaLibrary";
+import { t as tr, locale } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Medya (Seyhun 2026-10-22: "ayrı bir medya sayfamız olmalı; antrenmanlar ayrı, yarışlar ayrı, bütün fotoğraf ve videolar"; örnek
 // yaris-tasarim/medya/medya-sayfasi.png): üstte Antrenman / Yarış, her antrenman ve yarış bir bölüm (ilk 4 kare, fazlası "+N"),
 // "Tümü ›" o sayfanın Medya sekmesi. Kareye dokununca izleme (İndir: iPhone paylaşım ekranı); düzeltme ve silme kendi sayfasında.
 // Telefonda 7 gün tutulan aslı varsa izleme ve İndir onu kullanır (pendingStore "kept").
 export default function MediaPage() {
+  useT();
   const { profile } = useAuth();
   const router = useRouter();
   const allowed = canSeeAthletes(profile?.email);
@@ -44,13 +47,13 @@ function Library({ orgId }) {
   const [open, setOpen] = useState(null); // { sec, id }
   const [busy, setBusy] = useState("");
   useEffect(() => {
-    loadAllMedia(orgId).then(setDocs, (e) => (setDocs([]), setError(e?.message || "Medya alınamadı.")));
+    loadAllMedia(orgId).then(setDocs, (e) => (setDocs([]), setError(e?.message || tr("Medya alınamadı."))));
     loadRaces(orgId).then(setRaces, () => {});
     listKept()
       .then((l) => setKept(Object.fromEntries(l.filter((k) => k.blob).map((k) => [k.id, URL.createObjectURL(k.blob)]))))
       .catch(() => {});
   }, [orgId]);
-  const secs = useMemo(() => librarySections(docs || [], { plans, races }), [docs, plans, races]);
+  const secs = useMemo(() => librarySections(docs || [], { plans, races, t: tr, loc: locale() }), [docs, plans, races]);
   // Etiket süzgeci (Seyhun 2026-11-25 Yönet videoları: sporcu, Orsa, Pupa, Start…): seçili etiketi taşıyan kayıtlar
   const [tag, setTag] = useState("");
   const [exp, setExp] = useState("");
@@ -70,7 +73,7 @@ function Library({ orgId }) {
     setBusy("");
     const type = blob.type || m.type || (m.kind === "video" ? "video/mp4" : "image/jpeg");
     const ext = m.kind !== "video" ? "jpg" : type.includes("webm") ? "webm" : type.includes("quicktime") ? "mov" : "mp4";
-    const f = new File([blob], `${title} ${new Date(m.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }).replace(":", ".")}.${ext}`, { type });
+    const f = new File([blob], `${title} ${new Date(m.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }).replace(":", ".")}.${ext}`, { type });
     ready.current = { id: m.id, f };
     return f;
   };
@@ -93,20 +96,20 @@ function Library({ orgId }) {
   };
 
   return (
-    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(var(--dome-h,var(--stage-h,6rem))+2rem)]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Medya">
+    <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(var(--dome-h,var(--stage-h,6rem))+2rem)]">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Medya")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Medya</h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{docs ? countText(all) || "Henüz kayıt yok" : "Yükleniyor…"}</p>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Medya")}</h1>
+            <p className="truncate text-[0.8125rem] text-white/65">{docs ? countText(all, tr) || tr("Henüz kayıt yok") : tr("Yükleniyor…")}</p>
           </div>
         </header>
       </section>
       <div className="split-cols relative -mx-5 -mt-6 min-h-[50vh] rounded-t-[1.75rem] bg-bg px-5 pt-4">
         <Seg value={tab} onChange={(t) => (setTab(t), setTag(""))} options={[["ant", "Antrenman", n("ant")], ["race", "Yarış", n("race")]]} />
         {tagsOf.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Etiketler">
+          <div className="mt-3 flex flex-wrap gap-1.5" aria-label={tr("Etiketler")}>
             {tagsOf.map((t) => (
               <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag((x) => (x === t ? "" : t))} className={`h-8 rounded-full px-3 text-[0.8125rem] font-semibold ${tag === t ? "bg-fg text-bg" : "bg-card text-fg"}`} data-press>
                 {t}
@@ -121,7 +124,7 @@ function Library({ orgId }) {
             <div className="mx-auto mb-4 grid size-[4.75rem] place-items-center rounded-3xl bg-acc/10 text-acc">
               <Icon name="image" className="size-9" />
             </div>
-            <b className="block text-[1.1875rem] font-semibold">{tab === "ant" ? "Antrenman kaydı yok" : "Yarış kaydı yok"}</b>
+            <b className="block text-[1.1875rem] font-semibold">{tab === "ant" ? tr("Antrenman kaydı yok") : tr("Yarış kaydı yok")}</b>
           </div>
         )}
         {list.map((s) => {
@@ -136,13 +139,13 @@ function Library({ orgId }) {
                 </div>
                 {s.href ? (
                   <Link href={s.href} className="shrink-0 text-[0.875rem] font-semibold text-acc active:opacity-60">
-                    Tümü ›
+                    {tr("Tümü ›")}
                   </Link>
                 ) : (
                   s.items.length > 4 &&
                   !tag && (
                     <button type="button" onClick={() => setExp((x) => (x === s.key ? "" : s.key))} className="shrink-0 text-[0.875rem] font-semibold text-acc active:opacity-60">
-                      {exp === s.key ? "Daha az" : "Tümü"}
+                      {exp === s.key ? tr("Daha az") : tr("Tümü")}
                     </button>
                   )
                 )}

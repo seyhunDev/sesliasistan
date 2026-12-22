@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { t as tr } from "@/lib/i18n";
 
 const BTN = 84; // her eylem düğmesinin genişliği (px)
 const FULL = 0.55; // satır genişliğinin bu kadarı kaydırılırsa son eylem (Sil) doğrudan çalışır
@@ -176,7 +177,7 @@ export function SwipeRow({ actions, children }) {
               {/* Tam kaydırmada simge satırın kenarına yapışık gelir (iPhone Mail gibi) */}
               <span className="flex shrink-0 flex-col items-center justify-center gap-1 text-[0.75rem] font-semibold leading-none" style={{ width: BTN, opacity: armed ? 1 : fade }}>
                 <Icon name={a.icon} className="size-5" />
-                {a.label}
+                {tr(a.label)}
               </span>
             </button>
           );

@@ -6,6 +6,7 @@ import { db } from "@/lib/firebase/clientApp";
 import { authFetch } from "@/lib/authFetch";
 import { todayStr } from "@/lib/utils/format";
 import { cleanEvent } from "./eventModel";
+import { fastGet, fromCopy } from "@/lib/firebase/swr";
 
 // Etkinlikler: orgs/{orgId}/events (yalnız ana hesap; mevcut kural ana hesaba orgs altındaki her koleksiyonu açıyor)
 const col = (orgId) => collection(db, "orgs", orgId, "events");
@@ -18,9 +19,9 @@ const stale = () => last && (last.at = 0);
 
 // Okuma: sayfa açılınca bir kez (canlı dinleme yok, kota için)
 export async function loadEvents(orgId) {
-  const snap = await getDocs(col(orgId));
+  const snap = await fastGet(col(orgId));
   const list = snap.docs.map((d) => ({ id: d.id, ...cleanEvent(d.data()) })).sort((a, b) => (b.startDate || "").localeCompare(a.startDate || ""));
-  last = { orgId, at: Date.now(), list };
+  last = { orgId, at: fromCopy(snap) ? 0 : Date.now(), list };
   return list;
 }
 

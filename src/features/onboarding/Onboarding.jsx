@@ -217,7 +217,7 @@ export function Onboarding() {
     s.id === "races" && profile.races === "on" ? "Devam" : s.id === "voice" && perms.microphone === "granted" ? "Devam" : has ? "Devam" : onlyNew && last && !s.perm && !s.href && s.id !== "races" ? "Tamam" : s.action;
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-bg pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))]" role="dialog" aria-modal="true" aria-label={onlyNew ? "Yenilikler" : "Başlangıç"}>
+    <div className="kg-ilk fixed inset-0 z-[60] flex flex-col pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))]" role="dialog" aria-modal="true" aria-label={onlyNew ? "Yenilikler" : "Başlangıç"}>
       <div className="mx-auto flex min-h-0 w-full max-w-[27.5rem] flex-1 flex-col px-6">
         <div className="flex h-10 shrink-0 items-center justify-between">
           {list.length > 1 ? (
@@ -381,31 +381,26 @@ export function AthleteWelcome({ profile, onDone }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-bg pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))]" role="dialog" aria-modal="true" aria-label="Hoş geldin">
+    <div className="kg-ilk fixed inset-0 z-[60] flex flex-col pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))]" role="dialog" aria-modal="true" aria-label="Hoş geldin">
       <div className="mx-auto flex min-h-0 w-full max-w-[27.5rem] flex-1 flex-col px-6">
-        <div className="fade-in -mx-6 flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 py-4 text-center [&>*]:shrink-0 [&>:first-child]:mt-auto [&>:last-child]:mb-auto">
-          <span className="grid size-20 place-items-center rounded-[1.625rem] bg-acc/10 text-acc">
-            <Icon name="dumbbell" className="size-9" />
-          </span>
-          <h2 className="mt-7 text-[1.625rem] font-semibold tracking-tight">{name ? `Hoş geldin, ${name}` : "Hoş geldin"}</h2>
-          <p className="mt-2 max-w-[20rem] text-[1rem] leading-relaxed text-mut">Burada üç şey var:</p>
-          <ul className="mt-6 w-full max-w-[21.25rem] space-y-2 text-left">
+        {/* B kâğıt görünüm (2026-12-06, features/auth/kagit-auth.css .kg-ilk): ince başlık, düz liste */}
+        <div className="fade-in -mx-6 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-4 [&>*]:shrink-0 [&>:first-child]:mt-auto [&>:last-child]:mb-auto">
+          <h2 className="kg-h1">{name ? `Hoş geldin, ${name}` : "Hoş geldin"}</h2>
+          <ul className="mt-5 w-full">
             {ATHLETE_CAN.map(([ic, t, d], k) => (
-              <li key={t} className="step-in flex items-center gap-3 rounded-2xl bg-card px-3.5 py-3 ring-1 ring-line" style={{ animationDelay: `${120 + k * 110}ms` }}>
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-acc/10 text-acc">
-                  <Icon name={ic} className="size-5" />
-                </span>
+              <li key={t} className="step-in" style={{ animationDelay: `${120 + k * 110}ms` }}>
+                <Icon name={ic} />
                 <span className="min-w-0">
-                  <b className="block text-[0.9375rem] font-semibold">{t}</b>
-                  <small className="block text-[0.8125rem] leading-snug text-mut">{d}</small>
+                  <b>{t}</b>
+                  <small>{d}</small>
                 </span>
               </li>
             ))}
           </ul>
-          {note && <p className="mt-4 max-w-[20rem] rounded-xl bg-card px-4 py-2.5 text-[0.875rem] leading-snug ring-1 ring-line">{note}</p>}
+          {note && <p className="kg-sub mt-4">{note}</p>}
         </div>
         {!asked && !note && <p className="mb-1 text-center text-[0.8125rem] text-mut">Yeni antrenman gelince haber verelim.</p>}
-        <button onClick={note ? onDone : go} disabled={busy} data-press className="btn btn-primary mt-2 h-14 w-full shrink-0">
+        <button onClick={note ? onDone : go} disabled={busy} data-press className="kg-go mt-2 w-full shrink-0 transition active:scale-[.98] disabled:opacity-60">
           {busy ? "Bekleniyor…" : asked || note ? "Başla" : "Bildirimleri aç ve başla"}
         </button>
         {!asked && !note && (

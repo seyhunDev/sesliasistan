@@ -45,12 +45,12 @@ const plain = (s) =>
 // Sütun başlığı → alan ("Y.NO", "Yelken No", "Sail No"; "D.TARİHİ", "Doğum Tarihi"; tarih yazan sütun o günün grubu)
 function colOf(s) {
   const p = plain(s);
-  if (/^(yno|yelkenno|yelkennumarasi|yelken|sailno|sailnumber|sail|ylkno|no)$/.test(p)) return "sail";
+  if (/^(yno|yelkenno|yelkennumarasi|yelken|sailno|sailnumber|sail|ylkno|no|yelkentekne|yelkenteknno|teknono|yelkentekneno)$/.test(p)) return "sail";
   if (/^(adsoyad|adisoyadi|adsoyadi|isim|isimsoyisim|sporcu|sporcuadi|name|fullname|helmsman)$/.test(p)) return "name";
   if (/^(cinsiyet|cins|sex|gender)$/.test(p)) return "sex";
   if (/^(dtarihi|dtarih|dogumtarihi|dogum|dogumyili|dyili|dt|dob|birth|birthdate|yob)$/.test(p)) return "born";
   if (/^(kulup|kulubu|kulupadi|club|team)$/.test(p)) return "club";
-  if (/^(sinif|sinifi|class|tekne|boat)$/.test(p)) return "cls";
+  if (/^(sinif|sinifi|sinifadi|class|classname|tekne|boat)$/.test(p)) return "cls";
   if (/^(grup|group|filo|fleet|renk|renkgrubu|grubu|gruprengi)$/.test(p) || /^\d{1,2}[./-]\d{1,2}([./-]\d{2,4})?$/.test(String(s).trim())) return "grp";
   if (/^(il|sehir|city|ulke|country|kat|kategori|category)$/.test(p)) return "skip";
   return "";
@@ -76,7 +76,7 @@ const titleCase = (s) =>
     .replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase("tr-TR"));
 
 // Sınıf adları Latin yazılır ("OPTIMIST" → "Optimist", Türkçe "Optımıst" değil)
-const CLASSES = ["Optimist", "Optimist Junior", "ILCA 4", "ILCA 6", "ILCA 7", "Laser", "420", "470", "29er", "49er", "Nacra 17", "Finn", "Techno 293", "iQFoil", "RS:X", "Kite"];
+const CLASSES = ["Optimist", "Optimist Junior", "Optimist Bambino", "ILCA 4", "ILCA 6", "ILCA 7", "Laser", "420", "470", "29er", "49er", "Nacra 17", "Finn", "Techno 293", "iQFoil", "RS:X", "Kite"];
 const clsName = (s) => CLASSES.find((c) => plain(c) === plain(s)) || String(s || "").trim();
 
 // Sayfalar (her biri items dizisi) → kayıt listesi satırları { sail, name, club, cls, born, sex, grp }; başlık bulunamazsa []
@@ -85,10 +85,13 @@ export function tableOf(pages) {
   let cols = null;
   let cur = "";
   for (const items of pages || []) {
+    // Alt satıra taşan sınıf, ad, kulüp (Yosun Cup: "OPTIMIST" altında "JUNIOR"): numarasız, yakın satır üstteki sporcuya eklenir
+    let last = null;
     for (const row of rowsOf(items)) {
       const h = headOf(row);
       if (h) {
         cols = h;
+        last = null;
         continue;
       }
       // "MAVİ GRUP", "Sarı Grup Listesi", "BLUE FLEET": sonraki satırların grubu (grup sütunu yoksa)
@@ -112,8 +115,19 @@ export function tableOf(pages) {
         cell[c.k] = cell[c.k] ? `${cell[c.k]} ${p.s}` : p.s;
       }
       const sail = String(cell.sail || "").replace(/\D/g, "");
+      const ks = Object.keys(cell);
+      if (!sail && last && last.y - row.y <= 14 && ks.length && ks.every((k) => k === "cls" || k === "name" || k === "club")) {
+        for (const k of ks) last.r[k === "cls" ? "raw" : k] = `${last.r[k === "cls" ? "raw" : k]} ${cell[k]}`.trim();
+        if (cell.cls) last.r.cls = clsName(last.r.raw);
+        if (cell.name) last.r.name = titleCase(last.r.name);
+        last.y = row.y;
+        continue;
+      }
       if (!sail || !cell.name) continue;
-      out.push({ sail, name: titleCase(cell.name), club: cell.club || "", cls: clsName(cell.cls), born: cell.born || "", sex: cell.sex || "", grp: cell.grp || cur });
+      const r = { sail, name: titleCase(cell.name), club: cell.club || "", cls: clsName(cell.cls), born: cell.born || "", sex: cell.sex || "", grp: cell.grp || cur };
+      Object.defineProperty(r, "raw", { value: cell.cls || "", writable: true, enumerable: false });
+      out.push(r);
+      last = { r, y: row.y };
     }
   }
   return out;

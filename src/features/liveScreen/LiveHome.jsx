@@ -5,7 +5,6 @@ import Link from "next/link";
 import { dirShort } from "@/lib/raceLive";
 import { VeloraGlyph } from "@/components/ui/AppLogo";
 import { BG_PHOTO, PRE_KEY } from "./LiveScreen";
-import { useVisit } from "./useVisit";
 import { LOGOLAR } from "./logolar";
 import "./liveScreen.css";
 import "./liveHome.css";
@@ -130,7 +129,6 @@ function HomeSkel() {
 export function LiveHome() {
   const [list, setList] = useState(null);
   const [err, setErr] = useState(false);
-  useVisit(""); // genel sayfanın ziyaretleri (Ayarlar › Yayın)
   // 20 sn'de bir yenilenir: süren yarış "Canlı" olarak anında görünsün
   useEffect(() => {
     let on = true;

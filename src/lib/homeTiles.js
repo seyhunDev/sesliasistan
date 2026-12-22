@@ -6,6 +6,7 @@ import { isFit, statusOf } from "./fitness/model";
 import { monthRows } from "./dues";
 import { planState } from "./agenda";
 import { dayCode } from "@/features/weather/weather";
+import { getLang } from "@/lib/i18n";
 
 const KEY = "sa-home-sum";
 export function readSum() {
@@ -439,6 +440,7 @@ export function nextPlan(plans, now, today = now.toLocaleDateString("sv-SE")) {
 const SHORT_MON = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 const shortDate = (date) => {
   const d = new Date(`${date}T12:00:00`);
+  if (getLang() === "en") return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   return `${DOW[(d.getDay() + 6) % 7]} ${d.getDate()} ${SHORT_MON[d.getMonth()]}`;
 };
 const daysTo = (date, today) => Math.round((Date.parse(`${date}T12:00:00`) - Date.parse(`${today}T12:00:00`)) / 864e5);

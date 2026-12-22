@@ -63,6 +63,12 @@ function pageState() {
   return { busy: locks, typing, dialog, tried };
 }
 
+// Ekranda iş yokken (yazılmıyor, pencere açık değil, kayıt/sayaç sürmüyor): FreshPage sayfayı ancak o zaman yeniden kurar
+export function quietNow() {
+  const s = pageState();
+  return !s.busy && !s.typing && !s.dialog;
+}
+
 function markTried() {
   try {
     sessionStorage.setItem(AUTO_KEY, latest.sha);
@@ -95,18 +101,23 @@ async function onResume(away) {
   await checkVersion(away > 15e3);
 }
 
-// Uygulama arkaya gidince: yeni sürüm biliniyorsa ve uygunsa, kullanıcı görmeden yenilenir; ancak 3 dakikadan uzun arkada kalırsa.
+// Uygulama arkaya gidince: yeni sürüm biliniyorsa ve uygunsa, kullanıcı görmeden yenilenir; ancak 30 sn'den uzun arkada kalırsa.
 // Eskiden 0,4 sn sonra yenileniyordu (Seyhun 2026-11-04 "Mac'te yana kayıp geri gelince önce beyaz ekran, sonra sayfa"): gün içinde
 // sık yayın olduğu için masaüstleri arasında kısa bir gidiş-dönüşte bile sayfa arkada baştan yükleniyor, dönüşte boş ekran görünüyordu.
 // Kısa gidiş-dönüşte sayfa olduğu gibi kalır; yeni sürüm sonraki sayfa geçişinde ya da uzun aradan sonra alınır.
-const HIDE_RELOAD = 3 * 60e3;
+// 2026-12-09 (Seyhun "uygulama her açıldığında tekrar yüklüyor"): gün içinde çok yayın olduğu için yeni sürüm genelde
+// açılıştan sonraki ilk dokunuşta göz önünde alınıyordu (Next sürüm farkında sayfayı zaten baştan yükler). Süre 30 sn'ye indi ve
+// arkaya gidince sürüm hemen sorulur: arkada 30 sn'den uzun kalınca yeni sürüm görünmeden alınır, kısa gidiş-dönüşte sayfa kalır.
+const HIDE_RELOAD = 30e3;
 // Zamanlayıcı geç çalıştıysa telefon uyuyordu (ekran kilidi, iPhone arkadaki uygulamanın kodunu durdurur): bu an uygulamaya
 // dönüş anıdır, yenileme göz önünde olur (Seyhun 2026-11-08: "kilidi açınca uygulama yükleniyor gibi yenileniyor"). O zaman yenilenmez.
 const LATE = 15e3;
 export const lateWake = (due, now = Date.now()) => now - due > LATE;
 let hideTimer = 0;
-function onHide() {
+async function onHide() {
   clearTimeout(hideTimer);
+  if (document.visibilityState !== "hidden") return;
+  await checkVersion();
   if (!latest || document.visibilityState !== "hidden") return;
   const due = Date.now() + HIDE_RELOAD;
   hideTimer = setTimeout(() => {

@@ -7,11 +7,12 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { authFetch } from "@/lib/authFetch";
 import { RecPick } from "@/features/raceMedia/RecPick";
 import { setShooting } from "@/features/raceMedia/shooting";
-import { KALIP_HAZIR, KALIP_ONERI, addYaziKalip, delKalip, openKanal, readSaat, renameKalip, reopenKanal, saveKalip, saveSaat, sendKalip } from "./bilgiStore";
-import { KAPAN_SAAT } from "@/lib/bilgi";
+import { KALIP_HAZIR, KALIP_ONERI, addYaziKalip, delKalip, openKanal, readOtoYok, readSaat, renameKalip, reopenKanal, saveKalip, saveOtoYok, saveSaat, sendKalip, setOtoKanal, useOtoSporcular } from "./bilgiStore";
+import { KAPAN_SAAT, dayKey } from "@/lib/bilgi";
 import { sayWith } from "@/lib/speech/ttsClient";
 import { voiceType } from "@/lib/chatFile";
 import { VTAGS, myTags, rememberTag } from "./yonetVideo";
+import { t as tr } from "@/lib/i18n";
 
 // Yönet yeni düzen (Seyhun 2026-11-25 örnekler "Yönet yeni düzen" + "Yönet hazır kalıplar" onaylandı "Yap"): günü başlat, hazır kalıplar,
 // tekrar, Video kutusu, Araçlar penceresi. Ana ekran BilgiAdmin.jsx.
@@ -38,10 +39,7 @@ const I = ({ n }) => (
 );
 
 // Gün anahtarı: YYYY-AA-GG (yerel saat)
-export const dayKey = (t) => {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+export { dayKey };
 export const kanalDay = (k) => k?.day || (k?.at ? dayKey(k.at) : "");
 const dayDate = (key) => new Date(`${key}T12:00:00`);
 const shift = (key, n) => {
@@ -60,102 +58,173 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
   const [busy, setBusy] = useState(false);
   const [saat, setSaat] = useState(readSaat);
   const have = (kanallar || []).find((k) => kanalDay(k) === day);
+  // Yalnız bugün başlatılır ya da devam edilir; başka günde yalnız İzle (Seyhun 2026-12-14)
+  const isToday = day === today;
+  // Otomatik katılım: uygulamayı kullanan sporcular, başta hepsi; çıkarılanlar bu cihazda kalır
+  const sporcular = useOtoSporcular(org);
+  const [yok, setYok] = useState(readOtoYok);
+  const [otoOpen, setOtoOpen] = useState(false);
+  const yokHere = sporcular ? yok.filter((u) => sporcular.some((r) => r.uid === u)) : yok;
+  const toggle = (uid) => {
+    const v = yok.includes(uid) ? yok.filter((x) => x !== uid) : [...yok, uid];
+    setYok(v);
+    saveOtoYok(v);
+  };
+  const setAll = (on) => {
+    const v = on ? [] : (sporcular || []).map((r) => r.uid);
+    setYok(v);
+    saveOtoYok(v);
+  };
+  const before = (id) => setOtoKanal(org, id, yokHere);
   const go = async () => {
+    if (!isToday) return;
     setBusy(true);
-    await (have ? reopenKanal(org, have, kanal, saat) : openKanal(org, pick, kanal, day, saat)).catch(() => toast("Başlatılamadı"));
+    await (have ? reopenKanal(org, have, kanal, saat, before) : openKanal(org, pick, kanal, day, saat, before)).catch(() => toast("Başlatılamadı"));
     setBusy(false);
   };
   const past = (kanallar || []).filter((k) => kanalDay(k) !== day && !k.arsiv && !hidden.includes(k.id)).slice(0, 3);
   const [menu, setMenu] = useState("");
   return (
     <section className="bzy-start bzy-day">
-      <h1>Günü başlat</h1>
-      <div className="bzy-dp">
-        <button type="button" className="btn btn-round" aria-label="Önceki gün" onClick={() => setDay((d) => shift(d, -1))} data-press>
-          <I n="prev" />
-        </button>
-        <b>
-          <span className="num">{dayLabel(day)}</span>
-          <small>{day === today ? "Bugün" : dayDate(day).toLocaleDateString("tr-TR", { weekday: "long" })}</small>
-        </b>
-        <button type="button" className="btn btn-round" aria-label="Sonraki gün" onClick={() => setDay((d) => shift(d, 1))} data-press>
-          <I n="next" />
-        </button>
-      </div>
-      {have ? (
-        <p className="bzy-dhave">{have.name}</p>
-      ) : (
-        <div className="bzy-chips">
-          {names.map((n) => (
-            <button key={n} type="button" aria-pressed={pick === n} onClick={() => setPick(n)} data-press>
-              {n}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="bzy-saat">
-        <span>Kendiliğinden kapanma</span>
-        <div className="bzy-chips" role="radiogroup" aria-label="Kendiliğinden kapanma">
-          {KAPAN_SAAT.map((v) => (
-            <button key={v} type="button" role="radio" aria-checked={saat === v} onClick={() => (setSaat(v), saveSaat(v))} data-press>
-              {v ? `${v} sa` : "Kapalı"}
-            </button>
-          ))}
-        </div>
-      </div>
-      <Button full loading={busy} className="bzy-open" onClick={go}>
-        {have ? "Devam et" : "Başlat"}
-      </Button>
-      {/* Liste gelene kadar aynı boyda iskelet (pencere zıplamasın) */}
-      {!kanallar && (
-        <div className="bzy-days" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="bzy-drow bzy-sk">
-              <span className="bzy-dt" />
-              <i />
-            </div>
-          ))}
-        </div>
-      )}
-      {past.length > 0 && (
-        <div className="bzy-days">
-          {past.map((k) => (
-            <div key={k.id} className="bzy-dwrap">
-              <div className="bzy-drow">
-                <span className="bzy-dt">
-                  <b className="num">{dayDate(kanalDay(k)).getDate()}</b>
-                  <small>{dayDate(kanalDay(k)).toLocaleDateString("tr-TR", { month: "short" })}</small>
-                </span>
-                <b className="flex-1 truncate">{k.name}</b>
-                <button type="button" className="bzy-izle" onClick={() => onIz(k)} data-press>
-                  İzle
-                </button>
-                <button type="button" className="bzy-dmore" onClick={() => setMenu((x) => (x === k.id ? "" : k.id))} aria-label="Ayarlar" aria-expanded={menu === k.id} data-press>
-                  <I n="more" />
-                </button>
-              </div>
-              {menu === k.id && (
-                <div className="bzy-kmenu">
-                  {onLog && (
-                    <button type="button" onClick={() => (setMenu(""), onLog(k))} data-press>
-                      Gün kaydı
-                    </button>
-                  )}
-                  <button type="button" onClick={() => (setMenu(""), onArc?.(k))} data-press>
-                    Arşive at
-                  </button>
-                  <button type="button" className="del" onClick={() => (setMenu(""), onDel?.(k))} data-press>
-                    Sil
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-          <button type="button" className="bzy-dall" onClick={onList} data-press>
-            Günler
+      {/* Telefon yan (Seyhun 2026-12-22 "yatayda sorun var"): iki sütun, solda gün ve ayarlar, sağda düğmeler ve geçmiş günler; dikeyde tek sütun (display: contents) */}
+      <div className="bzy-dsc">
+        <h1>{tr("Günü başlat")}</h1>
+        <div className="bzy-dp">
+          <button type="button" className="btn btn-round" aria-label={tr("Önceki gün")} onClick={() => setDay((d) => shift(d, -1))} data-press>
+            <I n="prev" />
+          </button>
+          <b>
+            <span className="num">{dayLabel(day)}</span>
+            <small>{day === today ? "Bugün" : dayDate(day).toLocaleDateString("tr-TR", { weekday: "long" })}</small>
+          </b>
+          <button type="button" className="btn btn-round" aria-label={tr("Sonraki gün")} onClick={() => setDay((d) => shift(d, 1))} data-press>
+            <I n="next" />
           </button>
         </div>
-      )}
+        {have || !isToday ? (
+          <p className="bzy-dhave">{have ? have.name : "Kayıt yok"}</p>
+        ) : (
+          <div className="bzy-chips">
+            {names.map((n) => (
+              <button key={n} type="button" aria-pressed={pick === n} onClick={() => setPick(n)} data-press>
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
+        {isToday && (
+          <div className="bzy-saat">
+            <span>{tr("Kendiliğinden kapanma")}</span>
+            <div className="bzy-chips" role="radiogroup" aria-label={tr("Kendiliğinden kapanma")}>
+              {KAPAN_SAAT.map((v) => (
+                <button key={v} type="button" role="radio" aria-checked={saat === v} onClick={() => (setSaat(v), saveSaat(v))} data-press>
+                  {v ? tr("{n} sa", { n: v }) : tr("Kapalı")}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="bzy-dsc">
+        {isToday && sporcular && sporcular.length > 0 && (
+          <button type="button" className="bzy-oto" onClick={() => setOtoOpen(true)} data-press>
+            <span>{tr("Otomatik katılım")}</span>
+            <em>
+              <b>{sporcular.length - yokHere.length}</b>/{sporcular.length} sporcu ›
+            </em>
+          </button>
+        )}
+        {isToday ? (
+          <Button full loading={busy} className="bzy-open" onClick={go}>
+            {have ? tr("Devam et") : tr("Başlat")}
+          </Button>
+        ) : (
+          have && (
+            <Button full className="bzy-open" onClick={() => onIz(have)}>
+              {tr("İzle")}
+            </Button>
+          )
+        )}
+        {isToday && have && (
+          <Button full variant="secondary" className="bzy-izb" onClick={() => onIz(have)}>
+            {tr("İzle")}
+          </Button>
+        )}
+        <Sheet open={otoOpen} onClose={() => setOtoOpen(false)} title="Otomatik katılım">
+          {/* Yelken numarası tek satır (Seyhun 2026-12-07 "6 sayı da yan yana… TUR gibi kodlar da"): sütun en uzun numara kadar */}
+          <div className="bzy-otol" style={{ "--sw": `${Math.max(3, ...(sporcular || []).map((r) => String(r.sail || "").length)) + 1}ch` }}>
+            <div className="bzy-otoh">
+              <span>{tr("Seçilmeyenler ana sayfadaki Katıl ile girer.")}</span>
+              <button type="button" onClick={() => setAll(yokHere.length > 0)} data-press>
+                {yokHere.length > 0 ? tr("Hepsi") : tr("Hiçbiri")}
+              </button>
+            </div>
+            {(sporcular || []).map((r) => {
+              const on = !yok.includes(r.uid);
+              return (
+                <button key={r.uid} type="button" role="checkbox" aria-checked={on} className="bzy-otor" onClick={() => toggle(r.uid)}>
+                  <span className="bzy-otos num">{r.sail || "—"}</span>
+                  <span className="bzy-oton">{r.name}</span>
+                  <i aria-hidden="true" />
+                </button>
+              );
+            })}
+            <Button full variant="secondary" className="mt-3" onClick={() => setOtoOpen(false)}>
+              {tr("Tamam")}
+            </Button>
+          </div>
+        </Sheet>
+        {/* Liste gelene kadar aynı boyda iskelet (pencere zıplamasın) */}
+        {!kanallar && (
+          <div className="bzy-days" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="bzy-drow bzy-sk">
+                <span className="bzy-dt" />
+                <i />
+              </div>
+            ))}
+          </div>
+        )}
+        {past.length > 0 && (
+          <div className="bzy-days">
+            {past.map((k) => (
+              <div key={k.id} className="bzy-dwrap">
+                <div className="bzy-drow">
+                  <span className="bzy-dt">
+                    <b className="num">{dayDate(kanalDay(k)).getDate()}</b>
+                    <small>{dayDate(kanalDay(k)).toLocaleDateString("tr-TR", { month: "short" })}</small>
+                  </span>
+                  <b className="flex-1 truncate">{k.name}</b>
+                  <button type="button" className="bzy-izle" onClick={() => onIz(k)} data-press>
+                    {tr("İzle")}
+                  </button>
+                  <button type="button" className="bzy-dmore" onClick={() => setMenu((x) => (x === k.id ? "" : k.id))} aria-label={tr("Ayarlar")} aria-expanded={menu === k.id} data-press>
+                    <I n="more" />
+                  </button>
+                </div>
+                {menu === k.id && (
+                  <div className="bzy-kmenu">
+                    {onLog && (
+                      <button type="button" onClick={() => (setMenu(""), onLog(k))} data-press>
+                        {tr("Gün kaydı")}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => (setMenu(""), onArc?.(k))} data-press>
+                      {tr("Arşive at")}
+                    </button>
+                    <button type="button" className="del" onClick={() => (setMenu(""), onDel?.(k))} data-press>
+                      {tr("Sil")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+            <button type="button" className="bzy-dall" onClick={onList} data-press>
+              {tr("Günler")}
+            </button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -164,9 +233,9 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
 export function VideoTile({ app, onDone }) {
   if (!app) return null;
   return (
-    <RecPick onFile={onDone} className="bzy-sqb" aria-label="Video çek">
+    <RecPick onFile={onDone} className="bzy-sqb" aria-label={tr("Video çek")}>
       <span className="bzy-sqdot" aria-hidden="true" />
-      <b>Video</b>
+      <b>{tr("Video")}</b>
     </RecPick>
   );
 }
@@ -198,7 +267,7 @@ export function VideoTags({ job, onSave, people = [] }) {
       <div className="flex flex-col gap-3 pb-2">
         {ppl.length > 0 && (
           <>
-            <h3 className="bzy-h">Sporcu</h3>
+            <h3 className="bzy-h">{tr("Sporcu")}</h3>
             <div className="bzy-chips">
               {shown.map((t) => (
                 <button key={t} type="button" aria-pressed={cur.includes(t)} onClick={() => flip(t)} data-press>
@@ -211,7 +280,7 @@ export function VideoTags({ job, onSave, people = [] }) {
                 </button>
               )}
             </div>
-            <h3 className="bzy-h">Etiket</h3>
+            <h3 className="bzy-h">{tr("Etiket")}</h3>
           </>
         )}
         <div className="bzy-chips">
@@ -222,13 +291,13 @@ export function VideoTags({ job, onSave, people = [] }) {
           ))}
         </div>
         <div className="flex gap-2">
-          <input className="bzy-in flex-1" value={add} maxLength={24} placeholder="Yeni etiket" onChange={(e) => setAdd(e.target.value)} onKeyDown={(e) => e.key === "Enter" && plus()} aria-label="Yeni etiket" />
+          <input className="bzy-in flex-1" value={add} maxLength={24} placeholder={tr("Yeni etiket")} onChange={(e) => setAdd(e.target.value)} onKeyDown={(e) => e.key === "Enter" && plus()} aria-label={tr("Yeni etiket")} />
           <Button size="sm" variant="secondary" disabled={!add.trim()} onClick={plus}>
-            Ekle
+            {tr("Ekle")}
           </Button>
         </div>
         <Button full onClick={() => done()}>
-          Galeriye kaydet
+          {tr("Galeriye kaydet")}
         </Button>
       </div>
     </Sheet>
@@ -305,12 +374,46 @@ export function KalipRow({ list, rep, now, onSend, onHold, onStop, onAll, onClos
     if (rep?.kid === k.id) onStop();
     else onSend(k);
   };
+  // Kalıp sekmesi liste (Yönet ikinci tur, Seyhun 2026-12-07): satıra dokun gönder (tekrarlanıyorsa durdur), ↻ tekrar ayarı, basılı tut ayar
+  if (page)
+    return (
+      <div className="bzy-kl2">
+        {top.map((k) => {
+          const on = rep?.kid === k.id;
+          const left = on ? Math.max(0, Math.ceil((rep.next - now) / 1000)) : 0;
+          return (
+            <div key={k.id} className="bzy-klr" data-rep={on ? "1" : undefined}>
+              <button
+                type="button"
+                className="bzy-klm"
+                onPointerDown={() => down(k)}
+                onPointerUp={() => up(k)}
+                onPointerLeave={() => clearTimeout(t.current)}
+                onPointerCancel={() => clearTimeout(t.current)}
+                onContextMenu={(e) => e.preventDefault()}
+                aria-label={on ? `${k.name}: durdur` : `${k.name}: gönder`}
+              >
+                <span>{k.name}</span>
+                <small className="num">{on ? `↻ ${rep.n}/${rep.times} · 0:${pad(left)}` : k.text ? "" : `Ses · ${k.dur} sn`}</small>
+                <i aria-hidden="true">{on ? "■" : "▶"}</i>
+              </button>
+              <button type="button" className="bzy-klx" aria-label={`${k.name}: tekrarla`} onClick={() => onHold(k)} data-press>
+                ↻
+              </button>
+            </div>
+          );
+        })}
+        <button type="button" className="bzy-kladd" onClick={onAll} data-press>
+          {tr("+ Yeni kalıp")}
+        </button>
+      </div>
+    );
   return (
-    <div className={page ? "bzy-kpg" : "bzy-kp"}>
+    <div className="bzy-kp">
       {!page && (
         <button type="button" className="bzy-sqb on" onClick={onClose} aria-expanded="true" data-press>
-          <small>Kapat</small>
-          <b>Kalıp</b>
+          <small>{tr("Kapat")}</small>
+          <b>{tr("Kalıp")}</b>
         </button>
       )}
       {top.map((k) => {
@@ -336,8 +439,8 @@ export function KalipRow({ list, rep, now, onSend, onHold, onStop, onAll, onClos
         );
       })}
       <button type="button" className="bzy-sqb bzy-kall" onClick={onAll} aria-label={page ? "Yeni sesli kalıp" : "Bütün kalıplar"} data-press>
-        <small>{page ? "Kaydet" : ""}</small>
-        <b>{page ? "+ Yeni" : "Tümü"}</b>
+        <small>{page ? tr("Kaydet") : ""}</small>
+        <b>{page ? tr("+ Yeni") : tr("Tümü")}</b>
       </button>
     </div>
   );
@@ -420,9 +523,9 @@ function KalipYap({ org, list, src, onDone }) {
   return (
     <div className="flex flex-col gap-3 pb-2">
       <audio src={url} controls className="w-full" />
-      <input className="bzy-in" value={v} maxLength={30} placeholder={guess === null ? "Ad yazılıyor…" : "Ad"} onChange={(e) => setName(e.target.value)} aria-label="Kalıp adı" />
+      <input className="bzy-in" value={v} maxLength={30} placeholder={guess === null ? "Ad yazılıyor…" : "Ad"} onChange={(e) => setName(e.target.value)} aria-label={tr("Kalıp adı")} />
       <Button full loading={busy} onClick={save}>
-        Kaydet
+        {tr("Kaydet")}
       </Button>
     </div>
   );
@@ -434,15 +537,15 @@ function KalipTekrar({ k, to, online, onGo }) {
   if (!k) return null;
   return (
     <div className="flex flex-col gap-3 pb-2">
-      <h2 className="bzy-h">Aralık</h2>
+      <h2 className="bzy-h">{tr("Aralık")}</h2>
       <div className="bzy-seg2">
         {EVERY.map((e) => (
           <button key={e} type="button" aria-pressed={every === e} onClick={() => setEvery(e)} data-press>
-            {e} <small>sn</small>
+            {e} <small>{tr("sn")}</small>
           </button>
         ))}
       </div>
-      <h2 className="bzy-h">Kaç kez</h2>
+      <h2 className="bzy-h">{tr("Kaç kez")}</h2>
       <div className="bzy-seg2">
         {TIMES.map((n) => (
           <button key={n} type="button" aria-pressed={times === n} onClick={() => setTimes(n)} data-press>
@@ -452,7 +555,7 @@ function KalipTekrar({ k, to, online, onGo }) {
       </div>
       <p className="text-mut text-sm">{to ? `Kime: ${to.name}` : `Kime: Hepsi · şu an ${online} kişi açık`}</p>
       <Button full onClick={() => onGo(k, every, times)}>
-        Başlat
+        {tr("Başlat")}
       </Button>
     </div>
   );
@@ -485,26 +588,26 @@ function KalipList({ org, list, to, onSend, onRep, onRec }) {
       <div className="bzy-seg2">
         {KF.map(([k, l]) => (
           <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)} data-press>
-            <small>{l}</small>
+            <small>{tr(l)}</small>
           </button>
         ))}
       </div>
       {add !== null && (
         <div className="flex gap-2">
-          <input className="bzy-in flex-1" autoFocus value={add} maxLength={80} placeholder="Okunacak cümle" onChange={(e) => setAdd(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} aria-label="Yazılı kalıp" />
+          <input className="bzy-in flex-1" autoFocus value={add} maxLength={80} placeholder={tr("Okunacak cümle")} onChange={(e) => setAdd(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} aria-label={tr("Yazılı kalıp")} />
           <Button size="sm" disabled={!add.trim()} onClick={save}>
-            Kaydet
+            {tr("Kaydet")}
           </Button>
         </div>
       )}
       {!shown.length ? (
-        <p className="text-mut">Kalıp yok</p>
+        <p className="text-mut">{tr("Kalıp yok")}</p>
       ) : (
         <div className="bzy-list">
           {shown.map((k) => (
             <div key={k.id} className="bzy-li items-center">
               <i className="bzy-ktag" data-k={k.text ? "yazi" : "ses"}>
-                {k.text ? "YAZI" : "SES"}
+                {k.text ? tr("YAZI") : tr("SES")}
               </i>
               <div className="min-w-0 flex-1">
                 {edit?.id === k.id ? (
@@ -516,13 +619,13 @@ function KalipList({ org, list, to, onSend, onRep, onRec }) {
                     onChange={(e) => setEdit({ id: k.id, v: e.target.value })}
                     onBlur={() => (edit.v.trim() && edit.v.trim() !== k.name && renameKalip(org, list, k.id, edit.v).catch(() => toast("Kaydedilemedi")), setEdit(null))}
                     onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                    aria-label={k.text ? "Okunacak cümle" : "Kalıp adı"}
+                    aria-label={k.text ? tr("Okunacak cümle") : tr("Kalıp adı")}
                   />
                 ) : (
                   <button type="button" className="bzy-kname" onClick={() => setEdit({ id: k.id, v: k.name })}>
                     <b>{k.name}</b>
                     <span>
-                      {k.text ? "Asistan sesi" : `${k.dur} sn`}
+                      {k.text ? tr("Asistan sesi") : tr("{n} sn", { n: k.dur })}
                       {k.n ? ` · ${k.n} kez` : ""}
                     </span>
                   </button>
@@ -537,10 +640,10 @@ function KalipList({ org, list, to, onSend, onRep, onRec }) {
                 <I n="rep" />
               </button>
               <button type="button" className="btn btn-primary btn-sm" onClick={() => onSend(k)} data-press>
-                {to ? to.name : "Gönder"}
+                {to ? to.name : tr("Gönder")}
               </button>
               <button type="button" className="btn btn-text btn-sm text-rec" onClick={() => del(k)} data-press>
-                Sil
+                {tr("Sil")}
               </button>
             </div>
           ))}
@@ -548,10 +651,10 @@ function KalipList({ org, list, to, onSend, onRep, onRec }) {
       )}
       <div className="grid grid-cols-2 gap-2">
         <Button full onClick={() => setAdd((x) => (x === null ? "" : null))}>
-          + Yazılı kalıp
+          {tr("+ Yazılı kalıp")}
         </Button>
         <Button full variant="secondary" onClick={onRec}>
-          + Sesli kalıp
+          {tr("+ Sesli kalıp")}
         </Button>
       </div>
     </div>
@@ -634,24 +737,24 @@ export function KalipKayit({ org, list, onDone, save: saveTo = null, max = KAYIT
       {st.s === "done" ? (
         <>
           <audio src={url} controls className="w-full" />
-          {!saveTo && <input className="bzy-in" value={name} maxLength={30} placeholder="Ad" onChange={(e) => setName(e.target.value)} aria-label="Kalıp adı" />}
+          {!saveTo && <input className="bzy-in" value={name} maxLength={30} placeholder={tr("Ad")} onChange={(e) => setName(e.target.value)} aria-label={tr("Kalıp adı")} />}
           <div className="grid grid-cols-2 gap-2">
             <Button full variant="secondary" onClick={() => (setSt({ s: "idle" }), start())}>
-              Yeniden çek
+              {tr("Yeniden çek")}
             </Button>
             <Button full loading={busy} onClick={save}>
-              {saveTo ? "Gönder" : "Kaydet"}
+              {saveTo ? tr("Gönder") : tr("Kaydet")}
             </Button>
           </div>
         </>
       ) : (
         <button type="button" className="bzy-krec" data-rec={st.s === "rec" ? "1" : undefined} onClick={() => (st.s === "rec" ? r.current?.stop() : start())} data-press>
           <b className="num">{st.s === "rec" ? `0:${pad(sec)}` : "●"}</b>
-          <small>{st.s === "rec" ? `Bitirmek için dokun · en çok ${max} sn` : "Kayda başla"}</small>
+          <small>{st.s === "rec" ? tr("Bitirmek için dokun · en çok {n} sn", { n: max }) : tr("Kayda başla")}</small>
         </button>
       )}
       {oneri && (
-        <div className="bzy-kon" aria-label="Önerilen cümleler">
+        <div className="bzy-kon" aria-label={tr("Önerilen cümleler")}>
           {KALIP_ONERI.map(([g, xs]) => (
             <section key={g}>
               <small>{g}</small>
@@ -677,18 +780,25 @@ export function KalipKayit({ org, list, onDone, save: saveTo = null, max = KAYIT
 // Araçlar penceresi (Seyhun 2026-11-25 "çok şey gösterilip karmaşa olmasın"): ⋯ ile açılır; en altta Günü bitir
 export function ToolsSheet({ open, onClose, tools, Ic, onPick, onEnd }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Araçlar">
-      <div className="bzy-tg">
+    // Bitir (Seyhun 2026-12-22): üst çubuktan çıktı, burada en altta sabit (liste kaysa da görünür)
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Araçlar"
+      footer={
+        <button type="button" className="bzy-tend" onClick={onEnd} data-press>
+          {tr("Bitir")}
+        </button>
+      }
+    >
+      {/* Liste (Yönet ikinci tur, Seyhun 2026-12-07): simge yok, en altta kırmızı Günü bitir */}
+      <div className="bzy-tl">
         {tools.map(([k, l]) => (
-          <button key={k} type="button" className="bzy-tgb" onClick={() => onPick(k)} data-press>
-            <Ic n={k} />
-            <small>{l}</small>
+          <button key={k} type="button" onClick={() => onPick(k)} data-press>
+            {tr(l)}
           </button>
         ))}
       </div>
-      <Button variant="danger" full className="mt-3" onClick={onEnd}>
-        Günü bitir
-      </Button>
     </Sheet>
   );
 }

@@ -27,7 +27,8 @@ export const PAGES = {
   races: { path: "/athletes/races", label: "Yarışlar", need: "athletes" },
   raceCalendar: { path: "/races", label: "Yarış takvimi (bütün yarışlar, talimat, sonuçlar)" },
   training: { path: "/training", label: "Antrenman günlüğü" },
-  trainingDay: { path: "/bilgi/yonet", label: "Antrenman (Yönet: süre, yoklama, günlük)", need: "yonet" }, // ana hesap ya da antrenör
+  trainingDay: { path: "/bilgi/yonet", label: "Antrenmanı yönet (süre, yoklama, günlük)", need: "yonet" },
+  raceManage: { path: "/yaris", label: "Yarış Yönet (gruplar, start, bayraklar, cezalar)", need: "owner" }, // yalnız yarışı yöneten hesap (sayfa denetler) // ana hesap ya da antrenör
   weather: { path: "/weather", label: "Hava durumu" },
   wind: { path: "/wind", label: "Rüzgâr haritası" },
   sea: { path: "/sea", label: "Deniz trafiği (gemiler, Sahil Güvenlik, acil)" },
@@ -79,7 +80,8 @@ const TARGETS = [
   ["fitness", /(^|\s)(fitness?\S*|fitnes\S*|spor salon\S*|egzersiz\S*)/],
   ["myAttendance", /(^|\s)(yoklamam\S*|yoklama geçmişim\S*|devamsızlığım\S*)(?=\s|$)/],
   ["attendance", /(^|\s)yoklama\S*/],
-  ["trainingDay", /(^|\s)(antrenman sayfa\S*|antrenman ekran\S*|sayaç\S*|geri sayım\S*)/],
+  ["raceManage", /(^|\s)(yarış(ı)? yönet\S*)/],
+  ["trainingDay", /(^|\s)(antrenman(ı)? yönet\S*|antrenman sayfa\S*|antrenman ekran\S*|sayaç\S*|geri sayım\S*)|^yönet\S*$/],
   ["training", /(^|\s)(antrenman günlü\S*|günlü(k|ğü|ğe)\S*)(?=\s|$)/],
   ["dues", /(^|\s)(aidat\S*)(?=\s|$)/],
   ["raceCalendar", /(^|\s)(yarış takvim\S*|ortak yarış\S*|tüm yarış\S*|bütün yarış\S*)/],

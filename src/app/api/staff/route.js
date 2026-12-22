@@ -115,6 +115,9 @@ export async function POST(request) {
     { merge: true },
   );
   batch.set(org.collection("directory").doc(user.uid), { name, role: "staff", kind }); // sohbet rehberi
+  // Kulüp hesabının açtığı antrenör (Seyhun 2026-12-08): şifre kulübe görünsün diye yalnız sunucunun okuduğu belgede (api/kulup-antrenor)
+  const ben = (await db.collection("users").doc(o.uid).get()).data() || {};
+  if (kind === "staff" && typeof ben.kulupHesap === "string" && ben.kulupHesap) batch.set(db.collection("antrenorGiris").doc(user.uid), { org: o.uid, login, sifre: password, at: now });
   await batch.commit();
   return NextResponse.json({ ok: true, member: { uid: user.uid, name, login } });
 }

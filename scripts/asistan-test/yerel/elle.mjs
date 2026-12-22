@@ -28,7 +28,8 @@ group("Yönet kareleri")([
   ["son 1 dk bip", F("60, 30, 10 sn'de tek bip; 59'da yok", () => BLK.beepOf(61, 60) === "one" && BLK.beepOf(31, 30) === "one" && BLK.beepOf(60, 59) === null)],
   ["mesaj süresi", F("15 sn", () => BLK.MSG_SHOW_MS === 15e3)],
   ["kendiliğinden kapanma", F("1 sa sonra kapanır, kapalıda süre yok, süresi geçen kanal kapalı sayılır", () => BLK.kapanAt(1000, 1) === 1000 + 3600e3 && BLK.kapanAt(1000, 0) === null && BLK.kanalLive({ open: true, until: 5 }, 4) && !BLK.kanalLive({ open: true, until: 5 }, 5) && BLK.kanalLeft({ open: true, until: 10 }, 4) === 6 && BLK.cleanBilgi({ kanal: { id: "a", open: true, until: 9 } }).kanal.until === 9)],
-  ["sarı bayrak", F("ceza türü, 720°, sesli", () => BLK.PEN.sb?.name === "Sarı bayrak" && BLK.PEN.sb.deg === "720°" && /İki ceza dönüşü/.test(BLK.PEN.sb.say))],
+  ["sarı bayrak", F("ceza türü, 2 ceza dönüşü, sesli", () => BLK.PEN.sb?.name === "Sarı bayrak" && BLK.PEN.sb.deg === "2 ceza dönüşü" && /İki ceza dönüşü/.test(BLK.PEN.sb.say))],
+  ["ceza yazıları", F("ekranda derece ve Fransızca yok: 1/2 ceza dönüşü, erken start", () => Object.values(BLK.PEN).every((p) => !/°|fodepar|faux|départ/i.test([p.name, p.deg, p.short, p.t].join(" "))) && BLK.PEN.fd.name === "Erken start" && BLK.PEN[1].name === "1 ceza dönüşü" && BLK.PEN[2].name === "2 ceza dönüşü" && /Fodepar/.test(BLK.PEN.fd.say))],
 ]);
 const WPLANS = [{ title: "Optimist antrenmanı", date: "2026-10-05", time: "16:00", cat: "Antrenman" }, { title: "Toplantı", date: "2026-10-05", time: "16:00", cat: "Toplantı" }];
 group("Ek bildirimler")([
@@ -1501,6 +1502,17 @@ group("Hesaplar arama ve eklenen adlar")([
     const g = HR.byMonth([{ id: "a", day: "2026-09-30", amount: 100 }, { id: "b", day: "2026-10-02", sort: "2026-10-02T08:00", amount: -40 }, { id: "c", day: "2026-10-05", amount: 300 }]);
     return g.length === 2 && g[0].ym === "2026-10" && g[0].rows[0].id === "c" && g[0].in === 300 && g[0].out === 40 && g[1].in === 100 && HR.dayText("2026-10-17") === "17 Eki" && HR.monthText("2025-03") === "Mart 2025" && HR.amt(-300) === "−300" && HR.amt(1200).startsWith("+");
   })],
+  ["Hesaplar: hesapların sırası sabit", F("son özeti gelen öne geçmez: TL önce, sonra ad; aynı gün banka hareketleri kaynaktan bağımsız", () => {
+    const sh = (product, last4, currency, b) => ({ sum: { product, last4, currency, balance: b, count: 1 }, columns: [], rows: [] });
+    const m1 = { at: "2026-12-01T10:00:00Z", sheets: [sh("Vadesiz", "1111", "TL", 100)] };
+    const m2 = { at: "2026-12-01T09:00:00Z", sheets: [sh("Ek hesap", "2222", "TL", 50), sh("Döviz", "3333", "USD", 5)] };
+    const ord = (ms) => MBX.accountsOf(ms).map((a) => a.last4).join(",");
+    const a = { id: "k1", day: "2026-12-01", sort: "2026-12-01", k: "acc|100|B" };
+    const b = { id: "x|zz", day: "2026-12-01", sort: "2026-12-01", k: "acc|100|A" };
+    const c = { id: "aa", day: "2026-12-01", sort: "2026-12-01", k: "acc|100|B" };
+    const rows = (l) => HR.byMonth(l)[0].rows.map((r) => r.k).join(",");
+    return ord([m1, m2]) === "2222,1111,3333" && ord([m2, m1]) === "2222,1111,3333" && rows([a, b]) === "acc|100|A,acc|100|B" && rows([b, c]) === "acc|100|A,acc|100|B";
+  })],
   ["Hesaplar sabit sıra", F("aynı gündekiler gelen sıradan bağımsız: önce yeni eklenen, sonra kimlik", () => {
     const rows = [{ id: "b", day: "2026-10-20", sort: "2026-10-20", tie: "2026-10-20T08:00:00Z" }, { id: "a", day: "2026-10-20", sort: "2026-10-20", tie: "2026-10-20T08:00:00Z" }, { id: "c", day: "2026-10-20", sort: "2026-10-20", tie: "2026-10-20T09:00:00Z" }];
     const k = (l) => HR.byMonth(l)[0].rows.map((r) => r.id).join("");
@@ -1672,8 +1684,8 @@ group("İnternet göstergesi")([
   ["bağlı, bekleyen yok", F("şerit yok", () => NS.netText({ online: true, pending: false, sent: false }) === "")],
   ["internet yok", F("telefonda saklanır", () => /^İnternet yok · kaydettiklerin telefonda saklanır$/.test(NS.netText({ online: false })))],
   ["internet yok, kayıt var", F("bağlantı gelince gönderilecek", () => /telefonda, bağlantı gelince gönderilecek/.test(NS.netText({ online: false, pending: true })))],
-  ["uzun süren gönderim", F("'zayıf' demeden gönderiliyor", () => NS.netText({ online: true, pending: true }) === "Kayıtların gönderiliyor…" && NS.netTone({ online: true, pending: true }) === "wait")],
-  ["hepsi gitti", F("gönderildi", () => /gönderildi$/.test(NS.netText({ online: true, sent: true })) && NS.netTone({ online: true }) === "ok")],
+  ["internet varken bekleyen kayıt", F("şerit yok ('gönderiliyor' kaldırıldı)", () => NS.netText({ online: true, pending: true }) === "" && NS.netText({ online: true, sent: true }) === "")],
+  ["bağlantı bekçisi", F("8 sn'de yeniler, sonra artan aralıklarla", () => NS.LINK_WAIT[0] <= 10e3 && NS.LINK_WAIT.every((x, i, a) => !i || x >= a[i - 1]))],
   ["bekleme süreleri", F("internetsiz hemen, varken 12 sn sonra; kısa kopma 2,5 sn sayılmaz", () => NS.pendingGrace(false) === 0 && NS.pendingGrace(true) >= 10e3 && NS.OFFLINE_GRACE >= 2000)],
 ]);
 
@@ -3014,7 +3026,7 @@ group("Ölçülen rüzgâr")([
     const near = R.denseArrows(g, 0, [26.85, 39.03, 26.93, 39.1], 13);
     const { readFileSync } = await import("node:fs");
     const rm = readFileSync(new URL("../../../src/features/weather/RegionMap.jsx", import.meta.url), "utf8");
-    return far.length === 49 && near.length > 49 && near.every((a) => a.d <= 10 || a.d >= 350) && near.every((a) => a.w >= 10 && a.w <= 16) && R.denseArrows(g, -1, [0, 0, 1, 1], 12).length === 0 && /zoom: full \? 12/.test(rm) && /inline/.test(rm) && /Harita\n/.test(rm) && /mini = false/.test(rm) && /interactive: full \|\| inline/.test(rm) && /cooperativeGestures: inline/.test(rm) && /if \(full \|\| \(inline && pick\.current\)\) m\.on\("click"/.test(rm) && /!full && !inline && mini/.test(rm) && !/dragPan\.disable/.test(rm);
+    return far.length === 49 && near.length > 49 && near.every((a) => a.d <= 10 || a.d >= 350) && near.every((a) => a.w >= 10 && a.w <= 16) && R.denseArrows(g, -1, [0, 0, 1, 1], 12).length === 0 && /zoom: full \? 12/.test(rm) && /inline/.test(rm) && /Harita("\)\})?\n/.test(rm) && /mini = false/.test(rm) && /interactive: full \|\| inline/.test(rm) && /cooperativeGestures: inline/.test(rm) && /if \(full \|\| \(inline && pick\.current\)\) m\.on\("click"/.test(rm) && /!full && !inline && mini/.test(rm) && !/dragPan\.disable/.test(rm);
   })],
   ["radar döşemesi", F("Dikili z7: döşeme 73/48, piksel içeride", () => { const t = RR.tileOf(39.07, 26.89); return t.z === 7 && t.x === 73 && t.y === 48 && t.px >= 0 && t.px < 256 && t.py >= 0 && t.py < 256; })],
   ["radar rengi", F("saydam yok, açık mavi hafif, koyu mavi orta, kırmızı kuvvetli", () => RR.levelOf(0, 0, 0, 0) === 0 && RR.levelOf(160, 220, 255, 200) === 1 && RR.levelOf(30, 60, 120, 255) === 2 && RR.levelOf(230, 40, 40, 255) === 3)],
@@ -3217,7 +3229,7 @@ group("Ortak düğmeler")([
     ["metin", F("hafta ve antrenman sayısı", () => NP.fitText(NP.fitGroups(plans)[0]) === "4 haftalık, 82 antrenman")],
     ["iki program", F("program başına ayrı satır", () => NP.fitGroups([...plans.slice(0, 3), { fit: { prog: "p2" }, date: "2026-10-24" }]).length === 2)],
     ["planlar ayrı çıkmaz", F("ForYou yeni planlarda fitness planını atlar", () => /!\(kind === "plan" && r\.fit\?\.prog\)/.test(src("features/home/ForYou.jsx")))],
-    ["önce bildirimler", F("pencerede Bildirimler, Yapılacaklar'dan önce", () => { const s = src("features/home/Inbox.jsx"); return s.indexOf('aria-label="Bildirimler"') < s.indexOf('aria-label="Yapılacaklar"'); })],
+    ["önce bildirimler", F("pencerede Bildirimler, Yapılacaklar'dan önce", () => { const s = src("features/home/Inbox.jsx"); return s.indexOf('aria-label={T("Bildirimler")}') > 0 && s.indexOf('aria-label={T("Bildirimler")}') < s.indexOf('aria-label={T("Yapılacaklar")}'); })],
   ]);
 }
 
@@ -3430,7 +3442,6 @@ group("Ortak düğmeler")([
     ["yarış satırı akşam kalkar", F("Seyhun 2026-10-31: günün yarışları bitince (18:00 ya da son yarıştan 90 dk) ana sayfa satırı kalkar, bu yarışın sayacı çalışıyorsa kalır", async () => { const RDx = await import("@/lib/raceDay"); const rl = src("features/home/RaceLive.jsx"); const r = { startDate: "2026-10-31", endDate: "2026-11-01" }; return RDx.racePhase({ r, today: "2026-10-31", now: new Date("2026-10-31T20:30:00") }) === "done" && RDx.racePhase({ r, today: "2026-10-31", now: new Date("2026-10-31T11:00:00") }) === "race" && /racePhase\(\{ r: race \|\| \{ startDate: today \}/.test(rl) && /=== "done" && !\(ours && \(running \|\| up\)\)/.test(rl) && /if \(over\) return null/.test(rl); })],
     ["yarış kısayolu", F("hep görünür (2026-11-25 Ayarlar satırı kalktı); süren yarışta Kulüp'te canlı satır, sıradaki yarış tekrar yazılmaz", () => { const rl = src("features/home/RaceLive.jsx"); const sh = src("features/home/SahneHome.jsx"); const st = src("app/(app)/settings/page.jsx"); return !/raceLive === "off"/.test(rl) && /const live = sport && liveRace\(race\.open, today\);/.test(sh) && !/<RaceLiveRow \/>/.test(st) && /<RaceLive open=/.test(sh); })],
     ["yarışın tek ⋯ menüsü", F("Seyhun 2026-10-30: yarış ve multimedya sayfasında aynı liste (lib/raceMenu.js), Denemeleri sıfırla ve Gün ekle yalnız ⋯ içinde, yarıştan önce yarışın alt çubuğu yok", () => { const rm = src("features/raceMedia/RaceMedia.jsx"); const re = src("features/athletes/RaceEditor.jsx"); const pg = src("app/(app)/athletes/races/[id]/page.jsx"); return /RACE_SECS\.map/.test(rm) && /MEDIA_MENU\.map/.test(rm) && /MEDIA_MENU\.map/.test(re) && /\?sec=/.test(rm) && /q\.get\("sec"\)/.test(pg) && /sec=\{sec\}/.test(pg) && !/Denemeleri sıfırla/.test(src("features/raceMedia/TimerTab.jsx")) && /onPick=\{\(d\) => \(setDay\(d\), setPickDay\(false\)\)\}\s*\/>/.test(rm) && !/TabDock/.test(pg) && /"sa-plain"/.test(pg) && /"sa-plain"/.test(src("features/home/TabBar.jsx")); })],
-    ["yayın sayfası", F("Seyhun 2026-11-01: herkese açık ekran ayrı Yayın sayfasından yönetilir (/athletes/races/<id>/yayin, yalnız ana hesap): sayaç, Ekranda (canlı yayın / telefondan video, dikey-yatay), Parkur ve rüzgâr, Dönüşler; Yarışı yönet ve ⋯ › Yayın oraya gider, Canlı sekmesi yok", () => { const bp = src("features/broadcast/BroadcastPage.jsx"); const pg = src("app/(app)/athletes/races/[id]/yayin/page.jsx"); const re = src("features/athletes/RaceEditor.jsx"); const bs = src("features/broadcast/broadcastStore.js"); const ls = src("features/liveScreen/LiveScreen.jsx"); return /className="masa-mon pv"/.test(bp) && /Son ölçümler/.test(bp) && /title="Dönüşler"/.test(bp) && /\+ Video/.test(bp) && /const startRow = /.test(bp) && /useLiveSync\(/.test(bp) && /isOwner/.test(pg) && /\/yayin`\} replace/.test(re) && /k === "canli" \? `\/athletes\/races\/\$\{rid\}\/yayin`/.test(re) && /videoSize/.test(bs) && /lv-bg \$\{st\}\$\{tall \? " tall" : ""\}/.test(ls) && /\["canli", "Yayın"\]/.test(src("lib/raceMenu.js")); })],
     ["yarış günü Saha · Start · Sonuç", F("Seyhun 2026-10-30: yarış günlerinde alt çubukta Yarış yok, yarış sayfası multimedyaya geçer (⋯ bölümü hariç), sayfa evreye göre açılır, Sonuç'ta Özeti paylaş ve Yarın / Dönüş, bizimkilerde dünden fark", () => { const rm = src("features/raceMedia/RaceMedia.jsx"); const pg = src("app/(app)/athletes/races/[id]/page.jsx"); const rt = src("features/raceMedia/ResultsTab.jsx"); return /\["course", "Saha"\], \["sure", "Start"\], \["res", "Sonuç"\]/.test(rm) && /\.\.\.\(racing\(r\) \? \[\] : \[\["race", "Yarış"\]\]\)/.test(rm) && !/LIVE_TAB/.test(rm) && /goLive\(\)/.test(rm) && /p === "results" \|\| p === "done" \? "res" : "sure"/.test(rm) && /Özeti paylaş/.test(rm) && /<NextCard r=\{race\} \/>/.test(rm) && !/\/media`\)/.test(pg) && /move=\{placeMove\(res, a\.id\)\}/.test(rt) && !/"Gün özeti"/.test(src("lib/raceMenu.js")); })],
     ["Giyim bir yere gitmez", F("Giyim kartı off, bağlantı yok", () => /title="Giyim"[^\n]*off \/>/.test(shop) && !/title="Giyim"[^\n]*(href|onClick)/.test(shop))],
     ["açık market siparişi", F("teslim / iptal açık sayılmaz", () => C.isOpenOrder({ status: "preparing" }) && !C.isOpenOrder({ status: "delivered" }) && !C.isOpenOrder({ status: "cancelled" }) && /find\(isOpenOrder\)/.test(shop))],
@@ -3538,6 +3549,9 @@ group("Ortak düğmeler")([
 {
   const KC = await import("@/lib/englishChunks");
   const KP = await import("@/lib/englishPics");
+  const A = await import("@/lib/englishAnims");
+  const KS = await import("@/lib/englishChunkStudy");
+  const P = await import("@/lib/englishAnimPosters");
   const { readFileSync } = await import("node:fs");
   const src = (p) => readFileSync(new URL(`../../../src/${p}`, import.meta.url), "utf8");
   const cs = src("features/words/ChunkStudy.jsx");
@@ -3547,9 +3561,21 @@ group("Ortak düğmeler")([
     ["her kalıbın sahnesi", F("37 kalıbın hepsinde sahne var, fazlası yok", () => KC.CHUNKS.every((c) => KP.picScene(c.id).length > 40) && Object.keys(KP.PICS).every((id) => KC.CHUNKS.some((c) => c.id === id)))],
     ["tarif", F("tarifte örnek cümle, sahne ve yazısız tarz", () => { const p = KP.picPrompt(KC.CHUNKS[0]); return p.includes("I'm looking forward to seeing you") && p.includes(KP.PICS["look-forward"]) && /no text/i.test(p); })],
     ["bilinmeyen kalıp", F("sahnesi olmayan kalıba tarif yok", () => KP.picPrompt({ id: "yok", head: "x", fills: [] }) === "")],
-    ["Hatırla adımı", F("Kur → Hatırla → Konuş; Göster kalıbı yarına atar", () => /"Kur", "Hatırla", "Konuş"/.test(cs) && /last \? "Hatırla"/.test(cs) && /const show = \(\) => \{[\s\S]*?setMiss\(true\)/.test(cs) && /hearSay\(say0, blob\)/.test(cs))],
+    ["dört adım", F("Başla → Örnekler → Hatırla → Konuş; Değiştir ve Kur yok", () => /const STEPS = \["Başla", "Örnekler", "Hatırla", "Konuş"\]/.test(cs) && !/pickFill|buildTasks|"Kur"|DEĞİŞTİR/.test(cs) && /HATIRLA · 3\/4/.test(src("features/words/Altyazi.jsx")))],
+    ["ses yalnız dokununca", F("açılışta kendiliğinden okuma yok; Konuş'un ilk cümlesi de okunmaz", () => !/useEffect\([^)]*sayEn/.test(cs) && /voiceRef\.current && prev\.length\) sayEn/.test(src("features/words/WordTalk.jsx")))],
+    ["mikrofon beklemesi", F("İngilizce mikrofonu okumadan sonra 0,25 sn bekler (asistan 0,6 sn), her basışta açılıp kapanır", () => { const m = src("features/words/useEnMic.js"); return /const SETTLE_MS = 250;/.test(m) && /settleWait\(Date\.now\(\), SETTLE_MS\)/.test(m) && /s\.stream\?\.getTracks\(\)\.forEach\(\(t\) => t\.stop\(\)\)/.test(m); })],
+    ["okunan satır", F("sayEn okunan satırı ve ilerlemeyi bildirir; SayLine çalarken çizgileri dalgalandırır", () => { const wv = src("features/words/WordView.jsx"); const sl = src("features/words/SayLine.jsx"); return /put\(\{ text: t, p: 0, on: true \}\)/.test(wv) && /export const useEnPlaying/.test(wv) && /if \(now\.on\) put\(\{ on: false \}\)/.test(wv) && /snd \$\{on \? "on" : ""\}/.test(sl) && /text-\[#67e8f9\]/.test(sl); })],
     ["dinleme", F("/api/word hear: önce bağlamsız yazıya döker (scribe), sonra beklenen cümleyle karşılaştırır", () => /if \(body\?\.hear\) return hear\(au, body, audio\)/.test(wr) && /const heard = await scribe\(audio\);[\s\S]*?same\(heard, en\)/.test(wr) && /HEAR_OK/.test(wr))],
     ["Konuş sesli cevap", F("Konuş: sesli cevap konuşmadan ayrı yazıya dökülür, 3 örnek cevap gelir", () => /heard = await scribe\(audio\);[\s\S]*?turns\.push\(\{ me: true, e: heard \}\)/.test(wr) && /hints: \{ type: "array"/.test(wr) && !/TALK_AUDIO/.test(wr))],
+    ["örnekler", F("Velora English yüklemesi, sonra 8 örnek; açılan örnek okunur (önce Türkçesi olan hariç); son 3'te önce Türkçesi; bitince Hatırla", () => /if \(phase === "load"\) return <EnLoad \/>/.test(cs) && /prepareEn\(items\.filter/.test(cs) && /Velora <b[^>]*>English<\/b>/.test(cs) && /if \(item && !item\.hidden\) sayEn\(item\.en\)/.test(cs) && /hidden: i >= hideFrom/.test(cs) && /onFinish=\{\(\) => setPhase\("exdone"\)\}/.test(cs) && /export function prepareEn/.test(src("features/words/WordView.jsx")))],
+    ["ses cihazda kalır", F("İngilizce sesler Cache Storage en-tts'te saklanır, service worker silmez, kaldığın kalıbın sesleri açılışta iner", () => { const wv = src("features/words/WordView.jsx"); const sw = src("../public/sw.js"); const eh = src("features/words/EnHome.jsx"); return /export const EN_CACHE = "en-tts"/.test(wv) && /if \(hit\) return hit/.test(wv) && /toDevice\(t, blob\)/.test(wv) && /k !== "en-tts"/.test(sw) && /preloadEn\(c\.fills\.map/.test(eh); })],
+    ["yükleme animasyonu", F("halka çizilir, daire oturur; ses dalgası indirme ilerledikçe dolar (loadProgress), yüzde, sonunda Hazır", () => { const wv = src("features/words/WordView.jsx"); const css = src("app/globals.css"); return /export const loadProgress = \(\) => loadP/.test(wv) && /loadP = Math\.max\(loadP, n \/ all\)/.test(wv) && /const want = loadProgress\(\)/.test(cs) && /role="progressbar"/.test(cs) && /"Hazır"/.test(cs) && /\.enl-ring \{/.test(css) && /@keyframes enl-draw/.test(css); })],
+    ["türkçe ipucu", F("önce Türkçesi olan örnekte gri kutu yok; sağda İpucu baloncuğu, balonda kalıbın başı", () => !/select-none rounded-lg bg-white\/14/.test(cs) && /aria-label=\{tip \? tr\("İpucunu kapat"\) : tr\("İpucu"\)\}/.test(cs) && /\{hintOf\(item\)\}/.test(cs) && /const tip = tipAt === tok/.test(cs))],
+    ["akan dalga", F("Konuş'a basınca yazı yok, akan çizgi (ListenWave flow) + durdur; sessizlikte kendiliğinden durur", () => { const al = src("features/words/Altyazi.jsx"); const lw = src("features/speech/ListenWave.jsx"); const m = src("features/words/useEnMic.js"); return /<ListenWave flow/.test(al) && !/<span className="relative">\{label\}/.test(al) && /aria-label=\{live \? tr\("Bitti, gönder"\)/.test(al) && /if \(flow\) \{/.test(lw) && /setMeter\(an, null\)/.test(m) && /setMeter\(null, s\.an\)/.test(m) && /const QUIET_MS = 2000/.test(m) && /const NONE_MS = 8000/.test(m) && /cb\.current\.onLong\?\.\(\)/.test(m); })],
+    ["düğmeler aynı", F("söylenecekken yalnız Konuş; doğruysa Devam; yanlışsa doğrusu okunur, Atla + Konuş; Hatırla da aynı (Göster yok)", () => { const al = src("features/words/Altyazi.jsx"); return /right \? \(\s*<button type="button" onClick=\{next\}/.test(cs) && /\(wrong \|\| res\?\.err\) && st === "idle" && \(\s*<button type="button" onClick=\{skip\}/.test(cs) && /if \(!r\.ok \|\| item\.hidden\) sayEn\(en\)/.test(cs) && /if \(atRef\.current !== t\) return;/.test(cs) && !/onShow|>\s*Göster/.test(al) && /\(wrong \|\| heard\?\.err\) && st === "idle"/.test(al) && /const skip = \(\) => \(mic\.cancel\(\), finish\(false, false\)\)/.test(cs) && /export const pillLabel = /.test(al) && /whitespace-nowrap rounded-full/.test(al); })],
+    ["atlanan geri gelir", F("Atla tamamlanmış saymaz; sıra bitince atlananlar Tekrar ile yeniden gelir; doğru söylenenler destede cex (eski sayı da okunur), kalıp yeniden açılınca kalanlardan", () => { const S = KS; const d = S.setExDone({}, "look-forward", [0, 1, 3]); return /const left = items\.filter\(\(x\) => !doneNow\.has\(x\.key\)\)/.test(cs) && /tr\("TEKRAR · \{n\} KALDI", \{ n: left \}\)/.test(cs) && JSON.stringify(S.exDoneList(d, "look-forward")) === "[0,1,3]" && S.exDone(d, "look-forward") === 3 && JSON.stringify(S.exDoneList({ cex: { "look-forward": 2 } }, "look-forward")) === "[0,1]" && S.exDone(S.finishChunk(d, "look-forward", "2026-12-01", true), "look-forward") === 0 && S.exDone(S.resetChunk(d, "look-forward"), "look-forward") === 0 && /tr\("Devam et · \{n\}\/\{m\}", \{ n: done\.size \+ 1, m: n \}\)/.test(cs) && /onExDone=\{\(k\) => updateDeck\(orgId, \(d\) => setExDone\(d, chunk\.id, k\)\)/.test(pg) && /cex: cleanExDone\(d\?\.cex\)/.test(src("lib/englishWords.js")); })],
+    ["pratik", F("çalışılan kalıplardan karışık 10 örnek (kalıp başı en çok 2), aynı ekran; açılışta Pratik kartı", () => { const S = KS; const deck = { chunks: { "look-forward": { st: "study", box: 1, due: "2026-12-05" }, "used-to": { st: "known", box: 6 } } }; const it = S.practiceItems(deck, 10, () => 0.5); const pr = src("features/words/Practice.jsx"); return it.length === 4 && it.every((x) => ["look-forward", "used-to"].includes(x.c.id)) && S.practiceItems({}, 10).length === 0 && /<ExampleRun key=\{round\} items=\{items\}/.test(pr) && /hidden: true/.test(pr) && /onPractice=\{\(\) => \(primeEn\(\), setPractice\(true\)\)\}/.test(pg) && /PRATİK/.test(src("features/words/EnHome.jsx")); })],
+    ["animasyon", F("50 kalıbın hepsinde döngü videosu; Başla/Örnekler/Hatırla resmin yerine sessiz video; video oynayana kadar gizli, altında bulanık ilk kare (oynat tuşu görünmez)", () => { const al = src("features/words/Altyazi.jsx"); const lv = src("features/words/LoopVid.jsx"); return KC.CHUNKS.every((c) => /^https:\/\/.+\.mp4$/.test(A.chunkVid(c.id))) && A.chunkVid("yok") === "" && /muted\s+loop\s+playsInline/.test(lv) && /onPlaying=\{\(\) => setShown\(src\)\}/.test(lv) && /on \? "opacity-100" : "opacity-0"/.test(lv) && KC.CHUNKS.every((c) => P.chunkPoster(c.id).startsWith("data:image/webp;base64,")) && /poster=\{pic\.poster\}/.test(cs) && /if \(pic\.vid\) return <LoopVid/.test(cs) && /<LoopVid/.test(al); })],
     ["Resimler listesi", F("⋯ içinde yalnız ana hesapta Resimler", () => /\{orgId && \(\s*<Button variant="secondary" onClick=\{\(\) => \(setMenu\(false\), setPics\(true\)\)\}>/.test(pg) && /<ChunkPics orgId=\{orgId\}/.test(pg))],
   ]);
 }
@@ -3601,6 +3627,33 @@ group("Toplu antrenman")([
       TBT.setOwnHolidays([]);
     }
   })],
+  ["canlı takvim verisi", F("bu aydan son yarışa kadar aylar; antrenman, yarış, kamp, toplantı, tatil; kişisel plan girmez", async () => {
+    const { liveCalendar } = await import("@/lib/canliTakvim");
+    const plans = [
+      { cat: "Antrenman", title: "Antrenman", date: "2026-12-05", time: "10:30", endTime: "13:00", place: "İskele" },
+      { cat: "Yarış", title: "Bahar Kupası", date: "2027-04-10", endDate: "2027-04-11" },
+      { cat: "Tatil", title: "Yarıyıl tatili", date: "2027-02-03", endDate: "2027-02-15" },
+      { cat: "Genel", title: "Diş hekimi", date: "2026-12-06", time: "09:00" },
+      { cat: "Antrenman", title: "İptal", date: "2026-12-12", status: "cancelled" },
+      { cat: "Kamp", title: "Kış kampı", date: "2027-01-20", endDate: "2027-01-24" },
+      { cat: "Toplantı", title: "Veli toplantısı", date: "2026-12-18", time: "18:00" },
+    ];
+    const c = liveCalendar({ plans, today: "2026-12-01", title: "Optimist", fit: { title: "Ev kuvveti", days: [{ dow: 1, name: "A", main: true }] } });
+    const j = JSON.stringify(c);
+    return c.months.join() === "2026-12,2027-01,2027-02,2027-03,2027-04" && c.trainings.length === 1 && c.trainings[0].end === "13:00" && c.races.find((r) => r.title === "Bahar Kupası")?.to === "2027-04-11" && c.holidays.some((h) => h.date === "2027-02-10" && h.name === "Yarıyıl tatili") && c.holidays.some((h) => h.date === "2027-01-01") && !j.includes("Diş hekimi") && c.fit.days.length === 1 && c.groups.join() === "Antrenman" && c.races.some((r) => r.kind === "Kamp" && r.from === "2027-01-20" && r.to === "2027-01-24") && c.races.some((r) => r.kind === "Toplantı" && r.time === "18:00") && c.races.find((r) => r.title === "Bahar Kupası")?.kind === "Yarış";
+  })],
+  ["canlı takvim tür seçimi", F("Kamp ve Tatil kapalı: kamp, resmi ve kendi tatiller gönderilmez; yarış ve antrenman kalır", async () => {
+    const { liveCalendar } = await import("@/lib/canliTakvim");
+    const plans = [
+      { cat: "Antrenman", title: "Antrenman", date: "2026-12-05", time: "10:30" },
+      { cat: "Yarış", title: "Bahar Kupası", date: "2027-04-10" },
+      { cat: "Kamp", title: "Kış kampı", date: "2027-01-20", endDate: "2027-01-24" },
+      { cat: "Tatil", title: "Yarıyıl tatili", date: "2027-02-03", endDate: "2027-02-15" },
+    ];
+    const c = liveCalendar({ plans, today: "2026-12-01", hide: ["Kamp", "Tatil", "bilinmez"] });
+    const a = liveCalendar({ plans, today: "2026-12-01", hide: ["Antrenman"] });
+    return c.trainings.length === 1 && c.races.length === 1 && c.races[0].kind === "Yarış" && c.holidays.length === 0 && a.trainings.length === 0 && a.races.length === 2 && a.holidays.length > 0;
+  })],
   ["sesle tatil", F("'3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle' → Tatil 3–15 Şubat", async () => { const { interpretRules } = await import("@/lib/ai/rules"); const [d] = interpretRules("3 Şubat'tan 15 Şubat'a kadar yarıyıl tatili ekle", "2026-11-30"); return d.cat === "Tatil" && d.date === "2027-02-03" && d.endDate === "2027-02-15" && d.title === "Yarıyıl tatili" && TBT.isHolidayPlan(d); })],
   ["hafta sonları + tatil", F("Ara–Şub 26 gün, 1 Ocak dahil, var olan 5 Aralık atlanır", () => { const r = TBA.bulkPlan({ months: ["2026-12", "2027-01", "2027-02"], mode: "weekend", holidays: true, from: "2026-11-26", time: "10:30" }, TBP); return r.add.length === 26 && r.skip[0] === "2026-12-05" && r.add.includes("2027-01-01"); })],
   ["hafta içi bayram tek", F("Mayıs 2027 hafta içi + bayramlar: aynı gün bir kez", () => { const r = TBA.bulkPlan({ months: ["2027-05"], mode: "weekday", holidays: true, from: "2026-11-26" }, []); return new Set(r.add).size === r.add.length && r.add.includes("2027-05-17") && r.add.includes("2027-05-16"); })],
@@ -3641,7 +3694,7 @@ group("Kimler: takım ve sınıf")([
   ["veli PDF tek program", F("bütün takımlar bir arada, saatler kitleyle", () => {
     const pl = ["2027-03-06", "2027-03-13"].flatMap((date) => [{ date, time: "10:30", cat: "Antrenman", aud: { team: "B" } }, { date, time: "14:00", cat: "Antrenman" }]);
     const h = TBV.hoursLines(pl);
-    return TBV.parentTrainings(pl, ["2027-03"]).length === 4 && TBV.audGroups(pl).join() === "Herkes,B takım" && h[0] === "Herkes: Cumartesi 14:00" && h[1] === "B takım: Cumartesi 10:30";
+    return TBV.parentTrainings(pl, ["2027-03"]).length === 4 && TBV.audGroups(pl).join() === "Antrenman,B takım antrenmanı" && h[0] === "Antrenman: Cumartesi 14:00" && h[1] === "B takım antrenmanı: Cumartesi 10:30";
   })],
   ["veli PDF yarışı", F("yarış ay altında kimleriyle", () => {
     const m = TBV.monthOf("2027-03", [], [{ date: "2027-03-12", endDate: "2027-03-14", title: "İzmir Kupası", cat: "Yarış", aud: { team: "A", cls: "opt", clsName: "Optimist" } }]);
@@ -3752,6 +3805,7 @@ group("Başvuru ve kullanım kaydı")([
   ["e-posta biçimi", F("boşluk ve @ yok", () => /boşluk/.test(BV.mailHata("a b@c.com")) && /ornek@/.test(BV.mailHata("ali.gmail.com")))],
   ["e-posta yazım hatası", F("gmial.com -> Düzelt önerisi, sunucuda engel değil", () => BV.mailHata("ali@gmial.com").fix === "ali@gmail.com" && BV.basvuruTemizle({ ...iyi, mail: "ali@gmial.com" }).ok)],
   ["tek kelime ad", F("ad ve soyad birlikte", () => /birlikte/.test(BV.adHata("Elif")) && BV.adHata("Ayşe Nur Öztürk") === "")],
+  ["kulüp listeden", F("kulupId hazır listede olmalı; '' = Kulüpsüz; ad listeden yazılır", () => { const a = BV.basvuruTemizle({ ...iyi, kulupId: "dikili-yelken" }); const b = BV.basvuruTemizle({ ...iyi, kulupId: "" }); return a.ok && /Dikili/.test(a.veri.kulup) && a.veri.kulupId === "dikili-yelken" && b.ok && b.veri.kulup === "Kulüpsüz" && !BV.basvuruTemizle({ ...iyi, kulupId: "uydurma-kulup" }).ok; })],
   ["rol yok", F("rol seçilmeli", () => !BV.basvuruTemizle({ ...iyi, rol: "Hacker" }).ok)],
   ["telefon gösterimi", F("+90 532 418 27 90", () => BV.telGoster("+905324182790") === "+90 532 418 27 90")],
   ["sayfa adı", F("adresteki kimlik tutulmaz", () => KU.sayfaAdi("/athletes/abc123?x=1") === "Sporcular" && KU.sayfaAdi("/athletes/races/r9") === "Yarışlar" && KU.sayfaAdi("/") === "Ana sayfa" && KU.sayfaAdi("/settings/admin") === "Admin")],
@@ -3825,3 +3879,28 @@ group("Uzman sayfası: paylaşılan planlar")([
   ["yalnız izinli türler", F("antrenman + yarış: Bacak günü, Kış kupası", () => UZ.paylasilanPlanlar(UPL, "s1", { acik: true, turler: ["antrenman", "yaris"] }, "2026-11-27").map((p) => p.id).join() === "a,c")],
   ["yelken ve tatil", F("Optimist antrenmanı yelken, Aile tatili tatil", () => UZ.paylasilanPlanlar(UPL, "s1", { acik: true, turler: ["yelken", "tatil"] }, "2026-11-27").map((p) => p.id).join() === "b,d")],
 ]);
+
+// İki dil (lib/i18n; Seyhun 2026-12-17): bölgeye göre dil, sözlük, eksik çeviri taraması
+{
+  const I = await import("@/lib/i18n");
+  const { readFileSync, readdirSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const kok = new URL("../../../src/", import.meta.url).pathname;
+  const dosyalar = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? dosyalar(join(d, f)) : /\.(jsx?|mjs)$/.test(f) ? [join(d, f)] : []));
+  const eksik = [];
+  for (const f of dosyalar(kok)) {
+    const s = readFileSync(f, "utf8");
+    if (!/i18n/.test(s) || f.includes("/lib/i18n/")) continue;
+    for (const m of s.matchAll(/\b(?:t|T|tr)\(\s*"((?:[^"\\]|\\.)+)"/g)) if (!I.hasEn(m[1])) eksik.push(m[1]);
+  }
+  group("İki dil")([
+    ["bölge", F("Türkçe telefon, Türkiye bölgesi (en-TR) ya da İstanbul saati Türkçe; yurt dışı İngilizce", () =>
+      I.detectLang(["tr-TR"], "Europe/Berlin") === "tr" && I.detectLang(["en-TR"], "UTC") === "tr" && I.detectLang(["en-US"], "Europe/Istanbul") === "tr" &&
+      I.detectLang(["en-GB", "de-DE"], "Europe/London") === "en" && I.detectLang([], "") === "en")],
+    ["çeviri", F("İngilizcede sözlükteki karşılık, Türkçede aynı yazı; sözlükte yoksa Türkçe kalır; {değişken} dolar", () =>
+      I.translate("en", "Giriş yap") === "Sign in" && I.translate("tr", "Giriş yap") === "Giriş yap" && I.translate("en", "Sözlükte yok") === "Sözlükte yok" &&
+      I.translate("en", "{a} mi? Doğrusu {b} olabilir.", { a: "gmial.com", b: "gmail.com" }) === "gmial.com? Did you mean gmail.com?" && I.translate("en", null) === null)],
+    ["dil adı", F("yalnız tr ve en geçerli", () => I.okLang("en") === "en" && I.okLang("de") === "" && I.LANGS.join() === "tr,en")],
+    ["eksik çeviri", { desc: "kodda t(\"…\") / T(\"…\") ile çağrılan her yazının İngilizcesi var", fn: () => eksik, ok: (r) => r.length === 0 }],
+  ]);
+}

@@ -2,7 +2,7 @@
 // genel sıralama süzgeci ve asistan cümleleri. Kayıt orgs/{org}/raceLive/{yarışId} belgesinde (raceLiveStore.js):
 // { wind: [{ at, dir, kn, gust, src }], starts: [{ id, day, n, at, dir, kn, course, flag, note }], media: [{ id, kind, type, size, url, at, ath }] }
 import { cleanAgenda } from "./raceProgram";
-import { cleanSig } from "./raceSignals";
+import { cleanSig, signalOf } from "./raceSignals";
 import { FINAL_ORDER, finalsOnly, groupOf, isFinalGrp } from "./roundScore";
 // (ath: fotoğrafta/videoda etiketlenen sporcuların id'leri; phase/sec/end: çekildiği an start sayacına göre, momentOf).
 // Rüzgâr kaydının `src` alanı "elle" ya da ileride bağlanacak ölçüm cihazının adı: grafik ikisini aynı noktalarla çizer.
@@ -133,7 +133,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const PLAN_STATUS = ["", "ap", "none", "done"];
 // Tek gruba tehir (Seyhun 2026-11-04 "tek gruba tehir"): bekleyen startın satırında ap { why, land, down, hours }; gün tehiri (plan.status "ap")
 // değişmez, öbür gruplar sürer. Satır tehirdeyken Başlat yok; down gelince ya da "İndir" ile kalkar.
-const cleanHold = (a) => ({ why: String(a?.why || "").slice(0, 60), land: !!a?.land, down: typeof a?.down === "string" && !Number.isNaN(Date.parse(a.down)) ? a.down.slice(0, 30) : "", hours: Number.isInteger(a?.hours) && a.hours >= 1 && a.hours <= 9 ? a.hours : 0 });
+const cleanHold = (a) => ({ why: String(a?.why || "").slice(0, 60), land: !!a?.land, down: typeof a?.down === "string" && !Number.isNaN(Date.parse(a.down)) ? a.down.slice(0, 30) : "", hours: Number.isInteger(a?.hours) && a.hours >= 1 && a.hours <= 9 ? a.hours : 0, on: typeof a?.on === "string" && !Number.isNaN(Date.parse(a.on)) ? a.on.slice(0, 30) : "" });
 export function cleanPlan(p) {
   const hm = (v, d = "") => (HM.test(v || "") ? v : d);
   const day = DAY.test(p?.day || "") ? p.day : "";
@@ -165,7 +165,7 @@ export function cleanPlan(p) {
   // auto (Seyhun 2026-11-03 "tehir indikten 1 dk sonra sürenin otomatik başlatılıp başlatılmayacağını seçebilmeliyim"): false ise inince geri sayım kendiliğinden başlamaz
   // seq/dur (Seyhun 2026-11-03 start geri sayımı şeridi): tehir start dizisi sürerken çekildiyse dizinin durduğu an kalan saniye ve dizi süresi
   const seq = Number.isFinite(p?.ap?.seq) ? { seq: Math.min(3600, Math.max(0, Math.round(p.ap.seq))), dur: Number.isFinite(p.ap.dur) ? Math.min(900, Math.max(60, Math.round(p.ap.dur))) : 300 } : {};
-  const ap = status === "ap" && p?.ap ? { from: hm(p.ap.from), why: String(p.ap.why || "").slice(0, 60), down: iso(p.ap.down), land: !!p.ap.land, auto: p.ap.auto !== false, hours: Number.isInteger(p.ap.hours) && p.ap.hours >= 1 && p.ap.hours <= 9 ? p.ap.hours : 0, ...seq } : null;
+  const ap = status === "ap" && p?.ap ? { from: hm(p.ap.from), why: String(p.ap.why || "").slice(0, 60), down: iso(p.ap.down), land: !!p.ap.land, auto: p.ap.auto !== false, hours: Number.isInteger(p.ap.hours) && p.ap.hours >= 1 && p.ap.hours <= 9 ? p.ap.hours : 0, on: iso(p.ap.on), ...seq } : null;
   const warn = status === "ap" ? "" : iso(p?.warn);
   const warnBy = warn ? String(p?.warnBy || "").slice(0, 12) : "";
   // Günün grupları (Seyhun 2026-11-02 "startlar-yeni"): bir kez seçilir, "+ Yarış" bunlarla bir yarışın startlarını ekler
@@ -179,10 +179,13 @@ export function cleanPlan(p) {
   const times = Object.fromEntries(Object.entries(p?.times && typeof p.times === "object" ? p.times : {}).filter(([d, v]) => DAY.test(d) && HM.test(v || "")).slice(0, 20));
   const off = [...new Set((Array.isArray(p?.off) ? p.off : []).filter((d) => DAY.test(d || "")))].slice(0, 20);
   // Turuncu bayrak (Seyhun 2026-11-02 "turuncu bayrak basılınca artık start öncesi"): çekildiği an (ISO); "" indi. Ekran yalnız o gün ve gün bitmemişken sayar
+  // Start sırası (Seyhun 2026-12-10): "" otomatik (turuncu bayraktan 5 dk sonra ilk işaret, her grubun startı sonrakinin işareti), "el" manuel
   const orange = typeof p?.orange === "string" && !Number.isNaN(Date.parse(p.orange)) ? p.orange.slice(0, 30) : "";
+  // D bayrağı (Seyhun 2026-12-10 yarış öncesi ekranı): çekildiği an ve gruplar ("" hepsi). Turuncu çekilince ekranlarda görünmez
+  const dflag = iso(p?.dflag?.at) ? { at: iso(p.dflag.at), g: [...new Set((Array.isArray(p.dflag.g) ? p.dflag.g : []).map((g) => String(g ?? "").slice(0, 20)))].slice(0, 12) } : null;
   // Ekrandaki ad (Seyhun 2026-11-04 "yarışmanın adını yönetim panelinden editleyebilmeliyim; başlık ve alt satır"): boşsa yarışın adı
   const one = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
-  return { title: one(p?.title, 40), sub: one(p?.sub, 60), day, at: hm(p?.at), order, status, next, showAt: hm(p?.showAt, "06:00"), ap, grps, sets, cls: String(p?.cls || "").slice(0, 20), prep: String(p?.prep || "").slice(0, 8), daily: hm(p?.daily), times, off, orange, warn, warnBy, agenda: cleanAgenda(p?.agenda), sig: cleanSig(p?.sig) };
+  return { title: one(p?.title, 40), sub: one(p?.sub, 60), day, at: hm(p?.at), order, status, next, showAt: hm(p?.showAt, "06:00"), ap, grps, sets, cls: String(p?.cls || "").slice(0, 20), prep: String(p?.prep || "").slice(0, 8), daily: hm(p?.daily), times, off, orange, seq: p?.seq === "el" ? "el" : "", sira: [...new Set((Array.isArray(p?.sira) ? p.sira : []).map((g) => String(g ?? "").slice(0, 20)))].slice(0, 12), dflag: dflag?.g.length ? dflag : null, warn, warnBy, agenda: cleanAgenda(p?.agenda), sig: cleanSig(p?.sig) };
 }
 // Tehir cümlesi: "Rüzgâr yok · Karada" (sebep ve yer). Start saati yazılmaz (Seyhun 2026-11-02 "orada yanlış bilgi veriliyor"); iniş saati ve
 // uyarı işareti saati de yazılmaz (Seyhun 2026-11-03 "tehirin ineceği saati, uyarı işareti saatini göstermeyelim"): inişe kalan geri sayımda.
@@ -205,7 +208,9 @@ export const trHm = (iso) => (Date.parse(iso || "") ? new Date(Date.parse(iso) +
 // hours: saatli tehir (AP üzeri 1-9). Döndürür plan yaması. Tek yol: Yayın'daki her tehir düğmesi bu pencereden ve bu işlevden geçer.
 export function apRaise(plan, now, min, why, land = false, auto = true, hours = 0) {
   const down = min ? new Date(now + min * 60e3).toISOString() : "";
-  return { status: "ap", at: "", ap: { from: plan?.ap?.from || plan?.at || "", why, down, land: !!land, auto: auto !== false, hours: hours || 0 }, warn: "" };
+  // on: tehirin çekildiği an (Seyhun 2026-12-10 "çekilen saat Yönet'te görünsün"); zaten çekiliyse ilk çekiliş kalır
+  const on = plan?.status === "ap" && plan?.ap?.on ? plan.ap.on : new Date(now).toISOString();
+  return { status: "ap", at: "", ap: { from: plan?.ap?.from || plan?.at || "", why, down, land: !!land, auto: auto !== false, hours: hours || 0, on }, warn: "" };
 }
 // Tehir iner (zamanı gelince kendiliğinden ya da "Tehiri indir"). auto açıkken: denizde 1 dk, karada 60 dk sonra uyarı işareti, geri sayım
 // kendiliğinden başlar; start saati o an belli olur. auto kapalıyken: geri sayım kendiliğinden başlamaz, start saati yazılmaz (komite Başlat'a basar).
@@ -915,7 +920,8 @@ export function grpCommand(raw) {
 
 // Tek gruba tehir: grubun bekleyen startları tehirde, sıranın sonuna gider (sıradaki start tehirde olmayan grup olur)
 export function grpHold(order, grp, a) {
-  const hold = cleanHold(a);
+  const was = order.find((o) => o.grp === grp && o.ap?.on)?.ap.on;
+  const hold = cleanHold({ ...a, on: was || a?.on || new Date().toISOString() });
   const mine = order.filter((o) => o.grp === grp).map((o) => ({ ...o, ap: hold }));
   return [...order.filter((o) => o.grp !== grp), ...mine];
 }
@@ -961,4 +967,29 @@ export function mergeOrder(known, mine, srv) {
   const removed = take(known, mine);
   const added = take(mine, known);
   return [...take(srv, removed), ...added];
+}
+
+// Şu an çekili bayraklar (Seyhun 2026-12-08 "tehir ya da diğer bayraklar çekildiyse sporcuda, kulüpte, antrenörde göster"): Yarış Yönet'in
+// yazdığı plan ve startlardan. Hepsi için tehir (plan.ap), grup tehiri (order[].ap), çekili işaret (plan.sig, bugün; X, S, C, L, Y…),
+// grubun son startı abandone ya da genel geri çağırma ise o (yeni start gelene kadar). Dönüş: [{ id, flags, text, grp }]
+export function liveFlags(plan, starts, rounds, today) {
+  const pl = rollPlan(plan, today);
+  const out = [];
+  const add = (id, grp, why = "") => {
+    const s = signalOf(id);
+    if (s) out.push({ id: s.id, flags: s.flags, text: [s.short, why].filter(Boolean).join(" · "), grp: grp || "" });
+  };
+  const genel = pl.status === "ap" && pl.ap;
+  if (genel) add(apSigId(pl), "", pl.ap.why);
+  if (!genel) for (const x of heldGrps(pl.order)) add("AP", x.grp, x.ap?.why || "");
+  if (pl.sig && dayOf(pl.sig.at) === today && !out.some((x) => x.id === pl.sig.id)) add(pl.sig.id, pl.sig.grp);
+  if (pl.dflag && dayOf(pl.dflag.at) === today && !orangeUp(pl, today)) for (const g of pl.dflag.g) add("D", g);
+  const last = new Map();
+  for (const st of (starts || []).filter((x) => x.day === today)) {
+    const g = st.grp || rounds?.[st.id]?.grp || "";
+    const o = last.get(g);
+    if (!o || String(st.at) > String(o.at)) last.set(g, st);
+  }
+  for (const [g, st] of last) if (st.void === "Abandone" || st.void === "Genel geri çağırma") add(st.void === "Abandone" ? "N" : "FS", g);
+  return out;
 }

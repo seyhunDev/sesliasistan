@@ -5,9 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useData } from "@/features/data/DataProvider";
 import { PeopleList } from "@/features/people/PeopleList";
 import { PEOPLE_GROUPS } from "@/lib/kinds";
+import { useT } from "@/features/i18n/LangProvider";
 
 // /people/staff · /people/family · /people/athletes · /people/other (yalnızca ana hesap)
 export default function PeopleGroupPage() {
+  useT();
   const { group } = useParams();
   const { isStaff } = useData();
   const router = useRouter();

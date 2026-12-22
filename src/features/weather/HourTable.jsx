@@ -4,9 +4,11 @@ import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useNow } from "@/hooks/useNow";
 import { colorOf } from "@/lib/windMap";
-import { PLACE, getPlace, mmTone, sky, skyTone } from "./weather";
+import { PLACE, getPlace, knColor, mmTone, sky, skyTone } from "./weather";
 import { STEP, hourCols, markAt, mmText } from "./hourCols";
 import { useWindObs } from "./useWindObs";
+import { WX_MODEL_LABEL } from "@/lib/wxModel";
+import { t as tr } from "@/lib/i18n";
 
 const YMD = new Intl.DateTimeFormat("en-CA", { timeZone: PLACE.tz });
 const HOUR = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: PLACE.tz });
@@ -24,7 +26,7 @@ const DARK_SKY = { sun: "text-amber-300", cloudSun: "text-amber-200", moon: "tex
 // ("8–11" rüzgâr–sağanak) ve grafikte açık mavi nokta; tahmin satırları hep tahmin kalır (2026-11-04, sütunları karıştırmıyordu). Altta "Ölçülen: Dikili istasyonu". Bugünse şimdiki saatin sütunu kırmızı çerçeveli ve açılışta solda görünür;
 // başka günde sabah 6'dan başlar. marks: [{ at: "HH:MM", label }] plan / start saatleri pembe dikey çizgi ve altında kısa yazı.
 // Renkler CSS değişkeniyle (--ht-mut, --ht-line, --ht-rain, --ht-now, --ht-obs, --ht-mark, --ht-cell): lacivert kartta varsayılanlar, açık sayfada tone="light".
-export function HourTable({ rows, next = null, date, tone = "dark", onClick, className = "", place = null, far = false, marks = [], obs = null, station = null, nowMs = null, scale = 1, flat = false, maxKn = 0 }) {
+export function HourTable({ rows, next = null, date, tone = "dark", onClick, className = "", place = null, far = false, marks = [], obs = null, station = null, nowMs = null, scale = 1, flat = false, maxKn = 0, noChart = false }) {
   const clock = useNow();
   const now = nowMs != null ? new Date(nowMs) : clock;
   const ref = useRef(null);
@@ -49,7 +51,8 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
   if (!cols.length) return null;
   const acik = tone === "acik";
   const vars = { ...(acik ? ACIK : tone === "light" ? LIGHT : DARK), ...(flat ? { "--ht-card": "transparent" } : {}) };
-  const labels = [["Saat"], [""], ["Sıcaklık"], ...(hasFeel ? [["Hissedilen"]] : []), ["Yağmur", "mm"], ["Rüzgâr", "kn"], ["Sağanak", "kn"], ["Yön"], ...(anyObs ? [["Ölçülen", "kn", true]] : []), ...(lines.length ? [[""]] : [])];
+  const sade = acik; // kâğıt görünümünde yalnız saat, rüzgâr, sağanak, yön, yağmur (Seyhun 2026-12-08 sade harman)
+  const labels = [["Saat"], ...(sade ? [] : [[""], ["Sıcaklık"], ...(hasFeel ? [["Hissedilen"]] : [])]), ...(sade ? [["Rüzgâr", "kn"], ["Sağanak", "kn"], ["Yön"], ["Yağmur", "mm"]] : [["Yağmur", "mm"], ["Rüzgâr", "kn"], ["Sağanak", "kn"], ["Yön"]]), ...(anyObs ? [["Ölçülen", "kn", true]] : []), ...(lines.length ? [[""]] : [])];
 
   return (
     <div style={scale !== 1 ? { ...vars, zoom: scale } : vars} className={className}>
@@ -59,18 +62,18 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
         className={`flex overflow-hidden rounded-[1.125rem] bg-[color:var(--ht-card)] ${onClick ? "cursor-pointer" : ""}`}
       >
         <div className="shrink-0 border-r border-[color:var(--ht-line)]">
-          <div style={{ height: CH }} aria-hidden="true" />
+          <div style={{ height: noChart ? 4 : CH }} aria-hidden="true" />
           <div className="py-1">
           {labels.map(([a, b, o], i) => (
             <div key={i} className={`flex h-7 items-center whitespace-nowrap pl-3 pr-2 text-[0.6875rem] font-semibold ${o ? "text-[color:var(--ht-obs)]" : "text-[color:var(--ht-mut)]"}`}>
-              {a}
+              {a ? tr(a) : a}
               {b && <small className="ml-0.5 text-[0.625rem] font-medium opacity-75">{b}</small>}
             </div>
           ))}
           </div>
         </div>
         <div ref={ref} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <WindChart cols={cols} nowAt={nowAt} maxKn={maxKn} />
+          {noChart ? <div aria-hidden="true" className="h-1" /> : <WindChart cols={cols} nowAt={nowAt} maxKn={maxKn} />}
           <div className="relative flex w-max py-1">
             {cols.map((c, i) => {
               const s = sky(c.code, c.day);
@@ -85,19 +88,27 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
                 >
                   {i === nowAt && <span aria-hidden className="pointer-events-none absolute inset-x-0.5 bottom-0.5 top-0.5 rounded-lg border border-[color:var(--ht-now)]" />}
                   <Cell className={`text-[0.75rem] font-semibold ${c.first ? "text-[color:var(--ht-fg)]" : "text-[color:var(--ht-mut)]"}`}>{c.first ? c.dname : c.hh}</Cell>
+                  {!sade && (
+                    <>
                   <Cell>
                     <Icon name={s.icon} className={`size-[1.15rem] ${tone !== "dark" ? skyTone(s.icon) : DARK_SKY[s.icon] || "text-white/80"}`} />
                   </Cell>
                   <Cell className="text-[0.9375rem] font-bold">{c.t}°</Cell>
                   {hasFeel && <Cell className="text-[0.8125rem] text-[color:var(--ht-mut)]">{c.feel != null ? `${c.feel}°` : ""}</Cell>}
+                    </>
+                  )}
+                  {!sade && (
                   <Cell className="relative text-[0.75rem] font-bold text-[color:var(--ht-rain)]">
                     {rain && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1" style={{ background: rain }} />}
                     {mmText(c.mm)}
                   </Cell>
-                  <Cell className="text-[0.875rem] font-bold">{c.wind}</Cell>
+                  )}
+                  <Cell className="text-[0.875rem] font-bold">
+                    {c.wind != null && acik ? <span className="grid h-6 w-9 place-items-center rounded-[3px] text-[0.8125rem] font-semibold text-[#1d1d1d]" style={{ background: knColor(c.wind) }}>{c.wind}</span> : c.wind}
+                  </Cell>
                   <Cell>
                     {(c.gust ?? c.wind) != null && acik ? (
-                      <span className={`text-[0.875rem] font-bold ${(c.gust ?? c.wind) >= 18 ? "text-[color:var(--warn)]" : ""}`}>{c.gust ?? c.wind}</span>
+                      <span className="grid h-6 w-9 place-items-center rounded-[3px] text-[0.8125rem] font-semibold text-[#1d1d1d]" style={{ background: knColor(c.gust ?? c.wind) }}>{c.gust ?? c.wind}</span>
                     ) : (c.gust ?? c.wind) != null && (
                       <span className="grid h-6 w-9 place-items-center rounded-md text-[0.8125rem] font-bold text-[#0b1730]" style={{ background: colorOf(c.gust ?? c.wind) }}>
                         {c.gust ?? c.wind}
@@ -111,9 +122,15 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
                       </svg>
                     )}
                   </Cell>
+                  {sade && (
+                  <Cell className="relative text-[0.75rem] font-bold text-[color:var(--ht-rain)]">
+                    {rain && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1" style={{ background: rain }} />}
+                    {mmText(c.mm)}
+                  </Cell>
+                  )}
                   {anyObs && (
                     <Cell className="whitespace-nowrap text-[0.75rem] font-bold tracking-[-.02em] text-[color:var(--ht-obs)]">
-                      {c.ob ? (c.ob.gust != null && c.ob.gust > c.ob.wind ? `${c.ob.wind}–${c.ob.gust}` : c.ob.wind) : ""}
+                      {c.ob ? (c.ob.gust != null && c.ob.gust > c.ob.wind ? `${c.ob.wind}·s${c.ob.gust}` : c.ob.wind) : ""}
                     </Cell>
                   )}
                   {lines.length > 0 && <Cell />}
@@ -128,14 +145,18 @@ export function HourTable({ rows, next = null, date, tone = "dark", onClick, cla
           </div>
         </div>
       </div>
-      {anyObs && (
-        <p className="mt-1.5 flex flex-nowrap gap-3 whitespace-nowrap px-1 text-[0.6875rem] text-[color:var(--ht-mut)]" aria-label="Tablo açıklaması">
+      <p className="mt-1.5 flex flex-nowrap gap-3 whitespace-nowrap px-1 text-[0.6875rem] text-[color:var(--ht-mut)]" aria-label="Tablo açıklaması">
+        <span className="inline-flex items-center gap-1.5">
+          <i className="inline-block size-2 rounded-full bg-[color:var(--ht-mut)]" />
+          {`Tahmin: ${WX_MODEL_LABEL}`}
+        </span>
+        {anyObs && (
           <span className="inline-flex items-center gap-1.5">
             <i className="inline-block size-2 rounded-full bg-[color:var(--ht-obs)]" />
             {`Ölçülen: ${ob?.station?.name ? `${ob.station.name} istasyonu` : "en yakın istasyon"}`}
           </span>
-        </p>
-      )}
+        )}
+      </p>
     </div>
   );
 }

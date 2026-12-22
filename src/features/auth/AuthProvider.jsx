@@ -93,6 +93,7 @@ export function AuthProvider({ children }) {
             courierOf: doc_?.role === "courier" ? doc_?.courierOf || "" : "", // kuryenin çalıştığı işletme (sunucu yazar)
             kind: doc_?.role === "staff" ? doc_?.kind || "staff" : "owner", // kişi türü (lib/kinds): staff | family | athlete | student | parent | other
             clubId: typeof doc_?.clubId === "string" ? doc_.clubId : "", // resmi kulüp listesinden kulübü (clubs/{id}; lib/club.js), boş: kulüpsüz
+            kulupHesap: doc_?.role !== "staff" && typeof doc_?.kulupHesap === "string" ? doc_.kulupHesap : "", // kulüp hesabı: kulübün kimliği (yalnız sunucu yazar; lib/server/kulupHesap.js)
             clubAsked: !!doc_?.clubAsked, // "Kulübün?" bir kez soruldu (ClubGate)
             paket: doc_?.paket && typeof doc_.paket === "object" ? doc_.paket : null, // sporcu paketi (lib/paket.js; yalnız sunucu yazar)
             dogrula: doc_?.dogrula === true, // kayıtla açılan hesap: e-posta doğrulanana kadar DogrulaGate (2026-11-27)
@@ -134,6 +135,7 @@ export function AuthProvider({ children }) {
             coach: doc_?.coach && typeof doc_.coach === "object" ? doc_.coach : null, // yarış evrakı: antrenör ve destek botu bilgisi
             races: doc_?.races === "on" || doc_?.races === "off" ? doc_.races : "", // ayarlar: ana sayfada Yarışlar düğmesi (raceHome.js)
             raceLive: doc_?.raceLive === "off" ? "off" : "", // ayarlar: süren yarışın ana sayfa Multimedya kısayolu (RaceLive; "off" gizli)
+            lang: doc_?.lang === "tr" || doc_?.lang === "en" ? doc_.lang : "", // uygulama dili (lib/i18n; "" = seçilmedi, bölgeye göre)
             textSize: doc_?.textSize === "l" || doc_?.textSize === "xl" ? doc_.textSize : "", // ayarlar: yazı ve simge boyutu
             introV: Number(doc_?.introV) || (doc_?.onboarded ? 1 : 0), // görülen en son tanıtım sürümü (yeni slaytlar bundan büyük)
             sport: typeof doc_?.sport === "string" ? doc_.sport : "", // spor (src/sports; "" = henüz seçmedi, SportGate bir kez sorar)

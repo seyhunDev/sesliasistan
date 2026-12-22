@@ -36,7 +36,7 @@ import { CourseTab } from "./CourseTab";
 import { MEDIA_MENU, RACE_SECS } from "@/lib/raceMenu";
 import { VoiceLight } from "@/features/home/TabBar";
 import { useAssistant } from "@/features/assistant/AssistantProvider";
-import { useAuth } from "@/features/auth/AuthProvider";
+import { t as tr } from "@/lib/i18n";
 
 // Yarış günü sayfası (Seyhun 2026-10-18; onaylı örnek /mnt/project-files/yaris-tasarim/multimedya/sayfa.png):
 // Süre: start sayacı (5 dk dizisi)
@@ -57,7 +57,6 @@ const RACE_TABS = [["course", "Saha"], ["sure", "Start"], ["res", "Sonuç"]];
 // ilk sekme Yarış (yarış sayfası /athletes/races/<id>), diğerleri multimedya (/media?tab=…); geçiş replace ile, geri tuşu listeye (Yayın ayrı sayfa: push, geri yarışa döner)
 // Yarış günlerinde Yarış sekmesi yok (Seyhun 2026-10-30, yaris-yapi: altta Saha · Start · Sonuç); hazırlık ⋯ içinde. Yarıştan sonra yine var.
 export const racing = (r) => !!r?.startDate && todayStr() >= r.startDate && todayStr() <= (r.endDate || r.startDate);
-// Herkese açık ekranın yönetimi ayrı Yayın sayfasında (/yayin; Seyhun 2026-11-01 "ayrı bir sayfada yöneteceğiz"); ⋯ › Yayın oraya gider
 export const raceDock = (r) => [...(racing(r) ? [] : [["race", "Yarış"]]), ...RACE_TABS];
 // Sayfa günün evresiyle açılır: sonuç geldiyse, gün bittiyse ya da yarış bittiyse Sonuç; yoksa Start
 export const firstTab = (r, starts, now = new Date()) => {
@@ -69,9 +68,8 @@ export const firstTab = (r, starts, now = new Date()) => {
 const dayLabel = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 
 // ⋯ menüsünün multimedya işleri (lib/raceMenu.js MEDIA_MENU): menüden ya da yarış sayfasının ⋯ menüsünden (?do=)
-function menuAct(k, { setSum, setTab, setAddDay, setReset, goLive }) {
+function menuAct(k, { setSum, setTab, setAddDay, setReset }) {
   if (k === "sum") setSum(true);
-  else if (k === "canli") goLive();
   else if (k === "shot") (setTab("sure"), setTimeout(openMediaSettings, 150));
   else if (k === "day") setAddDay(true);
   else if (k === "reset") setReset(true);
@@ -98,7 +96,6 @@ export function RaceMedia({ orgId, id }) {
   const [addDay, setAddDay] = useState(false);
   const [pickDay, setPickDay] = useState(false);
   const [reset, setReset] = useState(false);
-  const { isOwner } = useAuth();
   const rdays = useMemo(() => (race ? raceDays(race) : null), [race]);
   // Açılışta bugün seçili (Seyhun 2026-10-19: "açtığım zaman bugün gösterilmesi lazım"). Telefon uygulamayı arkada açık tutar:
   // ana ekrandan ya da başka uygulamadan geri dönünce (30 sn.den uzun ara ya da gün değişti) elle seçilen gün bırakılır, yeniden bugün görünür.
@@ -194,7 +191,7 @@ export function RaceMedia({ orgId, id }) {
   // Yarış sayfasının ⋯ menüsünden gelen iş (?do=sum|shot|day|reset) yarış yüklenince bir kez açılır
   const todo = useRef(q.get("do") || "");
   const ready = !!race;
-  const sets = { setSum, setTab, setAddDay, setReset, goLive: () => router.push(`/athletes/races/${id}/yayin`) };
+  const sets = { setSum, setTab, setAddDay, setReset };
   const run = (k) => menuAct(k, sets);
   useEffect(() => {
     const k = todo.current;
@@ -203,7 +200,7 @@ export function RaceMedia({ orgId, id }) {
     return () => clearTimeout(t);
   }, [ready]);
 
-  if (missing) return <Shell title="Yarış"><p className="mt-6 text-center text-[0.875rem] text-mut">Yarış bulunamadı.</p></Shell>;
+  if (missing) return <Shell title="Yarış"><p className="mt-6 text-center text-[0.875rem] text-mut">{tr("Yarış bulunamadı.")}</p></Shell>;
   if (!race && fail) return <Shell title="Yarış"><LoadFail onRetry={() => (setFail(false), setRetry((n) => n + 1))} /></Shell>;
   if (!race) return <Shell title="Yarış"><Loading label="Yarış yükleniyor" /></Shell>;
 
@@ -217,17 +214,17 @@ export function RaceMedia({ orgId, id }) {
   return (
     <Shell
       full={tab === "course"}
-      title={race.name || "Yarış"}
+      title={race.name || tr("Yarış")}
       sub={sub}
       back="/athletes/races"
       action={
         <>
           <button type="button" data-cur={cur} onClick={() => setPickDay(true)} aria-label={`Gün: ${names[cur]} · ${dayLabel(cur)}`} data-press className="btn btn-secondary btn-sm h-10 shrink-0 gap-1 rounded-full px-3.5 tabular-nums">
-            {cur === today ? "Bugün" : dayLabel(cur)}
+            {cur === today ? tr("Bugün") : dayLabel(cur)}
             <span aria-hidden="true" className="text-[0.75rem] opacity-70">▾</span>
           </button>
           {/* Tek ⋯ (Seyhun 2026-10-30): yarışın bölümleri, multimedya işleri, düzenle, sil; yarış sayfasındakiyle aynı */}
-          <button type="button" onClick={() => setMenu(true)} aria-label="Yarış ayarları" data-press className={buttonClass({ variant: "back" })}>
+          <button type="button" onClick={() => setMenu(true)} aria-label={tr("Yarış ayarları")} data-press className={buttonClass({ variant: "back" })}>
             <Icon name="more" className="size-5" />
           </button>
         </>
@@ -237,7 +234,7 @@ export function RaceMedia({ orgId, id }) {
           <>
             {cur === today && racing(race) && racePhase({ r: race, today, now: opened, starts: live.starts }) === "done" && <NextCard r={race} />}
             <button type="button" onClick={() => setSum(true)} data-press className="btn btn-secondary mt-3 w-full">
-              Özeti paylaş
+              {tr("Özeti paylaş")}
             </button>
           </>
         ) :
@@ -248,7 +245,7 @@ export function RaceMedia({ orgId, id }) {
               live={live}
               rf={rf}
               rec={
-                <RecPick onFile={setShot} aria-label="Kayıt" className="grid size-[3.25rem] shrink-0 touch-manipulation place-items-center rounded-full border-[3px] border-rec bg-card transition active:scale-90">
+                <RecPick onFile={setShot} aria-label={tr("Kayıt")} className="grid size-[3.25rem] shrink-0 touch-manipulation place-items-center rounded-full border-[3px] border-rec bg-card transition active:scale-90">
                   <span className="size-[2.125rem] rounded-full bg-rec" />
                 </RecPick>
               }
@@ -260,7 +257,7 @@ export function RaceMedia({ orgId, id }) {
       {timer.running && tab !== "sure" && (
         <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-[5] mt-4">
           <button type="button" onClick={() => setTab("sure")} className={`flex h-11 w-full items-center justify-between rounded-xl px-4 text-white active:translate-y-px ${!timer.up && timer.rem <= 10 ? "bg-rec" : "bg-deep"}`}>
-            <span className="text-[0.875rem]">{timer.up ? "Startan beri" : "Start sayacı"}</span>
+            <span className="text-[0.875rem]">{timer.up ? tr("Startan beri") : tr("Start sayacı")}</span>
             <b className="text-[1.25rem] font-semibold tabular-nums">{mmss(timer.up ? upSec(timer.t.end, timer.now) : Math.max(0, timer.rem))}</b>
           </button>
         </div>
@@ -333,9 +330,9 @@ export function RaceMedia({ orgId, id }) {
       <Sheet open={menu} onClose={() => setMenu(false)} title={race.name || "Yarış"}>
         {[
           RACE_SECS.map(([k, l]) => [k, l, () => router.replace(`/athletes/races/${id}?sec=${k}`)]),
-          MEDIA_MENU.map(([k, l]) => [k, l, () => run(k)]).filter(([k]) => k !== "canli" || isOwner),
-          [["edit", "Bilgileri düzenle", () => router.replace(`/athletes/races/${id}?sec=edit`)]],
-          [["del", "Yarışı sil", () => router.replace(`/athletes/races/${id}?sec=del`), true]],
+          MEDIA_MENU.map(([k, l]) => [k, l, () => run(k)]),
+          [["edit", tr("Bilgileri düzenle"), () => router.replace(`/athletes/races/${id}?sec=edit`)]],
+          [["del", tr("Yarışı sil"), () => router.replace(`/athletes/races/${id}?sec=del`), true]],
         ].map((group, i) => (
           <ul key={i} className={`${card} mb-3 divide-y divide-line overflow-hidden`}>
             {group.map(([k, l, fn, red]) => (
@@ -378,20 +375,20 @@ export function TabDock({ tabs = TABS, value, onChange, onRec, extra = null }) {
   // Uygulamanın alt sekme çubuğuyla aynı (Seyhun 2026-10-29 "uygulamayla uyumlu"): kenardan kenara bulanık çubuk, seçili sekme camgöbeği,
   // Kayıt sağ uçta asistan küresinin yerinde yukarı taşan yuvarlak düğme
   return (
-    <nav aria-label="Multimedya sekmeleri" className="atabbar fixed inset-x-0 bottom-0 z-[31] pb-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
+    <nav aria-label={tr("Multimedya sekmeleri")} className="atabbar fixed inset-x-0 bottom-0 z-[31] pb-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
       <div className="mx-auto flex h-14 max-w-[34rem] items-stretch">
         <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(([k, l]) => (
             <button key={k} type="button" onClick={() => onChange(k)} aria-pressed={value === k} className={`flex h-full min-w-0 touch-manipulation flex-col items-center justify-center gap-1 transition active:scale-95 ${value === k ? "text-acc" : "text-mut"}`}>
               <Icon name={TAB_ICON[k]} className="size-6" />
-              <span className={`text-[0.6875rem] ${value === k ? "font-bold" : "font-medium"}`}>{l}</span>
+              <span className={`text-[0.6875rem] ${value === k ? "font-bold" : "font-medium"}`}>{tr(l)}</span>
             </button>
           ))}
         </div>
         {onRec && (
           <div className="relative w-[3.75rem] shrink-0">
             <span className="acenter absolute -top-4 left-1/2 -translate-x-1/2 rounded-full p-[3px]">
-              <RecPick onFile={onRec} onTaken={() => onChange("media")} aria-label="Kayıt" className="grid size-[3.25rem] touch-manipulation place-items-center rounded-full border-[3px] border-rec transition active:scale-90">
+              <RecPick onFile={onRec} onTaken={() => onChange("media")} aria-label={tr("Kayıt")} className="grid size-[3.25rem] touch-manipulation place-items-center rounded-full border-[3px] border-rec transition active:scale-90">
                 <span className="size-[2.125rem] rounded-full bg-rec" />
               </RecPick>
             </span>

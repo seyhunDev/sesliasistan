@@ -4,20 +4,30 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { ROLLER, adHata, kulupHata, mailHata, telHata, telYaz } from "@/lib/basvuru";
+import { adHata, kulupHata, mailHata, telHata, telYaz } from "@/lib/basvuru";
+import { KulupSec } from "@/features/auth/KulupSec";
+import { useLang } from "@/features/i18n/LangProvider";
 
 // "Kayıt ol" = başvuru (Seyhun 2026-11-27, kart "Başvuru formu (Katıl ile aynı)"): kayıt kapalıyken giriş ekranındaki Kayıt ol
 // tanıtımdaki "Velora'ya katıl" formunun aynısını açar. Aynı kurallar (lib/basvuru), aynı yer (/api/basvuru › Ayarlar › Admin ›
 // Başvurular, kaynak "Uygulama"). Hesabı ana hesap Başvurular'dan açar; giriş bilgileri ondan gelir.
-const CARD = "rounded-3xl bg-card p-6 text-fg";
+// B kâğıt görünüm (2026-12-06, kagit-auth.css): kart yok, form doğrudan zeminde
+const CARD = "text-fg";
 const metin = (h) => (h && typeof h === "object" ? h.t : h);
 
+// Tanıtımdan gelen (Seyhun 2026-12-09: tanıtımın eski siyah Katıl formu yerine bu kâğıt form): /register?k=kisa|simulator|tanitim
+const KAYNAK = { kisa: "Kısa tanıtım", simulator: "Simülatör tanıtımı", tanitim: "Tanıtım" };
+const kaynakOf = () => (typeof window === "undefined" ? "Uygulama" : KAYNAK[new URLSearchParams(window.location.search).get("k")] || "Uygulama");
+
 export function Basvuru() {
-  const [rol, setRol] = useState(ROLLER[0]);
+  // Kulüp sistemi (Seyhun 2026-12-07 "kayıt olda kullanıcı kaydını kaldıralım, kulüp kaydı olsun"): yalnız kulüp başvurur;
+  // antrenör, sporcu ve veli hesabını kulüp açar. Tanıtımdaki Katıl formu (public/tanitim) ayrı.
+  const rol = "Kulüp";
+  const { lang, t } = useLang();
   const [ad, setAd] = useState("");
   const [tel, setTel] = useState("");
   const [mail, setMail] = useState("");
-  const [kulup, setKulup] = useState("");
+  const [kulupId, setKulupId] = useState(null); // null: seçilmedi, "": Kulüpsüz, yoksa hazır listedeki kimlik (ClubPick)
   const [web, setWeb] = useState(""); // bot tuzağı (görünmez)
   const [hata, setHata] = useState({});
   const [genel, setGenel] = useState("");
@@ -27,15 +37,15 @@ export function Basvuru() {
   if (bitti) {
     return (
       <div className={CARD}>
-        <span className="grid size-14 place-items-center rounded-full bg-[#d4ff3a]">
-          <svg viewBox="0 0 24 24" className="size-7 fill-none stroke-[#0f0f11]" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <span className="kg-ok">
+          <svg viewBox="0 0 24 24" className="size-7 fill-none stroke-acc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </span>
-        <h1 className="mt-4 text-[1.375rem] font-semibold tracking-tight">Başvurun alındı</h1>
-        <p className="mt-2 text-[0.9375rem] leading-relaxed text-mut">Hesabın açılınca giriş bilgilerini alacaksın.</p>
-        <Link href="/login" className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl bg-acc text-base font-semibold text-white active:scale-[.98]">
-          Girişe dön
+        <h1 className="kg-h1 mt-6">{t("Başvurun alındı")}</h1>
+        <p className="kg-sub">{t("Kulübünün hesabı açılınca giriş bilgilerini alacaksın.")}</p>
+        <Link href="/login" className="mt-7 inline-block font-medium text-acc">
+          {t("Girişe dön")}
         </Link>
       </div>
     );
@@ -44,7 +54,7 @@ export function Basvuru() {
   async function gonder(e) {
     e.preventDefault();
     setGenel("");
-    const h = { ad: metin(adHata(ad)), tel: telHata(tel), kulup: kulupHata(kulup) };
+    const h = { ad: metin(adHata(ad)), tel: telHata(tel), kulup: !kulupId ? "Kulübünü listeden seç." : kulupHata("", kulupId) };
     const mh = mailHata(mail);
     if (typeof mh === "string") h.mail = mh;
     Object.keys(h).forEach((k) => !h[k] && delete h[k]);
@@ -55,54 +65,45 @@ export function Basvuru() {
       const r = await fetch("/api/basvuru", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ rol, ad: ad.trim(), tel, mail: mail.trim(), kulup: kulup.trim(), kaynak: "Uygulama", web }),
+        body: JSON.stringify({ rol, ad: ad.trim(), tel, mail: mail.trim(), kulupId, kaynak: kaynakOf(), web, lang }),
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok) return setBitti(true);
       if (j.hatalar) setHata(j.hatalar);
-      setGenel(j.error || "Başvuru gönderilemedi, biraz sonra yeniden dene.");
+      setGenel(t(j.error || "Başvuru gönderilemedi, biraz sonra yeniden dene."));
     } catch {
-      setGenel("İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.");
+      setGenel(t("İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene."));
     }
     setBusy(false);
   }
 
   const mh = mailHata(mail);
-  const alt = (k) => hata[k] && <span className="mt-1 block text-[0.8125rem] text-rec">{hata[k]}</span>;
+  const alt = (k) => hata[k] && <span className="mt-1 block text-[0.8125rem] text-rec">{t(hata[k])}</span>;
 
   return (
     <form onSubmit={gonder} className={CARD} noValidate>
-      <h1 className="text-[1.375rem] font-semibold tracking-tight">Velora&apos;ya katıl</h1>
-
-      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Kimsin">
-        {ROLLER.map((r) => (
-          <button
-            key={r}
-            type="button"
-            aria-pressed={rol === r}
-            onClick={() => setRol(r)}
-            className={`rounded-full border px-3.5 py-1.5 text-[0.875rem] font-semibold transition active:scale-[.97] ${rol === r ? "border-[#d4ff3a] bg-[#d4ff3a] text-[#0f0f11]" : "border-line text-mut"}`}
-          >
-            {r}
-          </button>
-        ))}
-      </div>
+      <h1 className="kg-h1">{t("Kulübünü ekle")}</h1>
+      <p className="kg-sub">{t("Antrenör ve sporcu hesaplarını kulüp açar.")}</p>
 
       <div className="mt-5 space-y-4">
         <div>
-          <Field label="Ad soyad" autoComplete="name" autoCapitalize="words" value={ad} onChange={(e) => setAd(e.target.value)} />
+          <KulupSec value={kulupId} onChange={(id) => (setKulupId(id), setHata((h) => ({ ...h, kulup: undefined })))} />
+          {alt("kulup")}
+        </div>
+        <div>
+          <Field label={t("Yetkili ad soyad")} autoComplete="name" autoCapitalize="words" value={ad} onChange={(e) => setAd(e.target.value)} />
           {alt("ad")}
         </div>
         <div>
-          <span className="text-[0.8125rem] font-medium text-mut">Cep telefonu</span>
+          <span className="text-[0.8125rem] text-mut">{t("Cep telefonu")}</span>
           <div className="mt-1.5 flex items-center gap-2">
-            <span className="flex h-12 shrink-0 items-center rounded-xl border border-line px-3 text-[0.9375rem] text-mut">+90</span>
+            <span className="kg-box flex shrink-0 items-center px-3 text-[0.9375rem] text-mut">+90</span>
             <input
-              className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-card px-3.5 text-[1rem] text-fg outline-none focus:border-acc"
+              className="kg-in min-w-0 flex-1 px-3.5"
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
-              aria-label="Cep telefonu"
+              aria-label={t("Cep telefonu")}
               placeholder="5xx xxx xx xx"
               value={tel}
               onChange={(e) => setTel(telYaz(e.target.value.replace(/\D/g, "").slice(0, 10)))}
@@ -111,27 +112,23 @@ export function Basvuru() {
           {alt("tel")}
         </div>
         <div>
-          <Field label="E-posta" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" placeholder="ornek@mail.com" value={mail} onChange={(e) => setMail(e.target.value)} />
+          <Field label={t("E-posta")} type="email" autoComplete="email" inputMode="email" autoCapitalize="none" placeholder={t("ornek@mail.com")} value={mail} onChange={(e) => setMail(e.target.value)} />
           {mh && typeof mh === "object" && (
             <button type="button" onClick={() => setMail(mh.fix)} className="mt-1 block text-left text-[0.8125rem] font-semibold text-acc">
-              {mh.t} Düzelt
+              {t("{a} mi? Doğrusu {b} olabilir.", { a: mh.t.split(" mi?")[0], b: mh.fix.split("@")[1] })} {t("Düzelt")}
             </button>
           )}
           {alt("mail")}
-        </div>
-        <div>
-          <Field label="Kulüp ve şehir" placeholder="Örnek: Didim Yelken, Aydın" value={kulup} onChange={(e) => setKulup(e.target.value)} />
-          {alt("kulup")}
         </div>
         <input type="text" name="web" tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" value={web} onChange={(e) => setWeb(e.target.value)} />
       </div>
 
       {genel && <p role="alert" className="mt-4 rounded-xl bg-rec/10 px-3.5 py-2.5 text-[0.875rem] text-rec">{genel}</p>}
 
-      <Button type="submit" loading={busy} className="mt-5">Başvur</Button>
+      <Button type="submit" loading={busy} className="mt-5">{t("Başvur")}</Button>
 
-      <p className="mt-5 text-center text-[0.875rem] text-mut">
-        Hesabın var mı? <Link href="/login" className="font-semibold text-acc">Giriş yap</Link>
+      <p className="kg-alt mt-5">
+        {t("Hesabın var mı?")} <Link href="/login">{t("Giriş yap")}</Link>
       </p>
     </form>
   );

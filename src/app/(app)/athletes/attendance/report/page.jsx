@@ -15,10 +15,13 @@ import { byId, isActive, loadAthletes, useDikili } from "@/features/athletes/dat
 import { downloadExcel, monthLabel, monthReport, shiftMonth } from "@/features/athletes/attendanceReport";
 import { ClassMenu } from "@/features/athletes/RollView";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Yoklama ay raporu: sporcu başına geldi / gelmedi / izinli ve devam oranı; Excel'e aktarılabilir.
 // Yalnız okur, sporcu verisini değiştirmez.
 export default function AttendanceReportPage() {
+  useT(); // dil değişince sayfa yeniden çizilir
   const { profile } = useAuth();
   const router = useRouter();
   const allowed = canSeeAthletes(profile?.email);
@@ -57,18 +60,18 @@ function Report() {
 
   const ready = data && !err;
   return (
-    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
       {/* Yeni tasarım (2026-11-03): lacivert üstte geri, ad, gün · sporcu sayısı, Excel; ay şeridi ve sınıf seçimi */}
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Yoklama raporu">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Yoklama raporu")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/athletes/attendance" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Yoklama raporu</h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{ready ? `${report.days.length} yoklama günü${marked.length ? ` · ${marked.length} sporcu` : ""}` : "Kulüp verisi"}</p>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Yoklama raporu")}</h1>
+            <p className="truncate text-[0.8125rem] text-white/65">{ready ? `${tr("{n} yoklama günü", { n: report.days.length })}${marked.length ? ` · ${tr("{n} sporcu", { n: marked.length })}` : ""}` : tr("Kulüp verisi")}</p>
           </div>
           {ready && report.days.length > 0 && (
             <button data-press onClick={excel} disabled={busy} className="btn btn-primary btn-sm shrink-0">
-              {busy ? "Hazırlanıyor…" : "Excel"}
+              {busy ? tr("Hazırlanıyor…") : "Excel"}
             </button>
           )}
         </header>
@@ -77,14 +80,14 @@ function Report() {
           <>
             {/* Ay: tek ince şerit */}
             <div className="ck-glass mt-4 flex items-center rounded-2xl px-1 py-1">
-              <button data-press onClick={() => setYm((m) => shiftMonth(m, -1))} aria-label="Önceki ay" className="grid size-9 place-items-center rounded-full">
+              <button data-press onClick={() => setYm((m) => shiftMonth(m, -1))} aria-label={tr("Önceki ay")} className="grid size-9 place-items-center rounded-full">
                 <Icon name="back" className="size-5" />
               </button>
               <button data-press onClick={() => setYm(thisMonth)} className="min-w-0 flex-1 truncate text-center text-[0.9375rem] font-semibold capitalize">
                 {monthLabel(ym)}
-                {ym !== thisMonth && <span className="ml-1.5 text-[0.75rem] font-medium normal-case text-white/65">· Bu ay</span>}
+                {ym !== thisMonth && <span className="ml-1.5 text-[0.75rem] font-medium normal-case text-white/65">{tr("· Bu ay")}</span>}
               </button>
-              <button data-press onClick={() => setYm((m) => shiftMonth(m, 1))} disabled={ym >= thisMonth} aria-label="Sonraki ay" className="grid size-9 place-items-center rounded-full disabled:opacity-30">
+              <button data-press onClick={() => setYm((m) => shiftMonth(m, 1))} disabled={ym >= thisMonth} aria-label={tr("Sonraki ay")} className="grid size-9 place-items-center rounded-full disabled:opacity-30">
                 <Icon name="chev" className="size-5" />
               </button>
             </div>
@@ -108,12 +111,12 @@ function Report() {
           <section>
             <div className="mb-1.5 flex items-center gap-2 px-1 text-[0.75rem] font-bold text-mut">
               <h2 className="min-w-0 flex-1 truncate tracking-[.04em]">
-                SPORCULAR<span className="ml-1.5 font-semibold tabular-nums">{report.rows.length}</span>
+                {tr("SPORCULAR")}<span className="ml-1.5 font-semibold tabular-nums">{report.rows.length}</span>
               </h2>
-              <span className="w-9 text-center text-ok">Geldi</span>
-              <span className="w-9 text-center text-rec">Yok</span>
-              <span className="w-9 text-center text-warn">İzin</span>
-              <span className="w-11 text-right">Devam</span>
+              <span className="w-9 text-center text-ok">{tr("Geldi")}</span>
+              <span className="w-9 text-center text-rec">{tr("Yok")}</span>
+              <span className="w-9 text-center text-warn">{tr("İzin")}</span>
+              <span className="w-11 text-right">{tr("Devam")}</span>
             </div>
             <RowList>
               {report.rows.map((r) => (

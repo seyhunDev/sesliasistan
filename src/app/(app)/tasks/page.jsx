@@ -17,10 +17,13 @@ import { todayStr } from "@/lib/utils/format";
 import { assigneesOf, whoText } from "@/lib/people";
 import { useWho } from "@/features/data/useWho";
 import { WordCard } from "@/features/words/WordCard";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Görevler (yeni tasarım, 2026-11-03): lacivert üstte açık görev sayısı büyük, dağılım çubuğu ve Geciken · Bugün · Bu hafta,
 // "+ Görev", ana hesapta kişi çipleri; altta son tarihe göre gruplar (gecikenler en üstte). Tek dokunuşla "yapıldı", bildirimde Geri al. Yapılanlar arşivde.
 export default function TasksPage() {
+  useT(); // dil değişince sayfa yeniden çizilir
   const { tasks, plans, toggleTask, removeWithUndo, myUid, nameOf, members, isStaff } = useData();
   const pillOf = useWho(); // ana hesapta görevli etiketi; çalışanda "Ana hesap ekledi" yazısı
   const { openAdd } = useAdd();
@@ -28,7 +31,7 @@ export default function TasksPage() {
   const [who, setWho] = useState("all"); // all | me | uid
   const done = (t) => {
     toggleTask(t.id);
-    toast(`Yapıldı · ${t.title}`, { action: { label: "Geri al", onClick: () => toggleTask(t.id) } });
+    toast(`${tr("Yapıldı")} · ${t.title}`, { action: { label: "Geri al", onClick: () => toggleTask(t.id) } });
   };
   const today = todayStr();
   const weekAgo = addDate(today, -6);
@@ -45,7 +48,7 @@ export default function TasksPage() {
   const rest = open.length - late - dueToday - week;
   const planTitle = (id) => plans.find((p) => p.id === id)?.title;
   const countFor = (k) => open.filter((t) => (k === "all" ? true : k === "me" ? !assigneesOf(t).length || assigneesOf(t).includes(myUid) : assigneesOf(t).includes(k))).length;
-  const people = !isStaff && members.length > 0 ? [["all", "Herkes"], ["me", "Benim"], ...members.map((m) => [m.uid, (m.name || "").split(" ")[0]])].map(([k, l]) => [k, l, countFor(k)]) : [];
+  const people = !isStaff && members.length > 0 ? [["all", tr("Herkes")], ["me", tr("Benim")], ...members.map((m) => [m.uid, (m.name || "").split(" ")[0]])].map(([k, l]) => [k, l, countFor(k)]) : [];
   const pill0 = "flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[0.8125rem] font-semibold";
 
   const list = (items) => (
@@ -54,7 +57,7 @@ export default function TasksPage() {
         <SwipeRow
           key={t.id}
           actions={[
-            { label: "Yapıldı", icon: "check", tone: "neutral", onAction: () => done(t) },
+            { label: tr("Yapıldı"), icon: "check", tone: "neutral", onAction: () => done(t) },
             { label: "Sil", icon: "trash", tone: "danger", onAction: () => removeWithUndo("task", t.id) },
           ]}
         >
@@ -75,18 +78,18 @@ export default function TasksPage() {
   );
 
   return (
-    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Görevler">
+    <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Görevler")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
-          <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">Görevler</h1>
-          <AddButton onClick={() => openAdd({ type: "task" })}>Görev</AddButton>
+          <h1 className="min-w-0 flex-1 truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Görevler")}</h1>
+          <AddButton onClick={() => openAdd({ type: "task" })}>{tr("Görev")}</AddButton>
         </header>
 
         <div className="mt-4 flex items-baseline justify-between gap-3">
           <p className="flex min-w-0 items-baseline gap-1.5">
             <b className="text-[2.125rem] font-bold leading-none tracking-[-.02em] tabular-nums text-white">{open.length}</b>
-            <span className="truncate text-[1rem] text-white/60">açık</span>
+            <span className="truncate text-[1rem] text-white/60">{tr("açık")}</span>
           </p>
           <span className="shrink-0 text-[0.8125rem] tabular-nums text-white/65">7 günde {doneWeek} yapıldı</span>
         </div>
@@ -108,7 +111,7 @@ export default function TasksPage() {
           ].map(([n, l, warn]) => (
             <div key={l} className="ck-glass min-w-0 rounded-xl px-3 py-2">
               <b className={`block text-[1.125rem] font-bold leading-tight tabular-nums ${warn ? "text-rec" : "text-white"}`}>{n}</b>
-              <small className="block truncate text-[0.75rem] text-white/65">{l}</small>
+              <small className="block truncate text-[0.75rem] text-white/65">{tr(l)}</small>
             </div>
           ))}
         </div>
@@ -137,7 +140,7 @@ export default function TasksPage() {
 
         {tasks.length > 0 && (
           <Link href="/archive?t=task" className="block text-center text-[0.875rem] font-semibold text-acc active:opacity-70">
-            Arşiv ›
+            {tr("Arşiv ›")}
           </Link>
         )}
 

@@ -9,13 +9,14 @@ import { authFetch } from "@/lib/authFetch";
 import { avatarPath, clampPan, coverBox } from "@/lib/avatar";
 import { app } from "@/lib/firebase/clientApp";
 import { initials } from "@/lib/utils/format";
+import { t as tr } from "@/lib/i18n";
 
 // Profil fotoğrafı (herkes kendisininkini, ana hesap herkesinkini): 400 px'e küçültülür, Storage'a yüklenir,
 // adresi /api/photo ile kişi kaydına, Mesajlar rehberine ve kişinin profiline yazılır. Eski fotoğraf silinir.
 async function save(uid, body) {
   const res = await authFetch("/api/photo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ uid, ...body }) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Fotoğraf kaydedilemedi");
+  if (!res.ok) throw new Error(data.error || tr("Fotoğraf kaydedilemedi"));
 }
 async function drop(path) {
   if (path) await deleteObject(sref(getStorage(app), path)).catch(() => {});
@@ -55,7 +56,7 @@ export function ProfilePhoto({ orgId, uid, name, photo, photoPath, size = "size-
       await fn();
     } catch (e) {
       setPre(null);
-      toast(e.message || "Fotoğraf kaydedilemedi");
+      toast(e.message || tr("Fotoğraf kaydedilemedi"));
     } finally {
       setBusy(false);
     }
@@ -74,7 +75,7 @@ export function ProfilePhoto({ orgId, uid, name, photo, photoPath, size = "size-
   };
   return (
     <>
-      <button type="button" onClick={() => (photo ? setOpen(true) : input.current?.click())} disabled={busy || !orgId} aria-label="Profil fotoğrafı" className={`relative grid ${size} shrink-0 place-items-center overflow-hidden rounded-full ${tone} ${text} font-semibold transition active:scale-95`}>
+      <button type="button" onClick={() => (photo ? setOpen(true) : input.current?.click())} disabled={busy || !orgId} aria-label={tr("Profil fotoğrafı")} className={`relative grid ${size} shrink-0 place-items-center overflow-hidden rounded-full ${tone} ${text} font-semibold transition active:scale-95`}>
         {preview || photo ? <img src={preview || photo} alt="" className={`size-full object-cover transition ${busy ? "opacity-50" : ""}`} /> : <span className={busy ? "opacity-40" : ""}>{initials(name)}</span>}
         {busy && (
           <span className="absolute inset-0 grid place-items-center bg-black/25">
@@ -86,10 +87,10 @@ export function ProfilePhoto({ orgId, uid, name, photo, photoPath, size = "size-
       <Sheet open={open} onClose={() => setOpen(false)} title="Profil fotoğrafı">
         <div className="flex flex-col gap-2 pb-2">
           <button type="button" onClick={() => (setOpen(false), input.current?.click())} data-press className="btn btn-primary">
-            Fotoğraf seç
+            {tr("Fotoğraf seç")}
           </button>
           <button type="button" onClick={() => run(() => removePhoto(uid, photoPath))} data-press className="btn btn-danger">
-            Fotoğrafı kaldır
+            {tr("Fotoğrafı kaldır")}
           </button>
         </div>
       </Sheet>
@@ -178,9 +179,9 @@ function Cropper({ src, onSave }) {
           style={box ? { width: box.w, height: box.h, left: box.left + pan.x, top: box.top + pan.y } : { opacity: 0 }}
         />
       </div>
-      <input type="range" min="1" max="4" step="0.01" value={z} onChange={(e) => zoom(+e.target.value)} aria-label="Büyüt" className="w-full max-w-[260px]" style={{ accentColor: "var(--acc)" }} />
+      <input type="range" min="1" max="4" step="0.01" value={z} onChange={(e) => zoom(+e.target.value)} aria-label={tr("Büyüt")} className="w-full max-w-[260px]" style={{ accentColor: "var(--acc)" }} />
       <button type="button" onClick={save} disabled={!box} data-press className="btn btn-primary w-full">
-        Kaydet
+        {tr("Kaydet")}
       </button>
     </div>
   );

@@ -16,6 +16,7 @@ import { CameraView } from "./CameraView";
 import { Loader } from "@/components/ui/Loader";
 import { QuotaPill } from "@/components/ui/QuotaPill";
 import { goBack } from "@/lib/navTrail";
+import { t as tr } from "@/lib/i18n";
 
 let seq = 0;
 const nid = () => `i${Date.now()}_${seq++}`;
@@ -62,7 +63,7 @@ const warn = "border-amber-500 bg-amber-50";
 function L({ label, children, className = "" }) {
   return (
     <label className={`block text-xs font-medium text-mut ${className}`}>
-      {label}
+      {tr(label)}
       <span className="mt-1 block">{children}</span>
     </label>
   );
@@ -144,7 +145,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
     setDone(null);
     camBack.current = "pick";
     if (seed?.camera && !appAllowed("camera")) setCamError(offMessage("camera"));
-    else if (seed?.camera && !mediaSupported()) setCamError("Bu tarayıcıda kamera doğrudan açılamıyor. Aşağıdan fotoğraf çekebilirsin.");
+    else if (seed?.camera && !mediaSupported()) setCamError(tr("Bu tarayıcıda kamera doğrudan açılamıyor. Aşağıdan fotoğraf çekebilirsin."));
     // seed.camera: "fiş yükle" gibi komutlarla gelindi, kamera hemen açılır
     setStage(seed?.manual ? "form" : seed?.camera && mediaSupported() && appAllowed("camera") ? "camera" : "pick");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,7 +179,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
       navigator.vibrate?.([8, 30, 8]);
     } catch (e) {
       if (e.name === "AbortError") return;
-      setError(e.message || "Fiş okunamadı");
+      setError(e.message || tr("Fiş okunamadı"));
     }
   }
 
@@ -203,7 +204,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
   }
 
   function onCamError(e) {
-    setCamError(e.message || "Kamera açılamadı");
+    setCamError(e.message || tr("Kamera açılamadı"));
     setStage(camBack.current === "form" ? "form" : "pick");
   }
 
@@ -218,7 +219,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
       setAiImage(img);
       await read(img);
     } catch (err) {
-      setError(err.message || "Fotoğraf açılamadı");
+      setError(err.message || tr("Fotoğraf açılamadı"));
     }
   }
 
@@ -267,7 +268,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
       setSaving(false);
       if (!res) return onClose();
       // Numara ekranda gösterilir: kullanıcı kâğıt fişin üstüne yazar
-      setDone({ id: res.id, no: "wait", merchant: d.merchant, total: hasDeclared ? declared : totals.gross, hint: hasDeclared && !matched, kasa: link ? "kasa çıkışına eklendi" : kasa && d.pay === "Nakit" ? (paidCash ? "nakit ödendi · kasadan düştü" : "ödeme bekliyor") : "" });
+      setDone({ id: res.id, no: "wait", merchant: d.merchant, total: hasDeclared ? declared : totals.gross, hint: hasDeclared && !matched, kasa: link ? tr("kasa çıkışına eklendi") : kasa && d.pay === "Nakit" ? (paidCash ? tr("nakit ödendi · kasadan düştü") : tr("ödeme bekliyor")) : "" });
       setStage("done");
       const late = new Promise((r) => setTimeout(() => r(null), 8000));
       Promise.race([res.no, late]).then((no) => {
@@ -293,7 +294,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
     if (path.startsWith(`/receipts/${editId}`)) goBack(router, "/receipts");
   }
 
-  const title = editId ? "Fişi düzenle" : kasa && !link ? "Fişle nakit çıkış" : "Fiş ekle";
+  const title = editId ? tr("Fişi düzenle") : kasa && !link ? tr("Fişle nakit çıkış") : tr("Fiş ekle");
   const btn1 = "h-12 flex-1 rounded-xl border border-line bg-card text-base font-semibold transition active:scale-[.98]";
   const btn2 = "h-12 flex-[1.6] rounded-xl bg-acc text-base font-semibold text-white transition active:scale-[.98] disabled:opacity-50";
 
@@ -307,7 +308,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
           <span className="truncate">{title}</span>
           <QuotaPill kind="receipt" />
         </h2>
-        <button onClick={onClose} aria-label="Kapat" data-press className="btn btn-round btn-sm text-mut">
+        <button onClick={onClose} aria-label={tr("Kapat")} data-press className="btn btn-round btn-sm text-mut">
           <Icon name="x" className="size-[1.125rem]" />
         </button>
       </header>
@@ -329,24 +330,24 @@ export function ReceiptSheet({ open, onClose, seed }) {
             <span className="grid size-16 place-items-center rounded-full bg-ok text-on-ok">
               <Icon name="check" className="size-8" />
             </span>
-            <p className="mt-4 text-[1.0625rem] font-semibold">Fiş kaydedildi</p>
+            <p className="mt-4 text-[1.0625rem] font-semibold">{tr("Fiş kaydedildi")}</p>
             <p className="mt-0.5 text-[0.875rem] text-mut">
-              {[done.merchant, TLk(done.total)].filter(Boolean).join(" · ")} · {done.kasa || (isStaff ? "ödeme bekliyor" : "ödendi")}
+              {[done.merchant, TLk(done.total)].filter(Boolean).join(" · ")} · {done.kasa || (isStaff ? tr("ödeme bekliyor") : tr("ödendi"))}
             </p>
             <div className="mt-6 w-full max-w-[20rem] rounded-3xl border-2 border-dashed border-acc/50 bg-card px-5 py-5">
-              <small className="block text-[0.8125rem] font-medium text-mut">Fiş numarası</small>
+              <small className="block text-[0.8125rem] font-medium text-mut">{tr("Fiş numarası")}</small>
               {done.no === "wait" ? (
                 <span className="my-3 flex justify-center"><Loader label="Numara alınıyor" /></span>
               ) : done.no ? (
                 <b className="mt-1 block font-mono text-[2.75rem] font-bold leading-none tracking-wide text-acc">{noText(done.no)}</b>
               ) : (
-                <b className="mt-1 block text-[0.9375rem] font-semibold text-amber-800">İnternet gelince verilecek</b>
+                <b className="mt-1 block text-[0.9375rem] font-semibold text-amber-800">{tr("İnternet gelince verilecek")}</b>
               )}
               <p className="mt-3 text-[0.875rem] leading-snug">
-                {done.no && done.no !== "wait" ? "Bu numarayı kâğıt fişin üstüne yaz." : "Numara Fişler listesinde fişin yanında görünür."}
+                {done.no && done.no !== "wait" ? tr("Bu numarayı kâğıt fişin üstüne yaz.") : tr("Numara Fişler listesinde fişin yanında görünür.")}
               </p>
             </div>
-            {done.hint && <p className="mt-3 text-[0.8125rem] text-amber-800">Fişteki toplam kalemlerle uyuşmuyor, kontrol et.</p>}
+            {done.hint && <p className="mt-3 text-[0.8125rem] text-amber-800">{tr("Fişteki toplam kalemlerle uyuşmuyor, kontrol et.")}</p>}
           </div>
         )}
 
@@ -361,17 +362,17 @@ export function ReceiptSheet({ open, onClose, seed }) {
             <span className="grid size-20 place-items-center rounded-3xl bg-card text-acc ring-1 ring-line">
               <Icon name="receipt" className="size-9" />
             </span>
-            <p className="mt-4 text-[1.0625rem] font-semibold">Fişin fotoğrafını çek</p>
-            <p className="mt-1 text-[0.875rem] text-mut">Düz zemine koy, tamamı görünsün</p>
+            <p className="mt-4 text-[1.0625rem] font-semibold">{tr("Fişin fotoğrafını çek")}</p>
+            <p className="mt-1 text-[0.875rem] text-mut">{tr("Düz zemine koy, tamamı görünsün")}</p>
             <div className="mt-6 flex w-full max-w-[20rem] flex-col gap-2.5">
               <button onClick={takePhoto} data-press className="btn btn-primary">
-                <Icon name="camera" className="size-5" /> Fotoğraf çek
+                <Icon name="camera" className="size-5" /> {tr("Fotoğraf çek")}
               </button>
               <button onClick={() => galRef.current?.click()} data-press className="btn btn-secondary">
-                <Icon name="image" className="size-5" /> Galeriden seç
+                <Icon name="image" className="size-5" /> {tr("Galeriden seç")}
               </button>
               <button onClick={() => setStage("form")} data-press className="btn btn-text btn-sm text-mut">
-                Elle gir
+                {tr("Elle gir")}
               </button>
             </div>
           </div>
@@ -387,31 +388,31 @@ export function ReceiptSheet({ open, onClose, seed }) {
             {error ? (
               <div className="mt-5 w-full rounded-2xl border border-amber-300 bg-amber-50 p-4 text-left text-amber-900">
                 <p className="flex items-center gap-2 text-[0.9375rem] font-semibold">
-                  <Icon name="alert" className="size-[1.125rem]" /> Okunamadı
+                  <Icon name="alert" className="size-[1.125rem]" /> {tr("Okunamadı")}
                 </p>
                 <p className="mt-1 text-[0.875rem]">{error}</p>
                 <div className="mt-3 flex gap-2">
                   {aiImage && (
                     <button onClick={() => read(aiImage)} className="h-10 rounded-xl bg-amber-900 px-4 text-sm font-semibold text-white active:scale-95">
-                      Tekrar dene
+                      {tr("Tekrar dene")}
                     </button>
                   )}
                   <button onClick={() => { setError(""); setStage("form"); }} data-press className="btn btn-secondary btn-sm">
-                    Elle gir
+                    {tr("Elle gir")}
                   </button>
                   <button onClick={takePhoto} className="h-10 rounded-xl px-3 text-sm font-semibold active:scale-95">
-                    Yeniden çek
+                    {tr("Yeniden çek")}
                   </button>
                 </div>
               </div>
             ) : (
               <>
                 <p className="mt-5 flex items-center gap-2 text-[1.0625rem] font-semibold">
-                  <Loader size="sm" /> Fiş okunuyor
+                  <Loader size="sm" /> {tr("Fiş okunuyor")}
                 </p>
-                <p className="mt-1 text-[0.8125rem] tabular-nums text-mut">{secs} sn{secs >= 12 ? " · yoğunluk olabilir" : ""}</p>
+                <p className="mt-1 text-[0.8125rem] tabular-nums text-mut">{secs} sn{secs >= 12 ? tr(" · yoğunluk olabilir") : ""}</p>
                 <button onClick={cancelRead} data-press className="btn btn-text btn-sm mt-4 text-mut">
-                  Vazgeç
+                  {tr("Vazgeç")}
                 </button>
               </>
             )}
@@ -434,7 +435,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
                   <button
                     type="button"
                     onClick={() => { setImage(null); setImageDirty(true); }}
-                    aria-label="Fotoğrafı kaldır"
+                    aria-label={tr("Fotoğrafı kaldır")}
                     className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-fg text-bg"
                   >
                     <Icon name="x" className="size-3.5" />
@@ -451,13 +452,13 @@ export function ReceiptSheet({ open, onClose, seed }) {
                     AI · %{Math.round(avg * 100)}
                   </span>
                 ) : (
-                  <span className="inline-block rounded-full bg-bg px-2.5 py-1 text-xs font-semibold text-mut">Elle</span>
+                  <span className="inline-block rounded-full bg-bg px-2.5 py-1 text-xs font-semibold text-mut">{tr("Elle")}</span>
                 )}
-                {lowAny && <p className="mt-1 text-[0.8125rem] text-amber-800">Turuncu alanları kontrol et</p>}
+                {lowAny && <p className="mt-1 text-[0.8125rem] text-amber-800">{tr("Turuncu alanları kontrol et")}</p>}
               </div>
               {image && (
                 <button type="button" onClick={() => galRef.current?.click()} data-press className="btn btn-text btn-sm text-acc">
-                  Değiştir
+                  {tr("Değiştir")}
                 </button>
               )}
             </div>
@@ -465,7 +466,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
             {/* Temel bilgiler */}
             <div className="space-y-3 rounded-2xl border border-line bg-card p-3.5">
               <L label="İşletme">
-                <input className={`${inp} ${lowConf(conf, "merchant") ? warn : ok}`} value={form.merchant} onChange={(e) => set({ merchant: e.target.value })} placeholder="Örn. Migros" />
+                <input className={`${inp} ${lowConf(conf, "merchant") ? warn : ok}`} value={form.merchant} onChange={(e) => set({ merchant: e.target.value })} placeholder={tr("Örn. Migros")} />
               </L>
               <div className="grid grid-cols-2 gap-2.5">
                 <L label="Tarih">
@@ -476,11 +477,11 @@ export function ReceiptSheet({ open, onClose, seed }) {
                 </L>
               </div>
               <button type="button" onClick={() => setMore((m) => !m)} data-press className="btn btn-text btn-sm text-acc">
-                <Icon name="chev" className={`size-4 transition ${more ? "rotate-90" : ""}`} /> Belge ayrıntıları
+                <Icon name="chev" className={`size-4 transition ${more ? "rotate-90" : ""}`} /> {tr("Belge ayrıntıları")}
               </button>
               {more && (
                 <div className="fade-in space-y-3">
-                  <Seg value={form.docType} options={[["fis", "Fiş"], ["fatura", "Fatura"]]} onChange={(v) => set({ docType: v })} />
+                  <Seg value={form.docType} options={[["fis", tr("Fiş")], ["fatura", tr("Fatura")]]} onChange={(v) => set({ docType: v })} />
                   <div className="grid grid-cols-2 gap-2.5">
                     <L label="Belge no"><input className={`${inp} ${ok}`} value={form.docNo} onChange={(e) => set({ docNo: e.target.value })} /></L>
                     <L label="Vergi no"><input inputMode="numeric" className={`${inp} ${ok}`} value={form.taxId} onChange={(e) => set({ taxId: e.target.value.replace(/\D/g, "").slice(0, 11) })} /></L>
@@ -493,7 +494,7 @@ export function ReceiptSheet({ open, onClose, seed }) {
             {/* Kalemler */}
             <section>
               <div className="mb-2 flex items-center justify-between px-0.5">
-                <h3 className={`text-[0.9375rem] font-semibold ${lowConf(conf, "items") ? "text-amber-800" : ""}`}>Kalemler</h3>
+                <h3 className={`text-[0.9375rem] font-semibold ${lowConf(conf, "items") ? "text-amber-800" : ""}`}>{tr("Kalemler")}</h3>
                 <span className="text-[0.8125rem] text-mut">{live.items.length}</span>
               </div>
               <div className="space-y-2">
@@ -503,15 +504,15 @@ export function ReceiptSheet({ open, onClose, seed }) {
                   return (
                     <div key={i.key} className="rounded-2xl border border-line bg-card p-2.5">
                       <div className="flex items-center gap-2">
-                        <input className={`${inp} ${ok} h-10`} value={i.n} onChange={(e) => setItem(i.key, { n: e.target.value })} placeholder="Ürün / hizmet" />
-                        <button type="button" onClick={() => removeItem(i.key)} aria-label="Kalemi sil" data-press className="btn btn-round size-10 shrink-0 text-mut">
+                        <input className={`${inp} ${ok} h-10`} value={i.n} onChange={(e) => setItem(i.key, { n: e.target.value })} placeholder={tr("Ürün / hizmet")} />
+                        <button type="button" onClick={() => removeItem(i.key)} aria-label={tr("Kalemi sil")} data-press className="btn btn-round size-10 shrink-0 text-mut">
                           <Icon name="x" className="size-4" />
                         </button>
                       </div>
                       <div className="mt-2 grid grid-cols-[3.75rem_1fr_4.875rem] gap-2">
-                        <input inputMode="decimal" className={`${inp} ${ok} h-10 text-center`} value={i.q} onChange={(e) => setItem(i.key, { q: e.target.value })} aria-label="Adet" />
-                        <input inputMode="decimal" className={`${inp} ${i.u && Number.isNaN(u) ? warn : ok} h-10 text-right tabular-nums`} value={i.u} onChange={(e) => setItem(i.key, { u: e.target.value })} placeholder="Birim ₺" aria-label="Birim fiyat" />
-                        <select className={`${inp} ${lowConf(conf, "vat") ? warn : ok} h-10 px-2`} value={i.r} onChange={(e) => setItem(i.key, { r: Number(e.target.value) })} aria-label="KDV">
+                        <input inputMode="decimal" className={`${inp} ${ok} h-10 text-center`} value={i.q} onChange={(e) => setItem(i.key, { q: e.target.value })} aria-label={tr("Adet")} />
+                        <input inputMode="decimal" className={`${inp} ${i.u && Number.isNaN(u) ? warn : ok} h-10 text-right tabular-nums`} value={i.u} onChange={(e) => setItem(i.key, { u: e.target.value })} placeholder={tr("Birim ₺")} aria-label={tr("Birim fiyat")} />
+                        <select className={`${inp} ${lowConf(conf, "vat") ? warn : ok} h-10 px-2`} value={i.r} onChange={(e) => setItem(i.key, { r: Number(e.target.value) })} aria-label={tr("KDV")}>
                           {VATS.map((v) => <option key={v} value={v}>%{v}</option>)}
                         </select>
                       </div>
@@ -521,18 +522,18 @@ export function ReceiptSheet({ open, onClose, seed }) {
                 })}
               </div>
               <button type="button" onClick={() => set({ items: [...form.items, newItem()] })} data-press className="btn btn-secondary mt-2 w-full text-mut">
-                <Icon name="plus" className="size-4" /> Kalem ekle
+                <Icon name="plus" className="size-4" /> {tr("Kalem ekle")}
               </button>
             </section>
 
             {/* Toplam */}
             <section className="rounded-2xl border border-line bg-card p-3.5">
               <div className="flex justify-between text-[0.875rem] text-mut">
-                <span>KDV</span>
+                <span>{tr("KDV")}</span>
                 <span className="tabular-nums">{TLk(totals.vat)}</span>
               </div>
               <div className="mt-1 flex justify-between text-[0.9375rem] font-semibold">
-                <span>Kalemler</span>
+                <span>{tr("Kalemler")}</span>
                 <span className="tabular-nums">{TLk(totals.gross)}</span>
               </div>
               <L label="Fişteki toplam" className="mt-3">
@@ -541,19 +542,19 @@ export function ReceiptSheet({ open, onClose, seed }) {
               {hasDeclared && (
                 <p className={`mt-2 flex items-center gap-1.5 text-[0.8125rem] font-semibold ${matched ? "text-emerald-700" : "text-amber-800"}`}>
                   <Icon name={matched ? "check" : "alert"} className="size-4" />
-                  {matched ? "Kalemler toplamla eşleşiyor" : `Fark: ${TLk(diff)}`}
+                  {matched ? tr("Kalemler toplamla eşleşiyor") : tr("Fark: {n}", { n: TLk(diff) })}
                 </p>
               )}
             </section>
 
             {/* Ödeme + kategori */}
             <section className="space-y-3">
-              {!isStaff && !kasa && <Seg value={form.scope} options={[["club", "Kulüp"], ["personal", "Kişisel"]]} onChange={(v) => set({ scope: v })} />}
-              {!link && <Seg value={form.pay} options={PAYS.map((p) => [p, p])} onChange={(v) => set({ pay: v })} />}
+              {!isStaff && !kasa && <Seg value={form.scope} options={[["club", tr("Kulüp")], ["personal", tr("Kişisel")]]} onChange={(v) => set({ scope: v })} />}
+              {!link && <Seg value={form.pay} options={PAYS.map((p) => [p, tr(p)])} onChange={(v) => set({ pay: v })} />}
               {kasa && !link && form.pay === "Nakit" && (
                 <div>
-                  <p className="mb-1.5 text-[0.8125rem] font-medium text-mut">Ödendi mi?</p>
-                  <Seg value={kasaPaid ? "yes" : "no"} options={[["yes", "Ödendi · kasadan düş"], ["no", "Henüz ödenmedi"]]} onChange={(v) => setKasaPaid(v === "yes")} />
+                  <p className="mb-1.5 text-[0.8125rem] font-medium text-mut">{tr("Ödendi mi?")}</p>
+                  <Seg value={kasaPaid ? "yes" : "no"} options={[["yes", tr("Ödendi · kasadan düş")], ["no", tr("Henüz ödenmedi")]]} onChange={(v) => setKasaPaid(v === "yes")} />
                 </div>
               )}
               <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
@@ -564,11 +565,11 @@ export function ReceiptSheet({ open, onClose, seed }) {
                     onClick={() => set({ cat: c })}
                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition active:scale-95 ${form.cat === c ? "border-acc bg-acc text-white" : "border-line bg-card"}`}
                   >
-                    <Icon name={CAT[c].icon} className="size-4" /> {c}
+                    <Icon name={CAT[c].icon} className="size-4" /> {tr(c)}
                   </button>
                 ))}
               </div>
-              <input className={`${inp} ${ok}`} value={form.note} onChange={(e) => set({ note: e.target.value })} placeholder="Not (isteğe bağlı)" />
+              <input className={`${inp} ${ok}`} value={form.note} onChange={(e) => set({ note: e.target.value })} placeholder={tr("Not (isteğe bağlı)")} />
             </section>
           </div>
         )}
@@ -590,10 +591,10 @@ export function ReceiptSheet({ open, onClose, seed }) {
             }}
             className={btn1}
           >
-            Yeni fiş
+            {tr("Yeni fiş")}
           </button>
           )}
-          <button onClick={onClose} className={btn2}>Tamam</button>
+          <button onClick={onClose} className={btn2}>{tr("Tamam")}</button>
         </footer>
       )}
 
@@ -601,12 +602,12 @@ export function ReceiptSheet({ open, onClose, seed }) {
         <footer className="flex shrink-0 gap-2.5 border-t border-line bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {editId ? (
             <button onClick={remove} className={`${btn1} ${armed ? "!border-transparent !bg-rec !text-white" : "text-rec"}`}>
-              {armed ? "Emin misin?" : "Sil"}
+              {armed ? tr("Emin misin?") : tr("Sil")}
             </button>
           ) : (
-            <button onClick={onClose} className={btn1}>İptal</button>
+            <button onClick={onClose} className={btn1}>{tr("İptal")}</button>
           )}
-          <button onClick={save} disabled={saving} className={btn2}>Kaydet</button>
+          <button onClick={save} disabled={saving} className={btn2}>{tr("Kaydet")}</button>
         </footer>
       )}
     </Screen>

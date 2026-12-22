@@ -1,5 +1,6 @@
 "use client";
 
+import { poolUnlink } from "@/features/havuz/havuz";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -26,8 +27,12 @@ import { saveBody } from "@/features/athletes/data";
 import { setTeam, useTeams } from "@/features/athletes/takimlar";
 import { TEAMS } from "@/lib/kimler";
 import { bodyText, cleanBody, heightOf, lastBody, weightOf } from "@/lib/athleteBody";
+import { locale, t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
-const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+// Ay adları ve tarihler seçili dilde (lib/i18n locale())
+const MONTHS = () => Array.from({ length: 12 }, (_, i) => new Date(2026, i, 15).toLocaleDateString(locale(), { month: "long" }));
+const fmtD = (iso, o) => fmtDate(iso, o, locale());
 const STATE = {
   present: { label: "Geldi", tone: "text-ok", bg: "bg-ok" },
   absent: { label: "Gelmedi", tone: "text-rec", bg: "bg-rec" },
@@ -38,6 +43,7 @@ const LOG = { class_change: "Sınıf", coach_change: "Antrenör", status_change:
 // Tek sporcu: bilgiler, düzenle, arşive al, sil. Yalnızca izinli hesap görür.
 // Yeni tasarım (2026-11-03): lacivert üstte geri, ad, durum · sınıf · antrenör, ⋯ (Arşive al, Sil) ve Düzenle; altta bölüm bölüm ListHead + beyaz kart.
 export default function AthletePage() {
+  useT(); // dil değişince sayfa yeniden çizilir
   const { profile } = useAuth();
   const router = useRouter();
   const allowed = canSeeAthletes(profile?.email);
@@ -65,11 +71,11 @@ function TeamRow({ id }) {
   const cur = teams[id] || "";
   return (
     <div className="flex min-h-[2.75rem] items-center justify-between gap-4 border-t border-line py-2">
-      <span className="shrink-0 text-[0.8125rem] text-mut">Takım</span>
+      <span className="shrink-0 text-[0.8125rem] text-mut">{tr("Takım")}</span>
       <span className="flex gap-1">
         {["", ...TEAMS].map((t) => (
           <button key={t || "yok"} type="button" data-press aria-pressed={cur === t} onClick={() => cur !== t && setTeam(myUid, id, t).catch(() => {})} className={`h-8 min-w-10 rounded-full px-3 text-[0.875rem] font-semibold ${cur === t ? "bg-acc text-white" : "bg-bg text-mut"}`}>
-            {t || "Yok"}
+            {t || tr("Yok")}
           </button>
         ))}
       </span>
@@ -83,7 +89,7 @@ function Row({ label, value, href, mono }) {
   const v = <span className={`min-w-0 text-right text-[0.9375rem] font-semibold ${mono ? "tabular-nums" : ""} ${href ? "text-acc" : ""}`}>{value}</span>;
   return (
     <div className="flex min-h-[2.75rem] items-center justify-between gap-4 border-t border-line py-2 first:border-t-0">
-      <span className="shrink-0 text-[0.8125rem] text-mut">{label}</span>
+      <span className="shrink-0 text-[0.8125rem] text-mut">{tr(label)}</span>
       {href ? <a href={href} className="min-w-0 break-words text-right">{v}</a> : v}
     </div>
   );
@@ -120,20 +126,20 @@ function BodyCard({ a }) {
         {!form && (
           <button onClick={open} data-press className="btn btn-secondary btn-sm shrink-0">
             <Icon name="plus" className="size-4" />
-            Ölçüm
+            {tr("Ölçüm")}
           </button>
         )}
       </div>
       {form && (
         <div className="grid grid-cols-3 gap-2 pb-2">
           <input type="date" value={form.d} onChange={(e) => setForm({ ...form, d: e.target.value })} className={`${field} col-span-3`} />
-          <input inputMode="numeric" placeholder="Boy cm" value={form.h} onChange={(e) => setForm({ ...form, h: e.target.value })} className={field} />
-          <input inputMode="decimal" placeholder="Kilo kg" value={form.kg} onChange={(e) => setForm({ ...form, kg: e.target.value })} className={field} autoFocus />
+          <input inputMode="numeric" placeholder={tr("Boy cm")} value={form.h} onChange={(e) => setForm({ ...form, h: e.target.value })} className={field} />
+          <input inputMode="decimal" placeholder={tr("Kilo kg")} value={form.kg} onChange={(e) => setForm({ ...form, kg: e.target.value })} className={field} autoFocus />
           <button disabled={!ok || busy} onClick={() => save(form)} data-press className="btn btn-primary btn-sm h-auto">
-            Kaydet
+            {tr("Kaydet")}
           </button>
           <button onClick={() => setForm(null)} data-press className="btn btn-text btn-sm col-span-3 text-mut">
-            Vazgeç
+            {tr("Vazgeç")}
           </button>
         </div>
       )}
@@ -141,16 +147,16 @@ function BodyCard({ a }) {
         <div className="border-t border-line pt-1">
           {(all ? rows : rows.slice(0, 4)).map((m) => (
             <div key={m.d} className="flex items-center justify-between gap-3 py-1.5 text-[0.875rem]">
-              <span className="text-mut">{fmtDate(m.d)}</span>
+              <span className="text-mut">{fmtD(m.d)}</span>
               <span className="ml-auto tabular-nums">{bodyText(m)}</span>
-              <button disabled={busy} onClick={() => save(null, m.d)} aria-label="Ölçümü sil" data-press className="btn btn-icon btn-sm size-7 -mr-1 text-mut">
+              <button disabled={busy} onClick={() => save(null, m.d)} aria-label={tr("Ölçümü sil")} data-press className="btn btn-icon btn-sm size-7 -mr-1 text-mut">
                 <Icon name="x" className="size-4" />
               </button>
             </div>
           ))}
           {rows.length > 4 && (
             <button onClick={() => setAll(!all)} data-press className="btn btn-text btn-sm text-acc">
-              {all ? "Daha az" : `Tümü (${rows.length})`}
+              {all ? tr("Daha az") : `${tr("Tümü")} (${rows.length})`}
             </button>
           )}
         </div>
@@ -160,7 +166,7 @@ function BodyCard({ a }) {
 }
 
 // Aidat (yalnız ana hesap): son 6 ay noktaları, bu ay, borç, son ödemeler. Okuma: ayar + 6 ay belgesi (7 okuma)
-const TLx = (n) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n)} TL`;
+const TLx = (n) => `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(n)} TL`;
 function DuesCard({ a }) {
   const { profile } = useAuth();
   const owner = profile?.role === "owner";
@@ -175,8 +181,8 @@ function DuesCard({ a }) {
     return () => void (on = false);
   }, [owner, profile?.orgId, profile?.uid, a]);
   if (!owner || !d || d.error) return null;
-  const now = d.now.state === "paid" ? ["Ödendi", "text-ok"] : d.now.state === "part" ? [`Eksik · ${TLx(d.now.paid)}`, "text-amber-700"] : d.now.state === "burs" ? ["Burslu", "text-mut"] : d.now.state === "free" ? ["Sayılmıyor", "text-mut"] : d.now.state === "none" ? ["Henüz başlamadı", "text-mut"] : ["Ödenmedi", "text-rec"];
-  const mon = (ym, f = "long") => new Date(`${ym}-15T12:00:00`).toLocaleDateString("tr-TR", { month: f }).replace(".", "");
+  const now = d.now.state === "paid" ? [tr("Ödendi"), "text-ok"] : d.now.state === "part" ? [`${tr("Eksik")} · ${TLx(d.now.paid)}`, "text-amber-700"] : d.now.state === "burs" ? [tr("Burslu"), "text-mut"] : d.now.state === "free" ? [tr("Sayılmıyor"), "text-mut"] : d.now.state === "none" ? [tr("Henüz başlamadı"), "text-mut"] : [tr("Ödenmedi"), "text-rec"];
+  const mon = (ym, f = "long") => new Date(`${ym}-15T12:00:00`).toLocaleDateString(locale(), { month: f }).replace(".", "");
   return (
     <Card title="Aidat">
       <Link href="/dues" data-press="row" className="block py-2.5">
@@ -196,13 +202,13 @@ function DuesCard({ a }) {
         </div>
         {d.fee > 0 && (
           <p className={`mt-2 text-[0.8125rem] ${d.debt ? "font-medium text-rec" : "text-mut"}`}>
-            {d.debt ? `Borç: ${d.dueMonths.length} ay · ${TLx(d.debt)}` : `Borcu yok · aylık ${TLx(d.fee)}`}
-            {d.start ? ` · ${new Date(`${d.start}-15T12:00:00`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" })} ayından beri` : ""}
+            {d.debt ? tr("Borç: {n} ay · {x}", { n: d.dueMonths.length, x: TLx(d.debt) }) : tr("Borcu yok · aylık {x}", { x: TLx(d.fee) })}
+            {d.start ? ` · ${tr("{m} ayından beri", { m: new Date(`${d.start}-15T12:00:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" }) })}` : ""}
           </p>
         )}
         {d.last.length > 0 && (
           <p className="mt-1 truncate text-[0.75rem] text-mut">
-            Son: {d.last.map((p) => `${TLx(p.amt)} ${p.via === "cash" ? "nakit" : "EFT"}${p.date ? ` ${fmtDate(p.date, { day: "numeric", month: "short" })}` : ""}`).join(" · ")}
+            {tr("Son")}: {d.last.map((p) => `${TLx(p.amt)} ${p.via === "cash" ? tr("nakit") : "EFT"}${p.date ? ` ${fmtD(p.date, { day: "numeric", month: "short" })}` : ""}`).join(" · ")}
           </p>
         )}
       </Link>
@@ -236,7 +242,7 @@ function RaceHistory({ athleteId }) {
             </span>
           }
           title={x.name}
-          sub={[x.date ? fmtDate(x.date, { day: "numeric", month: "short", year: "numeric" }) : "", x.text || "Sonuç yok"].filter(Boolean).join(" · ")}
+          sub={[x.date ? fmtD(x.date, { day: "numeric", month: "short", year: "numeric" }) : "", x.text || tr("Sonuç yok")].filter(Boolean).join(" · ")}
         />
       ))}
     </Card>
@@ -246,7 +252,7 @@ function RaceHistory({ athleteId }) {
 // Lacivert üst: geri (sporcular), ad, kısa alt satır, sağda düğmeler; altında açık alan
 function Top({ title, sub, children }) {
   return (
-    <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Sporcu">
+    <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Sporcu")}>
       <header className="flex items-center gap-2.5">
         <BackButton href="/athletes" />
         <div className="min-w-0 flex-1 leading-tight">
@@ -270,8 +276,8 @@ function Detail() {
 
   if (!a) {
     return (
-      <main className="sahne-pg mx-auto max-w-[30rem] px-5">
-        <Top title="Sporcu" />
+      <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5">
+        <Top title={tr("Sporcu")} />
         <div className={LIGHT}>
           {err ? (
             <RowList>
@@ -291,13 +297,13 @@ function Detail() {
   const tel = (p) => (p ? `tel:${String(p).replace(/[^\d+]/g, "")}` : undefined);
 
   return (
-    <main className="sahne-pg wide mx-auto max-w-[30rem] px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
-      <Top title={a.studentName} sub={[isActive(a) ? "Aktif" : "Arşivde", cls, coach].filter(Boolean).join(" · ")}>
-        <button type="button" onClick={() => setMore(true)} aria-label="Diğer" data-press className="btn btn-round size-10">
+    <main className="sahne-pg dz dzp wide mx-auto max-w-[30rem] px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
+      <Top title={a.studentName} sub={[tr(isActive(a) ? "Aktif" : "Arşivde"), cls, coach].filter(Boolean).join(" · ")}>
+        <button type="button" onClick={() => setMore(true)} aria-label={tr("Diğer")} data-press className="btn btn-round size-10">
           <Icon name="more" className="size-5" />
         </button>
         <button type="button" onClick={() => setEdit(true)} data-press className="btn btn-primary btn-sm shrink-0">
-          Düzenle
+          {tr("Düzenle")}
         </button>
       </Top>
       <EditAthlete
@@ -315,11 +321,11 @@ function Detail() {
       {/* Kimlik */}
       <Card title="Bilgiler">
         <Row label="T.C." value={a.studentTc} mono />
-        <Row label="Doğum" value={a.studentBirthDate && `${fmtDate(a.studentBirthDate)}${yrs != null ? ` · ${yrs} yaş` : ""}`} />
-        <Row label="Cinsiyet" value={a.studentGender} />
+        <Row label="Doğum" value={a.studentBirthDate && `${fmtD(a.studentBirthDate)}${yrs != null ? ` · ${tr("{n} yaş", { n: yrs })}` : ""}`} />
+        <Row label="Cinsiyet" value={tr(a.studentGender)} />
         <Row label="Kan grubu" value={a.studentBloodType} />
-        <Row label="Yelken sınıfı" value={cls || "Atanmamış"} />
-        <Row label="Antrenör" value={coach || "Atanmamış"} />
+        <Row label="Yelken sınıfı" value={cls || tr("Atanmamış")} />
+        <Row label="Antrenör" value={coach || tr("Atanmamış")} />
         <TeamRow id={a.id} />
       </Card>
 
@@ -330,7 +336,7 @@ function Detail() {
       {/* Sağlık */}
       <Card title="Sağlık">
         <p className={`py-2.5 text-[0.9375rem] leading-relaxed ${a.studentHealthNotes ? "font-semibold text-rec" : "text-mut"}`}>
-          {a.studentHealthNotes || "Belirtilen sağlık notu yok"}
+          {a.studentHealthNotes || tr("Belirtilen sağlık notu yok")}
         </p>
       </Card>
 
@@ -359,7 +365,7 @@ function Detail() {
           <Row label="Diğer lisanslar" value={a.otherLicensedSports} />
           <Row label="Yüzme" value={a.swimmingSkill} />
           <Row label="Deniz korkusu" value={a.seaFear} />
-          <Row label="Kayıt" value={a.source === "summer_school" ? "Yaz okulundan" : "Doğrudan kayıt"} />
+          <Row label="Kayıt" value={tr(a.source === "summer_school" ? "Yaz okulundan" : "Doğrudan kayıt")} />
         </Card>
       )}
 
@@ -368,9 +374,9 @@ function Detail() {
         <Card title="Belgeler">
           {expiryOf(a, todayStr()).filter((x) => x.date).map((x) => (
             <div key={x.key} className="flex min-h-[2.75rem] items-center justify-between gap-4 border-t border-line py-2 first:border-t-0">
-              <span className="shrink-0 text-[0.8125rem] text-mut">{x.label}</span>
+              <span className="shrink-0 text-[0.8125rem] text-mut">{tr(x.label)}</span>
               <span className={`min-w-0 text-right text-[0.9375rem] font-semibold tabular-nums ${x.state === "expired" ? "font-semibold text-rec" : x.state === "soon" ? "font-medium text-amber-700" : ""}`}>
-                {x.state === "ok" ? new Date(`${x.date}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : alertText(x).replace(`${x.label} `, "")}
+                {x.state === "ok" ? new Date(`${x.date}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }) : alertText(x, tr, locale()).replace(`${tr(x.label)} `, "")}
               </span>
             </div>
           ))}
@@ -418,7 +424,7 @@ function Manage({ a, names, onChanged }) {
     setBusy(true);
     try {
       await setArchived(a, active, names);
-      toast(active ? `${a.studentName} arşive alındı` : `${a.studentName} arşivden çıkarıldı`);
+      toast(tr(active ? "{x} arşive alındı" : "{x} arşivden çıkarıldı", { x: a.studentName }));
       onChanged();
     } catch (e) {
       toast(message(e));
@@ -430,12 +436,13 @@ function Manage({ a, names, onChanged }) {
     setBusy(true);
     try {
       await deleteAthlete(a.id);
+      poolUnlink(a.id); // ortak havuzdaki bağ kalkar, kayıt kalır (lib/havuz.js)
       let kept = [];
       try {
         kept = await unlinkMembers(myUid, members, a.id);
         birthdays.filter((b) => b.athleteId === a.id).forEach((b) => deleteRecord("birthday", b.id));
       } catch {}
-      toast(kept.length ? `${a.studentName} silindi. Uygulama hesabı Kişiler'de duruyor.` : `${a.studentName} silindi`);
+      toast(tr(kept.length ? "{x} silindi. Uygulama hesabı Kişiler'de duruyor." : "{x} silindi", { x: a.studentName }));
       router.replace("/athletes");
     } catch (e) {
       toast(e?.code === "permission-denied" ? "Kulüp hesabının sporcu silme izni yok." : message(e));
@@ -446,25 +453,25 @@ function Manage({ a, names, onChanged }) {
   return (
     <section className="space-y-2 pb-2">
       <button type="button" disabled={busy} onClick={archive} data-press className="btn btn-secondary w-full">
-        {active ? "Arşive al" : "Arşivden çıkar"}
+        {tr(active ? "Arşive al" : "Arşivden çıkar")}
       </button>
       {ask ? (
         <div className="rounded-2xl bg-rec/10 p-3.5">
-          <p className="text-[0.875rem] font-semibold text-rec">{a.studentName} silinsin mi?</p>
+          <p className="text-[0.875rem] font-semibold text-rec">{tr("{x} silinsin mi?", { x: a.studentName })}</p>
           <p className="mt-1 text-[0.8125rem] leading-snug text-fg">
-            Kulüp listesinden ve Kişiler’den silinir; yoklama geçmişi ve kartındaki bilgiler gider, geri alınamaz.
-            {withAcc.length ? " Uygulama hesabı kalır, istersen Kişiler'den ayrıca silersin." : ""} Ödenmiş aidat kayıtları kalır. Sadece listede görmek istemiyorsan arşive al.
+            {tr("Kulüp listesinden ve Kişiler’den silinir; yoklama geçmişi ve kartındaki bilgiler gider, geri alınamaz.")}
+            {withAcc.length ? ` ${tr("Uygulama hesabı kalır, istersen Kişiler'den ayrıca silersin.")}` : ""} {tr("Ödenmiş aidat kayıtları kalır. Sadece listede görmek istemiyorsan arşive al.")}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setAsk(false)} data-press className="btn btn-secondary">Vazgeç</button>
+            <button type="button" onClick={() => setAsk(false)} data-press className="btn btn-secondary">{tr("Vazgeç")}</button>
             <button type="button" disabled={busy} onClick={remove} data-press className="btn btn-danger">
-              {busy ? "Siliniyor…" : "Sil"}
+              {tr(busy ? "Siliniyor…" : "Sil")}
             </button>
           </div>
         </div>
       ) : (
         <button type="button" onClick={() => setAsk(true)} data-press className="btn btn-danger w-full">
-          Sporcuyu sil
+          {tr("Sporcuyu sil")}
         </button>
       )}
     </section>
@@ -487,7 +494,8 @@ function Attendance({ a }) {
     return c;
   };
   const all = Object.entries(att);
-  const byMonth = MONTHS.map((_, i) => all.filter(([k]) => k.startsWith(String(i + 1).padStart(2, "0"))));
+  const months = MONTHS();
+  const byMonth = months.map((_, i) => all.filter(([k]) => k.startsWith(String(i + 1).padStart(2, "0"))));
   const shown = month == null ? all : byMonth[month];
   const c = count(shown);
   const total = c.present + c.absent + c.excused;
@@ -496,7 +504,7 @@ function Attendance({ a }) {
   return (
     <Card title="Devam">
       {!years.length ? (
-        <p className="py-2.5 text-[0.9375rem] text-mut">Devam kaydı yok</p>
+        <p className="py-2.5 text-[0.9375rem] text-mut">{tr("Devam kaydı yok")}</p>
       ) : (
         <>
           <div className="flex items-center gap-2 pt-2">
@@ -504,8 +512,8 @@ function Attendance({ a }) {
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
             <select value={month ?? ""} onChange={(e) => setMonth(e.target.value === "" ? null : +e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg bg-bg px-3 text-[0.875rem] font-medium">
-              <option value="">Tüm yıl</option>
-              {MONTHS.map((m, i) => <option key={m} value={i} disabled={!byMonth[i].length}>{m}</option>)}
+              <option value="">{tr("Tüm yıl")}</option>
+              {months.map((m, i) => <option key={m} value={i} disabled={!byMonth[i].length}>{m}</option>)}
             </select>
             <span className={`ml-auto text-[1.125rem] font-semibold tabular-nums ${pct >= 70 ? "text-ok" : pct >= 40 ? "text-amber-600" : "text-mut"}`}>
               {total ? `%${pct}` : "—"}
@@ -528,8 +536,8 @@ function Attendance({ a }) {
                 const m = count(e);
                 const t = m.present + m.absent + m.excused;
                 return (
-                  <button key={MONTHS[i]} disabled={!t} onClick={() => setMonth(i)} data-press="row" className="flex w-full items-center gap-3 py-0.5 text-left disabled:opacity-40">
-                    <span className="w-8 shrink-0 text-[0.75rem] text-mut">{MONTHS[i].slice(0, 3)}</span>
+                  <button key={months[i]} disabled={!t} onClick={() => setMonth(i)} data-press="row" className="flex w-full items-center gap-3 py-0.5 text-left disabled:opacity-40">
+                    <span className="w-8 shrink-0 text-[0.75rem] text-mut">{months[i].slice(0, 3)}</span>
                     <span className="flex h-2 flex-1 overflow-hidden rounded-full bg-bg">
                       {t > 0 && Object.keys(STATE).map((k) => m[k] > 0 && <span key={k} className={STATE[k].bg} style={{ width: `${(m[k] / t) * 100}%` }} />)}
                     </span>
@@ -542,11 +550,11 @@ function Attendance({ a }) {
             <ul className="mt-2 divide-y divide-line">
               {[...shown].sort((x, y) => x[0].localeCompare(y[0])).map(([k, v]) => {
                 const [m, d] = k.split("-");
-                const day = new Date(year, +m - 1, +d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
+                const day = new Date(year, +m - 1, +d).toLocaleDateString(locale(), { day: "numeric", month: "long", weekday: "short" });
                 return (
                   <li key={k} className="flex items-center justify-between py-2 text-[0.875rem]">
                     <span>{day}</span>
-                    <span className={`font-medium ${STATE[v]?.tone || "text-mut"}`}>{STATE[v]?.label || v}</span>
+                    <span className={`font-medium ${STATE[v]?.tone || "text-mut"}`}>{tr(STATE[v]?.label || v)}</span>
                   </li>
                 );
               })}
@@ -567,7 +575,7 @@ function History({ items }) {
           <li key={h.id} className="relative">
             <span className="absolute -left-4 top-1.5 size-[0.4375rem] rounded-full bg-acc" />
             <p className="text-[0.75rem] text-mut">
-              {fmtDate(h.date, { day: "numeric", month: "short", year: "numeric" })} · {LOG[h.type] || "Kayıt"}
+              {fmtD(h.date, { day: "numeric", month: "short", year: "numeric" })} · {tr(LOG[h.type] || "Kayıt")}
             </p>
             <p className="text-[0.875rem] leading-snug">{h.note || [h.from, h.to].filter(Boolean).join(" → ")}</p>
           </li>

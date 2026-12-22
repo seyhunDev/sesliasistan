@@ -154,7 +154,7 @@ export function payeeAsk(s, today) {
   return { ym };
 }
 
-export const monthName = (ym) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+export const monthName = (ym, loc = "tr-TR") => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString(loc, { month: "long", year: "numeric" });
 const tl = (n) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n)} lira`;
 
 // Asistanın cevabı (kısa)

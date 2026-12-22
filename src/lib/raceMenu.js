@@ -2,5 +2,5 @@
 // Bölümler yarış sayfasında açılır (?sec=), multimedya işleri multimedya sayfasında (?do=).
 export const RACE_SECS = [["prep", "Hazırlık"], ["people", "Sporcu"], ["docs", "Evrak"], ["trip", "Yolculuk"], ["budget", "Bütçe"]];
 // Gün özeti Sonuç sekmesinde "Özeti paylaş" (2026-10-30); ?do=sum eski bağlantılar için çalışır
-// Yayın (herkese açık /canli ekranının yönetimi, /yayin sayfası; Seyhun 2026-11-01): yalnız ana hesapta görünür
-export const MEDIA_MENU = [["canli", "Yayın"], ["shot", "Çekim ayarları"], ["day", "Gün ekle"], ["reset", "Denemeleri sıfırla"]];
+// Yayın sayfası kalktı (Seyhun 2026-12-07 "canlı yayını tamamen kaldıralım"; yarış Yarış Yönet'te)
+export const MEDIA_MENU = [["shot", "Çekim ayarları"], ["day", "Gün ekle"], ["reset", "Denemeleri sıfırla"]];

@@ -20,14 +20,22 @@ import { storedOf } from "@/lib/storedFile";
 export const RACE_FIELDS = [
   // abroad: yurt dışı yarışı (city = ülke, district = şehir; Türkiye'de yapılacaklar listesi açılır), skips: listeden çıkarılan hazır işler
   "abroad", "skips", "done",
+  // gizli: yarış ortak listeye (sharedRaces) açılmaz (Seyhun 2026-12-07 "herkese açık yaparsam herkes görebilsin"); yeni yarış gizli
+  // başlar, alanı olmayan eski yarışlar açık kalır; yarışın ⋯ menüsünde "Herkese açık" anahtarı
+  "gizli",
   "name", "federation", "city", "district", "startDate", "endDate", "leaveStart", "leaveEnd", "letterDate", "docsAt",
   // docsKey: evrak hazırlandığındaki bilgilerin özeti (RaceEditor docsHash); bilgi değişince farklılaşır, her cihazda "evrak eski" anlaşılır
   "docsKey",
   "signer", "signerTitle", "travel", "vehicle", "drivers", "athleteIds", "note", "checks", "planAdded",
+  // cikan: kafileden elle çıkarılan sporcular (Seyhun 2026-12-07 "çıkartamıyorum… bazı sporcular ekli geldi"): yarış listesinden gelen
+  // sonuç/grup listesi bunları yeniden eklemez; Sporcu seç'te yeniden işaretlenince listeden düşer
+  "cikan",
   // Yolculuk: çıkış günü/saati, çıkış yeri, buluşma noktası (boşsa çıkış yeri), dönüş günü/saati (tripText)
   "departDate", "departTime", "departFrom", "meetPoint", "returnDate", "returnTime",
   // Kulüp izin yazısı (boş olanlar yarıştan gelir; bkz. raceDocs clubInfo)
   "clubNo", "clubDate", "clubFrom", "clubTo", "clubEvent", "clubPlace", "clubSigner", "clubTitle",
+  // Sporcu başına izin tarihleri { sporcu id: { from, to } } (Seyhun 2026-12-07); boşsa yazının ortak tarihleri
+  "clubLeave",
   // Otel konaklama izni (otel adı boşsa belgede elle yazılacak yer kalır)
   "hotelName", "hotelFrom", "hotelTo",
   // Oteller [{ name, phone, note, rooms }]: elle düzenlenince burada; düzenlenmediyse talimattakiler (raceHotels)
@@ -250,9 +258,11 @@ const clean = (r) =>
       k,
       k === "athleteIds"
         ? r[k] || []
+        : k === "cikan"
+          ? (Array.isArray(r[k]) ? r[k] : []).filter((x) => typeof x === "string").slice(0, 400)
         : k === "checks"
           ? Object.fromEntries(Object.entries(r.checks || {}).filter(([c, v]) => typeof v === "boolean" && /^[\p{L}\p{N}:-]{1,48}$/u.test(c)).slice(0, 60))
-          : k === "planAdded" || k === "abroad"
+          : k === "planAdded" || k === "abroad" || k === "gizli"
             ? !!r[k]
             : k === "notice"
               ? cleanNotice(r[k])
@@ -284,8 +294,21 @@ const clean = (r) =>
               ? cleanFollow(r[k])
             : k === "site"
               ? cleanSite(r[k])
+            : k === "clubLeave"
+              ? cleanClubLeave(r[k])
             : String(r[k] || "").trim(),
     ]),
+  );
+
+// Kulüp izin yazısında sporcu başına izin tarihleri: { id: { from, to } }; geçersiz ya da boş olanlar atılır
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const cleanClubLeave = (v) =>
+  Object.fromEntries(
+    Object.entries(v && typeof v === "object" ? v : {})
+      .filter(([id]) => /^[\w-]{1,60}$/.test(id))
+      .map(([id, x]) => [id, { from: DAY_RE.test(x?.from || "") ? x.from : "", to: DAY_RE.test(x?.to || "") ? x.to : "" }])
+      .filter(([, x]) => x.from || x.to)
+      .slice(0, 80),
   );
 
 // Yarış sitesi bağı (raceSite.js): yoksa null
@@ -296,14 +319,14 @@ export const cleanSite = (s) =>
 // Kulüp izin yazısının sayısı son yarışın son sayısından devam eder.
 export function freshRace(last = {}, today = "") {
   return {
-    abroad: false, skips: [], done: [],
+    abroad: false, gizli: true, skips: [], done: [],
     name: "", federation: last.federation || "Yelken", city: last.city || "İzmir", district: "",
     startDate: "", endDate: "", leaveStart: "", leaveEnd: "", letterDate: "", docsAt: "", docsKey: "",
     signer: last.signer || "", signerTitle: last.signerTitle || "Başkan",
     travel: last.travel || "Kendi İmkanları İle", vehicle: "-", drivers: "-", athleteIds: [],
     departDate: "", departTime: "", departFrom: last.departFrom || "", meetPoint: "", returnDate: "", returnTime: "", note: "", checks: {}, planAdded: false,
     clubNo: last.clubNo ? nextNo(last.clubNo, Math.max(1, last.athleteIds?.length || 0)) : "", clubDate: "", clubFrom: "", clubTo: "", clubEvent: "", clubPlace: "",
-    clubSigner: last.clubSigner || "", clubTitle: last.clubTitle || "Antrenör", hotelName: "", hotelFrom: "", hotelTo: "", hotels: null, entryClass: "", docs: null, notice: null, noticeFile: null, files: [], todos: [], budget: null, around: null, weather: null, spot: null, results: null, shared: "", sharedAt: "",
+    clubSigner: last.clubSigner || "", clubTitle: last.clubTitle || "Antrenör", clubLeave: null, hotelName: "", hotelFrom: "", hotelTo: "", hotels: null, entryClass: "", docs: null, notice: null, noticeFile: null, files: [], todos: [], budget: null, around: null, weather: null, spot: null, results: null, shared: "", sharedAt: "",
   };
 }
 
@@ -456,7 +479,7 @@ export function shiftDay(s, n) {
 export const DOC_FIELDS = [
   "abroad", "name", "federation", "city", "district", "startDate", "endDate", "leaveStart", "leaveEnd", "letterDate",
   "signer", "signerTitle", "travel", "vehicle", "drivers", "athleteIds", "departDate", "departTime", "departFrom", "meetPoint", "returnDate", "returnTime",
-  "clubNo", "clubDate", "clubFrom", "clubTo", "clubEvent", "clubPlace", "clubSigner", "clubTitle", "hotelName", "hotelFrom", "hotelTo", "entryClass",
+  "clubNo", "clubDate", "clubFrom", "clubTo", "clubEvent", "clubPlace", "clubSigner", "clubTitle", "clubLeave", "hotelName", "hotelFrom", "hotelTo", "entryClass",
 ];
 export function docsHash(v) {
   const s = JSON.stringify(v, (k, x) => (x && typeof x === "object" && typeof x.toMillis === "function" ? x.toMillis() : x));

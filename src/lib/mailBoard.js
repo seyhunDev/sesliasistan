@@ -51,8 +51,13 @@ export function accountsOf(mails = []) {
       else if (a.prev === null) a.prev = balance;
     }
   }
+  // Sabit sıra (Seyhun 2026-12-01 "her girişte hesapların yeri değişiyor"): önce TL, sonra hesap adı, son dört hane, anahtar.
+  // Hangi hesabın özeti son geldiyse öne geçmez; yeni hesap da aynı kuralla yerine girer.
   const rank = (a) => (a.currency === "TL" ? 0 : 1);
-  return [...map.values()].map((a) => ({ ...a, change: a.prev === null ? null : Math.round((a.balance - a.prev) * 100) / 100 })).sort((x, y) => rank(x) - rank(y));
+  const tr = (a, b) => String(a || "").localeCompare(String(b || ""), "tr");
+  return [...map.values()]
+    .map((a) => ({ ...a, change: a.prev === null ? null : Math.round((a.balance - a.prev) * 100) / 100 }))
+    .sort((x, y) => rank(x) - rank(y) || tr(x.name, y.name) || tr(x.last4, y.last4) || tr(x.key, y.key));
 }
 
 // Para birimine göre toplam bakiye: [{currency, total, n}] (TL önce)

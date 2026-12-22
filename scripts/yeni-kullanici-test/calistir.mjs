@@ -3,10 +3,10 @@
 // Bu bilgisayarda sahte Firebase (emülatör, Java gerekir) ve uygulama açılır; gerçek veriye dokunulmaz, yapay zekaya istek gitmez.
 // Bir insan gibi tıklanır:
 //  1. Velora ana hesabı (admin) kaydolur, Admin › Paketler'de havale bilgisini (IBAN, alıcı) girer.
-//  2. Yeni antrenör kaydolur: Kayıt ol › Sailing › form; tanıtım (Sessiz başla, Atla), "Velora'da ayrıca" › Başla; "Kulübün?" › Foça.
+//  2. Yeni antrenör kaydolur: Kayıt ol › Sailing › form; tanıtım (Sessiz başla, Atla), "Velora'da ayrıca" › Başla; kulüp kayıt formunda listeden (Foça).
 //  3. Ana sayfa: para kutusu ve güncelleme notu yok; Ayarlar: Paketim 0 / 3, uygulamanın harcamaları yok.
 //  4. Takvim: + Plan › ad › Kaydet → günde 1 kayıt.
-//  5. Sporcular: 3 sporcu eklenir; 4.'de "3 sporcu hakkın doldu"; sunucu 4.'yü reddeder (402); istemci Firestore'a doğrudan
+//  5. Sporcular: 3 sporcu eklenir; 4.'de "Başlangıç paketi doldu"; sunucu 4.'yü reddeder (402); istemci Firestore'a doğrudan
 //     sporcu ve paket yazamaz (kurallar, 403).
 //  6. Bir sporcuya uygulama hesabı açılır; o sporcu kendi kullanıcı adı ve şifresiyle girer, sporcu karşılamasını görür.
 //  7. Paket: 10 sporcu › havale bilgisi (IBAN, tutar, açıklama kodu) › Ödemeyi yaptım.
@@ -117,13 +117,24 @@ try {
   });
 
   // Kayıt ol: giriş › Kayıt ol › Sailing › form
-  async function kaydol(p, ad, email) {
+  // Kulüp, "Velora'ya katıl" formundaki aynı satırdan (KulupSec › ClubPick) listeden seçilir; "" = Kulüpsüz devam et
+  async function kulupSec(p, kulup) {
+    await p.locator("#kulup-sec").click({ timeout: 30000 });
+    const kg = p.getByRole("dialog", { name: "Kulüp seçimi" });
+    if (kulup) {
+      await kg.locator("#kulup-ara").fill(kulup);
+      await kg.getByRole("button", { name: new RegExp(kulup) }).first().click();
+    } else await kg.getByRole("button", { name: "Kulüpsüz devam et" }).click();
+    await kg.waitFor({ state: "detached", timeout: 10000 });
+  }
+  async function kaydol(p, ad, email, kulup = "") {
     await p.goto(`${U}/login`, { waitUntil: "domcontentloaded", timeout: 180000 });
     await p.getByRole("link", { name: "Kayıt ol" }).click({ timeout: 180000 }); // ilk derleme uzun sürebilir
     await p.getByRole("button", { name: /Sailing/ }).click({ timeout: 30000 });
     await p.getByLabel("Ad soyad").fill(ad, { timeout: 30000 });
     await p.getByLabel("E-posta").fill(email);
     await p.locator('input[type="password"]').first().fill(SIFRE);
+    await kulupSec(p, kulup);
     await p.getByRole("button", { name: "Hesap oluştur" }).click();
     await p.waitForURL((u) => !/\/(login|register)/.test(u.pathname), { timeout: 60000 });
   }
@@ -161,7 +172,7 @@ try {
   // 1. Admin: kayıt + havale bilgisi
   console.log("\n  1. Velora ana hesabı: havale bilgisi");
   const a = await yeni("admin");
-  await kaydol(a, "Velora Admin", VELORA_ADMIN);
+  await kaydol(a, "Velora Admin", VELORA_ADMIN, "Dikili");
   await ilkAcilis(a, "Dikili");
   await a.goto(`${U}/settings/admin/paketler`, { waitUntil: "domcontentloaded" });
   await a.locator("#paket-iban").fill(IBAN, { timeout: 60000 });
@@ -174,7 +185,7 @@ try {
   // 2. Antrenör kaydı ve ilk açılış
   console.log("\n  2. Yeni antrenör: kayıt ve ilk açılış");
   const p = await yeni("antrenor");
-  await kaydol(p, ANTRENOR.ad, ANTRENOR.email);
+  await kaydol(p, ANTRENOR.ad, ANTRENOR.email, "Foça Yelken");
   ok("Kayıt olunca ana sayfaya girer", new URL(p.url()).pathname === "/", p.url());
 
   // E-posta doğrulama: bağlantıya dokunana kadar uygulama bekler, sunucu sporcu almaz
@@ -198,7 +209,7 @@ try {
   ok("Bağlantıdan sonra 'Doğruladım' ile uygulama açılır", (await dg.count()) === 0);
 
   const sordu = await ilkAcilis(p, "Foça Yelken");
-  ok("Kulüp sorusu gelir, listeden Foça seçilir", sordu);
+  ok("Kulüp kayıt formunda listeden seçilir (Foça), sonra yeniden sorulmaz", !sordu);
   await bekle(p, 2000);
   await p.shot("ana-sayfa");
   const ana = await metin(p);
@@ -210,10 +221,10 @@ try {
   // 3. Ayarlar
   console.log("\n  3. Ayarlar");
   await p.goto(`${U}/settings`, { waitUntil: "domcontentloaded" });
-  await p.getByRole("link", { name: "Paketim" }).waitFor({ timeout: 60000 }).catch(() => {});
+  await p.getByText(/Başlangıç · \d+ \/ \d+/).first().waitFor({ timeout: 60000 }).catch(() => {});
   const ay = await metin(p);
   await p.shot("ayarlar");
-  ok("Ayarlar › Paketim: Ücretsiz · 3 sporcu, 0 / 3", /(Ücretsiz|ÜCRETS[İI]Z) · 3 sporcu/i.test(ay) && /0 \/ 3/.test(ay), ay.slice(0, 200));
+  ok("Ayarlar › Paketim: Başlangıç · 0 / 3", /Başlangıç · 0 \/ 3/i.test(ay), ay.slice(0, 200));
   ok("Uygulamanın harcamaları ve Geliştirici yok", !/Google Gemini/.test(ay) && !/Geliştirici/.test(ay));
 
   // 4. Takvim: plan ekle
@@ -246,10 +257,10 @@ try {
   for (const ad of ["Ayşe Deniz", "Mert Rüzgar", "Ela Yelken"]) if (await ekle(ad).catch(() => false)) eklendi++;
   ok("3 sporcu eklenir", eklendi === 3, eklendi);
   await p.getByRole("button", { name: /Sporcu/ }).first().click();
-  const dolu = p.getByRole("dialog", { name: /3 sporcu hakkın doldu/ });
+  const dolu = p.getByRole("dialog", { name: /Başlangıç paketi doldu/ });
   await dolu.waitFor({ timeout: 10000 }).catch(() => {});
   await p.shot("hak-doldu");
-  ok("4. sporcuda '3 sporcu hakkın doldu' penceresi", (await dolu.count()) > 0 || /3 sporcu hakkın doldu/.test(await metin(p)));
+  ok("4. sporcuda 'Başlangıç paketi doldu' penceresi", (await dolu.count()) > 0 || /Başlangıç paketi doldu/.test(await metin(p)));
   await p.getByRole("button", { name: "Vazgeç" }).last().click().catch(() => {});
 
   const { token, uid } = await idToken(ANTRENOR.email);
@@ -287,7 +298,7 @@ try {
   console.log("\n  7. Paket ve havale");
   await p.goto(`${U}/settings/paket`, { waitUntil: "domcontentloaded" });
   await p.getByRole("radio", { name: /10 sporcu/ }).click({ timeout: 60000 });
-  await p.getByRole("button", { name: "10 sporcuya geç" }).click();
+  await p.getByRole("button", { name: "Paketi yükselt" }).click();
   await p.getByText("Havale bilgisi").waitFor({ timeout: 20000 }).catch(() => {});
   const hv = await metin(p);
   await p.shot("havale");
@@ -312,9 +323,8 @@ try {
   // 9. Antrenör: yeni paket, 4. sporcu
   console.log("\n  9. Paket açıldı");
   await p.goto(`${U}/settings`, { waitUntil: "domcontentloaded" });
-  await p.getByRole("link", { name: "Paketim" }).waitFor({ timeout: 60000 }).catch(() => {});
-  await bekle(p, 1500);
-  ok("Ayarlar › Paketim: 10 sporcu, 3 / 10, 7 hak", /10 sporcu/i.test(await metin(p)) && /3 \/ 10/.test(await metin(p)) && /7 hak kaldı/.test(await metin(p)));
+  await p.getByText(/3 \/ 10/).first().waitFor({ timeout: 60000 }).catch(() => {});
+  ok("Ayarlar › Paketim: 3 / 10", /3 \/ 10/.test(await metin(p)));
   await p.goto(`${U}/athletes`, { waitUntil: "domcontentloaded" });
   await p.getByText("Ela Yelken").waitFor({ timeout: 60000 }).catch(() => {});
   await bekle(p, 3000); // profil (paket) güncellensin
@@ -362,10 +372,19 @@ try {
     f.ad.value = "Selin Rüzgar";
     f.tel.value = "532 765 43 21";
     f.mail.value = "selin@ornek.com";
-    f.kulup.value = "Didim Yelken, Aydın";
     [...f.querySelectorAll(".rl button")].find((b) => b.textContent.trim() === "Kulüp")?.click();
-    f.requestSubmit();
   });
+  // Kulüp uygulamadaki aynı listeden seçilir (yazı yetmez)
+  // (form son slaytta, ekranda görünmeyebilir: tarayıcıda doğrudan)
+  await t.evaluate(() => {
+    const i = document.querySelector("#j-kl");
+    i.value = "Didim";
+    i.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await t.waitForFunction(() => [...document.querySelectorAll("#j-kll button[data-id]")].some((b) => /Didim/i.test(b.textContent)), null, { timeout: 20000 }).catch(() => {});
+  await t.evaluate(() => [...document.querySelectorAll("#j-kll button[data-id]")].find((b) => /Didim/i.test(b.textContent))?.click());
+  ok("Tanıtım › Kulüp listeden seçilir", /Didim/i.test(await t.locator("#j-kl").inputValue()));
+  await t.evaluate(() => document.querySelector(".jn form").requestSubmit());
   await t.getByText("Başvurun alındı").waitFor({ timeout: 20000, state: "attached" }).catch(() => {});
   ok("Tanıtım › Başvur › 'Başvurun alındı'", /Başvurun alındı/.test(await t.content()));
   await t.context().close();
@@ -373,7 +392,23 @@ try {
   await a.getByText("Selin Rüzgar").first().waitFor({ timeout: 60000 }).catch(() => {});
   await a.shot("basvurular");
   const bm = await metin(a);
-  ok("Admin › Başvurular'da başvuru görünür (ad, kulüp)", /Selin Rüzgar/.test(bm) && /Didim Yelken/.test(bm), bm.slice(0, 300));
+  ok("Admin › Başvurular'da başvuru görünür (ad, kulüp)", /Selin Rüzgar/.test(bm) && /Didim/.test(bm), bm.slice(0, 300));
+
+  // Başvurudan hesap aç (2026-12-07): kullanıcı adı = e-posta, şifre üretilir ve Admin'de görünür; kişi onunla girer
+  if (!(await a.getByRole("button", { name: "Hesabı aç" }).count())) await a.getByText("Selin Rüzgar").first().click().catch(() => {});
+  await a.getByRole("button", { name: "Hesabı aç" }).first().click({ timeout: 30000 });
+  await a.getByRole("dialog").getByRole("button", { name: "Hesabı aç" }).click({ timeout: 20000 });
+  await a.getByRole("button", { name: "Giriş bilgilerini kopyala" }).waitFor({ timeout: 180000 }).catch(() => {}); // ilk istekte sayfa derlenir
+  await a.shot("basvuru-hesap");
+  const hmB = await metin(a);
+  const sifreB = (hmB.match(/Şifre ([A-Z][a-z]{4}-\d{4})/) || [])[1];
+  ok("Başvuru › Hesabı aç: kullanıcı adı ve şifre görünür", /selin@ornek\.com/.test(hmB) && !!sifreB, hmB.slice(0, 300));
+  if (sifreB) {
+    const s2 = await yeni("selin");
+    await girisYap(s2, "selin@ornek.com", sifreB).catch(() => {});
+    ok("Açılan hesapla giriş yapılır", !new URL(s2.url()).pathname.startsWith("/login"), s2.url());
+    await s2.context().close();
+  }
 
   // Admin › Açılış: işaret kaydedilir, sayfa yenilenince durur
   await a.goto(`${U}/settings/admin`, { waitUntil: "domcontentloaded" });

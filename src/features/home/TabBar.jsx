@@ -26,6 +26,8 @@ import { tabsOf } from "@/lib/hesapGorunum";
 import { miniText, pullAction } from "@/lib/miniOrb";
 import { ringOf } from "@/lib/assistRing";
 import { SideNav, useWide } from "./SideNav";
+import { useT } from "@/features/i18n/LangProvider";
+import { t as tr } from "@/lib/i18n";
 
 const HOLD_MS = 450; // basılı tutma: yazarak sor (bas-konuş olmayan küçük küreler)
 export const CHECK_MS = 1500; // iş bitince küredeki yeşil ✓ bu kadar görünür, sonra asistan düğmesi geri gelir
@@ -254,18 +256,64 @@ export function VoiceLight({ onTap, onHold, onPress, onRelease, state, size = "s
   );
 }
 
+// KONUŞ DÜĞMESİ (Seyhun 2026-12-06 alt çubuk örnek C): çubuğun sağında ses çubuklu "Konuş" kapsülü; yukarı taşan küre yerine.
+// Davranış VoiceLight ile aynı (dokun konuş, dinlerken dokun gönder, iş sürerken dokun durdur, basılı tut yaz); durum yazıyla da görünür.
+const TALK_TEXT = { idle: "Konuş", listening: "Gönder", busy: "Durdur", speaking: "Sus" };
+export function TalkPill({ onTap, onHold, onPress, onRelease, state = "idle", className = "" }) {
+  const T = useT();
+  const t = useRef(null);
+  const held = useRef(false);
+  const ptt = usePress(onPress, onRelease, state, onHold);
+  const down = () => {
+    held.current = false;
+    if (!onHold) return;
+    t.current = setTimeout(() => {
+      held.current = true;
+      navigator.vibrate?.(12);
+      onHold();
+    }, HOLD_MS);
+  };
+  const up = () => clearTimeout(t.current);
+  return (
+    <button
+      type="button"
+      data-orb=""
+      data-state={state}
+      {...(ptt || {
+        onPointerDown: down,
+        onPointerUp: up,
+        onPointerLeave: up,
+        onContextMenu: (e) => e.preventDefault(),
+        onClick: () => !held.current && onTap?.(),
+      })}
+      aria-label={T(ptt ? PTT_LABEL[state] || PTT_LABEL.idle : LIGHT_LABEL[state] || LIGHT_LABEL.idle)}
+      className={`atalk ${className} select-none [-webkit-touch-callout:none]`}
+    >
+      <span className="atalk-bars" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      {T(TALK_TEXT[state] || TALK_TEXT.idle)}
+    </button>
+  );
+}
+
 function NavTab({ href, icon, label, active, badge }) {
+  const T = useT();
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`relative flex h-full min-w-0 touch-manipulation flex-col items-center justify-center gap-1 transition active:scale-95 ${active ? "text-acc" : "text-mut"}`}
+      aria-label={T(label)}
+      className={`atab relative flex h-full min-w-0 touch-manipulation flex-col items-center justify-center transition active:scale-95 ${active ? "text-acc" : "text-mut"}`}
     >
+      {/* Alt çubuk C (Seyhun 2026-12-06): yalnız simge, seçili sekmenin altında kısa yeşil çizgi (globals .atab) */}
       <span className="relative flex">
         <Icon name={icon} className="size-6" />
         {badge > 0 && <span className="absolute -right-2.5 -top-1.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-rec px-1 text-[0.625rem] font-bold tabular-nums text-white ring-2 ring-[var(--card)]">{badge > 99 ? "99+" : badge}</span>}
       </span>
-      <span className={`text-[0.6875rem] ${active ? "font-bold" : "font-medium"}`}>{label}</span>
     </Link>
   );
 }
@@ -925,8 +973,8 @@ function Dome({ noAi = false, tabs = [], bar, slim, rec, active, leaving = false
           </div>
           </div>
         ) : (
-          // Boşta: alt sekme çubuğu, sağ uçta büyük asistan küresi (çubuktan yukarı taşar, pt-9 payı kesilmesin diye; üstündeki saydam pay dokunuş almaz)
-          <div className={`atabbar-wrap ${noAi ? "" : "pt-9"} ${rise ? "atab-up" : ""}`}>
+          // Boşta: alt sekme çubuğu (yalnız simgeler), sağ uçta "Konuş" kapsülü (örnek C, 2026-12-06)
+          <div className={`atabbar-wrap ${rise ? "atab-up" : ""}`}>
             <nav aria-label="Sekmeler" className="atabbar relative pb-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
               {/* Sporcu tarafında asistan düğmesi yok, dört sekme (Seyhun: "sporcu sesli asistanı kullanmayacak", 2026-10-13) */}
               {/* Bas-konuş (Seyhun 2026-10-25 "A · Çubuğun sağ ucunda"): dört sekme solda, büyük küre sağ uçta, baş parmağın altında */}
@@ -938,11 +986,9 @@ function Dome({ noAi = false, tabs = [], bar, slim, rec, active, leaving = false
                   ))}
                 </div>
                 {!noAi && (
-                  <div data-ptt="" className="relative w-[6rem] shrink-0">
-                    <span className="acenter absolute -top-7 right-2.5 rounded-full p-1">
-                      {/* Küçülen asistan bu küreyi kullanır: rengi o anki durum (ikinci küre yok) */}
-                      <VoiceLight state={small ? state : "idle"} onPress={press} onRelease={release} onHold={typeNow} size="size-[4.75rem]" />
-                    </span>
+                  <div data-ptt="" className="relative flex shrink-0 items-center pl-1 pr-3">
+                    {/* Küçülen asistan bu düğmeyi kullanır: yazısı ve rengi o anki durum (ikinci düğme yok) */}
+                    <TalkPill state={small ? state : "idle"} onPress={press} onRelease={release} onHold={typeNow} />
                   </div>
                 )}
               </div>
@@ -1170,7 +1216,7 @@ export function TabBar({ cfg, bar, slim = false, rec = false, sideNav = false })
                 <button type="button" onClick={typeNow} aria-label="Yazarak sor" data-press className="skb grid size-12 shrink-0 place-items-center rounded-full text-white active:scale-95">
                   <Icon name="keyboard" className="size-5" />
                 </button>
-                <VoiceLight state={open && mini ? state : "idle"} onTap={talk} onHold={typeNow} size="size-12" compact />
+                <TalkPill state={open && mini ? state : "idle"} onTap={talk} onHold={typeNow} />
               </>
             )
           }
@@ -1180,7 +1226,7 @@ export function TabBar({ cfg, bar, slim = false, rec = false, sideNav = false })
         <div className="space-y-4">
           {sections.map(([title, list]) => (
             <section key={title}>
-              <h3 className="mb-1.5 px-1 text-[0.75rem] font-semibold uppercase tracking-wide text-mut">{title}</h3>
+              <h3 className="mb-1.5 px-1 text-[0.75rem] font-semibold uppercase tracking-wide text-mut">{tr(title)}</h3>
               <div className="grid grid-cols-2 gap-2">
                 {list.map(([icon, label, desc, onClick, hi]) => (
                   <button
@@ -1193,8 +1239,8 @@ export function TabBar({ cfg, bar, slim = false, rec = false, sideNav = false })
                       <Icon name={icon} className="size-5" />
                     </span>
                     <span className="min-w-0">
-                      <b className="block truncate text-[0.9375rem] font-semibold">{label}</b>
-                      <small className="block truncate text-[0.75rem] text-mut">{desc}</small>
+                      <b className="block truncate text-[0.9375rem] font-semibold">{tr(label)}</b>
+                      <small className="block truncate text-[0.75rem] text-mut">{tr(desc)}</small>
                     </span>
                   </button>
                 ))}

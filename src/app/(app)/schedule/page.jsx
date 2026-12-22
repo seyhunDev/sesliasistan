@@ -16,6 +16,8 @@ import { weekdayOf } from "@/lib/agenda";
 import { compressImage } from "@/lib/image";
 import { cap, todayStr } from "@/lib/utils/format";
 import { Loader } from "@/components/ui/Loader";
+import { t as tr, locale } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 const DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 const SHORT = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
@@ -28,6 +30,7 @@ const span = (l) => (l.end ? `${l.start}–${l.end}` : l.start);
 // Yeni tasarım (2026-11-03): lacivert üstte ad, ⋯ (Fotoğraftan, Tüm programı sil), "+ Ders", bugünün şu anki/sıradaki dersi büyük ve Pzt–Paz gün düğmeleri;
 // altta seçili günün dersleri tek liste.
 export default function SchedulePage() {
+  useT();
   const { lessons, saveLessons, updateLesson, clearLessons, removeWithUndo, myUid } = useData();
   const toast = useToast();
   const [day, setDay] = useState(() => weekdayOf(todayStr()));
@@ -44,7 +47,7 @@ export default function SchedulePage() {
     setBusy(kind);
     try {
       const r = await askSchedule({ ...payload, current: mine.map(({ title, day: d, start, end, place, teacher }) => ({ title, day: d, start, end, place, teacher })) });
-      if (!r.lessons.length) toast(r.message || "Ders bulamadım");
+      if (!r.lessons.length) toast(r.message || tr("Ders bulamadım"));
       else setPreview(r);
     } catch (e) {
       toast(e.message);
@@ -72,7 +75,7 @@ export default function SchedulePage() {
       const img = await compressImage(file, 1800, 0.8); // tablo yazıları okunabilsin
       run({ image: img.base64, mimeType: img.mimeType }, "photo");
     } catch (err) {
-      toast(err.message || "Fotoğraf açılamadı");
+      toast(err.message || tr("Fotoğraf açılamadı"));
     }
   }
 
@@ -99,45 +102,45 @@ export default function SchedulePage() {
   const live = (l) => day === today && l.start <= nowHM && (l.end || l.start) > nowHM;
   useDock({
     create: [
-      ["plus", "Ders ekle", "Tek tek gir", newLesson],
-      ["camera", "Fotoğraftan", "Programın fotoğrafı", pickPhoto],
-      ...(mine.length ? [["trash", "Tüm programı sil", "Bütün dersleri kaldır", () => setAskClear(true)]] : []),
+      ["plus", tr("Ders ekle"), tr("Tek tek gir"), newLesson],
+      ["camera", tr("Fotoğraftan"), tr("Programın fotoğrafı"), pickPhoto],
+      ...(mine.length ? [["trash", tr("Tüm programı sil"), tr("Bütün dersleri kaldır"), () => setAskClear(true)]] : []),
     ],
   });
 
   const show = cur || nxt;
   return (
-    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPhoto} />
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Ders programı">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Ders programı")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Ders programı</h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{lessons.length ? `Haftada ${lessons.length} ders` : "Ders yok"}</p>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Ders programı")}</h1>
+            <p className="truncate text-[0.8125rem] text-white/65">{lessons.length ? tr("Haftada {n} ders", { n: lessons.length }) : tr("Ders yok")}</p>
           </div>
-          <button type="button" onClick={() => setMore(true)} aria-label="Diğer" data-press className="btn btn-round size-10">
+          <button type="button" onClick={() => setMore(true)} aria-label={tr("Diğer")} data-press className="btn btn-round size-10">
             <Icon name="more" className="size-5" />
           </button>
           <button type="button" onClick={newLesson} data-press className="btn btn-primary btn-sm shrink-0 gap-1">
             <Icon name="plus" className="size-4" />
-            Ders
+            {tr("Ders")}
           </button>
         </header>
 
         {/* Bugün: şu anki ya da sıradaki ders (dokununca açılır) */}
         <div className="mt-5">
-          <small className="text-[0.75rem] font-bold tracking-[.06em] text-white/60">{`BUGÜN · ${SHORT[today - 1].toLocaleUpperCase("tr-TR")}`}</small>
+          <small className="text-[0.75rem] font-bold tracking-[.06em] text-white/60">{`${tr("BUGÜN")} · ${tr(SHORT[today - 1]).toLocaleUpperCase(locale())}`}</small>
           {show ? (
             <button type="button" onClick={() => setEdit(show)} className="mt-0.5 flex w-full items-center gap-3 text-left active:opacity-80">
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-[1.625rem] font-bold leading-tight tracking-[-.02em]">{show.title}</b>
                 <small className="block truncate text-[0.875rem] text-white/75">{[span(show), show.place, show.teacher].filter(Boolean).join(" · ")}</small>
               </span>
-              <span className="shrink-0 rounded-full bg-white px-2 py-px text-[0.6875rem] font-extrabold text-deep">{cur ? "ŞU AN" : "SIRADAKİ"}</span>
+              <span className="shrink-0 rounded-full bg-white px-2 py-px text-[0.6875rem] font-extrabold text-deep">{cur ? tr("ŞU AN") : tr("SIRADAKİ")}</span>
             </button>
           ) : (
-            <b className="mt-0.5 block truncate text-[1.625rem] font-bold leading-tight tracking-[-.02em]">{todays.length ? "Dersler bitti" : "Ders yok"}</b>
+            <b className="mt-0.5 block truncate text-[1.625rem] font-bold leading-tight tracking-[-.02em]">{todays.length ? tr("Dersler bitti") : tr("Ders yok")}</b>
           )}
         </div>
 
@@ -152,11 +155,11 @@ export default function SchedulePage() {
                 type="button"
                 onClick={() => setDay(i + 1)}
                 aria-pressed={on}
-                aria-label={`${DAYS[i]}: ${counts[i]} ders`}
+                aria-label={`${tr(DAYS[i])}: ${tr("{n} ders", { n: counts[i] })}`}
                 data-press
                 className={`raised flex flex-col items-center gap-0.5 rounded-xl border py-2 ${on ? (isToday ? "act-main" : "ck-sel") : isToday ? "ck-tout" : ""}`}
               >
-                <span className="text-[0.75rem] font-semibold">{s}</span>
+                <span className="text-[0.75rem] font-semibold">{tr(s)}</span>
                 <span className="text-[0.9375rem] font-bold tabular-nums">{counts[i] || "–"}</span>
               </button>
             );
@@ -169,12 +172,12 @@ export default function SchedulePage() {
           <RowList>
             <div className="flex min-h-[3.5rem] items-center gap-3 py-2.5 text-[0.875rem] font-semibold text-mut">
               <Loader size="sm" />
-              {busy === "photo" ? "Fotoğraf okunuyor…" : "Program hazırlanıyor…"}
+              {busy === "photo" ? tr("Fotoğraf okunuyor…") : tr("Program hazırlanıyor…")}
             </div>
           </RowList>
         ) : list.length ? (
           <section>
-            <ListHead title={`${DAYS[day - 1]}${day === today ? " · Bugün" : ""}`} count={list.length} />
+            <ListHead title={`${tr(DAYS[day - 1])}${day === today ? ` · ${tr("Bugün")}` : ""}`} count={list.length} />
             <RowList>
               {list.map((l) => (
                 <button key={l.id} type="button" onClick={() => setEdit(l)} data-press="row" className="flex min-h-[3.5rem] w-full items-center gap-3 border-t border-line py-2.5 text-left first:border-t-0">
@@ -186,13 +189,13 @@ export default function SchedulePage() {
                     <b className="block truncate text-[0.9375rem] font-semibold">{l.title}</b>
                     {(l.place || l.teacher) && <small className="block truncate text-[0.8125rem] text-mut">{[l.place, l.teacher].filter(Boolean).join(" · ")}</small>}
                   </span>
-                  {live(l) ? <span className="shrink-0 rounded-full bg-accbg px-2 py-0.5 text-[0.75rem] font-semibold text-acc">Şu an</span> : <Icon name="chev" className="size-4 shrink-0 text-mut" />}
+                  {live(l) ? <span className="shrink-0 rounded-full bg-accbg px-2 py-0.5 text-[0.75rem] font-semibold text-acc">{tr("Şu an")}</span> : <Icon name="chev" className="size-4 shrink-0 text-mut" />}
                 </button>
               ))}
             </RowList>
           </section>
         ) : lessons.length ? (
-          <Empty icon="book" title={`${DAYS[day - 1]} ders yok`} />
+          <Empty icon="book" title={tr("{n} ders yok", { n: tr(DAYS[day - 1]) })} />
         ) : (
           /* Hiç ders yok: iki yol (sesle ekleme ana asistanla, sayfada ayrı giriş yok) */
           <section>
@@ -212,7 +215,7 @@ export default function SchedulePage() {
         </RowList>
         {mine.length > 0 && !busy && (
           <button type="button" onClick={() => (setMore(false), setAskClear(true))} data-press className="btn btn-danger mt-3 w-full">
-            Tüm programı sil
+            {tr("Tüm programı sil")}
           </button>
         )}
       </Sheet>
@@ -224,7 +227,7 @@ export default function SchedulePage() {
           onSave={(l, days) => {
             if (edit.id) updateLesson(edit.id, l);
             else saveLessons(days.map((d) => ({ ...l, day: d })));
-            toast(edit.id ? "Ders güncellendi" : days.length > 1 ? `${days.length} güne eklendi` : "Ders eklendi");
+            toast(edit.id ? tr("Ders güncellendi") : days.length > 1 ? tr("{n} güne eklendi", { n: days.length }) : tr("Ders eklendi"));
             setEdit(null);
           }}
           onDelete={
@@ -242,7 +245,7 @@ export default function SchedulePage() {
         <p className="text-[0.9375rem] text-mut">Haftalık programındaki {mine.length} dersin hepsi silinecek. Hemen ardından “Geri al” diyebilirsin.</p>
         <div className="flex gap-2.5 pb-2 pt-4">
           <button type="button" onClick={() => setAskClear(false)} data-press className="btn btn-secondary flex-1">
-            Vazgeç
+            {tr("Vazgeç")}
           </button>
           <button
             type="button"
@@ -252,7 +255,7 @@ export default function SchedulePage() {
             }}
             data-press className="btn btn-danger flex-1"
           >
-            Hepsini sil
+            {tr("Hepsini sil")}
           </button>
         </div>
       </Sheet>
@@ -265,7 +268,7 @@ export default function SchedulePage() {
             onClose={() => setPreview(null)}
             onSave={(list, replace) => {
               const n = saveLessons(list, { replace });
-              toast(`${n} ders kaydedildi`);
+              toast(tr("{n} ders kaydedildi", { n: n }));
               setPreview(null);
             }}
           />
@@ -288,11 +291,11 @@ function LessonSheet({ lesson, onClose, onSave, onDelete }) {
     onSave({ title, start: f.start, end: f.end && f.end > f.start ? f.end : "", place: f.place.trim(), teacher: f.teacher.trim(), ...(isNew ? {} : { day: f.day }) }, isNew ? days : [f.day]);
   }
   return (
-    <Sheet open onClose={onClose} title={isNew ? "Ders ekle" : "Ders"}>
+    <Sheet open onClose={onClose} title={isNew ? tr("Ders ekle") : tr("Ders")}>
       <div className="space-y-3.5 pb-2">
-        <input value={f.title} onChange={(e) => set({ title: e.target.value })} placeholder="Ders adı, ör. Matematik" autoCapitalize="words" className={field} autoFocus={isNew} />
+        <input value={f.title} onChange={(e) => set({ title: e.target.value })} placeholder={tr("Ders adı, ör. Matematik")} autoCapitalize="words" className={field} autoFocus={isNew} />
         <div>
-          <label className="mb-1.5 block text-[0.8125rem] font-medium text-mut">{isNew ? "Günler (birden çok seçebilirsin)" : "Gün"}</label>
+          <label className="mb-1.5 block text-[0.8125rem] font-medium text-mut">{isNew ? tr("Günler (birden çok seçebilirsin)") : tr("Gün")}</label>
           <div className="grid grid-cols-7 gap-1">
             {SHORT.map((s, i) => {
               const d = i + 1;
@@ -304,7 +307,7 @@ function LessonSheet({ lesson, onClose, onSave, onDelete }) {
                   onClick={() => (isNew ? setDays((x) => (x.includes(d) ? (x.length > 1 ? x.filter((y) => y !== d) : x) : [...x, d].sort())) : set({ day: d }))}
                   className={`rounded-xl py-2 text-[0.8125rem] font-medium transition active:scale-95 ${on ? "bg-acc text-white" : "bg-bg text-fg"}`}
                 >
-                  {s}
+                  {tr(s)}
                 </button>
               );
             })}
@@ -312,26 +315,26 @@ function LessonSheet({ lesson, onClose, onSave, onDelete }) {
         </div>
         <div className="flex items-center gap-2">
           <label className="flex-1">
-            <span className="mb-1.5 block text-[0.8125rem] font-medium text-mut">Başlangıç</span>
+            <span className="mb-1.5 block text-[0.8125rem] font-medium text-mut">{tr("Başlangıç")}</span>
             <input type="time" value={f.start} onChange={(e) => set({ start: e.target.value })} className={`${field} tabular-nums`} />
           </label>
           <label className="flex-1">
-            <span className="mb-1.5 block text-[0.8125rem] font-medium text-mut">Bitiş</span>
+            <span className="mb-1.5 block text-[0.8125rem] font-medium text-mut">{tr("Bitiş")}</span>
             <input type="time" value={f.end} onChange={(e) => set({ end: e.target.value })} className={`${field} tabular-nums`} />
           </label>
         </div>
         <div className="flex gap-2">
-          <input value={f.place} onChange={(e) => set({ place: e.target.value })} placeholder="Derslik" className={field} />
-          <input value={f.teacher} onChange={(e) => set({ teacher: e.target.value })} placeholder="Öğretmen" autoCapitalize="words" className={field} />
+          <input value={f.place} onChange={(e) => set({ place: e.target.value })} placeholder={tr("Derslik")} className={field} />
+          <input value={f.teacher} onChange={(e) => set({ teacher: e.target.value })} placeholder={tr("Öğretmen")} autoCapitalize="words" className={field} />
         </div>
         <div className="flex gap-2.5 pt-1">
           {onDelete && (
             <button type="button" onClick={onDelete} data-press className="btn btn-danger flex-1">
-              Sil
+              {tr("Sil")}
             </button>
           )}
           <button type="button" onClick={save} disabled={!String(f.title || "").trim() || !f.start} data-press className="btn btn-primary flex-[1.6]">
-            Kaydet
+            {tr("Kaydet")}
           </button>
         </div>
       </div>
@@ -347,8 +350,8 @@ function Preview({ data, hasOld, onClose, onSave }) {
   return (
     <>
       <header className="flex shrink-0 items-center justify-between px-5 py-3">
-        <h2 className="text-xl font-bold tracking-tight">Önizleme</h2>
-        <button onClick={onClose} aria-label="Kapat" data-press className="btn btn-round btn-sm text-mut">
+        <h2 className="text-xl font-bold tracking-tight">{tr("Önizleme")}</h2>
+        <button onClick={onClose} aria-label={tr("Kapat")} data-press className="btn btn-round btn-sm text-mut">
           <Icon name="x" className="size-[1.125rem]" />
         </button>
       </header>
@@ -359,7 +362,7 @@ function Preview({ data, hasOld, onClose, onSave }) {
         </div>
         {byDay.map((g) => (
           <section key={g.name} className="mt-5">
-            <h3 className="px-1 text-[0.8125rem] font-semibold text-mut">{g.name}</h3>
+            <h3 className="px-1 text-[0.8125rem] font-semibold text-mut">{tr(g.name)}</h3>
             <ul className="mt-1.5 divide-y divide-line overflow-hidden rounded-2xl bg-card shadow-[0_1px_3px_rgba(38,40,44,.05)]">
               {g.items.map((l) => (
                 <li key={l._k} className="flex items-center gap-3 px-4 py-2.5">
@@ -368,7 +371,7 @@ function Preview({ data, hasOld, onClose, onSave }) {
                     <b className="block truncate text-[0.9375rem] font-medium">{l.title}</b>
                     {(l.place || l.teacher) && <small className="block truncate text-[0.8125rem] text-mut">{[l.place, l.teacher].filter(Boolean).join(" · ")}</small>}
                   </span>
-                  <button onClick={() => setList((x) => x.filter((y) => y._k !== l._k))} aria-label="Çıkar" data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
+                  <button onClick={() => setList((x) => x.filter((y) => y._k !== l._k))} aria-label={tr("Çıkar")} data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
                     <Icon name="x" className="size-4" />
                   </button>
                 </li>
@@ -379,8 +382,8 @@ function Preview({ data, hasOld, onClose, onSave }) {
         {hasOld && (
           <label className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3 text-[0.875rem]">
             <span>
-              <b className="block font-medium">Eski programı değiştir</b>
-              <small className="text-mut">Kapalıysa bu dersler mevcut programa eklenir</small>
+              <b className="block font-medium">{tr("Eski programı değiştir")}</b>
+              <small className="text-mut">{tr("Kapalıysa bu dersler mevcut programa eklenir")}</small>
             </span>
             <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} className="size-5 accent-[var(--acc)]" />
           </label>

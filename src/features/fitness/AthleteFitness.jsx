@@ -18,10 +18,11 @@ import { UzmanIstek } from "./UzmanIstek";
 import { uzmanSurer } from "@/lib/fitness/uzmanIstek";
 import { liveHead } from "@/features/liveScreen/fonts";
 import "./athleteFit.css";
+import { t as tr, locale } from "@/lib/i18n";
 
-const kisaGun = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
-const shortDay = (d) => new Date(`${d}T12:00`).toLocaleDateString("tr-TR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
-const durText = (m) => (!m ? "" : m >= 60 ? `${Math.round((m / 60) * 10) / 10} sa` : `${m} dk`);
+const kisaGun = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
+const shortDay = (d) => new Date(`${d}T12:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
+const durText = (m) => (!m ? "" : m >= 60 ? tr("{n} sa", { n: Math.round((m / 60) * 10) / 10 }) : tr("{n} dk", { n: m }));
 
 // Sporcunun Fitness sayfası (salt okunur). Tasarım "A · Enerji" (Seyhun 2026-11-29, örnek artifact VKJuemi6R5wg73rkUrQpnk):
 // koyu zemin, bugünün antrenmanı turuncu-pembe dev kartta, beyaz büyük Başla; altında 7 gün yuvarlağı, bugünün hareketleri fotoğraflı
@@ -35,12 +36,13 @@ function WeekDots({ days, today, onOpen }) {
   const mon = addDays(today, 1 - dowOf(today));
   return (
     <div className="af-wk">
-      {DOW.map((dn, i) => {
+      {DOW.map((dn0, i) => {
+        const dn = tr(dn0);
         const date = addDays(mon, i);
         const d = days.find((x) => x.date === date);
         const st = d ? (date === today && d.st !== "done" && d.st !== "skip" ? "today" : d.st) : "none";
         return (
-          <button key={date} type="button" disabled={!d} data-st={st} data-now={date === today ? "1" : undefined} aria-label={d ? `${dn} ${d.name} · ${STATUS[d.st]}` : dn} onClick={() => d && onOpen(d)}>
+          <button key={date} type="button" disabled={!d} data-st={st} data-now={date === today ? "1" : undefined} aria-label={d ? `${dn} ${d.name} · ${tr(STATUS[d.st])}` : dn} onClick={() => d && onOpen(d)}>
             <em>{!d ? "·" : d.st === "done" ? <Icon name="check" className="size-4 [stroke-width:3.2]" /> : d.st === "missed" ? "✕" : d.st === "skip" ? "–" : +date.slice(8)}</em>
             <small>{dn}</small>
           </button>
@@ -74,33 +76,33 @@ export function AthleteFitness() {
   const next = !plan && mine.find((p) => p.date > today);
   const sub = !plan
     ? next
-      ? `Sıradaki: ${shortDay(next.date)}`
+      ? tr("Sıradaki: {n}", { n: shortDay(next.date) })
       : ""
     : st === "done"
-      ? ["Yaptın", plan.fit?.res?.min && `${plan.fit.res.min} dk`].filter(Boolean).join(" · ")
+      ? [tr("Yaptın"), plan.fit?.res?.min && tr("{n} dk", { n: plan.fit.res.min })].filter(Boolean).join(" · ")
       : st === "skip"
-        ? "Atladın"
-        : [items.length && `${items.length} hareket`, sets && `${sets} set`, durText(plan.durationMin)].filter(Boolean).join(" · ");
-  const key = !plan ? "BUGÜN" : st === "done" ? "YAPILDI" : st === "skip" ? "ATLANDI" : `BUGÜN${plan.time ? ` · ${plan.time.slice(0, 5)}` : ""}`;
+        ? tr("Atladın")
+        : [items.length && tr("{n} hareket", { n: items.length }), sets && tr("{n} set", { n: sets }), durText(plan.durationMin)].filter(Boolean).join(" · ");
+  const key = !plan ? tr("BUGÜN") : st === "done" ? tr("YAPILDI") : st === "skip" ? tr("ATLANDI") : `${tr("BUGÜN")}${plan.time ? ` · ${plan.time.slice(0, 5)}` : ""}`;
   const uz = uzmanSurer(profile.fitUzman, today);
 
   return (
-    <main data-theme="dark" className={`navy fit-dark af ${liveHead.variable} relative mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]`}>
+    <main data-theme="dark" className={`navy fit-dark af dz dzp ${liveHead.variable} relative mx-auto min-h-dvh max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]`}>
       <div className="flex items-center gap-2.5 pb-4 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <BackButton href="/" className="-my-0.5 touch-manipulation" />
-        <h1 className="af-c min-w-0 flex-1 truncate text-[2rem]">Fitness</h1>
+        <h1 className="af-c min-w-0 flex-1 truncate text-[2rem]">{tr("Fitness")}</h1>
       </div>
 
       {!mine.length ? (
         <section className="af-hero af-rest">
           {/* Program yoksa yalnız bu yazı (Seyhun 2026-11-29); antrenör/uzman program atayınca aşağıdaki görünüm gelir */}
-          <b className="af-c af-nm">Henüz bir program eklenmemiş</b>
+          <b className="af-c af-nm">{tr("Henüz bir program eklenmemiş")}</b>
         </section>
       ) : (
         <>
-          <section className={`af-hero ${plan ? "" : "af-rest"}`} aria-label="Bugünün antrenmanı">
+          <section className={`af-hero ${plan ? "" : "af-rest"}`} aria-label={tr("Bugünün antrenmanı")}>
             <small className="af-k">{key}</small>
-            <b className="af-c af-nm">{plan ? plan.fit?.name || plan.title : "Dinlenme günü"}</b>
+            <b className="af-c af-nm">{plan ? plan.fit?.name || plan.title : tr("Dinlenme günü")}</b>
             {sub && <p className="af-sb">{sub}</p>}
             {plan && (
               <button
@@ -114,7 +116,7 @@ export function AthleteFitness() {
                 }}
               >
                 {!fin && <i aria-hidden="true" />}
-                {fin ? "Sonucu aç" : began(plan) ? "Devam et" : "Başla"}
+                {fin ? tr("Sonucu aç") : began(plan) ? tr("Devam et") : tr("Başla")}
               </button>
             )}
           </section>
@@ -124,7 +126,7 @@ export function AthleteFitness() {
           {plan && !fin && items.length > 0 && (
             <section className="mt-6">
               <div className="af-lh">
-                <b className="af-c">Bugünkü hareketler</b>
+                <b className="af-c">{tr("Bugünkü hareketler")}</b>
                 <span>{items.length}</span>
               </div>
               <div className="af-cards">
@@ -136,7 +138,7 @@ export function AthleteFitness() {
                       <span className="af-n">{i + 1}</span>
                     </span>
                     <b>{it.name}</b>
-                    <s>{itemLine(it)}</s>
+                    <s>{itemLine(it, tr)}</s>
                   </button>
                 ))}
               </div>
@@ -145,18 +147,18 @@ export function AthleteFitness() {
 
           <div className="af-tl">
             <button type="button" data-press aria-expanded={more} onClick={() => setMore(!more)}>
-              <b>Gelişimim</b>
-              <span>{month.done ? `Bu ay ${month.done} antrenman` : upcoming.length ? `Sıradaki ${upcoming.length}` : "Geçmiş"}</span>
+              <b>{tr("Gelişimim")}</b>
+              <span>{month.done ? tr("Bu ay {n} antrenman", { n: month.done }) : upcoming.length ? tr("Sıradaki {n}", { n: upcoming.length }) : tr("Geçmiş")}</span>
             </button>
             {uz ? (
               <div>
                 <b className="truncate">{profile.fitUzman.ad}</b>
-                <span>{`Uzmanın${profile.fitUzman.bit ? ` · ${kisaGun(profile.fitUzman.bit)}` : ""}`}</span>
+                <span>{`${tr("Uzmanın")}${profile.fitUzman.bit ? ` · ${kisaGun(profile.fitUzman.bit)}` : ""}`}</span>
               </div>
             ) : (
               <button type="button" data-press onClick={() => setUzman(true)}>
-                <b>Uzmanla çalış</b>
-                <span>Program iste</span>
+                <b>{tr("Uzmanla çalış")}</b>
+                <span>{tr("Program iste")}</span>
               </button>
             )}
           </div>
@@ -166,7 +168,7 @@ export function AthleteFitness() {
               {upcoming.length > 0 && (
                 <RowList>
                   {upcoming.map((p) => (
-                    <Row key={p.id} onClick={() => open(p)} title={p.fit?.name || p.title} sub={[p.date === today ? STATUS[statusOf(p, today)] : shortDay(p.date), p.time].filter(Boolean).join(" · ")} />
+                    <Row key={p.id} onClick={() => open(p)} title={p.fit?.name || p.title} sub={[p.date === today ? tr(STATUS[statusOf(p, today)]) : shortDay(p.date), p.time].filter(Boolean).join(" · ")} />
                   ))}
                 </RowList>
               )}
@@ -187,12 +189,12 @@ export function AthleteFitness() {
           {uz ? (
             <div>
               <b className="truncate">{profile.fitUzman.ad}</b>
-              <span>Uzmanın</span>
+              <span>{tr("Uzmanın")}</span>
             </div>
           ) : (
             <button type="button" data-press onClick={() => setUzman(true)}>
-              <b>Uzmanla çalış</b>
-              <span>Program iste</span>
+              <b>{tr("Uzmanla çalış")}</b>
+              <span>{tr("Program iste")}</span>
             </button>
           )}
         </div>

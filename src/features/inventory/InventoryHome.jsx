@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/ToastProvider";
 import { KINDS, kindOf, statsText } from "./invModel";
 import { createInventory, loadInventories } from "./inventory";
+import { t as tr } from "@/lib/i18n";
 
 // Envanterler listesi: her biri bir kart (ürün, adet, bakımda olanlar). "Yeni" ile başka envanter açılır.
 export function InventoryHome({ orgId }) {
@@ -25,7 +26,7 @@ export function InventoryHome({ orgId }) {
   const [going, setGoing] = useState(""); // dokunulan envanter: sayfa açılana kadar vurgulu kalır
 
   useEffect(() => {
-    const load = (force) => loadInventories(orgId, { force }).then(setList, (e) => (setList([]), setError(e?.message || "Envanter alınamadı.")));
+    const load = (force) => loadInventories(orgId, { force }).then(setList, (e) => (setList([]), setError(e?.message || tr("Envanter alınamadı."))));
     load(false);
     const on = () => load(false);
     window.addEventListener("sa-inv-saved", on);
@@ -47,17 +48,17 @@ export function InventoryHome({ orgId }) {
 
   // Yeni tasarım (2026-11-03): lacivert üstte ad, sayı ve "+ Envanter"; altta Envanterler listesi (ad · ürün/adet · kategoriler)
   return (
-    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Envanter">
+    <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Envanter")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Envanter</h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{list ? `${list.length} envanter` : "Yükleniyor…"}</p>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Envanter")}</h1>
+            <p className="truncate text-[0.8125rem] text-white/65">{list ? tr("{n} envanter", { n: list.length }) : tr("Yükleniyor…")}</p>
           </div>
           <button type="button" onClick={() => setAdd({ name: "", kind: "normal" })} data-press className="btn btn-primary btn-sm shrink-0 gap-1">
             <Icon name="plus" className="size-4" />
-            Envanter
+            {tr("Envanter")}
           </button>
         </header>
       </section>
@@ -86,9 +87,9 @@ export function InventoryHome({ orgId }) {
                 >
                   <span className="min-w-0 flex-1">
                     <b className="block truncate text-[0.9375rem] font-semibold">{v.name}</b>
-                    <small className="block truncate text-[0.8125rem] text-mut">{[statsText(v), v.cats.slice(0, 6).join(", ")].filter(Boolean).join(" · ")}</small>
+                    <small className="block truncate text-[0.8125rem] text-mut">{[statsText(v, tr), v.cats.slice(0, 6).map((c) => tr(c)).join(", ")].filter(Boolean).join(" · ")}</small>
                   </span>
-                  <span className="shrink-0 text-[0.8125rem] font-semibold text-mut">{kindOf(v.kind)[1]}</span>
+                  <span className="shrink-0 text-[0.8125rem] font-semibold text-mut">{tr(kindOf(v.kind)[1])}</span>
                   <Icon name={going === v.id ? "load" : "chev"} className={`size-4 shrink-0 ${going === v.id ? "animate-spin text-acc" : "text-mut"}`} />
                 </button>
               ))}
@@ -100,9 +101,9 @@ export function InventoryHome({ orgId }) {
       <Sheet open={!!add} onClose={() => setAdd(null)} title="Yeni envanter">
         {add && (
           <div className="space-y-4 pb-2">
-            <Field label="Adı" value={add.name} maxLength={40} placeholder="ör. Ev, Tekne malzemeleri" onChange={(e) => setAdd({ ...add, name: e.target.value })} />
+            <Field label="Adı" value={add.name} maxLength={40} placeholder={tr("ör. Ev, Tekne malzemeleri")} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
             <div>
-              <span className="text-[0.8125rem] font-medium text-mut">Türü (hazır kategoriler buna göre gelir)</span>
+              <span className="text-[0.8125rem] font-medium text-mut">{tr("Türü (hazır kategoriler buna göre gelir)")}</span>
               <div className="mt-1.5 flex gap-2">
                 {KINDS.map(([k, l, icon]) => (
                   <button
@@ -113,13 +114,13 @@ export function InventoryHome({ orgId }) {
                     className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-[0.875rem] font-semibold ${add.kind === k ? "bg-deep text-white" : "bg-bg text-fg"}`}
                   >
                     <Icon name={icon} className="size-4" />
-                    {l}
+                    {tr(l)}
                   </button>
                 ))}
               </div>
             </div>
             <Button disabled={!add.name.trim()} loading={busy} onClick={create}>
-              Oluştur
+              {tr("Oluştur")}
             </Button>
           </div>
         )}

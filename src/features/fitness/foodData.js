@@ -7,6 +7,7 @@ import { authFetch } from "@/lib/authFetch";
 import { todayStr } from "@/lib/utils/format";
 import { soon } from "@/lib/soon";
 import { addWeight, cleanDay, cleanFood, dayKey, dayOf, monthKey } from "@/lib/fitness/food";
+import { fastGet } from "@/lib/firebase/swr";
 
 // Beslenme kayıtları: ay başına tek belge orgs/{org}/fitFood/{uid}_{YYYY-MM} (ayı görmek 1 okuma; 3 dk bellekte).
 // Gün yazılırken o günün tamamı birleştirerek yazılır (setDoc merge): çevrimdışı da çalışır, diğer günlere dokunmaz.
@@ -21,7 +22,7 @@ export async function loadMonth(orgId, uid, ym, { force = false } = {}) {
   const k = `${uid}_${ym}`;
   const c = cache.get(k);
   if (!force && c && Date.now() - c.at < TTL) return c.data;
-  const snap = await getDoc(ref(orgId, uid, ym)).catch(() => null);
+  const snap = await fastGet(ref(orgId, uid, ym)).catch(() => null);
   const data = snap?.exists() ? snap.data() : { days: {} };
   cache.set(k, { at: Date.now(), data });
   return data;

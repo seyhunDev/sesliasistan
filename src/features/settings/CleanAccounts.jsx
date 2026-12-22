@@ -6,6 +6,7 @@ import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { authFetch } from "@/lib/authFetch";
 import { Row } from "./ui";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Hesap › "Hesapları temizle" (Seyhun 2026-11-25): ana hesap dışındaki tüm Velora giriş hesapları (sporcu, veli,
 // çalışan, aile, yarım kalmış eski denemeler). Önce liste gelir, hiçbir şey silinmez; "N hesabı sil" + onaydan sonra silinir.
@@ -55,11 +56,11 @@ export function CleanAccountsRow() {
       <Sheet open={open} onClose={() => setOpen(false)} title="Hesapları temizle">
         <div className="space-y-3 pb-2">
           {list === null ? (
-            <p className="py-6 text-center text-[0.875rem] text-mut">Yükleniyor…</p>
+            <p className="py-6 text-center text-[0.875rem] text-mut">{tr("Yükleniyor…")}</p>
           ) : err ? (
             <p className="py-4 text-center text-[0.875rem] text-rec">{err}</p>
           ) : !list.length ? (
-            <p className="py-6 text-center text-[0.9375rem] text-mut">Ana hesap dışında hesap yok.</p>
+            <p className="py-6 text-center text-[0.9375rem] text-mut">{tr("Ana hesap dışında hesap yok.")}</p>
           ) : (
             <>
               <ul className="rounded-2xl bg-card px-3.5 py-1 text-[0.875rem] ring-1 ring-line">
@@ -72,7 +73,7 @@ export function CleanAccountsRow() {
                   </li>
                 ))}
               </ul>
-              <p className="px-1 text-[0.8125rem] text-mut">Kalır: ana hesabın, Yemek kurye ve restoran hesapları, kulüpteki sporcu kartları.</p>
+              <p className="px-1 text-[0.8125rem] text-mut">{tr("Kalır: ana hesabın, Yemek kurye ve restoran hesapları, kulüpteki sporcu kartları.")}</p>
               <button type="button" onClick={clean} data-press className="btn btn-danger h-12 w-full">
                 {list.length} hesabı sil
               </button>

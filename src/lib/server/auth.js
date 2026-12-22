@@ -97,14 +97,17 @@ async function capCheck(uid, email) {
 // Önce yönetici anahtarıyla; anahtar yoksa ya da çalışmazsa (Netlify'da bozuk anahtar) kişinin kendi profili kendi
 // oturumuyla okunur. Kişi profilini yalnızca sunucu oluşturabilir (kurallar istemcinin "staff" profil açmasına izin
 // vermez), bu yüzden profilde staff yazıyorsa kişi gerçekten bir ana hesaba bağlıdır. Anahtar sorunu kişileri engellemez.
+const kulupOk = (p) => (p?.role || "owner") === "owner" && typeof p?.kulupHesap === "string" && !!p.kulupHesap;
 async function roleOf(uid, token, allowed) {
   if (process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
     try {
       const { adminAuth, profileOf } = await import("@/lib/server/admin");
       const p = await profileOf(uid);
-      if (p.role !== "staff") return { staff: false, ok: false };
+      // Kulüp hesabı (lib/server/kulupHesap.js; kulupHesap yalnız sunucu yazar) izin listesinde olmasa da izinli; antrenörleri de
+      if (p.role !== "staff") return { staff: false, ok: kulupOk(p) };
       if (!allowed.length) return { staff: true, ok: true };
       const owner = await profileOf(p.orgId);
+      if (owner.role === "owner" && kulupOk(owner)) return { staff: true, ok: true };
       const email = (await adminAuth().getUser(p.orgId)).email?.toLowerCase();
       return { staff: true, ok: owner.role === "owner" && allowed.includes(email) };
     } catch (e) {
@@ -116,8 +119,9 @@ async function roleOf(uid, token, allowed) {
     const base = process.env.FIRESTORE_EMULATOR_HOST ? `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1` : "https://firestore.googleapis.com/v1";
     const res = await fetch(`${base}/projects/${pid}/databases/(default)/documents/users/${uid}`, { headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) return { staff: false, ok: false };
-    const staff = (await res.json()).fields?.role?.stringValue === "staff";
-    return { staff, ok: staff };
+    const f = (await res.json()).fields || {};
+    const staff = f.role?.stringValue === "staff";
+    return { staff, ok: staff || (f.role?.stringValue || "owner") === "owner" && !!f.kulupHesap?.stringValue };
   } catch {
     return { staff: false, ok: false };
   }

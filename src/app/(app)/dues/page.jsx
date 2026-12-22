@@ -15,6 +15,7 @@ import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { canSeeAthletes } from "@/features/athletes/access";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { isActive, loadAthletes, useDikili } from "@/features/athletes/data";
 import { monthLabel } from "@/features/athletes/attendanceReport";
 import { EXCEL_UPLOAD } from "@/features/bank/LedgerCard";
@@ -30,6 +31,8 @@ import { useData } from "@/features/data/DataProvider";
 import { doc } from "firebase/firestore";
 import { updateDoc } from "@/lib/firebase/write";
 import { db } from "@/lib/firebase/clientApp";
+import { locale, t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Aidatlar (ana hesap + sporcu yetkisi). Ay seçimi yok: sporcu sporcu son 12 ayın borcu.
 // Gruplar: Borcu var (borca göre) · Borcu yok · Aidat sayılmayanlar. Satıra dokun: 12 aylık şerit, ödeme geçmişi (sil), "Ödeme ekle", sporcuya özel ayar.
@@ -37,6 +40,7 @@ import { db } from "@/lib/firebase/clientApp";
 // Bankadan gelen ve sporcuya yazılmamış paralar "Eşleştir"de; onaylanınca da en eski borçlu aya yazılır.
 // Aidat tutarı, hatırlatma ve ay ödemeleri (Excel) ayar düğmesinde; banka Excel'i yükleme kapalı (EXCEL_UPLOAD, LedgerCard.jsx).
 export default function DuesPage() {
+  useT(); // dil değişince sayfa yeniden çizilir
   const { profile } = useAuth();
   const router = useRouter();
   const allowed = profile?.role === "owner" && canSeeAthletes(profile?.email);
@@ -44,27 +48,29 @@ export default function DuesPage() {
     if (profile && !allowed) router.replace("/");
   }, [profile, allowed, router]);
   if (!allowed) return null;
-  return <Dues uid={profile.uid} duesAt={profile.duesAt} />;
+  // Kulüp hesapları ve öteki ana hesaplar (Seyhun 2026-12-07 "banka şimdilik olmasın, hep manuel giriş", örnek
+  // https://claude.ai/artifact/YDNJwJ9ACYGmooMcdWVYYw): banka düğmesi, eşleştirme, banka maili ve ödeme türü yok. Velora ana hesabı aynı.
+  return <Dues uid={profile.uid} duesAt={profile.duesAt} sade={!isVeloraAdmin(profile.email)} />;
 }
 
 const day = (s) => String(s || "").slice(0, 10);
 const TL = (n) => `${money(n).replace(/,00$/, "")} ₺`;
 const card = "rounded-[1.25rem] border border-line bg-card";
-const shortMonth = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString("tr-TR", { month: "short" }).replace(".", "");
+const shortMonth = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString(locale(), { month: "short" }).replace(".", "");
 // "12.09.2026", "2026-09-12…" → "12 Eyl"
 function dayShort(v) {
   const s = String(v || "");
   const m = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/) || s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return s.slice(0, 10);
   const [y, mo, d] = m[1].length === 4 ? [m[1], m[2], m[3]] : [m[3], m[2], m[1]];
-  return new Date(`${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }).replace(".", "");
+  return new Date(`${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" }).replace(".", "");
 }
-const VIA = (v) => (v === "cash" ? "Nakit" : "Banka");
+const VIA = (v) => tr(v === "cash" ? "Nakit" : "Banka");
 const monthsText = (list) => list.map(shortMonth).join(", ");
 // "Eylül, Ekim" (ödemenin yazıldığı aylar, uzun ad)
-const monthsLong = (list) => list.map((ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString("tr-TR", { month: "long" })).join(", ");
+const monthsLong = (list) => list.map((ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString(locale(), { month: "long" })).join(", ");
 
-function Dues({ uid, duesAt }) {
+function Dues({ uid, duesAt, sade = false }) {
   const toast = useToast();
   const { members } = useData();
   // Ana hesaba "Aidat: N sporcu ödemedi" bildirimi (son günün ertesi, plan-reminders.mjs): varsayılan açık, bir kez yazılır
@@ -107,23 +113,23 @@ function Dues({ uid, duesAt }) {
   }, [uid, yms, fresh]);
   useEffect(() => {
     let live = true;
-    loadMovementsRange(uid, yms[0], yms.at(-1)).then(
+    (sade ? Promise.resolve({ movements: [] }) : loadMovementsRange(uid, yms[0], yms.at(-1))).then(
       (x) => live && setMv(x),
       () => live && setMv({ movements: [], error: true }),
     );
     return () => {
       live = false;
     };
-  }, [uid, yms, tick]);
+  }, [uid, yms, tick, sade]);
 
   // Sunucunun eşleştirme listesi (yalnız adlar): sporcular değişince yazılır
   useEffect(() => {
-    if (!data?.athletes || !d || d.error) return;
+    if (sade || !data?.athletes || !d || d.error) return;
     const roster = rosterOf(data.athletes.filter(isActive), d.cfg);
     if (roster.length && JSON.stringify(roster) !== JSON.stringify(d.cfg.roster || [])) {
       saveRoster(uid, roster).then(() => setD((p) => ({ ...p, cfg: { ...p.cfg, roster } })), () => {});
     }
-  }, [data, d, uid]);
+  }, [data, d, uid, sade]);
 
   // Ana sayfadaki Aidatlar kartı için bu ayın özeti bu cihazda saklanır (ek okuma yok)
   useEffect(() => {
@@ -139,11 +145,11 @@ function Dues({ uid, duesAt }) {
       <Shell>
         <button onClick={reload} className={`mt-4 w-full px-4 py-4 text-left text-[0.875rem] ${card}`}>
           <span className="block font-semibold text-rec">{err.text}</span>
-          <span className="text-mut">Tekrar denemek için dokun</span>
+          <span className="text-mut">{tr("Tekrar denemek için dokun")}</span>
         </button>
       </Shell>
     );
-  if (!data || !d) return <Shell><Loading label="Aidatlar yükleniyor" /></Shell>;
+  if (!data || !d) return <Shell><Loading label={tr("Aidatlar yükleniyor")} /></Shell>;
 
   const { cfg, months } = d;
   const active = (data.athletes || []).filter(isActive);
@@ -162,7 +168,7 @@ function Dues({ uid, duesAt }) {
   const owers = rows.filter((r) => r.info.debt > 0).length;
   const owed = unpaidOf(gridOf(active, months, cfg, [thisMonth]).rows.map((r) => r.cells[thisMonth]));
   const fees = Object.entries(cfg.fees || {}).filter(([, v]) => v > 0);
-  const sub = !(cfg.fee > 0) ? `${active.length} sporcu` : debtAll > 0 ? `${owers} borçlu · ${TL(debtAll)}` : "Borç yok";
+  const sub = !(cfg.fee > 0) ? tr("{n} sporcu", { n: active.length }) : debtAll > 0 ? `${tr("{n} borçlu", { n: owers })} · ${TL(debtAll)}` : tr("Borç yok");
   const inc = incomeOf(active, months, cfg, yms);
   const pct = inc.now.expected > 0 ? Math.min(1, inc.now.paid / inc.now.expected) : 0;
 
@@ -202,7 +208,7 @@ function Dues({ uid, duesAt }) {
       next[ym] = { ...m, paid: { ...(m.paid || {}), [a.id]: [...(m.paid?.[a.id] || []), { amt, via, date, by: "aidat", at, grp }] } };
     }
     const total = parts.reduce((s, p) => s + p.amt, 0);
-    writeMonths(next, `${a.studentName}: ${TL(total)} yazıldı (${monthsText(parts.map((p) => p.ym))})`);
+    writeMonths(next, `${a.studentName}: ${tr("{x} yazıldı", { x: TL(total) })} (${monthsText(parts.map((p) => p.ym))})`);
   }
   // Banka onayı: ödeme sporcu(lar)a, en eski borçlu aydan başlayarak yazılır; gönderen adı öğrenilir. list: [{ ym, m, picks }]
   async function takeBank(list) {
@@ -231,7 +237,7 @@ function Dues({ uid, duesAt }) {
     }
     if (learned) writeCfg({ ...cfg, payers });
     await writeMonths(next);
-    toast(list.length === 1 ? `${list[0].picks.map((a) => a.studentName).join(", ")}: ${TL(list[0].m.amount)} yazıldı` : `${list.length} ödeme yazıldı`);
+    toast(list.length === 1 ? `${list[0].picks.map((a) => a.studentName).join(", ")}: ${tr("{x} yazıldı", { x: TL(list[0].m.amount) })}` : tr("{n} ödeme yazıldı", { n: list.length }));
   }
   // Burslu: hiçbir ay borç sayılmaz, ödeyen/ödemeyen sayısına girmez (aidatı 0 yazmak da burslu yapar)
   const setBurs = (a, yes) => {
@@ -239,19 +245,19 @@ function Dues({ uid, duesAt }) {
     if (yes) burs[a.id] = true;
     else delete burs[a.id];
     writeCfg({ ...cfg, burs, fees: yes ? { ...(cfg.fees || {}), [a.id]: null } : cfg.fees });
-    toast(yes ? `${a.studentName} burslu` : `${a.studentName} artık burslu değil`);
+    toast(tr(yes ? "{x} burslu" : "{x} artık burslu değil", { x: a.studentName }));
   };
   const ignore = (ym, m) => writeMonth(ym, { ...(months[ym] || {}), ignored: [...(months[ym]?.ignored || []), movKey(m)] }, "Aidat değil olarak işaretlendi");
 
   // Satırın sağı: borç (kırmızı), burslu etiketi, sayılmıyor yazısı ya da borcu yoksa yeşil ✓
   const right = (info, burs) => {
     if (info.debt > 0) return <span className="text-[0.9375rem] font-bold tabular-nums text-rec">{info.dueMonths.length > 1 ? `${info.dueMonths.length} ay · ` : ""}{TL(info.debt)}</span>;
-    if (burs) return <span className="rounded-full bg-accbg px-2 py-0.5 text-[0.75rem] font-semibold text-acc">Burslu</span>;
-    if (info.now.state === "none") return <span className="text-[0.8125rem] font-semibold text-mut">Başlamadı</span>;
-    if (info.now.state === "free") return <span className="text-[0.8125rem] font-semibold text-mut">Sayılmıyor</span>;
+    if (burs) return <span className="rounded-full bg-accbg px-2 py-0.5 text-[0.75rem] font-semibold text-acc">{tr("Burslu")}</span>;
+    if (info.now.state === "none") return <span className="text-[0.8125rem] font-semibold text-mut">{tr("Başlamadı")}</span>;
+    if (info.now.state === "free") return <span className="text-[0.8125rem] font-semibold text-mut">{tr("Sayılmıyor")}</span>;
     if (!(cfg.fee || info.fee)) return null;
     return (
-      <span role="img" aria-label="Borcu yok" className="grid size-6 place-items-center rounded-full bg-ok/15 text-ok">
+      <span role="img" aria-label={tr("Borcu yok")} className="grid size-6 place-items-center rounded-full bg-ok/15 text-ok">
         <Icon name="check" className="size-3.5 [stroke-width:3]" />
       </span>
     );
@@ -264,7 +270,7 @@ function Dues({ uid, duesAt }) {
         <button type="button" onClick={() => setOpenId(on ? "" : r.a.id)} aria-expanded={on} data-press="row" className="flex min-h-[3.5rem] w-full items-center gap-3 py-2.5 text-left">
           <span className="min-w-0 flex-1">
             <b className="block truncate text-[0.9375rem] font-semibold">{r.a.studentName}</b>
-            <small className="block truncate text-[0.8125rem] text-mut">{last ? `Son ödeme ${dayShort(last.date)} · ${monthsLong(last.months)} aidatı` : "Ödeme yok"}</small>
+            <small className="block truncate text-[0.8125rem] text-mut">{last ? `${tr("Son ödeme")} ${dayShort(last.date)} · ${tr("{m} aidatı", { m: monthsLong(last.months) })}` : tr("Ödeme yok")}</small>
           </span>
           <span className="shrink-0">{right(r.info, isBurs(r))}</span>
           <Icon name="chev" className={`size-4 shrink-0 text-mut transition-transform ${on ? "rotate-90" : ""}`} />
@@ -279,13 +285,13 @@ function Dues({ uid, duesAt }) {
             yms={yms}
             onPay={() => setPayFor(r.a)}
             onDrop={(g) => writeMonths(dropGroup(r.a, months, g), "Ödeme silindi")}
-            onMove={(g, picked) => writeMonths(moveGroup(r.a, months, g, picked, cfg), `${monthsLong(picked)} aidatına yazıldı`)}
-            onStart={(ym) => (writeCfg({ ...cfg, start: { ...(cfg.start || {}), [r.a.id]: ym } }), toast(`${r.a.studentName}: aidat ${monthLabel(ym)} ayından başlıyor`))}
+            onMove={(g, picked) => writeMonths(moveGroup(r.a, months, g, picked, cfg), tr("{m} aidatına yazıldı", { m: monthsLong(picked) }))}
+            onStart={(ym) => (writeCfg({ ...cfg, start: { ...(cfg.start || {}), [r.a.id]: ym } }), toast(`${r.a.studentName}: ${tr("aidat {m} ayından başlıyor", { m: monthLabel(ym) })}`))}
             onFree={(ym, yes) => {
               const free = { ...(months[ym]?.free || {}) };
               if (yes) free[r.a.id] = true;
               else delete free[r.a.id];
-              writeMonth(ym, { ...(months[ym] || {}), free }, yes ? `${monthLabel(ym)} sayılmayacak` : `${monthLabel(ym)} yeniden sayılıyor`);
+              writeMonth(ym, { ...(months[ym] || {}), free }, tr(yes ? "{m} sayılmayacak" : "{m} yeniden sayılıyor", { m: monthLabel(ym) }));
             }}
             onFee={(v) => (v === 0 ? setBurs(r.a, true) : (writeCfg({ ...cfg, burs: { ...(cfg.burs || {}), [r.a.id]: null }, fees: { ...(cfg.fees || {}), [r.a.id]: v || null } }), toast("Aidat tutarı kaydedildi")))}
             onBurs={(yes) => setBurs(r.a, yes)}
@@ -320,7 +326,7 @@ function Dues({ uid, duesAt }) {
           </p>
         </div>
       )}
-      <div className="mt-4">
+      <div className={sade ? "hidden" : "mt-4"}>
         <button type="button" onClick={() => setMatchOpen(true)} data-press className="btn btn-secondary h-10 w-full gap-1.5 text-[0.9375rem]">
           Banka
           {pending.length > 0 && <span className="rounded-full bg-warnbg px-1.5 text-[0.75rem] font-bold tabular-nums text-warn">{pending.length}</span>}
@@ -328,9 +334,9 @@ function Dues({ uid, duesAt }) {
       </div>
       <label className="ck-glass mt-3 flex h-11 items-center gap-2 rounded-xl px-3">
         <Icon name="search" className="size-[1.125rem] shrink-0 text-white/55" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sporcu ya da veli" inputMode="search" className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-white outline-none placeholder:text-white/55" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Sporcu ya da veli")} inputMode="search" className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-white outline-none placeholder:text-white/55" />
         {q && (
-          <button type="button" onClick={() => setQ("")} aria-label="Temizle" data-press className="grid size-7 place-items-center rounded-full text-white/70">
+          <button type="button" onClick={() => setQ("")} aria-label={tr("Temizle")} data-press className="grid size-7 place-items-center rounded-full text-white/70">
             <Icon name="x" className="size-4" />
           </button>
         )}
@@ -339,14 +345,14 @@ function Dues({ uid, duesAt }) {
   );
 
   return (
-    <Shell sub={sub} top={top} onMore={() => setSetOpen(true)} add={<AddButton ref={addRef} onClick={() => setPickOpen(true)}>Ödeme</AddButton>}>
+    <Shell sub={sub} top={top} onMore={() => setSetOpen(true)} add={<AddButton ref={addRef} onClick={() => setPickOpen(true)}>{tr("Ödeme")}</AddButton>}>
       <div className="space-y-6">
-        {mv?.error && <p className="px-1 text-[0.8125rem] text-rec">Banka mailleri okunamadı. Gmail bağlantısı kurulu mu?</p>}
+        {!sade && mv?.error && <p className="px-1 text-[0.8125rem] text-rec">{tr("Banka mailleri okunamadı. Gmail bağlantısı kurulu mu?")}</p>}
         {group("Borcu var", oweRows)}
         {group("Borcu yok", okRows)}
         {group("Burslu", bursRows)}
         {group("Aidat sayılmayanlar", offRows)}
-        {!found.length && <p className="text-center text-[0.875rem] text-mut">Sporcu bulunamadı.</p>}
+        {!found.length && <p className="text-center text-[0.875rem] text-mut">{tr("Sporcu bulunamadı.")}</p>}
         {cfg.fee > 0 && !q && <Income inc={inc} />}
       </div>
 
@@ -361,10 +367,10 @@ function Dues({ uid, duesAt }) {
       />
 
       {/* Ödeme ekle */}
-      <Sheet open={!!payFor} onClose={() => setPayFor(null)} title={payFor ? `${payFor.studentName} · ödeme ekle` : ""}>
+      <Sheet open={!!payFor} onClose={() => setPayFor(null)} title={payFor ? `${payFor.studentName} · ${tr("ödeme ekle")}` : ""}>
         {payFor && (
           <div className="overflow-y-auto px-5 pb-2">
-            <PayForm key={payFor.id} a={payFor} cfg={cfg} months={months} yms={yms} onSave={(x) => (addPayment(payFor, x), setPayFor(null))} />
+            <PayForm key={payFor.id} sade={sade} a={payFor} cfg={cfg} months={months} yms={yms} onSave={(x) => (addPayment(payFor, x), setPayFor(null))} />
           </div>
         )}
       </Sheet>
@@ -386,13 +392,13 @@ function Dues({ uid, duesAt }) {
               }}
             />
           ) : (
-            <p className="py-2 text-[0.875rem] text-mut">Önce aylık aidat tutarını gir.</p>
+            <p className="py-2 text-[0.875rem] text-mut">{tr("Önce aylık aidat tutarını gir.")}</p>
           )}
         </div>
       </Sheet>
 
       {/* Ay ödemeleri + Excel */}
-      <Sheet open={!!monthOpen} onClose={() => setMonthOpen("")} title={monthOpen ? `${monthLabel(monthOpen)} ödemeleri` : ""}>
+      <Sheet open={!!monthOpen} onClose={() => setMonthOpen("")} title={monthOpen ? tr("{m} ödemeleri", { m: monthLabel(monthOpen) }) : ""}>
         {monthOpen && (
           <div className="overflow-y-auto px-5 pb-2">
             <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-2">
@@ -418,6 +424,7 @@ function Dues({ uid, duesAt }) {
       <Sheet open={setOpen} onClose={() => setSetOpen(false)} title="Aidat ayarları">
         <div className="overflow-y-auto px-5 pb-2">
           <Settings
+            sade={sade}
             cfg={cfg}
             athletes={active}
             fees={fees}
@@ -427,7 +434,7 @@ function Dues({ uid, duesAt }) {
             ym={thisMonth}
             onFee={(fee) => (writeCfg({ ...cfg, fee }), toast("Aidat tutarı kaydedildi"))}
             onDropFee={(id) => writeCfg({ ...cfg, fees: { ...(cfg.fees || {}), [id]: null } })}
-            onDay={(dueDay) => (writeCfg({ ...cfg, dueDay }), toast(`Son ödeme günü ayın ${dueDay}. günü`))}
+            onDay={(dueDay) => (writeCfg({ ...cfg, dueDay }), toast(tr("Son ödeme günü ayın {n}. günü", { n: dueDay })))}
             onNotify={(v) => {
               setNotifyAt(v);
               updateDoc(doc(db, "users", uid), { duesAt: v }).catch(() => (setNotifyAt(notifyAt), toast("Kaydedilemedi")));
@@ -436,7 +443,7 @@ function Dues({ uid, duesAt }) {
             onRemind={() => (setSetOpen(false), setWarnOpen(true))}
             onMonth={() => (setSetOpen(false), setMonthOpen(thisMonth))}
           />
-          {EXCEL_UPLOAD && <BankFiles uid={uid} onChange={() => setTick((t) => t + 1)} />}
+          {EXCEL_UPLOAD && !sade && <BankFiles uid={uid} onChange={() => setTick((t) => t + 1)} />}
         </div>
       </Sheet>
     </Shell>
@@ -449,7 +456,7 @@ function Income({ inc }) {
   return (
     <section className={`px-3.5 ${card}`}>
       <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} data-press="row" className="flex min-h-[3.5rem] w-full items-center gap-3 py-2.5 text-left">
-        <b className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">Son 12 ayda alınan</b>
+        <b className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{tr("Son 12 ayda alınan")}</b>
         <span className="shrink-0 text-[0.9375rem] font-bold tabular-nums">{TL(inc.total)}</span>
         <Icon name="chev" className={`size-4 shrink-0 text-mut transition-transform ${open ? "rotate-90" : ""}`} />
       </button>
@@ -484,7 +491,7 @@ function AthleteView({ a, info, hist, cfg, yms, onPay, onDrop, onMove, onStart, 
   const [edit, setEdit] = useState(""); // ayı değiştirilen ödeme
   const [pick, setPick] = useState([]);
   const paidBy = hist.find((g) => g.months.includes(sel));
-  const status = { paid: paidBy ? `Ödendi · ${dayShort(paidBy.date)} ${VIA(paidBy.via).toLocaleLowerCase("tr-TR")}` : "Ödendi", part: `${TL(c.paid)} ödendi · ${TL(c.rest)} eksik`, due: info.fee ? `Ödenmedi · ${TL(c.rest)}` : "Ödenmedi", free: "Bu ay sayılmıyor", burs: "Burslu, aidat ödemiyor", none: "Aidat henüz başlamadı" }[c.state];
+  const status = { paid: paidBy ? `${tr("Ödendi")} · ${dayShort(paidBy.date)} ${VIA(paidBy.via).toLocaleLowerCase(locale())}` : tr("Ödendi"), part: tr("{x} ödendi · {y} eksik", { x: TL(c.paid), y: TL(c.rest) }), due: info.fee ? `${tr("Ödenmedi")} · ${TL(c.rest)}` : tr("Ödenmedi"), free: tr("Bu ay sayılmıyor"), burs: tr("Burslu, aidat ödemiyor"), none: tr("Aidat henüz başlamadı") }[c.state];
   const btn = "min-h-10 rounded-xl border border-line px-3 py-2 text-[0.8125rem] font-semibold disabled:opacity-50";
   return (
     <div className="border-t border-line px-4 pb-3 pt-3 text-[0.875rem]">
@@ -507,22 +514,22 @@ function AthleteView({ a, info, hist, cfg, yms, onPay, onDrop, onMove, onStart, 
               <div className="flex items-start gap-2">
                 <button type="button" onClick={() => (setEdit(edit === g.key ? "" : g.key), setPick(g.months))} aria-expanded={edit === g.key} className="min-w-0 flex-1 text-left">
                   <b className="block font-semibold">
-                    {monthsLong(g.months)} aidatı
+                    {tr("{m} aidatı", { m: monthsLong(g.months) })}
                   </b>
                   <small className="block text-[0.8125rem] text-mut">
-                    {dayShort(g.date)} ödendi · {VIA(g.via)}
-                    {g.by === "auto" ? " · otomatik" : ""}
+                    {tr("{d} ödendi", { d: dayShort(g.date) })} · {VIA(g.via)}
+                    {g.by === "auto" ? ` · ${tr("otomatik")}` : ""}
                   </small>
                   {g.desc && <small className="mt-0.5 block break-words text-[0.75rem] leading-snug text-mut">{g.desc}</small>}
                 </button>
                 <span className="font-semibold tabular-nums">{TL(g.amt)}</span>
-                <button type="button" onClick={() => ask({ title: "Ödeme silinsin mi?", text: `${monthsLong(g.months)} aidatı · ${TL(g.amt)} · ${dayShort(g.date)}`, run: () => onDrop(g) })} aria-label="Sil" data-press className="btn btn-icon btn-sm size-7 shrink-0 text-mut">
+                <button type="button" onClick={() => ask({ title: "Ödeme silinsin mi?", text: `${tr("{m} aidatı", { m: monthsLong(g.months) })} · ${TL(g.amt)} · ${dayShort(g.date)}`, run: () => onDrop(g) })} aria-label={tr("Sil")} data-press className="btn btn-icon btn-sm size-7 shrink-0 text-mut">
                   <Icon name="trash" className="size-4" />
                 </button>
               </div>
               {edit === g.key && (
                 <div className="mt-2">
-                  <p className="mb-1.5 text-[0.8125rem] font-semibold text-mut">Hangi ayın aidatı</p>
+                  <p className="mb-1.5 text-[0.8125rem] font-semibold text-mut">{tr("Hangi ayın aidatı")}</p>
                   <div className="grid grid-cols-6 gap-1.5">
                     {yms.map((ym) => (
                       <button
@@ -543,7 +550,7 @@ function AthleteView({ a, info, hist, cfg, yms, onPay, onDrop, onMove, onStart, 
                     data-press
                     className={`${buttonClass({ size: "sm" })} mt-2`}
                   >
-                    Kaydet
+                    {tr("Kaydet")}
                   </button>
                 </div>
               )}
@@ -551,39 +558,39 @@ function AthleteView({ a, info, hist, cfg, yms, onPay, onDrop, onMove, onStart, 
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-mut">Son 12 ayda ödeme yok.</p>
+        <p className="mt-2 text-mut">{tr("Son 12 ayda ödeme yok.")}</p>
       )}
 
       <div className="mt-2.5 grid grid-cols-2 gap-2">
         <button type="button" onClick={() => setMore((x) => !x)} aria-expanded={more} data-press className={buttonClass({ variant: "secondary", size: "sm" })}>
-          Ayarlar
+          {tr("Ayarlar")}
         </button>
         <button type="button" onClick={onPay} data-press className={buttonClass({ size: "sm" })}>
-          Ödeme ekle
+          {tr("Ödeme ekle")}
         </button>
       </div>
       {more && (
         <div className="mt-1 space-y-2">
           <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 text-fg2">Bu sporcunun aidatı</span>
+            <span className="min-w-0 flex-1 text-fg2">{tr("Bu sporcunun aidatı")}</span>
             <input inputMode="decimal" value={own} onChange={(e) => setOwn(e.target.value)} placeholder={String(cfg.fee || "")} className="h-10 w-24 rounded-xl bg-bg px-3 text-right outline-none" />
             <button type="button" onClick={() => onFee(String(own).trim() === "" ? null : Number(String(own).replace(",", ".")) || 0)} data-press className="btn btn-secondary btn-sm">
-              Kaydet
+              {tr("Kaydet")}
             </button>
           </div>
           <button type="button" onClick={() => onBurs(!cfg.burs?.[a.id])} className={`${btn} w-full`}>
-            {cfg.burs?.[a.id] ? "Burslu değil" : "Burslu yap"}
+            {tr(cfg.burs?.[a.id] ? "Burslu değil" : "Burslu yap")}
           </button>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => onFree(sel, c.state !== "free")} disabled={c.state === "none" || c.state === "burs"} className={`${btn} capitalize`}>
-              {shortMonth(sel)} {c.state === "free" ? "sayılsın" : "sayılmasın"}
+              {shortMonth(sel)} {tr(c.state === "free" ? "sayılsın" : "sayılmasın")}
             </button>
             <button type="button" onClick={() => onStart(sel)} disabled={info.start === sel} className={btn}>
-              {info.start === sel ? "Aidat bu ay başlıyor" : <>Aidatı <span className="capitalize">{shortMonth(sel)}</span> ayından başlat</>}
+              {info.start === sel ? tr("Aidat bu ay başlıyor") : <>{tr("Aidatı")} <span className="capitalize">{shortMonth(sel)}</span> {tr("ayından başlat")}</>}
             </button>
           </div>
           <Link href={`/athletes/${a.id}`} className="block py-1 text-[0.8125rem] font-semibold text-acc">
-            Sporcu sayfası ›
+            {tr("Sporcu sayfası ›")}
           </Link>
         </div>
       )}
@@ -592,7 +599,7 @@ function AthleteView({ a, info, hist, cfg, yms, onPay, onDrop, onMove, onStart, 
 }
 
 // Ödeme ekle: tutar, tarih (geçmiş olabilir), Nakit/Banka, hangi aylar (kendiliğinden en eski borçtan; elle değişir)
-function PayForm({ a, cfg, months, yms, onSave }) {
+function PayForm({ a, cfg, months, yms, onSave, sade = false }) {
   const info = athleteDues(a, cfg, months, yms);
   const [amt, setAmt] = useState(String(info.debt || info.fee || ""));
   const [date, setDate] = useState(todayStr());
@@ -612,26 +619,26 @@ function PayForm({ a, cfg, months, yms, onSave }) {
   };
   const seg = (v, label) => (
     <button type="button" onClick={() => setVia(v)} className={`h-10 flex-1 rounded-xl text-[0.875rem] font-semibold ${via === v ? "bg-acc text-white" : "border border-line"}`}>
-      {label}
+      {tr(label)}
     </button>
   );
   return (
     <div className="space-y-3 text-[0.9375rem]">
       <label className="flex items-center gap-3">
-        <span className="w-16 text-mut">Tutar</span>
+        <span className="w-16 text-mut">{tr("Tutar")}</span>
         <input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} className="h-10 min-w-0 flex-1 rounded-xl bg-bg px-3 outline-none" />
         <span className="text-mut">₺</span>
       </label>
       <label className="flex items-center gap-3">
-        <span className="w-16 text-mut">Tarih</span>
+        <span className="w-16 text-mut">{tr("Tarih")}</span>
         <input type="date" value={date} min={`${yms[0]}-01`} max={todayStr()} onChange={(e) => setDate(e.target.value || todayStr())} className="h-10 min-w-0 flex-1 appearance-none rounded-xl bg-bg px-3 outline-none" />
       </label>
-      <div className="flex gap-2">
+      <div className={sade ? "hidden" : "flex gap-2"}>
         {seg("cash", "Nakit")}
         {seg("eft", "Banka")}
       </div>
       <div>
-        <p className="mb-1.5 text-[0.8125rem] font-semibold text-mut">Hangi aylar</p>
+        <p className="mb-1.5 text-[0.8125rem] font-semibold text-mut">{tr("Hangi aylar")}</p>
         <div className="grid grid-cols-6 gap-1.5">
           {yms.map((ym) => (
             <button key={ym} type="button" onClick={() => toggle(ym)} className={`h-9 rounded-lg text-[0.8125rem] font-semibold capitalize ${on.has(ym) ? "bg-acc text-white" : "border border-line"}`}>
@@ -650,7 +657,7 @@ function PayForm({ a, cfg, months, yms, onSave }) {
         )}
       </div>
       <button type="button" disabled={!(n > 0)} onClick={() => onSave({ parts, via, date: day(date) })} data-press className="btn btn-primary w-full">
-        Kaydet
+        {tr("Kaydet")}
       </button>
     </div>
   );
@@ -659,17 +666,17 @@ function PayForm({ a, cfg, months, yms, onSave }) {
 // Yeni tasarım (velora-tasarim): lacivert üst (geri, ad, ⋯ ayarlar; top: bu ayın geliri, düğmeler, arama), altında açık alan
 function Shell({ children, sub, top, onMore, add }) {
   return (
-    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Aidatlar">
+    <main className="sahne-pg split dz dzp mx-auto max-w-[30rem] px-5 pb-[calc(var(--stage-h,6rem)+2rem)]">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Aidatlar")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Aidatlar</h1>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Aidatlar")}</h1>
             {sub && <p className="truncate text-[0.8125rem] text-white/65">{sub}</p>}
           </div>
           {add}
           {onMore && (
-            <button type="button" onClick={onMore} aria-label="Aidat ayarları" data-press className={`${buttonClass({ variant: "round" })} size-10`}>
+            <button type="button" onClick={onMore} aria-label={tr("Aidat ayarları")} data-press className={`${buttonClass({ variant: "round" })} size-10`}>
               <Icon name="more" className="size-5" />
             </button>
           )}
@@ -682,7 +689,7 @@ function Shell({ children, sub, top, onMore, add }) {
 }
 
 // Ayarlar: Tutar, Hatırlatma, Banka
-function Settings({ cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onDropFee, onDay, onNotify, onMatch, onRemind, onMonth }) {
+function Settings({ sade = false, cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onDropFee, onDay, onNotify, onMatch, onRemind, onMonth }) {
   const [v, setV] = useState(cfg.fee ? String(cfg.fee) : "");
   const [showFees, setShowFees] = useState(false);
   const save = () => {
@@ -701,12 +708,12 @@ function Settings({ cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onD
       {head("Tutar")}
       <div className={`divide-y divide-line ${card}`}>
         <label className={line}>
-          <span className="min-w-0 flex-1">Aylık aidat</span>
+          <span className="min-w-0 flex-1">{tr("Aylık aidat")}</span>
           <input inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} placeholder="1500" className="h-9 w-24 rounded-xl bg-bg px-3 text-right outline-none" />
           <span className="text-mut">₺</span>
         </label>
         <button type="button" onClick={() => setShowFees((x) => !x)} className={line}>
-          <span className="min-w-0 flex-1">Özel tutarlar</span>
+          <span className="min-w-0 flex-1">{tr("Özel tutarlar")}</span>
           <span className="text-mut">{fees.length ? `${fees.length} sporcu` : "Yok"} ›</span>
         </button>
         {showFees &&
@@ -715,20 +722,20 @@ function Settings({ cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onD
               <div key={id} className="flex items-center gap-3 px-4 py-2 text-[0.875rem]">
                 <span className="min-w-0 flex-1 truncate">{name(id)}</span>
                 <span className="tabular-nums">{TL(fee)}</span>
-                <button type="button" onClick={() => onDropFee(id)} aria-label="Kaldır" data-press className="btn btn-icon btn-sm size-8 text-mut">
+                <button type="button" onClick={() => onDropFee(id)} aria-label={tr("Kaldır")} data-press className="btn btn-icon btn-sm size-8 text-mut">
                   <Icon name="x" className="size-4" />
                 </button>
               </div>
             ))
           ) : (
-            <p className="px-4 py-2 text-[0.8125rem] text-mut">Sporcunun satırından girilir.</p>
+            <p className="px-4 py-2 text-[0.8125rem] text-mut">{tr("Sporcunun satırından girilir.")}</p>
           ))}
       </div>
 
       {head("Hatırlatma")}
       <div className={`divide-y divide-line ${card}`}>
         <label className={line}>
-          <span className="min-w-0 flex-1">Son ödeme günü</span>
+          <span className="min-w-0 flex-1">{tr("Son ödeme günü")}</span>
           <select value={dueDayOf(cfg)} onChange={(e) => onDay(Number(e.target.value))} className="h-9 rounded-xl bg-bg px-3 outline-none">
             {Array.from({ length: 28 }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>
@@ -738,19 +745,21 @@ function Settings({ cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onD
           </select>
         </label>
         <div className={line}>
-          <span className="min-w-0 flex-1">Ertesi sabah bana bildir</span>
+          <span className="min-w-0 flex-1">{tr("Ertesi sabah bana bildir")}</span>
           <button type="button" role="switch" aria-checked={!!notifyAt} onClick={() => onNotify(notifyAt ? "" : "10:00")} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${notifyAt ? "bg-acc" : "bg-line"}`}>
             <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-[left] ${notifyAt ? "left-[1.375rem]" : "left-0.5"}`} />
           </button>
         </div>
       </div>
 
-      {head("Banka")}
+      {head(sade ? "Ödemeler" : "Banka")}
       <div className={`divide-y divide-line ${card}`}>
-        <button type="button" onClick={onMatch} className={line}>
-          <span className="min-w-0 flex-1">Eşleşmeyi bekleyen</span>
-          <span className="text-mut">{pending} ›</span>
-        </button>
+        {!sade && (
+          <button type="button" onClick={onMatch} className={line}>
+            <span className="min-w-0 flex-1">{tr("Eşleşmeyi bekleyen")}</span>
+            <span className="text-mut">{pending} ›</span>
+          </button>
+        )}
         <button type="button" onClick={onRemind} className={line}>
           <span className="min-w-0 flex-1">
             Velilere hatırlat
@@ -759,7 +768,7 @@ function Settings({ cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onD
           <span className="text-mut">›</span>
         </button>
         <button type="button" onClick={onMonth} className={line}>
-          <span className="min-w-0 flex-1">Ay ödemeleri · Excel</span>
+          <span className="min-w-0 flex-1">{tr("Ay ödemeleri · Excel")}</span>
           <span className="text-mut">›</span>
         </button>
       </div>
@@ -772,7 +781,7 @@ function Settings({ cfg, athletes, fees, notifyAt, pending, owed, ym, onFee, onD
 function MatchList({ pending, athletes, onConfirm, onIgnore }) {
   const [pick, setPick] = useState("");
   const [q, setQ] = useState("");
-  if (!pending.length) return <p className="py-4 text-center text-[0.875rem] text-mut">Eşleşme bekleyen ödeme kalmadı.</p>;
+  if (!pending.length) return <p className="py-4 text-center text-[0.875rem] text-mut">{tr("Eşleşme bekleyen ödeme kalmadı.")}</p>;
   const sure = pending.filter((x) => x.r.sure && x.r.picks.length);
   const qw = words(q).join(" ");
   const choices = athletes.filter((a) => !qw || words(`${a.studentName} ${a.parentName}`).join(" ").includes(qw));
@@ -797,7 +806,7 @@ function MatchList({ pending, athletes, onConfirm, onIgnore }) {
               <p className="mt-0.5 break-words text-[0.8125rem] leading-snug text-mut">{m.desc}</p>
               {pick === k ? (
                 <div className="mt-2">
-                  <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sporcu ya da veli adı" className="h-10 w-full rounded-xl bg-bg px-3 text-[0.9375rem] outline-none" />
+                  <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Sporcu ya da veli adı")} className="h-10 w-full rounded-xl bg-bg px-3 text-[0.9375rem] outline-none" />
                   <ul className="mt-1 max-h-56 overflow-y-auto">
                     {[...r.list.map((x) => x.a), ...choices.filter((a) => !r.list.some((x) => x.a.id === a.id))].slice(0, 30).map((a) => (
                       <li key={a.id}>
@@ -808,7 +817,7 @@ function MatchList({ pending, athletes, onConfirm, onIgnore }) {
                       </li>
                     ))}
                   </ul>
-                  <button type="button" onClick={() => setPick("")} data-press className="btn btn-text btn-sm mt-1 text-mut">Vazgeç</button>
+                  <button type="button" onClick={() => setPick("")} data-press className="btn btn-text btn-sm mt-1 text-mut">{tr("Vazgeç")}</button>
                 </div>
               ) : (
                 <>
@@ -822,12 +831,12 @@ function MatchList({ pending, athletes, onConfirm, onIgnore }) {
                   ) : null}
                   <div className="mt-2 flex gap-2">
                     {r.picks.length > 0 && (
-                      <button type="button" onClick={() => onConfirm([{ ym, m, picks: r.picks }])} data-press className="btn btn-primary btn-sm">Onayla</button>
+                      <button type="button" onClick={() => onConfirm([{ ym, m, picks: r.picks }])} data-press className="btn btn-primary btn-sm">{tr("Onayla")}</button>
                     )}
                     <button type="button" onClick={() => (setPick(k), setQ(""))} data-press className="btn btn-secondary btn-sm">
-                      {r.picks.length ? "Başka sporcu" : "Sporcu seç"}
+                      {tr(r.picks.length ? "Başka sporcu" : "Sporcu seç")}
                     </button>
-                    <button type="button" onClick={() => onIgnore(ym, m)} data-press className="btn btn-text btn-sm text-mut">Aidat değil</button>
+                    <button type="button" onClick={() => onIgnore(ym, m)} data-press className="btn btn-text btn-sm text-mut">{tr("Aidat değil")}</button>
                   </div>
                 </>
               )}
@@ -855,7 +864,7 @@ function BankFiles({ uid, onChange }) {
     setBusy(true);
     try {
       const r = await uploadStatement(uid, f);
-      toast(`${r.added} yeni hareket eklendi (${r.from.split("-").reverse().join(".")} – ${r.to.split("-").reverse().join(".")})`);
+      toast(`${tr("{n} yeni hareket eklendi", { n: r.added })} (${r.from.split("-").reverse().join(".")} – ${r.to.split("-").reverse().join(".")})`);
       onChange();
       if (open) refresh();
     } catch (x) {
@@ -866,7 +875,7 @@ function BankFiles({ uid, onChange }) {
   function del(f) {
     ask({
       title: "Banka dosyası silinsin mi?",
-      text: `${f.name} · onayladığın ödemeler kalır`,
+      text: `${f.name} · ${tr("onayladığın ödemeler kalır")}`,
       run: async () => {
         await deleteStatement(uid, f).catch(() => toast("Silinemedi"));
         refresh();
@@ -880,20 +889,20 @@ function BankFiles({ uid, onChange }) {
       <div className="flex items-center gap-2 px-4 py-2.5">
         <Icon name="download" className="size-5 shrink-0 text-mut" />
         <button type="button" onClick={() => (setOpen((o) => !o), !open && !list && refresh())} className="min-w-0 flex-1 text-left">
-          <b className="block text-[0.9375rem] font-medium">Banka Excel’i</b>
-          <small className="block text-[0.75rem] text-mut">Geçmiş aylar için bankadan indirdiğin hesap hareketleri</small>
+          <b className="block text-[0.9375rem] font-medium">{tr("Banka Excel’i")}</b>
+          <small className="block text-[0.75rem] text-mut">{tr("Geçmiş aylar için bankadan indirdiğin hesap hareketleri")}</small>
         </button>
         <input ref={input} type="file" accept=".xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" className="hidden" onChange={pick} />
         <button type="button" disabled={busy} onClick={() => input.current?.click()} data-press className="btn btn-primary btn-sm shrink-0">
-          {busy ? "Okunuyor…" : "Yükle"}
+          {tr(busy ? "Okunuyor…" : "Yükle")}
         </button>
       </div>
       {open && (
         <ul className="divide-y divide-line border-t border-line px-4">
           {!list ? (
-            <li className="py-2 text-[0.8125rem] text-mut">Yükleniyor…</li>
+            <li className="py-2 text-[0.8125rem] text-mut">{tr("Yükleniyor…")}</li>
           ) : !list.length ? (
-            <li className="py-2 text-[0.8125rem] text-mut">Henüz dosya yüklenmedi.</li>
+            <li className="py-2 text-[0.8125rem] text-mut">{tr("Henüz dosya yüklenmedi.")}</li>
           ) : (
             list.map((f) => (
               <li key={f.id} className="flex items-center gap-2 py-2">
@@ -901,7 +910,7 @@ function BankFiles({ uid, onChange }) {
                   <b className="block truncate text-[0.875rem] font-medium">{f.name}</b>
                   <small className="text-[0.75rem] text-mut">{day(f.from)} – {day(f.to)} · {f.total ? `${f.total} hareket` : `${f.count} gelen para`}</small>
                 </span>
-                <button type="button" onClick={() => del(f)} aria-label="Sil" data-press className="btn btn-icon btn-sm size-8 text-mut">
+                <button type="button" onClick={() => del(f)} aria-label={tr("Sil")} data-press className="btn btn-icon btn-sm size-8 text-mut">
                   <Icon name="trash" className="size-4" />
                 </button>
               </li>
@@ -917,9 +926,9 @@ function BankFiles({ uid, onChange }) {
 const PAY_STATE = { ok: ["Onaylı", "text-ok"], guess: ["Öneri", "text-amber-700"], cash: ["Nakit", "text-acc"] };
 function Payments({ list, ym, error }) {
   const toast = useToast();
-  if (error) return <p className={`mt-3 px-4 py-3 text-[0.875rem] text-rec ${card}`}>Mailler okunamadı. Gmail bağlantısı kurulu mu?</p>;
-  if (!list) return <p className={`mt-3 px-4 py-3 text-[0.875rem] text-mut ${card}`}>Hesap özetleri okunuyor…</p>;
-  if (!list.length) return <p className={`mt-3 px-4 py-3 text-[0.875rem] text-mut ${card}`}>Bu ay sporculardan gelen ödeme yok.</p>;
+  if (error) return <p className={`mt-3 px-4 py-3 text-[0.875rem] text-rec ${card}`}>{tr("Mailler okunamadı. Gmail bağlantısı kurulu mu?")}</p>;
+  if (!list) return <p className={`mt-3 px-4 py-3 text-[0.875rem] text-mut ${card}`}>{tr("Hesap özetleri okunuyor…")}</p>;
+  if (!list.length) return <p className={`mt-3 px-4 py-3 text-[0.875rem] text-mut ${card}`}>{tr("Bu ay sporculardan gelen ödeme yok.")}</p>;
   const total = list.reduce((s, p) => s + p.amount, 0);
   async function excel() {
     try {
@@ -936,7 +945,7 @@ function Payments({ list, ym, error }) {
     <section className="mt-3">
       <div className="flex items-center justify-between px-1">
         <p className="text-[0.8125rem] font-semibold text-mut">{list.length} ÖDEME · {TL(total)}</p>
-        <button type="button" onClick={excel} data-press className="btn btn-text btn-sm text-acc">Excel’e aktar</button>
+        <button type="button" onClick={excel} data-press className="btn btn-text btn-sm text-acc">{tr("Excel’e aktar")}</button>
       </div>
       <ul className={`mt-2 divide-y divide-line ${card}`}>
         {list.map((p) => (
@@ -953,7 +962,7 @@ function Payments({ list, ym, error }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2 px-1 text-[0.75rem] text-mut">“Öneri” olanları Sporcular sekmesindeki Bankadan gelenler bölümünden onayla.</p>
+      {list.some((p) => p.state === "guess") && <p className="mt-2 px-1 text-[0.75rem] text-mut">{tr("“Öneri” olanları Sporcular sekmesindeki Bankadan gelenler bölümünden onayla.")}</p>}
     </section>
   );
 }

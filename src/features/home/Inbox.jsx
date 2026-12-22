@@ -14,6 +14,7 @@ import { IconDot, useForYou } from "./ForYou";
 import { useHesap } from "@/features/auth/useHesap";
 import { showInbox } from "@/lib/notifyRules";
 import { CARD, SectionHead } from "./ui";
+import { useT } from "@/features/i18n/LangProvider";
 
 
 // Etiketten simge: sohbet, plan/özet, görev, not, para (fiş, fatura, aidat, banka maili), diğerleri zil
@@ -80,6 +81,7 @@ export function useInbox() {
     const link = inboxLink(x);
     return {
       id: `n:${key}`,
+      tag: x.tag || "",
       lead: <IconDot icon={iconOf(x.tag)} tone={isNew ? "acc" : "mut"} />,
       title: x.title || x.body,
       sub: x.title ? x.body : "",
@@ -111,6 +113,7 @@ export function useInbox() {
 
 // Satır: solda simge/kişi, tek satır başlık + zaman, tek satır açıklama, sağda tek eylem. Dokun → ilgili yer açılır.
 function Row({ x, first, onHide, hideLabel = "Gizle" }) {
+  const T = useT();
   const body = (
     <div
       role="button"
@@ -131,14 +134,14 @@ function Row({ x, first, onHide, hideLabel = "Gizle" }) {
             {x.badge > 0 && (
               <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-acc px-1.5 text-[0.6875rem] font-bold tabular-nums text-[var(--on-acc,#fff)]">{x.badge > 99 ? "99+" : x.badge}</span>
             )}
-            {x.dot && <span className="size-2.5 shrink-0 rounded-full bg-acc" aria-label="yeni" />}
+            {x.dot && <span className="size-2.5 shrink-0 rounded-full bg-acc" aria-label={T("yeni")} />}
           </span>
         </span>
         {x.trail}
       </span>
     </div>
   );
-  return <li>{onHide ? <SwipeRow actions={[{ label: hideLabel, icon: "x", tone: "neutral", onAction: () => onHide(x.id) }]}>{body}</SwipeRow> : body}</li>;
+  return <li>{onHide ? <SwipeRow actions={[{ label: T(hideLabel), icon: "x", tone: "neutral", onAction: () => onHide(x.id) }]}>{body}</SwipeRow> : body}</li>;
 }
 
 function List({ rows, onHide, hideLabel }) {
@@ -153,6 +156,7 @@ function List({ rows, onHide, hideLabel }) {
 
 // Pencere: önce son bildirimler, altında yapılacakların hepsi (okunanlar soluk; sola kaydır › Sil, ya da Tümünü temizle)
 export function InboxSheet({ inbox, open, onClose }) {
+  const T = useT();
   const { actions, history, hide, clearAll } = inbox;
   const go = (x) => (x.stay ? x : { ...x, onOpen: () => (onClose(), x.onOpen()) });
   return (
@@ -160,19 +164,19 @@ export function InboxSheet({ inbox, open, onClose }) {
     <SheetTone.Provider value="sahne">
       <Sheet open={open} onClose={onClose} title="Senin için">
       <div className="space-y-5">
-        {!actions.length && !history.length && <p className="px-1 py-6 text-center text-[0.875rem] text-mut">Yeni bir şey yok.</p>}
+        {!actions.length && !history.length && <p className="px-1 py-6 text-center text-[0.875rem] text-mut">{T("Yeni bir şey yok.")}</p>}
         {history.length > 0 && (
-          <section aria-label="Bildirimler">
+          <section aria-label={T("Bildirimler")}>
             <SectionHead title="Bildirimler">
               <button type="button" onClick={clearAll} className="font-semibold text-acc">
-                Tümünü temizle
+                {T("Tümünü temizle")}
               </button>
             </SectionHead>
             <List rows={history.map(go)} onHide={hide} hideLabel="Sil" />
           </section>
         )}
         {actions.length > 0 && (
-          <section aria-label="Yapılacaklar">
+          <section aria-label={T("Yapılacaklar")}>
             <SectionHead title="Yapılacaklar" count={actions.length} />
             <List rows={actions.map(go)} onHide={hide} />
           </section>

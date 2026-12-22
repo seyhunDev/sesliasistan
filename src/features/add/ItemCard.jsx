@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { rel, when } from "@/lib/utils/format";
 import { DraftCard, NoStaffRow } from "./DraftCard";
+import { t as tr } from "@/lib/i18n";
 
 const META = { plan: { label: "Plan", icon: "cal" }, task: { label: "Görev", icon: "task" }, note: { label: "Not", icon: "note" } };
 
@@ -14,16 +15,16 @@ export function ItemCard({ d, index, plan, assign, onAddStaff, onChange, onType,
   const isOpen = open || missing || (!d.title && !d.body); // eksik tarih ya da boş (yeni eklenen) kart kendiliğinden açık
   const m = META[d.type];
 
-  const meta = [m.label];
+  const meta = [tr(m.label)];
   if (d.type === "plan") {
-    meta.push(d.date ? when(d) : "Tarih seçilmedi");
+    meta.push(d.date ? when(d) : tr("Tarih seçilmedi"));
     if (d.place) meta.push(d.place);
   } else if (d.type === "task") {
-    meta.push(d.date ? `Son: ${rel(d.date)}` : "Son tarih yok");
-    if (d.link && plan) meta.push(`Plan: ${plan.title || "plan"}`);
+    meta.push(d.date ? `${tr("Son")}: ${rel(d.date)}` : tr("Son tarih yok"));
+    if (d.link && plan) meta.push(`${tr("Plan")}: ${plan.title || tr("plan")}`);
   } else if (d.body && d.body !== d.title) meta.push(d.body);
 
-  const title = d.title || (d.type === "note" ? d.body : "") || "Başlıksız";
+  const title = d.title || (d.type === "note" ? d.body : "") || tr("Başlıksız");
 
   return (
     <div className="animate-pop">
@@ -36,7 +37,7 @@ export function ItemCard({ d, index, plan, assign, onAddStaff, onChange, onType,
           </span>
           <Icon name="chev" className={`size-4 shrink-0 text-mut transition ${isOpen ? "rotate-90" : ""}`} />
         </button>
-        <button type="button" onClick={() => onRemove(index)} aria-label="Kaldır" data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
+        <button type="button" onClick={() => onRemove(index)} aria-label={tr("Kaldır")} data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
           <Icon name="x" className="size-4" />
         </button>
       </div>
@@ -62,10 +63,10 @@ function QuickAssign({ d, index, members, onChange }) {
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto px-3.5 pb-3 [scrollbar-width:none]">
       <span className="mr-0.5 flex shrink-0 items-center gap-1 text-[0.75rem] font-medium text-mut">
-        <Icon name="users" className="size-3.5" /> Sorumlu
+        <Icon name="users" className="size-3.5" /> {tr("Sorumlu")}
       </span>
       <button type="button" onClick={() => set([])} className={chip(!cur.length && d._general)}>
-        Genel
+        {tr("Genel")}
       </button>
       {members.map((m) => (
         <button key={m.uid} type="button" aria-pressed={cur.includes(m.uid)} onClick={() => toggle(m.uid)} className={chip(cur.includes(m.uid))}>

@@ -31,7 +31,8 @@ function makeDb() {
   const opts = { ignoreUndefinedProperties: true };
   if (typeof window !== "undefined") {
     try {
-      opts.localCache = persistentLocalCache({ tabManager: appleMobile() ? persistentSingleTabManager({ forceOwnership: true }) : persistentMultipleTabManager() });
+      // Telefondaki kopya en çok 40 MB (Seyhun 2026-12-09 "çok yer kaplamasın"); dolunca en eski, kullanılmayan veri kendiliğinden silinir
+      opts.localCache = persistentLocalCache({ cacheSizeBytes: 40 * 1024 * 1024, tabManager: appleMobile() ? persistentSingleTabManager({ forceOwnership: true }) : persistentMultipleTabManager() });
     } catch {}
   }
   try {

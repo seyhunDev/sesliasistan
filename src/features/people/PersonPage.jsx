@@ -22,9 +22,10 @@ import { ageOf, attendanceOf, bdayInfo, bdayLine, birthOf, clubSide, personPath,
 import { historyOf } from "@/lib/raceResults";
 import { TLk } from "@/lib/receipts";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr, locale } from "@/lib/i18n";
 
-const short = (iso) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }).replace(".", "") : "");
-const planWhen = (p) => `${new Date(`${p.date}T12:00:00`).toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "")} ${short(p.date)}${p.time ? ` ${p.time}` : ""}`;
+const short = (iso) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" }).replace(".", "") : "");
+const planWhen = (p) => `${new Date(`${p.date}T12:00:00`).toLocaleDateString(locale(), { weekday: "short" }).replace(".", "")} ${short(p.date)}${p.time ? ` ${p.time}` : ""}`;
 const TL = (n) => `₺${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(n)}`;
 
 // Liste satırı: ad, alt satır, sağda sayı/durum. İçi varsa dokununca hemen altında açılır.
@@ -33,10 +34,10 @@ function Row({ title, sub, right, tone = "text-mut", href, children }) {
   const body = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[1rem]">{title}</span>
+        <span className="block truncate text-[1rem]">{tr(title)}</span>
         {sub && <span className="block truncate text-[0.875rem] text-mut">{sub}</span>}
       </span>
-      {right != null && right !== "" && <span className={`shrink-0 text-[0.9375rem] tabular-nums ${tone}`}>{right}</span>}
+      {right != null && right !== "" && <span className={`shrink-0 text-[0.9375rem] tabular-nums ${tone}`}>{tr(right)}</span>}
       {(children || href) && <Icon name="chev" className={`size-4 shrink-0 text-mut transition ${open ? "rotate-90" : ""}`} />}
     </>
   );
@@ -65,7 +66,7 @@ function Item({ text, extra, tone = "text-mut", onClick, href }) {
   const inner = (
     <>
       <span className="min-w-0 truncate">{text}</span>
-      {extra && <span className={`shrink-0 text-[0.875rem] ${tone}`}>· {extra}</span>}
+      {extra && <span className={`shrink-0 text-[0.875rem] ${tone}`}>· {tr(extra)}</span>}
     </>
   );
   if (href)
@@ -132,9 +133,9 @@ export function PersonPage({ uid }) {
 
   if (!m) {
     return (
-      <main className="sahne-pg calm mx-auto max-w-[30rem] px-4 pt-[calc(1rem+env(safe-area-inset-top))]">
+      <main className="sahne-pg dz dzp calm mx-auto max-w-[30rem] px-4 pt-[calc(1rem+env(safe-area-inset-top))]">
         <BackButton href="/people/staff" />
-        <p className="mt-10 text-center text-mut">{members.length ? "Kişi bulunamadı." : "Yükleniyor…"}</p>
+        <p className="mt-10 text-center text-mut">{members.length ? tr("Kişi bulunamadı.") : tr("Yükleniyor…")}</p>
       </main>
     );
   }
@@ -155,7 +156,7 @@ export function PersonPage({ uid }) {
   const plain = `${btn} border border-line bg-card text-fg`;
 
   return (
-    <main className="sahne-pg calm mx-auto max-w-[30rem] px-4 pb-32 pt-[calc(1rem+env(safe-area-inset-top))]">
+    <main className="sahne-pg dz dzp calm mx-auto max-w-[30rem] px-4 pb-32 pt-[calc(1rem+env(safe-area-inset-top))]">
       <BackButton href={`/people/${groupOfKind(kindOf(m))}`} />
 
       <header className="mt-2 flex flex-col items-center text-center">
@@ -168,32 +169,32 @@ export function PersonPage({ uid }) {
       <div className="mt-5 flex gap-2.5">
         {hasAccount && myUid && (
           <Link href={`/messages?c=${dmId(myUid, uid)}`} className={`${btn} bg-acc text-white`}>
-            Mesaj
+            {tr("Mesaj")}
           </Link>
         )}
         {tel && (
           <a href={`tel:${tel}`} className={plain}>
-            Ara
+            {tr("Ara")}
           </a>
         )}
         {wa && (
           <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className={plain}>
-            WhatsApp
+            {tr("WhatsApp")}
           </a>
         )}
       </div>
 
       <Section title="Yapılacaklar">
         {todo.tasks.length > 0 && (
-          <Row key="t" title="Görevler" sub={`${todo.tasks.length} açık`}>
+          <Row key="t" title="Görevler" sub={tr("{n} açık", { n: todo.tasks.length })}>
             {todo.tasks.map((t) => {
               const d = t.due ? dueLabel(t.due, today) : null;
-              return <Item key={t.id} text={t.title || t.text} extra={d ? (d.late ? "gecikti" : short(t.due)) : ""} tone={d?.late ? "text-amber-700" : "text-mut"} onClick={() => open("task", t.id)} />;
+              return <Item key={t.id} text={t.title || t.text} extra={d ? (d.late ? tr("gecikti") : short(t.due)) : ""} tone={d?.late ? "text-amber-700" : "text-mut"} onClick={() => open("task", t.id)} />;
             })}
           </Row>
         )}
         {todo.plans.length > 0 && (
-          <Row key="p" title="Planlar" sub={`Sıradaki: ${planWhen(todo.plans[0])} ${todo.plans[0].title || ""}`.trim()} right={todo.plans.length}>
+          <Row key="p" title="Planlar" sub={tr("Sıradaki: {n} {m}", { n: planWhen(todo.plans[0]), m: todo.plans[0].title || "" }).trim()} right={todo.plans.length}>
             {todo.plans.map((p) => (
               <Item key={p.id} text={p.title || p.text} extra={planWhen(p)} onClick={() => open("plan", p.id)} />
             ))}
@@ -214,20 +215,20 @@ export function PersonPage({ uid }) {
           <Row
             key="d"
             title="Aidat"
-            sub={dues.debt ? `Borç: ${dues.dueMonths.length} ay · ${TL(dues.debt)}` : dues.fee > 0 ? `Borcu yok · aylık ${TL(dues.fee)}` : ""}
-            right={(DUE[dues.now.state] || ["Ödenmedi", "text-amber-700"])[0]}
-            tone={(DUE[dues.now.state] || ["Ödenmedi", "text-amber-700"])[1]}
+            sub={dues.debt ? tr("Borç: {n} ay · {m}", { n: dues.dueMonths.length, m: TL(dues.debt) }) : dues.fee > 0 ? tr("Borcu yok · aylık {n}", { n: TL(dues.fee) }) : ""}
+            right={(DUE[dues.now.state] || [tr("Ödenmedi"), "text-amber-700"])[0]}
+            tone={(DUE[dues.now.state] || [tr("Ödenmedi"), "text-amber-700"])[1]}
           >
             {dues.cells.map((c) => (
-              <Item key={c.ym} text={new Date(`${c.ym}-15T12:00:00`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" })} extra={(DUE[c.state] || ["ödenmedi"])[0].toLocaleLowerCase("tr-TR")} />
+              <Item key={c.ym} text={new Date(`${c.ym}-15T12:00:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" })} extra={tr((DUE[c.state] || ["Ödenmedi"])[0]).toLocaleLowerCase(locale())} />
             ))}
-            <Item text="Aidatlar sayfası" href="/dues" />
+            <Item text={tr("Aidatlar sayfası")} href="/dues" />
           </Row>
         )}
         {rc.list.length > 0 && (
-          <Row key="r" title="Fişler" sub={`Ödenen ${rc.paid}${rc.pending ? ` · bekleyen ${rc.pending}` : ""}`} right={rc.pending ? TLk(rc.pendingTotal) : ""}>
+          <Row key="r" title="Fişler" sub={`${tr("Ödenen {n}", { n: rc.paid })}${rc.pending ? ` · ${tr("bekleyen {n}", { n: rc.pending })}` : ""}`} right={rc.pending ? TLk(rc.pendingTotal) : ""}>
             {rc.list.slice(0, 8).map((r) => (
-              <Item key={r.id} text={r.merchant || r.title || "Fiş"} extra={r.payStatus === "pending" ? "bekliyor" : short(r.date || r.createdAt)} tone={r.payStatus === "pending" ? "text-amber-700" : "text-mut"} href={`/receipts/${r.id}`} />
+              <Item key={r.id} text={r.merchant || r.title || tr("Fiş")} extra={r.payStatus === "pending" ? tr("bekliyor") : short(r.date || r.createdAt)} tone={r.payStatus === "pending" ? "text-amber-700" : "text-mut"} href={`/receipts/${r.id}`} />
             ))}
           </Row>
         )}
@@ -242,7 +243,7 @@ export function PersonPage({ uid }) {
           </Row>
         )}
         {att?.total > 0 && (
-          <Row key="a" title="Yoklama" sub={`Bu yıl ${att.present} geldi · ${att.absent} gelmedi${att.excused ? ` · ${att.excused} izinli` : ""}`} right={`%${att.pct}`}>
+          <Row key="a" title="Yoklama" sub={`${tr("Bu yıl {n} geldi · {m} gelmedi", { n: att.present, m: att.absent })}${att.excused ? ` · ${tr("{n} izinli", { n: att.excused })}` : ""}`} right={`%${att.pct}`}>
             {att.last.map((x) => (
               <Item key={x.day} text={short(x.day)} extra={ATT[x.st]} />
             ))}
@@ -254,7 +255,7 @@ export function PersonPage({ uid }) {
       <Section title="Bilgiler">
         {m.phone && <Row key="ph" title="Telefon" right={m.phone} />}
         {m.email && !m.email.endsWith("kullanici.sesliasistan.app") && <Row key="em" title="E-posta" right={m.email} />}
-        {b && <Row key="bd" title="Doğum günü" right={bdayInfo(b, today)} />}
+        {b && <Row key="bd" title="Doğum günü" right={bdayInfo(b, today, tr, locale())} />}
         {kids.length > 0 && (
           <Row key="ki" title="Çocukları" sub={kids.map((k) => k.name).join(", ")}>
             {kids.map((k) => (
@@ -269,9 +270,9 @@ export function PersonPage({ uid }) {
             ))}
           </Row>
         )}
-        <Row key="ac" title="Uygulama hesabı" right={hasAccount ? shownLogin(m.email) || "Var" : "Yok"} />
+        <Row key="ac" title="Uygulama hesabı" right={hasAccount ? shownLogin(m.email) || tr("Var") : tr("Yok")} />
         <button key="ed" type="button" onClick={() => setEdit(true)} data-press="row" className="w-full px-4 py-3 text-left text-[1rem] text-acc">
-          Düzenle
+          {tr("Düzenle")}
         </button>
       </Section>
 

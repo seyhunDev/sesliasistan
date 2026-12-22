@@ -157,7 +157,6 @@ body {
 }
 
 @keyframes ripple { from { transform: scale(1); opacity: .45; } to { transform: scale(1.7); opacity: 0; } }
-.animate-ripple { animation: ripple 1.8s ease-out infinite; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
 /* Asistan geri sayım çizgisi (AutoLine): hazırlanan kayıt / mesaj bu sürede kendiliğinden yapılır */
 @keyframes autofill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -205,15 +204,8 @@ body[data-net] .sticky.top-0 { top: 1.75rem; }
 .loader i:nth-child(3) { animation-delay: .28s; }
 /* Dinleme dalgası: ses gelmezken de hafifçe nefes alır */
 @keyframes wavebreath { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.35); } }
-.wave-bar { animation: wavebreath 1.4s ease-in-out infinite; transform-origin: center; }
 /* İşleme: simgenin çevresinde dönen ince ışık halkası */
 @keyframes halospin { to { transform: rotate(360deg); } }
-.halo {
-  background: conic-gradient(from 0deg, transparent 0 55%, color-mix(in srgb, var(--acc) 35%, transparent) 75%, var(--acc) 100%);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  animation: halospin 1.4s linear infinite;
-}
 /* Başlık yanında yazıyor noktaları */
 @keyframes typing { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
 .typing { display: inline-flex; gap: 3px; }
@@ -224,7 +216,6 @@ body[data-net] .sticky.top-0 { top: 1.75rem; }
 .soft-in { animation: softin .4s ease-out .35s both; }
 @keyframes recdot { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 .rec-dot { width: 8px; height: 8px; border-radius: 9999px; background: var(--rec); animation: recdot 1.2s ease-in-out infinite; flex: none; }
-.wave-mask { -webkit-mask-image: linear-gradient(to right, transparent, #000 35%); mask-image: linear-gradient(to right, transparent, #000 35%); }
 
 /* Fiş okunurken tarama çizgisi */
 @keyframes scan { 0% { top: 0; } 50% { top: calc(100% - 3px); } 100% { top: 0; } }
@@ -243,7 +234,6 @@ select {
 
 /* Asistan sahnesi: içerik değişince yalnızca saydamlık (yükseklik ayrıca kayar); hafif gecikme, kutu açılırken belirir */
 @keyframes stagein { from { opacity: 0; } }
-.stage-in { animation: stagein .26s ease-out .06s both; }
 
 /* SAYFA GEÇİŞİ (app/(app)/template.jsx): kısa ve sakin. Telefonda ileri: sağdan 24 px kayar; geri: soldan;
    alt sekmeler arası ve ilk açılış: animasyon yok. Bitince iz bırakmaz (backwards). İçinde sabit (fixed) çubuk olan
@@ -305,7 +295,6 @@ html[data-nav="none"]::view-transition-new(.vt-in) { animation: none; }
 @keyframes msgin { from { opacity: 0; transform: translateY(10px) scale(.97); } }
 .msg-in { animation: msgin .26s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 100%; }
 @media (prefers-reduced-motion: reduce) { .msg-in { animation: softin .15s ease-out both; } }
-
 
 /* Bekleyen alan: soldan sağa akan ince ışık (yükleniyor) */
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -500,7 +489,6 @@ html[data-nav="none"]::view-transition-new(.vt-in) { animation: none; }
    2026-10-06): durumu tek yer gösterir, yazı kutusundaki küre (rengi ve içindeki dalga). Kubbenin yayı ve parıltısı yalnız
    renk değiştirir, hareket etmez; kürenin çevresinde dönen halka ve iş yazısındaki dönen halka/akan ışık yok. */
 .vlight .vl-ring { display: none; }
-.dome-chip .work-text { animation: none; background: none; color: var(--mut); }
 
 /* Ses ışığı (kubbenin tepesindeki tek düğme): disk, içinde ses dalgası. Simge ve yazı yok; durumu renk ve dalga anlatır.
    boşta   beyaz disk, yeşil dalga, yavaşça nefes alır
@@ -541,22 +529,12 @@ html[data-nav="none"]::view-transition-new(.vt-in) { animation: none; }
 .vlight[data-state="speaking"] .vl-halo { opacity: .9; }
 @keyframes vlwave { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(calc(.35 + var(--m) * .6)); } }
 @keyframes vlspin { to { transform: rotate(360deg); } }
-
-/* Asistan hazırlarken: dönen ince halka + üstünden ışık geçen yazı ("Plan hazırlanıyor…", AssistantSheet `work`) */
-.work-ring { width: 1rem; height: 1rem; flex-shrink: 0; border-radius: 9999px; border: 2px solid color-mix(in srgb, var(--acc) 22%, transparent); border-top-color: var(--acc); animation: halospin .8s linear infinite; }
 .work-text { background: linear-gradient(90deg, var(--mut) 0%, var(--mut) 38%, var(--acc) 50%, var(--mut) 62%, var(--mut) 100%); background-size: 250% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; animation: worksheen 1.6s linear infinite; }
 @keyframes worksheen { from { background-position: 100% 0; } to { background-position: -150% 0; } }
-@media (prefers-reduced-motion: reduce) { .work-ring, .work-text { animation-duration: 3s; } }
-/* Beklerken sıralı yazılar (WaitLines.jsx): biten satır soluk, yeni satır yumuşakça belirir, şimdiki satırın üstünden ışık geçer */
-.wait-done { color: var(--mut); opacity: .55; transition: opacity .4s ease; }
+@media (prefers-reduced-motion: reduce) { .work-text { animation-duration: 3s; } }
 .wait-now { animation: waitin .45s ease-out both; }
 @keyframes waitin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-/* Kubbedeki durum şeridi: kürenin üstünde ince buzlu cam kapsül ("Plan hazırlanıyor…"); yeri hep ayrılı, boyu sabit */
-.dome-chip { display: inline-flex; max-width: 86%; align-items: center; gap: .5rem; height: 1.75rem; padding: 0 .875rem; border-radius: 9999px;
-  background: var(--bg); box-shadow: inset 0 0 0 1px var(--line);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: .8125rem; font-weight: 500; }
-.dome-chip .work-ring { width: .875rem; height: .875rem; }
 /* Kubbedeki yazı kutusu (mesajlaşma uygulamaları gibi): buzlu cam hap; dinlerken kenarı küreyle aynı renge döner */
 /* Küçük ses ışığı (kutunun içinde): dalga çubukları ince, hale dar; boyu hiç değişmez */
 .vlight.vl-sm { transform: none; }
@@ -589,14 +567,15 @@ html[data-warm] .boot:not([data-phase="out"]) { animation: bootwarm .3s ease-out
 .boot-sub { margin-top: .7rem; font-size: .75rem; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: rgba(230, 240, 250, .5);
   animation: bootin .7s cubic-bezier(.2, .9, .3, 1) .9s both, bootpulse 1.8s ease-in-out 1.6s infinite; }
 /* Koyu Sahne açılış (Seyhun 2026-11-26 "eski Velora kalmasın, şu anki uygulama arka planı"): Sahne siyahı zemin, limon daire içinde oyulmuş V, beyaz yazı */
-.boot { color: #f4f4f5; }
-.boot-bg { background: #0b0b0c; }
+/* B kâğıt açılış (Seyhun 2026-12-06, ana sayfa ve giriş ekranıyla aynı): kâğıt zemin, koyu daire içinde limon V, ince koyu yazı */
+.boot { color: #26262a; }
+.boot-bg { background: #f4f3ef; }
 .boot::before { display: none; }
-.boot-disc { fill: #d4ff3a; }
-.boot-disc.boot-under { fill: #0b0b0c; }
+.boot-disc { fill: #0f0f11; }
+.boot-disc.boot-under { fill: #d4ff3a; }
 .boot-disc-glow { display: none; }
-.boot-word { color: #f4f4f5; }
-.boot-sub { color: #a1a1aa; }
+.boot-word { color: #26262a; font-weight: 300; letter-spacing: -.02em; font-size: 2.125rem; }
+.boot-sub { color: #8a877e; font-weight: 400; letter-spacing: .02em; text-transform: none; font-size: .875rem; }
 .boot[data-phase="out"] { pointer-events: none; animation: bootout .55s cubic-bezier(.4, 0, .2, 1) forwards; }
 .boot[data-phase="out"] .boot-mark { animation: bootzoom .55s cubic-bezier(.4, 0, .2, 1) forwards; }
 /* Giriş ekranına uçuş (BootSplash flyTo): logo giriş ekranındaki yerine kayıp küçülür, zemin ve yazılar solar, alttaki (açık) giriş ekranı görünür */
@@ -647,21 +626,10 @@ html[data-boot="on"] :is(.auth-rise, .auth-pop) { animation-play-state: paused; 
 body:has(.cartbar) .atabbar, body:has(.cartbar) .acenter { background: #0b1a33; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 body:has(.cartbar) .atabbar :is(a, button):not(.vlight) { color: rgba(255, 255, 255, .62); }
 body[data-asst] .cartbar, body[data-typing] .cartbar { display: none; }
-
-/* Velora Yemek sipariş fişi (src/yemek/ui/PrintSlip.jsx): ekranda görünmez; basarken yalnız fiş basılır (80 mm fiş yazıcısı) */
-.print-slip { display: none; }
 @media print {
   @page { size: 80mm auto; margin: 4mm; }
   body > *:not(.print-slip) { display: none !important; }
   body { padding: 0 !important; background: #fff !important; }
-  .print-slip { display: block; width: 72mm; color: #000; font: 11pt/1.35 -apple-system, "Helvetica Neue", Arial, sans-serif; }
-  .print-slip h1 { font-size: 15pt; font-weight: 800; text-align: center; }
-  .print-slip .ps-no { text-align: center; font-weight: 700; }
-  .print-slip hr { border: 0; border-top: 1px dashed #000; margin: 2.5mm 0; }
-  .print-slip .ps-line { display: flex; justify-content: space-between; gap: 3mm; }
-  .print-slip .ps-line small { display: block; font-size: 9pt; }
-  .print-slip .ps-total { font-size: 13pt; font-weight: 800; }
-  .print-slip .ps-qr { display: block; width: 42mm; height: 42mm; margin: 4mm auto 1mm; }
 }
 
 /* Asistan açıkken sayfanın alttaki düğme çubuğu (evrak hazırla, kaydet…) gizlenir: asistan onun arkasında kalmasın */
@@ -689,9 +657,6 @@ body[data-typing] [data-pagebar] {
   background: color-mix(in srgb, var(--fg) 8%, var(--card));
   transition: transform .12s, filter .12s;
 }
-/* Eski vurgu düğmesi (.acc-btn): ortak Ana düğme gibi düz */
-.acc-btn { color: var(--on-acc); background: var(--acc); }
-.acc-btn[data-pressed], .acc-btn:active { transform: scale(0.97); filter: brightness(.94); }
 /* Basma hissi (usePress): parmak kısa süre durunca data-pressed gelir, kaydırırken gelmez; gradyan ters döner */
 [data-press][data-pressed] { transform: scale(0.97); filter: brightness(0.97); }
 .raised[data-pressed] { transform: scale(0.97); filter: brightness(.94); }
@@ -771,9 +736,6 @@ body[data-typing] [data-pagebar] {
 .box-caret { display: inline-block; width: 2px; height: 1.15em; margin-left: 2px; vertical-align: -0.2em; border-radius: 1px; background: var(--rec); animation: caret 1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .box-caret { animation: none; } }
-
-/* Rüzgâr haritası: koyu zemin açılmazsa OpenStreetMap koyulaştırılır */
-.wind-osm { filter: invert(1) hue-rotate(180deg) brightness(.75) saturate(.4); }
 
 /* KÜÇÜLEN ASİSTAN (Seyhun, 2026-10-14): aşağı çekilen ama çalışan asistan alttaki kürede, üstünde mesaj balonu */
 .amini { animation: aminiIn .3s cubic-bezier(.22, .8, .24, 1); }
@@ -862,58 +824,7 @@ body:has([data-cam]) [data-toast] { top: calc(4.25rem + env(safe-area-inset-top)
    sayfa ekranı doldurur. Sol: üstte hava (tablo, günler), altında Takvim sayfasının kendisi (CalendarView embedded: ay + seçili gün) kalan yüksekliği doldurur.
    Sağ: sıradaki plan, yarış, iş düğmeleri, Kulüp, Notlar. Yatay iPad ve Mac (≥64rem, sol menü): iki sütun. Dik iPad (48–64rem): hava, takvim, altında
    sağ sütunun içeriği iki sütun. Sığmayan çok küçük ekranda sayfa kayar. Telefon (<48rem) değişmez (JS useWide ile ayrılır). */
-@media (min-width: 48rem) {
-  body main.home-screen.max-w-\[30rem\] { max-width: none; box-sizing: border-box; height: 100dvh; overflow-y: auto; padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(6.5rem + env(safe-area-inset-bottom)); }
-  main.home-screen .home-ck.hs { margin: 0; padding: 0; display: grid; gap: 0.75rem; height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; }
-  main.home-screen .hs-w { grid-row: 1; min-width: 0; }
-  main.home-screen .hs-cal { grid-row: 2; min-height: 0; display: grid; margin-left: -1rem; }
-  main.home-screen .hs-r { grid-row: 3; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; align-content: start; }
-  main.home-screen .hs-r { align-items: start; }
-  main.home-screen .hs-r > * { margin: 0 !important; min-width: 0; }
-  main.home-screen .hs-r > .ck-c, main.home-screen .hs-r > .ck-d, main.home-screen .hs-r > .home-low { grid-column: auto; }
-  main.home-screen .hs-r > .ck-c, main.home-screen .hs-r > nav.hq { grid-column: 1 / -1; }
-  main.home-screen .hs-r > .hs-plan:first-child { grid-column: 1 / -1; }
-  main.home-screen .hs-r > .home-low { padding: 0; }
-  main.home-screen .hs-cal { min-height: 40rem; }
-  main.home-screen .hq { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.375rem; }
-  main.home-screen { position: relative; }
-  main.home-screen .hs-sky { position: absolute; left: 0; right: 0; top: 0; height: 22rem; z-index: 0; pointer-events: none; -webkit-mask-image: linear-gradient(#000 58%, transparent); mask-image: linear-gradient(#000 58%, transparent); }
-  main.home-screen .hs-top { background: none; padding-left: 0.25rem; padding-right: 0.25rem; }
-  main.home-screen .home-ck.hs > :not(.hs-sky) { position: relative; z-index: 1; }
-  main.home-screen section[aria-label="Notlar"] > div.overflow-x-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0.375rem 0 0; overflow: visible; }
-  main.home-screen section[aria-label="Notlar"] .note-card { width: auto; }
-}
-@media (min-width: 64rem) {
-  main.home-screen .hs-r > * { grid-column: auto !important; grid-row: auto !important; }
-  main.home-screen .hs-cal { min-height: 0; }
-  main.home-screen .hq { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
-  body main.home-screen.max-w-\[30rem\] { overflow: hidden; padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 1.25rem; }
-  main.home-screen .home-ck.hs { height: 100%; grid-template-columns: minmax(0, 1fr) 22rem; grid-template-rows: auto minmax(0, 1fr); }
-  main.home-screen .hs-w { grid-column: 1; grid-row: 1; }
-  main.home-screen .hs-cal { grid-column: 1; grid-row: 2; margin-left: -1.25rem; }
-  main.home-screen .hs-r { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 0.75rem; overflow-y: auto; min-height: 0; scrollbar-width: none; }
-  main.home-screen .hs-r::-webkit-scrollbar { display: none; }
-  main.home-screen .hs-r > * { flex: none; }
-}
 /* Sıradaki plan yanında süren yarış yokken tek kalır: dolu mavi kart, tam genişlik (Seyhun 2026-11-06 "tek kalınca kötü") */
-@media (min-width: 48rem) {
-  main.home-screen .hs-r > .hs-plan:first-child { background: linear-gradient(135deg, #2563eb 0%, #3d7bff 100%); border-color: transparent; color: #fff; padding: 0.875rem; box-shadow: 0 10px 24px -14px rgba(37, 99, 235, .8); }
-  main.home-screen .hs-r > .hs-plan:first-child .text-mut { color: rgba(255, 255, 255, .82); }
-  main.home-screen .hs-r > .hs-plan:first-child .text-acc { color: #fff; }
-  main.home-screen .hs-r > .hs-plan:first-child .border-line { border-color: rgba(255, 255, 255, .35); }
-  main.home-screen .hs-r > .hs-plan:first-child .btn-primary { background: #fff; color: #1d4ed8; }
-}
-@media (min-width: 90rem) {
-  main.home-screen .home-ck.hs { grid-template-columns: minmax(0, 1fr) 26rem; }
-}
-/* Geniş ekranda iş sırası (HomeGrid quick): dört sık iş + Tümü, renkli yuvarlak simge */
-.hq { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
-@media (min-width: 48rem) { .hq-tile { padding: 0.875rem 0.25rem 0.75rem; font-size: 0.8125rem; gap: 0.5rem; border-radius: 1.125rem; } .hq-ic { width: 2.75rem; height: 2.75rem; } .hq-ic svg { width: 1.375rem; height: 1.375rem; } }
-@media (min-width: 48rem) and (max-width: 63.99rem) { .hq-tile { padding: 0.75rem 0.125rem 0.625rem; font-size: 0.75rem; } .hq-ic { width: 2.5rem; height: 2.5rem; } }
-.hq-tile { box-shadow: 0 2px 0 rgba(11, 26, 51, .06); display: grid; justify-items: center; gap: 0.375rem; min-width: 0; padding: 0.625rem 0.25rem 0.5rem; border-radius: 1rem; background: var(--card); border: 1px solid var(--line); font-size: 0.75rem; font-weight: 600; color: var(--fg); }
-.hq-ic { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--card)); }
-/* Hava üst alanının altı sayfaya soluklaşır (ck-fade): alttaki kartlar solgunlaşan yerin üstüne biner */
-.ck-fade { -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
 
 /* Yarışlar ve Yarış takvimi geniş ekranda (Seyhun 2026-11-05 iPad tasarımı onayı, /mnt/project-files/yaris-tasarim/ipad): lacivert üst tam genişlikte
    (başlığın sağında Kulübüm | Takvim, ⋯, + Yarış); sıradaki yarış iki yarı (solda kalan gün ve ad, sağda hazırlık, son tarih, sıradaki iş);
@@ -923,8 +834,6 @@ body:has([data-cam]) [data-toast] { top: calc(4.25rem + env(safe-area-inset-top)
   body main.race-wide.max-w-\[30rem\] { max-width: none; padding-left: 2rem; padding-right: 2rem; }
   main.race-wide > .race-top, main.race-wide > .race-body { margin-left: -2rem; margin-right: -2rem; padding-left: 2rem; padding-right: 2rem; }
   main.race-wide > .race-top { padding-top: calc(1.25rem + env(safe-area-inset-top)); }
-  main.race-wide .race-next { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2rem; align-items: end; }
-  main.race-wide .race-next-b > :first-child { margin-top: 0; }
   main.race-wide .race-find { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; }
   main.race-wide .race-find > * { margin-top: 0; }
   main.race-wide .race-find > label { flex: 1; }
@@ -937,33 +846,11 @@ body:has([data-cam]) [data-toast] { top: calc(4.25rem + env(safe-area-inset-top)
   background: #0b0b0c;
 }
 .ck .btn-round .ring-bg { --tw-ring-color: #0b0b0c; }
-/* Ana sayfa kokpiti: yalnız sağ üstteki ışık; altta düz lacivert, notların zeminiyle birleşir (Seyhun 2026-10-23) */
-.ck.ck-top { background: #0b0b0c; }
-/* Ana sayfa hava manzarası (Seyhun 2026-11-04 "A · Hava manzarası", örnek yeni-ana-tam): üst alan havanın kendisi; gökyüzü rengi o günün gökyüzüne göre
-   (data-sky: clear, part, cloud, rain, storm, snow, night), yağmurda ve fırtınada ince yağmur çizgileri akar. Altı açık zeminde (Apple gibi) günler, plan, çizelge. */
-.ck-hero { --sa: #2a3c54; --sb: #3f5671; --sc: #5b7590; background: linear-gradient(var(--sa), var(--sb) 55%, var(--sc)); position: relative; overflow: hidden; isolation: isolate; }
-.ck-hero[data-sky="clear"] { --sa: #1f4fa3; --sb: #4f8be0; --sc: #9cc4f0; }
-.ck-hero[data-sky="part"] { --sa: #2c5aa8; --sb: #5c8fd0; --sc: #a9c4e2; }
-.ck-hero[data-sky="cloud"] { --sa: #3b4656; --sb: #5d6b7d; --sc: #8593a3; }
-.ck-hero[data-sky="storm"] { --sa: #1d2634; --sb: #2f3b4f; --sc: #4a5a72; }
-.ck-hero[data-sky="snow"] { --sa: #566a82; --sb: #8aa0b8; --sc: #c3d1df; }
-.ck-hero[data-sky="night"] { --sa: #0b1a33; --sb: #12284a; --sc: #1c3a66; }
-/* Yağmur çizgileri sabit (Velora kuralı: boşta ekranda sürekli hareket yok) */
-.ck-hero[data-sky="rain"]::before, .ck-hero[data-sky="storm"]::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
-  background: repeating-linear-gradient(100deg, transparent 0 13px, rgba(200, 222, 248, .18) 13px 14px, transparent 14px 29px);
-}
-@media (min-width: 48rem) { main.home-wide .ck-hero { margin-left: 0; margin-right: 0; border-radius: 1.5rem; } }
 /* Düz kart (Velora: düz ve ince çizgili, gölge yok); basınca data-press ile hafif içeri */
 .hb-card { background: var(--card); border: 1px solid var(--line); }
 /* Ana sayfa yemek kartı (FoodCard; Seyhun 2026-10-23): lacivert kart; sipariş yokken sağdaki fotoğraf karta doğru solar (food-fade),
    siparişte üstte küçük harita, altta 4 adımlı ilerleme çizgisi */
 .food-card { background: #13243f; border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .8); color: #eef2f8; }
-.food-fade { background: linear-gradient(90deg, #13243f 30%, rgba(19, 36, 63, .85) 48%, rgba(19, 36, 63, 0) 80%); }
-/* Yan yana Yemek · Market · Giyim kartları (ShopCards; Seyhun 2026-10-25): fotoğraf alttaki yazıya doğru solar */
-.shop-fade { background: linear-gradient(180deg, rgba(19, 36, 63, .1) 10%, rgba(19, 36, 63, .75) 55%, #13243f 92%); }
-.food-step { height: 5px; border-radius: 5px; background: rgba(255, 255, 255, .12); }
-.food-step.on { background: #5b8cff; }
 /* Giriş ekranı ((auth)/login; 2026-11-23 açık, aşağıdaki .auth-acik): tek yazı kutusu; e-posta ya da kullanıcı adı doğru yazılınca yeşil çerçeve.
    Ana düğme yazı tamamlanana kadar soluk durur (yüklenirken değil). */
 .auth-in { display: block; width: 100%; height: 3.5rem; border-radius: 1rem; padding: 0 1rem; font-size: 1.0625rem; font-weight: 500; color: #fff; background: rgba(255, 255, 255, .08); border: 1.5px solid rgba(255, 255, 255, .16); outline: none; transition: border-color .15s; }
@@ -981,15 +868,7 @@ html:has(.auth-acik), body:has(.auth-acik) { background: #f5f5f7 !important; }
 /* Kokpitteki en yakın plan (Cockpit NextPlan; Seyhun 2026-10-22 "A · Mor kart"): logonun mavisinden koyu maviye dolu kart; içinde beyaz (Süre) ve
    ortak düğmeler */
 .ck-plan { background: linear-gradient(135deg, #2563eb 0%, #3070f5 55%, #3d7bff 100%); box-shadow: 0 10px 24px -12px rgba(37, 99, 235, .8), inset 0 1px 0 rgba(255, 255, 255, .22); }
-/* Ana sayfa not kartları (HomeWidgets NotesWidget; Seyhun 2026-10-23 "B · Yapışkan not"): gerçek kâğıt renginde yapışkan not, koyu yazı,
-   sağ altta kıvrık köşe. Renksiz not sarı, renkli not kendi açık tonunda (--p, satır içi). Sabitlenen notta üstte mavi raptiye */
-.note-card { position: relative; color: #2a2416; background: var(--p, #f6e7a6); border-radius: 0.375rem 0.375rem 1.375rem 0.375rem; box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .8); }
-.note-card::after { content: ""; position: absolute; right: 0; bottom: 0; width: 1.375rem; height: 1.375rem; border-radius: 0 0 1.375rem 0; background: linear-gradient(135deg, rgba(0, 0, 0, .18) 50%, rgba(255, 255, 255, .35) 50%); }
-.note-card.note-pin::before { content: ""; position: absolute; left: 50%; top: -0.3rem; width: 0.7rem; height: 0.7rem; margin-left: -0.35rem; border-radius: 9999px; background: #3d7bff; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
-/* Rüzgâr grafiği açılışta soldan sağa çizilir; şimdi noktası atar */
-.ck-draw { animation: ck-draw .9s cubic-bezier(.22, .8, .24, 1) both; }
 @keyframes ck-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.ck-pulse { transform-box: fill-box; transform-origin: center; animation: ck-pulse 2s ease-out infinite; }
 @keyframes ck-pulse { 0% { opacity: .45; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.6); } }
 /* Bölge haritasının zaman kaydırıcısı: iz çizgisi altta ayrı çizilir, burada yalnız beyaz düğme */
 .ck-range { appearance: none; -webkit-appearance: none; background: transparent; margin: 0; }
@@ -997,7 +876,6 @@ html:has(.auth-acik), body:has(.auth-acik) { background: #f5f5f7 !important; }
 .ck-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 .ck-range::-moz-range-track { height: 22px; background: transparent; }
 .ck-range::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
-@media (prefers-reduced-motion: reduce) { .ck-draw, .ck-pulse { animation: none; } .ck-pulse { opacity: .2; } }
 /* İş düğmeleri ızgarasında günün ana işi (ActionGrid main): açık vurgu zemini, vurgu yazısı */
 .raised.act-main { background: var(--accbg); color: var(--acc); }
 /* Kokpit iş düğmeleri (Seyhun 2026-10-21): kokpitteki iş düğmeleri yarı saydam, ana iş beyaz */
@@ -1068,7 +946,7 @@ html .acik .tone-hol { --tbg: #fbe4e4; --tfg: #c23a3d; }
 .atabbar a[aria-current="page"] { color: #d4ff3a; }
 .acenter { background: #0b0b0c; box-shadow: 0 -1px 0 #1f1f22; }
 .sidenav { --sn-fg: #d4d4d8; --sn-on: #d4ff3a; --sn-on-bg: rgba(212, 255, 58, .12); --sn-bar: #d4ff3a; --sn-hover: rgba(255, 255, 255, .04); --sn-line: #1f1f22; --sn-logo: #d4ff3a; }
-body:has(main.acik) .atabbar { --card: #fbfbfd; --line: #e5e5ea; background: rgba(251, 251, 253, .94); box-shadow: 0 -1px 0 #e5e5ea; }
+body:has(main.acik) .atabbar { --tk-fg: #26262a; --tk-bg: #fbfaf7; --card: #fbfbfd; --line: #e5e5ea; background: rgba(251, 251, 253, .94); box-shadow: 0 -1px 0 #e5e5ea; }
 body:has(main.acik) .atabbar a { color: #6e6e73; }
 body:has(main.acik) .atabbar a[aria-current="page"] { color: #1d1d1f; }
 body:has(main.acik) .acenter { background: #fbfbfd; box-shadow: 0 -1px 0 #e5e5ea; }
@@ -1076,9 +954,6 @@ body:has(main.acik) .acenter { background: #fbfbfd; box-shadow: 0 -1px 0 #e5e5ea
 .navy .bg-emerald-100 { background-color: rgba(16, 185, 129, .16); }
 .navy :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900) { color: #fbbf5c; }
 .navy :is(.text-rose-600, .text-rose-700, .text-red-600) { color: #fb8a9a; }
-/* Ana sayfa lacivertken sayfanın kalanı da lacivert (alt boşlukta ve aşağı çekince koyu şerit kalmasın). !important:
-   koyu moddaki "html[data-theme=dark] body:has(main.grouped)" kuralı daha özgül, alt çubuğun üstünde siyah şerit bırakıyordu */
-html:has(:is(.home-navy, .page-navy)), body:has(:is(.home-navy, .page-navy)) { background: #0b0b0c !important; }
 /* Asistan kapanınca sekme çubuğu alttan kayarak gelir (TabBar rise) */
 @keyframes atabup { from { transform: translate3d(0, 100%, 0); } }
 .atab-up { animation: atabup .36s cubic-bezier(.22, .8, .24, 1) backwards; }
@@ -1113,7 +988,6 @@ html:has(.fit-dark), body:has(.fit-dark) { background: #0b0b0c !important; }
   body[data-side] main.wide > .wide-body { border-radius: 0; }
   body[data-side] .wide-cols { columns: 24rem 4; column-gap: 1.5rem; }
   body[data-side] .wide-cols > * { break-inside: avoid; margin: 0 0 1.5rem !important; }
-  body[data-side] .wide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 0.75rem 1.5rem; align-items: start; }
 }
 
 /* Bölüm başlığı (ListHead): açık sayfalarda normal harf */
@@ -1125,7 +999,7 @@ html:has(.fit-dark), body:has(.fit-dark) { background: #0b0b0c !important; }
    dağılır (24rem'lik, sığdığı kadar). Yan boşluk yok. Takvim aynı yönde (solda lacivert ay). Telefonda ve dik iPad'de değişiklik yok. */
 @media (min-width: 64rem) {
   body[data-side] main.split.max-w-\[30rem\] { max-width: none; padding: 0; display: grid; grid-template-columns: 22rem minmax(0, 1fr); align-items: start; min-height: 100dvh; }
-  body[data-side] main.split > section.ck:first-of-type, body[data-side] main.split > .split-top { position: sticky; top: 0; margin: 0; height: 100dvh; overflow-y: auto; padding: calc(1.25rem + env(safe-area-inset-top)) 1.25rem 1.5rem; }
+  body[data-side] main.split > section.ck:first-of-type { position: sticky; top: 0; margin: 0; height: 100dvh; overflow-y: auto; padding: calc(1.25rem + env(safe-area-inset-top)) 1.25rem 1.5rem; }
   body[data-side] main.split > .bg-bg { margin: 0; border-radius: 0; padding: calc(1.25rem + env(safe-area-inset-top)) 2rem 2.5rem; min-width: 0; }
   body[data-side] main.split > .bg-bg.split-cols { columns: 24rem; column-gap: 1.5rem; }
   body[data-side] main.split > .bg-bg.split-cols > * { break-inside: avoid; margin: 0 0 1.5rem !important; }
@@ -1133,7 +1007,7 @@ html:has(.fit-dark), body:has(.fit-dark) { background: #0b0b0c !important; }
 }
 @media (min-width: 80rem) {
   body[data-side] main.split.max-w-\[30rem\] { grid-template-columns: 26rem minmax(0, 1fr); }
-  body[data-side] main.split > section.ck:first-of-type, body[data-side] main.split > .split-top { padding-left: 1.75rem; padding-right: 1.75rem; }
+  body[data-side] main.split > section.ck:first-of-type { padding-left: 1.75rem; padding-right: 1.75rem; }
 }
 /* split-main: sağdaki gövdede ana liste geniş sütunda, .split-side (ör. İngilizce kelime kartı) dar sağ sütunda */
 @media (min-width: 64rem) {
@@ -1155,14 +1029,7 @@ html:has(.fit-dark), body:has(.fit-dark) { background: #0b0b0c !important; }
    sekmenin içi; yarış günü de. Takip (track-cols) sağda iki sütun: özet + sonuçlar | gruplar, duyurular, talimatlar. Lacivert tek
    başınaysa (yarış yüklenirken) bütün genişliği alır. */
 @media (min-width: 64rem) {
-  body[data-side] main.split.split-even.max-w-\[30rem\] { grid-template-columns: 23rem minmax(0, 1fr); }
-  body[data-side] main.split.split-even > .bg-bg { padding-left: 1.25rem; padding-right: 1.25rem; }
   body[data-side] main.split:not(:has(> .bg-bg)) > section.ck:first-child { grid-column: 1 / -1; position: static; height: auto; min-height: 100dvh; }
-  body[data-side] main.split-even .track-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); column-gap: 1.25rem; align-items: start; }
-}
-@media (min-width: 80rem) {
-  body[data-side] main.split.split-even.max-w-\[30rem\] { grid-template-columns: minmax(26rem, 0.85fr) minmax(0, 1fr); }
-  body[data-side] main.split.split-even > .bg-bg { padding-left: 2rem; padding-right: 2rem; }
 }
 /* card-grid: tek kartta alt alta satırlar (ul) iPad ve Mac'te ayrı küçük kartlardan ızgara olur (Sporcular gibi uzun listeler) */
 @media (min-width: 48rem) {
@@ -1215,9 +1082,6 @@ html:has(.fit-dark), body:has(.fit-dark) { background: #0b0b0c !important; }
    satırlar ince çizgiyle ayrılır, sekmeler tek parça seçici, sayfada tek dolu mavi düğme. Parçalar src/features/athletes/raceUi.jsx. */
 body:has(main.rz) { background: var(--card); }
 main.rz, main.rz > .bg-bg { background: var(--card); }
-main.rz .rz-top h1 { font-size: 1.875rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
-.rz-bar { display: flex; align-items: center; justify-content: space-between; height: 2.5rem; margin-left: -.25rem; }
-.rz-link { display: inline-flex; align-items: center; gap: .125rem; height: 2.5rem; padding: 0 .25rem; color: var(--acc); font-size: 1.0625rem; font-weight: 500; }
 .rz-list { border-top: 1px solid var(--line); }
 .rz-row-wrap + .rz-row-wrap, .rz-list + .rz-list { border-top: 0; }
 /* çizgiler eski liste satırlarıyla aynı genişlikte: yazı sayfa kenarında, çizgi 1rem taşar */
@@ -1229,13 +1093,11 @@ main.rz .rz-open > .mb-2.mt-6:first-child { display: none; }
 .rz-k { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 500; }
 .rz-k small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .8125rem; font-weight: 400; color: var(--mut); }
 .rz-v { flex-shrink: 0; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; color: var(--mut); }
-.rz-v b { color: var(--fg); font-weight: 600; }
-.rz-acc { color: var(--acc); } .rz-ok { color: var(--ok); } .rz-warn { color: var(--warn); } .rz-rec { color: var(--rec); }
+.rz-v b { color: var(--fg); font-weight: 600; } .rz-ok { color: var(--ok); } .rz-warn { color: var(--warn); } .rz-rec { color: var(--rec); }
 .rz-chev { width: .5rem; height: .5rem; flex-shrink: 0; margin-right: .125rem; border-right: 1.8px solid color-mix(in srgb, var(--mut) 55%, transparent); border-bottom: 1.8px solid color-mix(in srgb, var(--mut) 55%, transparent); transform: rotate(-45deg); }
 .rz-chev.rz-dn { transform: rotate(45deg); margin-top: -.25rem; }
 .rz-chev.rz-up { transform: rotate(-135deg); margin-top: .25rem; }
 .rz-open { margin-inline: -1rem; padding: .5rem 1rem .875rem; border-bottom: 1px solid var(--line); }
-.rz-shim { display: inline-block; width: 7rem; height: .875rem; border-radius: 999px; background: var(--line); vertical-align: middle; }
 .rz-seg { display: grid; gap: 0; padding: 3px; border-radius: .6875rem; background: color-mix(in srgb, var(--fg) 6%, var(--card)); }
 .rz-seg-b { display: flex; min-width: 0; height: 2rem; align-items: center; justify-content: center; gap: .3125rem; padding: 0 .25rem; border-radius: .5625rem; font-size: .84375rem; font-weight: 600; color: var(--mut); }
 .rz-seg-b[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
@@ -1247,10 +1109,6 @@ main.rz .tracking-\[\.08em\] { display: block; letter-spacing: 0; font-weight: 6
 main.rz .tracking-\[\.08em\]::first-letter { text-transform: uppercase; }
 .rz-soft { background: var(--accbg); color: var(--acc); border-color: transparent; box-shadow: none; }
 main.rz [data-pagebar] { background: linear-gradient(to top, var(--card) 60%, transparent); }
-@media (min-width: 64rem) {
-  body[data-side] main.rz.split > .rz-top { border-right: 1px solid var(--line); }
-}
-.rz-h { margin: 1.5rem 0 .25rem; font-size: .8125rem; font-weight: 600; color: var(--mut); }
 main.rz .bg-card.rounded-\[1\.25rem\].px-3\.5 { padding-left: 1rem; padding-right: 1rem; }
 
 /* YARIŞ KART (rzc; Seyhun 2026-11-07 "diğer sayfalardaki gibi olsun… iPad'de tıklamalar net, ortak butonlar"; örnek
@@ -1262,8 +1120,6 @@ body:has(main.rz.rzc) { background: var(--bg); }
 main.rz.rzc { background: transparent; }
 main.rz.rzc > .bg-bg { background: var(--bg); }
 .rzc-body { position: relative; margin: -1.5rem -1.25rem 0; padding: 1.25rem 1.25rem 0; border-radius: 1.75rem 1.75rem 0 0; }
-main.rzc .rz-h { margin: 1.5rem .25rem .5rem; font-size: .8125rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
-main.rzc .rzc-body > .rz-h:first-child, main.rzc .rzc-body > section:first-child > .rz-h:first-child { margin-top: .25rem; }
 main.rzc .rz-list { overflow: hidden; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--card); }
 main.rzc .rz-row { min-height: 3.5rem; margin-inline: 0; padding: .5rem 1rem; width: 100% !important; border-bottom: 1px solid var(--line); }
 main.rzc .rz-list > :last-child, main.rzc .rz-list > :last-child > .rz-row:last-child { border-bottom: 0; }
@@ -1287,14 +1143,6 @@ main.rzc .rz-seg-b { height: 2.5rem; border-radius: .6875rem; font-size: .9375re
 main.rz.rzc [data-pagebar] { background: linear-gradient(to top, var(--bg) 60%, transparent); }
 /* lacivert üst */
 main.rzc .ck h1 { font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
-main.rzc .ck .rz-sub { color: rgba(255, 255, 255, .7); }
-/* Yarış detayı başlık (Seyhun 2026-11-09 "tek canlı butonu"; c-telefon/ipad.png): durum satırı, büyük ad, tarih · yer; sağ üstte beyaz Canlı */
-main.rzc .ck .rz-hd .rz-kick { margin: 1.25rem 0 0; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .62); display: flex; align-items: center; gap: .5rem; }
-main.rzc .ck .rz-hd .rz-kick:empty { display: none; }
-main.rzc .ck .rz-hd .rz-kick-on { color: #ff8a7a; }
-main.rzc .ck .rz-hd .rz-kick-on::before { content: ""; width: .5rem; height: .5rem; border-radius: 999px; background: #ff4d3d; }
-main.rzc .ck .rz-hd h1 { margin-top: .375rem; font-size: 1.875rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; overflow-wrap: anywhere; color: #fff; }
-main.rzc .ck .rz-hd .rz-sub { margin: .375rem 0 0; font-size: .875rem; color: rgba(255, 255, 255, .62); }
 .rz-live { display: inline-flex; align-items: center; gap: .5rem; height: 2.5rem; padding: 0 1rem 0 .875rem; border-radius: 999px; background: #fff; color: #0a1324; font-weight: 700; font-size: .9375rem; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); transition: transform .12s, box-shadow .12s; }
 .rz-live i { width: .5625rem; height: .5625rem; border-radius: 999px; background: #ff4d3d; box-shadow: 0 0 0 4px rgba(255, 77, 61, .18); }
 .rz-pill { display: inline-flex; align-items: center; height: 2.5rem; padding: 0 .75rem; border-radius: 999px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18); color: #fff; font-weight: 600; font-size: .9375rem; text-decoration: none; transition: transform .12s; }
@@ -1308,28 +1156,12 @@ main.rzc .ck :is(.rz-v, .rz-k small, .text-mut) { color: rgba(255, 255, 255, .72
 main.rzc .ck .rz-v b { color: #fff; }
 main.rzc .ck .rz-chev { border-color: rgba(255, 255, 255, .5); }
 main.rzc .ck .rz-open { background: rgba(0, 0, 0, .14); }
-main.rzc .ck .rz-shim { background: rgba(255, 255, 255, .14); }
-main.rzc .ck .rz-acc { color: #8fb3ff; }
 main.rzc .ck .rz-warn { color: #f3c37a; }
 main.rzc .ck .rz-ok { color: #8fd6a8; }
 main.rzc .ck [data-press="row"][data-pressed] { background-color: rgba(255, 255, 255, .06); }
 main.rzc .ck .rz-seg { background: rgba(255, 255, 255, .1); }
 main.rzc .ck .rz-seg-b { color: rgba(255, 255, 255, .75); }
 main.rzc .ck .rz-seg-b[aria-pressed="true"] { background: #fff; color: #0b1a33; }
-/* Canlı ekran beyaz, Yayın cam (ortak .btn; lacivertte) */
-.ck .rz-go .btn { height: 3rem; border-radius: .875rem; font-weight: 700; }
-.ck .rz-go .btn-primary { --btn-bg: #fff; --btn-fg: #0b1a33; }
-.ck .rz-go .rz-soft { border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .12); color: #fff; }
-.ck .rz-go .rz-soft[data-pressed] { background: rgba(255, 255, 255, .06); }
-/* sıradaki yarış kartı */
-.rzc-next .rzc-r { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3rem; border-top: 1px solid rgba(255, 255, 255, .22); text-align: left; }
-.rzc-next .rzc-r > span:first-child { flex: 1; color: rgba(255, 255, 255, .78); }
-.rzc-next .rzc-r > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-/* tarih kutusu (liste satırı) */
-.rzc-day { display: flex; width: 2.875rem; height: 3rem; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: center; border-radius: .8125rem; background: var(--accbg); color: var(--acc); line-height: 1; }
-.rzc-day b { font-size: 1.125rem; font-weight: 700; }
-.rzc-day small { margin-top: .25rem; font-size: .625rem; font-weight: 700; letter-spacing: .06em; }
-.rzc-day.rzc-past { background: color-mix(in srgb, var(--fg) 6%, var(--card)); color: var(--mut); }
 /* geniş ekran: telefondaki yuvarlak üst köşe ve bindirme yok (split solda lacivert, sağda gövde) */
 @media (min-width: 48rem) {
   main.rzc .ck { padding-left: 2rem; padding-right: 2rem; margin-left: -2rem; margin-right: -2rem; }
@@ -1340,7 +1172,6 @@ main.rzc .ck .rz-seg-b[aria-pressed="true"] { background: #fff; color: #0b1a33; 
 @media (min-width: 64rem) {
   body[data-side] main.rz.rzc.split > .ck { margin: 0; border-right: 0; }
   body[data-side] main.rz.rzc.split > .rzc-body { margin: 0; border-radius: 0; padding: calc(1.25rem + env(safe-area-inset-top)) 2rem 2.5rem; }
-  body[data-side] main.rz.rzc.split.split-even > .rzc-body { padding-left: 1.5rem; padding-right: 1.5rem; }
 }
 
 /* YARIŞLAR VE YARIŞ DETAYI AÇIK TEMA (Seyhun 2026-11-23 "Yarışlar sayfası ve yarış detay sayfasını… daha sade, kullanışlı"; örnek
@@ -1351,35 +1182,12 @@ main.rzc .ck .rz-seg-b[aria-pressed="true"] { background: #fff; color: #0b1a33; 
 main.rz.rzc.acik { color: var(--fg); }
 main.rz.rzc.acik > .bg-bg, main.rz.rzc.acik .rzc-body { background: transparent; }
 main.rz.rzc.acik .rzc-body { margin-top: 0; padding-top: .25rem; border-radius: 0; }
-main.rz.rzc.acik .rz-h { margin: 1.5rem .5rem .5rem; font-size: .875rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--mut); }
-main.rz.rzc.acik .rz-h h2 { font: inherit; }
 main.rz.rzc.acik .rz-list { border-color: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, .04); }
-main.rz.rzc.acik .rzc-day { background: transparent; color: var(--fg); }
-main.rz.rzc.acik .rzc-day b { font-size: 1.1875rem; font-weight: 600; }
-main.rz.rzc.acik .rzc-day small { margin-top: .1875rem; font-size: .6875rem; font-weight: 600; letter-spacing: 0; color: var(--mut); }
-main.rz.rzc.acik .rz-strong { color: var(--fg); font-weight: 600; }
 main.rz.rzc.acik [data-pagebar] { background: linear-gradient(to top, var(--bg) 60%, transparent); }
-/* üst (lacivert değil) */
-.rzt { position: relative; }
-main.acik .rzt .rz-hd .rz-kick { margin: 1.25rem 0 0; display: flex; align-items: center; gap: .375rem; font-size: .875rem; font-weight: 600; color: var(--mut); }
-main.acik .rzt .rz-hd .rz-kick:empty { display: none; }
-main.acik .rzt .rz-hd .rz-kick-on { color: var(--rec); }
-main.acik .rzt .rz-hd .rz-kick-on::before { content: ""; width: .5rem; height: .5rem; border-radius: 999px; background: currentColor; }
-main.acik .rzt .rz-hd h1 { margin-top: .25rem; font-size: 1.875rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; overflow-wrap: anywhere; color: var(--fg); }
-main.acik .rzt .rz-hd .rz-sub { margin: .375rem 0 0; font-size: .9375rem; color: var(--mut); }
 /* Canlı mavi, Ekran / Yönet gri (ortak düğme görünümü) */
 main.acik .rz-live { height: 2.25rem; padding: 0 .875rem 0 .75rem; background: var(--acc); color: #fff; box-shadow: 0 1px 2px rgba(37, 99, 235, .3); border-radius: .75rem; }
 main.acik .rz-live i { width: .5rem; height: .5rem; background: #fff; box-shadow: none; }
 main.acik .rz-pill { height: 2.25rem; padding: 0 .75rem; border: 0; border-radius: .75rem; background: var(--fill); color: var(--fg); }
-/* bilgi şeridi beyaz kart (Hazırlık · Sporcu · Evrak · Hava; yarış günü Bitti · Sıradaki · Hava) */
-.rz-stats { display: grid; overflow: hidden; border-radius: 1.25rem; background: var(--card); box-shadow: 0 0 0 1px rgba(0, 0, 0, .04); }
-.rz-stats > * { min-width: 0; padding: .75rem 1rem; border-left: 1px solid var(--line); text-align: left; }
-.rz-stats > :first-child { border-left: 0; }
-.rz-stat-b[data-pressed] { opacity: .7; }
-.rz-stat-b[aria-expanded="true"] small { color: var(--acc); }
-.rz-stats small { display: block; font-size: .78125rem; font-weight: 500; color: var(--mut); }
-.rz-stats b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1.125rem; font-weight: 700; letter-spacing: -.02em; color: var(--fg); }
-.rz-stats em { margin-left: .1875rem; font-style: normal; font-size: .78125rem; font-weight: 600; color: var(--mut); }
 /* Takip sütunları (geniş ekranda Sporcularımız tam genişlik, altı yan yana) */
 main.rzd .track-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); column-gap: 1.5rem; align-items: start; }
 @media (min-width: 48rem) {
@@ -1387,14 +1195,10 @@ main.rzd .track-cols { display: grid; grid-template-columns: repeat(auto-fit, mi
   body main.rzd .track-cols.track-main > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); column-gap: 1.5rem; align-items: start; }
 }
 @media (min-width: 64rem) {
-  body[data-side] main.rz.rzc.acik.split > .rzt { border-right: 0; }
-  body[data-side] main.rzd.split > .rzt { padding-left: 2rem; padding-right: 1.5rem; }
-  body[data-side] main.rzd.split-even.split.max-w-\[30rem\] { grid-template-columns: minmax(22rem, .8fr) minmax(0, 1.2fr); }
   body[data-side] main.rzd.split > .rzc-body { padding-top: calc(1.25rem + env(safe-area-inset-top)); }
 }
 main.rz.rzc.acik .tracking-\[\.08em\] { letter-spacing: 0; text-transform: none; font-size: .875rem; font-weight: 600; color: var(--mut); }
 main.acik .rz-res-h { margin: 0 .5rem .5rem; font-size: .875rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--mut); }
-main.acik .rzt :is(.text-white\/60, .text-white\/65, .text-white\/70) { color: var(--mut); }
 /* "+ Yarış" penceresi ve yeni yarış sayfası (RaceAddSheet, .ra-*): renkler tema değişkenlerinden */
 .ra-h { margin: 1rem 0 .25rem; font-size: .75rem; font-weight: 600; letter-spacing: .1em; color: var(--mut); }
 .ra-r { display: flex; align-items: center; gap: .75rem; padding: .6875rem 0; border-bottom: 1px solid var(--line); }
@@ -1408,6 +1212,24 @@ main.acik .rzt :is(.text-white\/60, .text-white\/65, .text-white\/70) { color: v
 .ra .rz-seg-b { height: 2.375rem; border-radius: .6875rem; font-size: .9375rem; color: var(--mut); }
 .ra .rz-seg-b[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .ra-new { display: inline-block; margin-left: .375rem; padding: .0625rem .4375rem; border-radius: 999px; background: var(--accbg); color: var(--acc); font-size: .6875rem; font-weight: 700; vertical-align: .125rem; }
+/* Listeden seç (2026-12-17, örnek ERCqH4vfvYUjY2fikvaKBF): ülke, sınıf çipleri, ayak kutuları (cam), Yaklaşan / Geçen */
+.ra-top { display: flex; align-items: center; gap: .5rem; }
+.ra-top .tk-days { flex: 1; margin: 0; }
+.ra-ulke { position: relative; flex-shrink: 0; }
+.ra-ulke > button { height: 2rem; padding: 0 .25rem; font-size: .875rem; color: var(--fg); }
+.ra-menu { position: absolute; right: 0; top: 2.25rem; z-index: 20; min-width: 10rem; padding: .25rem; border-radius: .875rem; background: #13284a; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.ra-menu button { display: flex; width: 100%; justify-content: space-between; padding: .5rem .625rem; border-radius: .5rem; font-size: .9375rem; color: var(--fg); }
+.ra-chips { display: flex; gap: .375rem; margin: .75rem 0 0; overflow-x: auto; scrollbar-width: none; }
+.ra-chips button { flex-shrink: 0; height: 2rem; padding: 0 .75rem; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 6%, transparent); font-size: .8125rem; color: var(--mut); white-space: nowrap; }
+.ra-chips button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; }
+.ra-leg { margin-bottom: .5rem; border-radius: 1rem; border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 6%, transparent); overflow: hidden; }
+.ra-leg .ra-lh, .ra-leg .ra-r { padding: .6875rem .75rem; }
+.ra-leg .ra-r { border-bottom: 0; border-top: 1px solid var(--line); }
+.ra-lh { display: flex; align-items: center; gap: .75rem; }
+.ra-lh b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .9375rem; font-weight: 500; }
+.ra-lh small { display: block; font-size: .78125rem; color: var(--mut); }
+.ra-past { opacity: .72; }
+.ra-at { padding: .75rem 0 1rem; text-align: center; font-size: .75rem; color: var(--mut); }
 .ra-rows { margin-top: .5rem; }
 .ra-go { width: 100%; justify-content: space-between; min-height: 3.25rem; text-align: left; }
 .ra-go > span { color: var(--mut); font-size: 1.125rem; }
@@ -1532,10 +1354,6 @@ main.iph {
 .iph-date { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.75rem; margin: 0; }
 .iph-date b { font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
 .iph-date small { font-size: 0.9375rem; font-weight: 600; color: var(--mut); white-space: nowrap; }
-.iph-clock { font-size: 1.75rem; font-weight: 500; color: var(--wx-strong); margin-right: 0.5rem; }
-.iph-add { height: 2.5rem; padding: 0 1rem; border-radius: 99px; background: #fff; color: #0b1a33; font-weight: 650; font-size: 0.875rem; white-space: nowrap; transition: transform .12s; }
-.iph-add:active { transform: scale(.96); }
-.iph-ghost { background: rgba(255, 255, 255, .08); color: var(--wx-strong); border: 1px solid var(--wx-line2); }
 .iph-me { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; border-radius: 99px; background: rgba(255, 255, 255, .1); border: 1px solid var(--wx-line2); color: var(--wx-strong); font-weight: 650; font-size: 0.8125rem; }
 .iph-pn { background: rgba(255, 255, 255, .028); border: 1px solid var(--wx-line); border-radius: 1.5rem; padding: 1rem 1.25rem; min-width: 0; }
 .iph-pt { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.625rem; font-size: 0.75rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--wx-mut); min-height: 1.75rem; }
@@ -1543,7 +1361,6 @@ main.iph {
 .iph-lg { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.125rem 0.75rem; text-transform: none; letter-spacing: 0; font-weight: 600; }
 .iph-lg i { display: inline-block; width: 0.625rem; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 0.3rem; }
 .iph-lg .iph-dash { background: repeating-linear-gradient(90deg, var(--wx-gust) 0 3px, transparent 3px 6px); }
-.iph-lg .iph-dash-w { background: repeating-linear-gradient(90deg, var(--wx-obs) 0 3px, transparent 3px 6px); }
 /* Hava kutusu (Seyhun 2026-11-15, örnek hava-gomulu.html): pusula yok; üstte rüzgâr ok + rakam, sağda sıcaklık; grafik kenardan kenara; yağış tek satır */
 .iph-wx { position: relative; overflow: hidden; isolation: isolate; padding: 0; background: radial-gradient(120% 140% at 0% 0%, #14305a 0%, #0d2042 45%, #0a1a36 100%); }
 .iph-now { display: flex; align-items: flex-start; gap: 1rem; width: 100%; padding: 1.125rem 1.5rem 0; text-align: left; }
@@ -1569,50 +1386,13 @@ main.iph {
 .iph-cl-b { right: 19rem; top: 4rem; width: 15rem; height: 5.5rem; }
 @media (prefers-reduced-motion: no-preference) { .iph-cl { animation: iphcl 26s ease-in-out infinite alternate; } .iph-cl-b { animation-duration: 34s; } }
 @keyframes iphcl { to { transform: translateX(-2.5rem); } }
-.iph-cal { display: grid; gap: 0.75rem; align-content: start; align-self: start; }
-.iph-lane { position: relative; height: 4.75rem; margin: 0 0.25rem; }
-.iph-blk { position: absolute; height: 2.5rem; min-width: 7.5rem; display: flex; flex-direction: column; justify-content: center; padding: 0 0.625rem; border-radius: 0.75rem; text-align: left; overflow: hidden; text-decoration: none;
-  background: color-mix(in srgb, var(--tfg) 16%, transparent); border: 1.4px solid var(--tfg); color: var(--wx-strong); }
-.iph-blk b { font-size: 0.8125rem; font-weight: 650; line-height: 1.15; }
-.iph-blk small { font-size: 0.6875rem; color: var(--wx-t3); font-weight: 600; text-decoration: none; }
-.iph-axis { position: absolute; left: 0; right: 0; bottom: 0; height: 1.5rem; border-top: 1px solid var(--wx-line); }
-.iph-axis span { position: absolute; top: 0.3rem; transform: translateX(-50%); font-size: 0.6875rem; font-weight: 600; color: var(--wx-faint); }
-.iph-nowl { position: absolute; bottom: 1.5rem; top: 0.25rem; width: 1.6px; background: var(--rec); transform: translateX(-50%); }
-.iph-nowl::after { content: ""; position: absolute; bottom: -4px; left: -3.2px; width: 8px; height: 8px; border-radius: 50%; background: var(--rec); }
-/* Takvim plan kartları (Seyhun 2026-11-12, örnek takvim.html): ince saat şeridi + kartlar (1 tam genişlik, 2 yan yana, 3+ satır) */
-.iph-strip { position: relative; height: 2.25rem; margin: 0 0.25rem 0.625rem; }
-.iph-strip .iph-axis { height: 1rem; }
-.iph-strip .iph-axis span { top: 0.15rem; font-size: 0.625rem; }
-.iph-strip .iph-nowl { bottom: 1rem; top: 0; }
-.iph-strip .iph-nowl::after { display: none; }
-.iph-sbar { position: absolute; top: 0.3rem; height: 0.75rem; border-radius: 0.3rem; background: var(--tfg); }
-/* Takvim planları (Seyhun 2026-11-22 "planlarda rüzgârı göstermeyelim, yazı ikinci satıra geçmesin, genişliği iyi kullanalım"):
-   her plan tek satır: saat · renkli nokta · başlık · yer (sağda, soluk). Şu an süren plan açık gri zeminli (.iph-pl-now) */
-.iph-pls { display: grid; }
-.iph-pl { display: flex; align-items: center; gap: 0.75rem; min-width: 0; height: 2.75rem; padding: 0 0.625rem; border-radius: 0.75rem; border-top: 1px solid var(--wx-line); text-align: left; white-space: nowrap; color: var(--fg); }
-.iph-pl:first-child, .iph-pl-now, .iph-pl-now + .iph-pl { border-top-color: transparent; }
-.iph-pl-now { background: var(--fill, rgba(255, 255, 255, .06)); }
-.iph-pl-t { flex: none; min-width: 4rem; white-space: nowrap; font-size: 0.9375rem; font-weight: 600; }
-.iph-pl-d { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tfg); }
-.iph-pl b { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.9375rem; font-weight: 600; }
-.iph-pl small { flex: 0 1 auto; min-width: 0; max-width: 40%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8125rem; font-weight: 500; color: var(--mut); }
-.iph-chip { font-size: 0.6875rem; font-weight: 650; text-transform: none; letter-spacing: 0; padding: 0.2rem 0.5rem; border-radius: 0.5rem; border-left: 3px solid var(--tfg); background: var(--tbg); color: var(--wx-strong); max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iph-mini { text-transform: none; letter-spacing: 0; height: 1.875rem; padding: 0 0.75rem; display: grid; place-items: center; border-radius: 0.625rem; font-size: 0.75rem; font-weight: 650; color: var(--wx-strong); background: rgba(255, 255, 255, .08); border: 1px solid var(--wx-line2); }
-.iph-mini-on { background: #fff; color: #0b1a33; border-color: #fff; }
-.iph-wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.375rem; border-top: 1px solid var(--wx-line); padding-top: 0.75rem; }
 .iph-day { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; padding: 0.5rem; white-space: nowrap; border-radius: 1rem; border: 1px solid transparent; background: rgba(255, 255, 255, .02); text-align: left; color: var(--fg); transition: border-color .15s; }
 .iph-day small { font-size: 0.75rem; font-weight: 600; color: var(--wx-mut); }
 .iph-day[aria-pressed="true"] { border-color: #3d7bff; background: rgba(61, 123, 255, .1); }
-.iph-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .iph-row { display: flex; align-items: center; gap: 0.625rem; width: 100%; padding: 0.55rem 0; border-top: 1px solid var(--wx-line); text-align: left; }
 .iph-row:first-of-type { border-top: 0; }
 .iph-row b { font-size: 0.875rem; font-weight: 600; }
 .iph-row small { font-size: 0.75rem; color: var(--wx-mut); }
-/* Hava sayfası (WeatherTop; Seyhun 2026-11-12, örnek hava.html): ana sayfayla aynı Hava kutusu; altında 12 gün yana kayar (geçmiş günler açık zeminli),
-   saat saat tablo ve Bölge haritası (geniş ekranda yan yana) */
-.iph-wk.iph-wk-x { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 7.25rem; overflow-x: auto; scrollbar-width: none; border-top: 0; padding-top: 0; scroll-snap-type: x proximity; }
-.iph-wk.iph-wk-x::-webkit-scrollbar { display: none; }
-.iph-wk-x .iph-day { scroll-snap-align: start; }
 .iph-day[data-past] { background: rgba(255, 255, 255, .05); }
 .iph-tag { align-self: flex-start; font-size: 0.625rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--wx-strong); background: rgba(255, 255, 255, .12); border-radius: 0.375rem; padding: 0.05rem 0.375rem; }
 .iph-wxg { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
@@ -1622,9 +1402,8 @@ main.iph {
   main.iph { padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(7rem + env(safe-area-inset-bottom)); gap: 0.75rem; }
   .iph-hd { gap: 0.5rem; min-height: 2.75rem; }
   .iph-date b { font-size: 1.45rem; }
-  .iph-date small, .iph-clock { display: none; }
+  .iph-date small { display: none; }
   .iph-page .iph-date small { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .iph-add { padding: 0 0.875rem; }
   .iph-pn { padding: 0.875rem 1rem; border-radius: 1.25rem; }
   .iph-pt { flex-wrap: wrap; }
   .iph-wx { padding: 0; }
@@ -1637,19 +1416,11 @@ main.iph {
   .iph-rain { font-size: 0.8125rem; }
   .iph-cl { right: -2rem; width: 11rem; height: 4.5rem; }
   .iph-cl-b { right: 6rem; width: 9rem; height: 4rem; }
-  .iph-blk { min-width: 5.5rem; padding: 0 0.5rem; }
-  .iph-end { display: none; }
-  .iph-wk, .iph-wk.iph-wk-x { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 6.5rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
-  .iph-wk.iph-wk-x { padding-top: 0; }
-  .iph-wk::-webkit-scrollbar { display: none; }
-  .iph-pl small { display: none; }
-  .iph-pl-t { min-width: 3.25rem; }
   .iph-day { scroll-snap-align: start; }
 }
 @media (min-width: 64rem) {
   main.iph { padding-bottom: 1.25rem; grid-template-columns: minmax(0, 1fr) 16.5rem; align-content: start; }
   .iph-hd, .iph-wx { grid-column: 1 / -1; }
-  .iph-side { align-self: start; }
 }
 @media (min-width: 64rem) {
   main.iph.iph-page { grid-template-columns: minmax(0, 1fr); align-content: start; padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
@@ -1660,7 +1431,6 @@ main.iph {
 main.iph.acik { background: var(--bg); }
 .acik .iph-pn { background: var(--card); border-color: transparent; box-shadow: 0 1px 0 rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .03); }
 .acik .iph-wx { background: var(--card); }
-.acik .iph-clock { color: var(--fg2); }
 .acik .iph-pt { text-transform: none; letter-spacing: 0; font-size: 0.8125rem; }
 .iph-pt .btn { text-transform: none; letter-spacing: 0; }
 .acik .iph-me { background: var(--fill); border-color: transparent; }
@@ -1668,8 +1438,6 @@ main.iph.acik { background: var(--bg); }
 .acik .iph-rain { color: var(--fg2); font-weight: 500; }
 .acik .iph-rain em { background: none; color: var(--acc); padding: 0; font-size: inherit; font-weight: 700; }
 .acik .iph-cl { background: #8e8e93; opacity: .07; }
-.acik .iph-sbar { background: var(--mut2); }
-.acik .iph-sbar-on { background: var(--fg2); }
 .acik .iph-day { background: var(--card); border-color: var(--line); }
 .acik .iph-day[aria-pressed="true"] { background: var(--card); border-color: var(--fg); box-shadow: inset 0 0 0 0.5px var(--fg); }
 .acik .iph-day[data-past] { background: var(--fill); border-color: transparent; }
@@ -1681,14 +1449,6 @@ main.iph.acik { background: var(--bg); }
 
 /* Spor seçimi (src/sports, 2026-11-12): gece denizi arka planı, Sailing / Diğer, Yakında, tekne animasyonu */
 .sp-screen { background: #0b1a33; }
-.sea-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.sea-glow { position: absolute; left: 0; right: 0; top: 50%; height: 36%; background: radial-gradient(50% 50% at 50% 70%, rgba(61, 123, 255, .22), rgba(61, 123, 255, 0)); }
-.sea-stars { position: absolute; inset: 0 0 50% 0; background-image: radial-gradient(1px 1px at 12% 22%, #fff8, transparent), radial-gradient(1px 1px at 34% 12%, #fff6, transparent), radial-gradient(1.5px 1.5px at 58% 28%, #fff7, transparent), radial-gradient(1px 1px at 76% 14%, #fff5, transparent), radial-gradient(1px 1px at 88% 34%, #fff6, transparent), radial-gradient(1px 1px at 22% 40%, #fff4, transparent); animation: seastar 6s ease-in-out infinite alternate; }
-.sea-waves { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; }
-.sea-far { position: absolute; bottom: calc(30% * .8 - 3px); left: -30px; opacity: .65; animation: seafar 40s linear infinite; }
-.sea-w { position: absolute; inset: 0; width: 200%; height: 100%; animation: seawave 22s linear infinite; }
-.sea-w2 { animation-duration: 15s; animation-direction: reverse; }
-.sea-w3 { animation-duration: 10s; }
 @keyframes seawave { to { transform: translateX(-50%); } }
 @keyframes seafar { from { transform: translateX(0) translateY(0); } 50% { transform: translateX(calc(50vw + 15px)) translateY(2px); } to { transform: translateX(calc(100vw + 60px)) translateY(0); } }
 @keyframes seastar { to { opacity: .45; } }
@@ -1715,7 +1475,9 @@ main.iph.acik { background: var(--bg); }
 .sp-word { opacity: 0; animation: spword .55s 1.35s cubic-bezier(.22, .8, .24, 1) forwards; }
 @keyframes spword { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .sea-w, .sea-far, .sea-stars, .sp-in, .sp-soon, .sp-line { animation: none; }
+  .sp-in,
+.sp-soon,
+.sp-line { animation: none; }
   .sp-boat { animation: none; left: calc(50% - 2.625rem); }
   .sp-word { animation: none; opacity: 1; }
 }
@@ -1724,47 +1486,9 @@ main.iph.acik { background: var(--bg); }
    Ana sayfada Velora Sailing (açık deniz üstünde start → tramola → şamandıra). Telefonda önizleme üstte; iPad ve geniş ekranda
    yazı solda, animasyon sağda küçük (Seyhun 2026-11-23 "iPad'de çok büyük duruyor"). */
 .it { display: grid; width: 100%; min-width: 0; overflow: hidden; padding: 0; border: 0; border-radius: 1.25rem; background: var(--card); color: var(--fg); text-align: left; font: inherit; box-shadow: 0 1px 0 rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .03); }
-.it-btn { cursor: pointer; transition: transform .12s; }
-.it-btn:active { transform: scale(.985); }
-.it-pv { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: #e6eef8; }
-.it-bd { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.75rem 1rem 0.875rem; }
-.it-tx { flex: 1; min-width: 0; }
-.it-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.0625rem; font-weight: 650; }
-.it-s { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mut); font-size: 0.8125rem; }
-.it-go { color: var(--acc); font-size: 1.4rem; line-height: 1; }
-.it-acts { display: flex; gap: 0.5rem; padding: 0 1rem 0.875rem; }
-/* Velora Sailing denizi (renkler Velora Sailing açık temasından: hat kehribar, şamandıra turuncu, "sen" mavi) */
-.it-sea, .it-sea svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.it-wave { fill: none; stroke: rgba(37, 99, 235, .07); stroke-width: 2; }
-.it-lay { fill: none; stroke: rgba(37, 99, 235, .28); stroke-width: 1; stroke-dasharray: 3 4; }
-.it-line { stroke: #d29a12; stroke-width: 1.4; stroke-dasharray: 5 4; }
-.it-buoy { fill: #ff8c42; }
-.it-mark { stroke: #fff; stroke-width: 1; }
-.it-hull { fill: #fff; stroke: #1d1d1f; stroke-width: 1.6; }
-.it-hull.it-me { fill: #2563eb; }
-.it-boom { stroke: #3a3a3c; stroke-width: 3; stroke-linecap: round; }
-.it-boom-me { stroke: #fff; }
-.it-wind { fill: none; stroke: #6e6e73; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.it-step { position: absolute; left: 0.75rem; top: 0.625rem; padding: 0.1875rem 0.5625rem; border-radius: 999px; background: rgba(255, 255, 255, .85); color: #3a3a3c; font-size: 0.78rem; font-weight: 600; transition: opacity .3s; }
-.it-step:empty { opacity: 0; }
 @media (min-width: 48rem) {
   .it { grid-template-columns: minmax(0, 1fr) min(46%, 13rem); }
-  .it-pv { grid-column: 2; grid-row: 1; aspect-ratio: auto; height: 8.5rem; }
-  .it-bd { grid-column: 1; grid-row: 1; align-items: center; padding: 0.875rem 0.5rem 0.875rem 1rem; }
-  .it-t { white-space: normal; }
-  .it-s { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .it-step { left: 0.5rem; top: 0.5rem; font-size: 0.7rem; padding: 0.125rem 0.4375rem; }
-  .it-acts { grid-column: 1 / -1; }
 }
-@media (prefers-reduced-motion: reduce) { .it-btn, .it-step { transition: none; } }
-html[data-theme="dark"] .it-pv { background: #0f2340; }
-html[data-theme="dark"] .it-hull:not(.it-me) { fill: #f1f5fb; stroke: #0b1a33; }
-html[data-theme="dark"] .it-boom:not(.it-boom-me) { stroke: #c8d6e8; }
-html[data-theme="dark"] .it-wave { stroke: rgba(255, 255, 255, .05); }
-html[data-theme="dark"] .it-lay { stroke: rgba(143, 179, 255, .35); }
-html[data-theme="dark"] .it-line { stroke: #ffd166; }
-html[data-theme="dark"] .it-wind { stroke: #8fb3ff; }
-html[data-theme="dark"] .it-step { background: rgba(11, 26, 51, .7); color: #dbe6f7; }
 
 /* ===== İş göstergesi (JobPill, lib/jobs.js; Seyhun 2026-11-13): üstte tek lacivert hap; bildirim + arka plan işleri ===== */
 .jb { position: fixed; z-index: 90; left: 50%; top: calc(0.875rem + env(safe-area-inset-top)); max-width: calc(100vw - 2rem); color: #fff;
@@ -1823,7 +1547,6 @@ html[data-theme="dark"] .it-step { background: rgba(11, 26, 51, .7); color: #dbe
 .gibigor { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(6.5rem + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 0.75rem; padding: 0.375rem 0.375rem 0.375rem 1rem; border-radius: 999px; background: #14171c; color: #fff; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
 @media (min-width: 64rem) { .gibigor { bottom: calc(1.5rem + env(safe-area-inset-bottom)); } }
 /* Ana sayfa Hava'nın altındaki tam genişlik kart (bugünün fitness antrenmanı; Seyhun 2026-11-25) */
-@media (min-width: 64rem) { .iph-lead { grid-column: 1 / -1; } }
 
 /* SAHNE PENCERESİ (Seyhun 2026-11-25 Yönet "araçlar beyaz, ön açık gri, yazılar okunmuyor"): koyu Sahne sayfalarının pencereleri
    (Sheet + SheetTone "sahne"): zemin #17171a, kutular #1f1f22, beyaz yazı, tek vurgu limon. .navy kurallarının (düğme, ton) üstüne yalnız renkler */
@@ -1873,13 +1596,29 @@ main.sahne-pg .ck-plan { background: #17171a; box-shadow: none; border: 1px soli
 main.sahne-pg :is([aria-pressed="true"], [aria-selected="true"]).bg-white { background: #d4ff3a; border-color: #d4ff3a; color: #111; }
 main.sahne-pg.chat-view .bg-deep { background-color: #2e2e33; }
 
-/* HAVA SAYFASI Sahne (Seyhun 2026-11-27 "Yap"): büyük dar "HAVA" başlığı, #17171a paneller, seçili gün limon çerçeve */
-main.hv-sahne .iph-date b { font-size: 2.5rem; font-weight: 800; letter-spacing: .01em; line-height: .9; color: #fff; }
-main.hv-sahne .iph-date small { font-family: system-ui, sans-serif; text-transform: none; letter-spacing: 0; font-size: .8125rem; font-weight: 500; color: var(--mut); }
-main.hv-sahne .iph-pn, main.hv-sahne .iph-wx { background: #17171a; border: 1px solid #26262b; box-shadow: none; }
-main.hv-sahne .iph-me { background: #1f1f22; border-color: transparent; }
-main.hv-sahne .iph-day { background: #17171a; border-color: #26262b; }
-main.hv-sahne .iph-day[aria-pressed="true"] { border-color: #d4ff3a; box-shadow: inset 0 0 0 .5px #d4ff3a; }
-main.hv-sahne .iph-day[data-past] { background: #121214; }
-main.hv-sahne .iph-live i { background: #d4ff3a; box-shadow: 0 0 0 3px rgba(212, 255, 58, .16); }
-main.hv-sahne .iph-rain em { background: none; color: #7db4ff; padding: 0; }
+/* İngilizce cümlenin sonundaki ses çizgileri (SayLine): dururken soluk, okunurken dalgalanır */
+@keyframes snd { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+.snd { display: inline-flex; align-items: center; gap: .1em; height: .62em; margin-left: .3em; vertical-align: .02em; }
+.snd i { width: max(3px, .11em); height: 100%; border-radius: 2px; background: rgba(255, 255, 255, .4); transform: scaleY(.45); }
+.snd i:nth-child(2) { transform: scaleY(.8); }
+.snd i:nth-child(3) { transform: scaleY(.6); }
+.snd.on i { background: #67e8f9; animation: snd .9s ease-in-out infinite; }
+.snd.on i:nth-child(2) { animation-delay: .15s; }
+.snd.on i:nth-child(3) { animation-delay: .3s; }
+
+/* Kalıp animasyonu (LoopVid): iPhone'un ortadaki oynat tuşu hiç görünmesin */
+video.loopvid::-webkit-media-controls,
+video.loopvid::-webkit-media-controls-start-playback-button,
+video.loopvid::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
+/* Velora English yükleme (ChunkStudy.EnLoad, 2026-12-02): halka çizilir, daire oturur, yazı ve dalga belirir */
+.enl-ring { stroke-dasharray: 189; stroke-dashoffset: 189; animation: enl-draw 1s cubic-bezier(.6, 0, .3, 1) forwards; }
+.enl-disc { opacity: 0; transform-origin: 50px 52px; transform: scale(.6); animation: enl-pop .5s .75s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+.enl-up { opacity: 0; animation: enl-up .5s forwards; }
+@keyframes enl-draw { to { stroke-dashoffset: 0; } }
+@keyframes enl-pop { to { opacity: 1; transform: scale(1); } }
+@keyframes enl-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .enl-ring, .enl-disc, .enl-up { animation-duration: .01s; animation-delay: 0s !important; } }

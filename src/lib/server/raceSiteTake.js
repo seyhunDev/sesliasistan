@@ -13,6 +13,7 @@ import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import { tableOf } from "../pdfLines.js";
 import { takeResults } from "./raceSiteResults.js";
 import { cleanEntries, mergeEntries } from "../roundSay.js";
+import { yarisBagla } from "./yarisBag.js";
 import { cleanGroups, dayGroups } from "../roundScore.js";
 import { cleanSchedule, dayOf, docKind, focusText, listGroups, mergeSchedule, scheduleDiff, sitePlan } from "../siteDocs.js";
 
@@ -95,6 +96,7 @@ export async function takeList({ db, orgId, raceId, d, buf }) {
   }
   const next = mergeEntries(old, rows);
   await ref.set({ rows: noGrp(cleanEntries(next)), at: new Date().toISOString() }, { merge: true });
+  await yarisBagla(db, orgId, raceId).catch(() => null);
   const n = next.length - old.length;
   return { state: "used", note: note || `${rows.length} tekne${n > 0 ? `, ${n} yeni` : ""}`, undo };
 }

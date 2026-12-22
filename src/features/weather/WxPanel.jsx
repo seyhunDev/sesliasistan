@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useWindObs } from "./useWindObs";
 import { fmtRainMm, rainSpan } from "./WindRibbon";
-import { dayHours, dirDeg, getPlace, nowOf, sky, windName, windTop } from "./weather";
+import { dayHours, dirDeg, getPlace, knColor, nowOf, sky, skyLabel, windName, windTop } from "./weather";
 import { dayPlans, dayWeather, planTone } from "@/lib/homeTiles";
+import { t as tr, locale } from "@/lib/i18n";
 
 // Ortak Hava kutusu (Seyhun 2026-11-12 "hava durumu sayfasını da ana sayfa hava durumuna göre yap… gerçekleşen değerleri de göster… birleştir";
 // örnek ana-sayfa/sade-2026-11/hava.html). Ana sayfa (IpadHome) ve hava sayfası (WeatherTop) aynı parçaları kullanır:
@@ -18,11 +19,11 @@ export const H1 = 24;
 export const windColor = (k) => (k == null ? "var(--wc0, #4f6389)" : k < 6 ? "var(--wc1, #5f86c4)" : k < 12 ? "var(--wc2, #35b48a)" : k < 18 ? "var(--wc3, #d9a93a)" : "var(--wc4, #e0675e)");
 const SKY_TONE = { sun: "var(--sky-sun, #f3c45b)", cloudSun: "var(--sky-sun2, #e9c46a)", moon: "var(--sky-cloud, #a9b8d6)", cloud: "var(--sky-cloud, #b9c8e4)", fog: "var(--sky-cloud, #b9c8e4)", rain: "var(--sky-rain, #7fb0ff)", storm: "var(--sky-storm, #a99cf0)", snow: "var(--sky-snow, #cfe3ff)" };
 export const pad = (n) => String(n).padStart(2, "0");
-export const cap = (t) => t.charAt(0).toLocaleUpperCase("tr-TR") + t.slice(1);
+export const cap = (t) => t.charAt(0).toLocaleUpperCase(locale()) + t.slice(1);
 
 export function SkyIcon({ code, day = true, size = "size-5" }) {
   const s = sky(code, day);
-  return <Icon name={s.icon} className={`${size} shrink-0`} style={{ color: SKY_TONE[s.icon] || "var(--sky-cloud, #b9c8e4)" }} aria-label={s.label} />;
+  return <Icon name={s.icon} className={`${size} shrink-0`} style={{ color: SKY_TONE[s.icon] || "var(--sky-cloud, #b9c8e4)" }} aria-label={skyLabel(code, day)} />;
 }
 
 // Kutunun genişliği (grafikler yazıyı bozmadan çizilsin diye piksel olarak)
@@ -71,10 +72,10 @@ export function rainText(rows, nowH, radar) {
   if (rs.here) {
     if (nowH != null && nowH >= 0 && rs.to < nowH) return ""; // bugün yağış saatleri geçti: "bekleniyor" yazılmaz
     const when = rs.from === rs.to ? `${pad(rs.from)}:00` : `${pad(rs.from)}:00–${pad((rs.to + 1) % 24)}:00`;
-    return rs.mm >= 0.1 ? `${when} · ${fmtRainMm(rs.mm)} mm bekleniyor` : `${when} arası bekleniyor`;
+    return rs.mm >= 0.1 ? `${when} · ${tr("{n} mm bekleniyor", { n: fmtRainMm(rs.mm) })}` : `${when} ${tr("arası bekleniyor")}`;
   }
   const n = radar?.near;
-  return n ? `Burada yağmıyor · ${n.km} km ${AT[n.dir] || n.dir} yağış var` : "";
+  return n ? `${tr("Burada yağmıyor")} · ${tr("{km} km {yer} yağış var", { km: n.km, yer: tr(AT[n.dir] || n.dir) })}` : "";
 }
 
 export function HavaPanel({ w, err, refresh, date, today, rows, nowH, title = "Hava", onOpen, radar = null, at = null }) {
@@ -88,19 +89,19 @@ export function HavaPanel({ w, err, refresh, date, today, rows, nowH, title = "H
   const last = now.rows.at(-1);
   const real = last && new Date().getHours() - +last.hh <= 2 ? last : null;
   const cur = n && (real ? { ...n, wind: Math.round(real.wind), gust: real.gust != null ? Math.round(real.gust) : n.gust, dir: real.dir ?? n.dir } : n);
-  const dname = isToday ? "Bugün" : cap(new Date(`${date}T12:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric" }));
+  const dname = isToday ? tr("Bugün") : cap(new Date(`${date}T12:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric" }));
   const open = onOpen || (() => refresh?.(true));
   const sk = cur ? sky(cur.code, cur.day) : null;
   const rain = rainText(rows, isToday ? nowH : -1, isToday ? radar : null);
   return (
-    <section className="iph-pn iph-wx" aria-label="Hava">
+    <section className="iph-pn iph-wx" aria-label={tr("Hava")}>
       {sk && CLOUDY.has(sk.icon) && (
         <>
           <span className="iph-cl" aria-hidden="true" />
           <span className="iph-cl iph-cl-b" aria-hidden="true" />
         </>
       )}
-      <button type="button" onClick={w ? open : () => refresh?.(true)} className="iph-now" aria-label="Hava ayrıntısı">
+      <button type="button" onClick={w ? open : () => refresh?.(true)} className="iph-now" aria-label={tr("Hava ayrıntısı")}>
         {cur ? (
           <>
             <span className="min-w-0">
@@ -116,26 +117,26 @@ export function HavaPanel({ w, err, refresh, date, today, rows, nowH, title = "H
               <span className="iph-kn">
                 <WindArrow dir={cur.dir} size={40} color="var(--wx-strong)" className="iph-kn-ar" />
                 <b className="num">{Math.round(cur.wind ?? 0)}</b>
-                <small>kn</small>
+                <small>{tr("kn")}</small>
               </span>
               <span className="iph-kn-sub">
                 <b>
-                  {dirDeg(cur.dir)} {windName(cur.dir)?.[0]}
+                  {dirDeg(cur.dir)} {tr(windName(cur.dir)?.[0] || "")}
                 </b>{" "}
-                · sağanak {Math.round(cur.gust ?? cur.wind ?? 0)}
+                · {tr("sağanak {n}", { n: Math.round(cur.gust ?? cur.wind ?? 0) })}
               </span>
             </span>
             <span className="iph-nowr">
               <span className="num text-[2rem] font-medium leading-none">{cur.t}°</span>
               <span className="flex items-center gap-1.5 text-[0.875rem] text-[var(--wx-t2)]">
                 <SkyIcon code={cur.code} day={cur.day} />
-                {sk.label}
+                {skyLabel(cur.code, cur.day)}
               </span>
               {dw && <span className="num text-[0.8125rem] text-mut">{dw.min}° / {dw.max}°</span>}
             </span>
           </>
         ) : (
-          <span className="grid min-h-[6rem] flex-1 place-items-center text-[0.875rem] text-mut">{err ? "Hava alınamadı · dokun, yenile" : "Hava yükleniyor…"}</span>
+          <span className="grid min-h-[6rem] flex-1 place-items-center text-[0.875rem] text-mut">{tr(err ? "Hava alınamadı · dokun, yenile" : "Hava yükleniyor…")}</span>
         )}
       </button>
       <span className="iph-lg iph-wxlg">
@@ -143,22 +144,22 @@ export function HavaPanel({ w, err, refresh, date, today, rows, nowH, title = "H
         {day.rows.length > 0 && (
           <span className="text-[var(--wx-strong)]">
             <i className="bg-[var(--wx-obs)]" />
-            ölçülen
+            {tr("ölçülen")}
           </span>
         )}
         <span>
           <i className="bg-[var(--wx-fc)]" />
-          tahmin
+          {tr("tahmin")}
         </span>
         <span>
           <i className="iph-dash" />
-          sağanak
+          {tr("sağanak")}
         </span>
       </span>
       <WindChart rows={rows} nowH={isToday ? nowH : null} onOpen={open} obs={day.rows} radar={isToday ? radar : null} maxKn={windTop(w)} />
       {rain && (
-        <p className="iph-rain" aria-label="Yağış">
-          <em>Yağış</em>
+        <p className="iph-rain" aria-label={tr("Yağış")}>
+          <em>{tr("Yağış")}</em>
           <span>{rain}</span>
         </p>
       )}
@@ -181,13 +182,14 @@ function curve(p) {
 // Seçili günün rüzgâr eğrisi (06–24), kutunun bir kenarından öbürüne, eksensiz: dolgu rüzgâr (tahmin), kesik çizgi sağanak, beyaz çizgi ölçülen (istasyon);
 // yağış saatleri mavi bantta (WindRibbon.rainSpan, #1210, üstünde mm); bugünse kırmızı çizgi şimdi. Gök + sıcaklık grafiğin arkasında soluk (.iph-sky);
 // altında 3 saatlik bloklar: ok + rüzgâr aralığı, derece
-export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 0 }) {
+export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 0, colored = false, bands = true }) {
   const [ref, W] = useWidth();
-  const H = 208;
+  // bands=false: alttaki 3 saatlik rüzgâr etiketleri yok (Hava kutusunda yerine HourGauge / saat saat tablo; Seyhun 2026-12-09)
+  const H = bands ? 208 : 172;
   const pts = (rows || []).filter((h) => +h.hh >= H0).map((h) => ({ ...h, x: +h.hh }));
   const X = (h) => ((h - H0) / (H1 - H0)) * W;
   const wy0 = 24;
-  const wy1 = H - 70;
+  const wy1 = H - (bands ? 70 : 34);
   const top = Math.max(20, maxKn, ...pts.map((p) => p.gust ?? p.wind ?? 0), ...(obs || []).map((o) => o.gust ?? o.wind ?? 0)) + 3;
   const Y = (k) => wy1 - (k / top) * (wy1 - wy0);
   const blocks = [];
@@ -223,7 +225,7 @@ export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 
   const rx0 = rs ? X(rs.from - 0.5) : 0;
   const rx1 = rs ? X(rs.to + 0.5) : 0;
   return (
-    <div ref={ref} role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} className="iph-wch relative cursor-pointer" style={{ height: H }} aria-label="Saat saat rüzgâr">
+    <div ref={ref} role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} className="iph-wch relative cursor-pointer" style={{ height: H }} aria-label={tr("Saat saat rüzgâr")}>
       {/* Gök ve sıcaklık (Seyhun 2026-11-23 "grafikte arka plana hafif soluk"): her 3 saatin üstünde, çizgilerin arkasında */}
       {W > 0 && pts.length > 1 && (
         <div className="iph-sky absolute inset-x-0 flex px-2" style={{ top: wy0 + 4 }} aria-hidden="true">
@@ -277,15 +279,15 @@ export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 
           )}
         </svg>
       )}
-      {W > 0 && (
+      {W > 0 && bands && (
         <div className="absolute inset-x-0 bottom-0 flex px-2 pb-2.5">
           {blocks.map((b) => {
-            const col = b.obs ? "var(--wx-obs)" : windColor((b.wind + b.gust) / 2);
+            const col = colored ? "#1d1d1d" : b.obs ? "var(--wx-obs)" : windColor((b.wind + b.gust) / 2);
             return (
               <span key={b.h} className="flex min-w-0 flex-1 flex-col items-center">
-                <b className="num flex items-center gap-0.5 whitespace-nowrap text-[clamp(0.6875rem,3.1vw,0.8125rem)] font-semibold" style={{ color: col }}>
+                <b className={`num flex items-center gap-0.5 whitespace-nowrap text-[clamp(0.6875rem,3.1vw,0.8125rem)] font-semibold ${colored ? "rounded-[3px] px-1" : ""}`} style={{ color: col, ...(colored ? { background: knColor(Math.max(b.wind, b.gust * 0.6)), outline: b.obs ? "1.5px solid var(--wx-obs)" : undefined } : {}) }}>
                   <WindArrow dir={b.dir} size={13} color={col} />
-                  {Math.round(b.wind)}–{Math.round(b.gust)}
+                  {Math.round(b.wind)} · s{Math.round(b.gust)}
                 </b>
                 <small className="num text-[0.6875rem] text-mut">{dirDeg(b.dir)}</small>
               </span>
@@ -293,7 +295,7 @@ export function WindChart({ rows, nowH, onOpen, obs = [], radar = null, maxKn = 
           })}
         </div>
       )}
-      {!pts.length && <p className="grid h-full place-items-center text-[0.875rem] text-mut">Bu gün için hava tahmini yok</p>}
+      {!pts.length && <p className="grid h-full place-items-center text-[0.875rem] text-mut">{tr("Bu gün için hava tahmini yok")}</p>}
     </div>
   );
 }
@@ -318,9 +320,9 @@ export function DayCell({ date, today, w, plans = null, on, nowH, onSel, at = nu
   const real = past && ob.length > 0;
   const col = real ? "var(--wx-obs)" : windColor(((lo ?? 0) + (hi ?? 0)) / 2);
   return (
-    <button type="button" onClick={onSel} aria-pressed={on} data-past={past ? "" : undefined} className="iph-day" aria-label={d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}>
+    <button type="button" onClick={onSel} aria-pressed={on} data-past={past ? "" : undefined} className="iph-day" aria-label={d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}>
       <span className="flex items-baseline justify-between gap-1">
-        <small className="truncate text-[0.6875rem]">{date === today ? "Bugün" : cap(d.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", ""))}</small>
+        <small className="truncate text-[0.6875rem]">{date === today ? tr("Bugün") : cap(d.toLocaleDateString(locale(), { weekday: "short" }).replace(".", ""))}</small>
         <b className="num text-[1.125rem] font-medium leading-none">{d.getDate()}</b>
       </span>
       {dw ? (
@@ -337,7 +339,7 @@ export function DayCell({ date, today, w, plans = null, on, nowH, onSel, at = nu
               {lo}–{hi}
             </span>
             {noon?.dir != null && (
-              <svg viewBox="-7 -7 14 14" className="size-3.5" style={{ transform: `rotate(${noon.dir + 180}deg)` }} aria-label={windName(noon.dir)?.[0]}>
+              <svg viewBox="-7 -7 14 14" className="size-3.5" style={{ transform: `rotate(${noon.dir + 180}deg)` }} aria-label={tr(windName(noon.dir)?.[0] || "")}>
                 <path d="M0 -6 L4 4 L0 2 L-4 4Z" fill="var(--wx-t2)" />
               </svg>
             )}
@@ -349,22 +351,22 @@ export function DayCell({ date, today, w, plans = null, on, nowH, onSel, at = nu
                 {!past && <span>%{prob}</span>}
               </>
             ) : (
-              "Kuru"
+              tr("Kuru")
             )}
           </span>
         </>
       ) : (
-        <span className="py-6 text-center text-[0.6875rem] text-[var(--wx-faint)]">Tahmin yok</span>
+        <span className="py-6 text-center text-[0.6875rem] text-[var(--wx-faint)]">{tr("Tahmin yok")}</span>
       )}
       {ps ? (
         <span className="flex min-w-0 items-center gap-1 border-t border-line pt-1.5">
           {ps.slice(0, 4).map((p) => (
             <i key={p.id} className={`tone-${planTone(p)} tone-bar size-1.5 shrink-0 rounded-full`} />
           ))}
-          <span className="min-w-0 truncate text-[0.6875rem] font-semibold text-[var(--wx-t2)]">{ps[0]?.title || "Plan yok"}</span>
+          <span className="min-w-0 truncate text-[0.6875rem] font-semibold text-[var(--wx-t2)]">{ps[0]?.title || tr("Plan yok")}</span>
         </span>
       ) : (
-        real && <span className="iph-tag">ölçülen</span>
+        real && <span className="iph-tag">{tr("ölçülen")}</span>
       )}
     </button>
   );

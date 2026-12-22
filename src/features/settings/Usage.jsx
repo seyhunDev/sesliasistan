@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { monthName, servicesOf, sttUsage, ttsUsage, usageRows, usd } from "@/lib/aiUsage";
 import { spendOf, tlText } from "@/lib/aiPrice";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Durum › Harcamalar › Google Gemini (ana hesap): bu ay yapay zekaya kaç istek gitti (işe göre), geçen ay, görseller ve yaklaşık maliyet.
 // Google kalan kotayı API ile vermediği için sayaç uygulamanındır.
@@ -41,11 +42,11 @@ export function UsageDetail({ data }) {
     <div className="px-4 pb-3 text-[0.875rem]">
       <div className="mb-3 rounded-xl bg-bg px-3 py-2.5">
         <div className="flex justify-between">
-          <span>Yazı ve ses · bugün</span>
+          <span>{tr("Yazı ve ses · bugün")}</span>
           <b className="tabular-nums font-semibold">≈ {tlText(sp.today)}</b>
         </div>
         <div className="mt-1 flex justify-between">
-          <span>Yazı ve ses · bu ay</span>
+          <span>{tr("Yazı ve ses · bu ay")}</span>
           <b className="tabular-nums font-semibold">≈ {tlText(sp.month)}</b>
         </div>
         {budget > 0 && (
@@ -75,7 +76,7 @@ export function UsageDetail({ data }) {
           </ul>
         )}
         <label className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-2 text-[0.8125rem]">
-          <span>Aylık bütçe (TL)</span>
+          <span>{tr("Aylık bütçe (TL)")}</span>
           <input
             type="number"
             inputMode="numeric"

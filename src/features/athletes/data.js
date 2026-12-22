@@ -8,6 +8,7 @@ import { EXPIRY_KEYS } from "@/lib/expiry";
 import { attTakenIn, markAttTaken } from "./attTaken";
 import { todayStr } from "@/lib/utils/format";
 import { addBody, cleanBody, dropBody } from "@/lib/athleteBody";
+import { fastGet } from "@/lib/firebase/swr";
 
 // Firestore değerlerini düz hale getirir (Timestamp -> ISO tarih)
 function plain(v) {
@@ -32,7 +33,7 @@ async function src() {
 
 // Sınıf ve antrenör adları
 async function names(S) {
-  const [cls, coa] = await Promise.all([getDocs(S.col(S.classes)), getDocs(S.col("coaches"))]);
+  const [cls, coa] = await Promise.all([fastGet(S.col(S.classes)), fastGet(S.col("coaches"))]);
   const map = (snap) => snap.docs.map((d) => ({ id: d.id, name: d.data().name || "" }));
   return { classes: map(cls), coaches: map(coa) };
 }
@@ -41,6 +42,8 @@ async function names(S) {
 // Yazınca (forget) silinir; Yenile düğmesi de taze okur.
 const LIST_MS = 3 * 60e3;
 let listMemo = null; // { at, p: Promise }
+// Telefondaki kopyayla açılıp sunucudan farklı liste gelince (lib/firebase/swr.js) bellek bırakılır, sayfa tazesini okur
+if (typeof window !== "undefined") window.addEventListener("sa-fresh", () => (listMemo = null));
 
 export function loadAthletes({ fresh = false } = {}) {
   if (!fresh && listMemo && Date.now() - listMemo.at < LIST_MS) return listMemo.p;
@@ -52,12 +55,14 @@ export function loadAthletes({ fresh = false } = {}) {
 
 async function fetchAthletes() {
   const S = await src();
-  const [snap, n] = await Promise.all([getDocs(query(S.col("athletes"), orderBy("createdAt", "desc"))), names(S)]);
+  const [snap, n] = await Promise.all([fastGet(query(S.col("athletes"), orderBy("createdAt", "desc"))), names(S)]);
   const athletes = snap.docs.map((d) => {
     const a = d.data();
     return plain({
       id: d.id, studentName: a.studentName || "", studentTc: a.studentTc || "", status: a.status || "",
       currentClassId: a.currentClassId || "", currentCoachId: a.currentCoachId || "",
+      // Kulüp sistemi (2026-12-07): kulübün atadığı antrenörler (uid), yarış listesinden gelen sınıf ve doğum yılı
+      antrenorlar: Array.isArray(a.antrenorlar) ? a.antrenorlar.filter((x) => typeof x === "string") : [], sinif: a.sinif || "", dogumYili: a.dogumYili || "",
       parentName: a.parentName || "", parentPhone: a.parentPhone || "", parentEmail: a.parentEmail || "", studentGender: a.studentGender || "", studentBirthDate: a.studentBirthDate || null,
       // Yarış evrakı için (raceDocs.js)
       ...Object.fromEntries(DOC_FIELDS.map((k) => [k, a[k] || ""])),
@@ -156,9 +161,9 @@ export async function saveBody(id, m, drop = "") {
 // Yeni sporcu (Velora, eski kulüp uygulamasıyla aynı alanlar). Liste createdAt'e göre sıralandığı için createdAt şart.
 // Dönüş: yeni sporcunun kimliği
 // Sporcu sunucudan eklenir (/api/sporcu-ekle; paket sınırı lib/paket.js). Hak dolduysa hata code "paket-dolu" (count, limit).
-export async function createAthlete(fields) {
+export async function createAthlete(fields, havuz = "") {
   const { authFetch } = await import("@/lib/authFetch");
-  const res = await authFetch("/api/sporcu-ekle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields }) });
+  const res = await authFetch("/api/sporcu-ekle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields, ...(havuz ? { havuz } : {}) }) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(j.error || "Sporcu eklenemedi."), { code: j.full ? "paket-dolu" : res.status === 403 ? "permission-denied" : "server", count: j.count, limit: j.limit });
   forget();
@@ -180,8 +185,8 @@ export async function deleteAthlete(id) {
 export async function loadAthlete(id) {
   const S = await src();
   const [d, hist, n] = await Promise.all([
-    getDoc(S.ref("athletes", id)),
-    getDocs(query(S.col("athletes", id, "history"), orderBy("date", "desc"))),
+    fastGet(S.ref("athletes", id)),
+    fastGet(query(S.col("athletes", id, "history"), orderBy("date", "desc"))),
     names(S),
   ]);
   if (!d.exists()) throw Object.assign(new Error("Sporcu bulunamadı."), { code: "not-found" });
@@ -238,10 +243,11 @@ export const byId = (list) => Object.fromEntries((list || []).map((x) => [x.id, 
 
 export const isActive = (a) => a.status === "active";
 
-export function fmtDate(iso, opts = { day: "numeric", month: "long", year: "numeric" }) {
+// loc: ekranda seçili dil (lib/i18n locale()); verilmezse Türkçe (asistan)
+export function fmtDate(iso, opts = { day: "numeric", month: "long", year: "numeric" }, loc = "tr-TR") {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("tr-TR", opts);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(loc, opts);
 }
 
 export function age(iso) {

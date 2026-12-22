@@ -3,6 +3,7 @@
 // İşe göre düğmeler (Seyhun 2026-11-13): "Online kaydı yap" → TYF Yelken Bilgi Sistemi'ni aç; "Kesin kayıt formlarını teslim et" →
 // antrenör kayıt ve katılım bildirim formları tek PDF: Gönder (paylaş) · Yazdır. Telefonda satırın altında, genişte sağda.
 import { buttonClass } from "@/components/ui/buttonClass";
+import { t as tr } from "@/lib/i18n";
 
 export const TYF_URL = "https://portal.tyf.org.tr/login";
 export const FORM_DOCS = ["coach", "entry"];
@@ -17,7 +18,7 @@ export function TaskLinks({ label, abroad, busy, onSend, onPrint }) {
     return (
       <span className={box}>
         <a href={TYF_URL} target="_blank" rel="noreferrer" data-press className={`${buttonClass({ variant: "primary", size: "sm", full: false })} no-underline`}>
-          Aç
+          {tr("Aç")}
         </a>
       </span>
     );
@@ -25,10 +26,10 @@ export function TaskLinks({ label, abroad, busy, onSend, onPrint }) {
     return (
       <span className={box}>
         <button type="button" onClick={onSend} disabled={busy} data-press className={`${buttonClass({ variant: "secondary", size: "sm", full: false })} flex-1 sm:flex-none`}>
-          {busy === "send" ? "Hazırlanıyor…" : "Gönder"}
+          {tr(busy === "send" ? "Hazırlanıyor…" : "Gönder")}
         </button>
         <button type="button" onClick={onPrint} disabled={busy} data-press className={`${buttonClass({ variant: "primary", size: "sm", full: false })} flex-1 sm:flex-none`}>
-          {busy === "print" ? "Hazırlanıyor…" : "Yazdır"}
+          {tr(busy === "print" ? "Hazırlanıyor…" : "Yazdır")}
         </button>
       </span>
     );

@@ -49,7 +49,7 @@ group("Yeni kayıt (yerel)")([
 group("Görev listesi")([["geciken görevler", isType("reply", (r) => /geciken/.test(r.message) && /Motor/.test(r.message))], ["açık görevlerim neler", isType("reply", (r) => /açık görev/.test(r.message))], ["yapılacaklar ne", isType("reply")], ["görevler", T("tek kelime → görevler sayfası", (r) => r?.type === "navigate" && r.page === "tasks")]]);
 group("Özet")([["bugün neler var", isType("reply", (r) => /Bugün/.test(r.message) && /antrenman/i.test(r.message))], ["yarın ne var", isType("reply", (r) => /Yönetim/.test(r.message))],
   ["bu hafta programım", isType("reply")], ["haftaya neler var", isType("reply")], ["bu ay özet", isType("reply")], ["bugün kaç antrenman var", toAI, "sayma sorusu → yapay zeka"]]);
-group("Sayfa açma (localCommand)")([["planları aç", isType("navigate", (r) => r.page === "plans")], ["şey ya bi yoklamayı açar mısın", isType("navigate", (r) => r.page === "attendance")], ["ayarlar", isType("navigate", (r) => r.page === "settings")], ["takvime geç lütfen", isType("navigate", (r) => r.page === "calendar")], ["antrenman günlüğünü aç", isType("navigate", (r) => r.page === "training")], ["antrenman sayfasını aç", isType("navigate", (r) => r.page === "trainingDay")], ["geri sayımı aç", isType("navigate", (r) => r.page === "trainingDay")], ["aidatları göster", isType("navigate", (r) => r.page === "dues")]]);
+group("Sayfa açma (localCommand)")([["planları aç", isType("navigate", (r) => r.page === "plans")], ["şey ya bi yoklamayı açar mısın", isType("navigate", (r) => r.page === "attendance")], ["ayarlar", isType("navigate", (r) => r.page === "settings")], ["takvime geç lütfen", isType("navigate", (r) => r.page === "calendar")], ["antrenman günlüğünü aç", isType("navigate", (r) => r.page === "training")], ["antrenman sayfasını aç", isType("navigate", (r) => r.page === "trainingDay")], ["geri sayımı aç", isType("navigate", (r) => r.page === "trainingDay")], ["antrenmanı yönet aç", isType("navigate", (r) => r.page === "trainingDay")], ["yarış yöneti aç", isType("navigate", (r) => r.page === "raceManage")], ["aidatları göster", isType("navigate", (r) => r.page === "dues")]]);
 
 const navNames = ["Ali Kök", "Ali Yılmaz", "Sanver İmamoğulları"];
 const N = (desc, ok) => ({ desc, fn: (s) => localNavigate(s, { names: navNames }), ok });
@@ -750,6 +750,8 @@ group("Göreve göre ara yazı")([
     ["Zeynep'in bütçe payını çıkar", C("tek sporcunun bütçe payı", M.raceHereCommand, (r) => r?.op === "sheet" && r.only === "budget" && /zeynep/i.test(r.name))],
     ["herkesin bütçesini hazırla", C("herkesin bütçesi", M.raceHereCommand, (r) => r?.op === "sheet" && r.only === "budget" && !r.name)],
     ["yarışı planlara ekle", C("planlara", M.raceHereCommand, (r) => r?.op === "plan")],
+    ["bu yarışta Optimist, Optimist Junior ve Bambino olacak, 3 grup", C("sınıf grupları söyleme", M.raceHereCommand, (r) => r?.op === "groups")],
+    ["grupları sarı ve mavi yap", C("renk grupları söyleme", M.raceHereCommand, (r) => r?.op === "groups")],
     ["vize başvurusu yapıldı", C("iş yapıldı", M.raceHereCommand, (r) => r?.op === "step" && r.done && r.words === "vize başvurusu")],
     ["velilere imzalat işini yaptım", C("iş yaptım", M.raceHereCommand, (r) => r?.op === "step" && r.done && r.words === "velilere imzalat")],
     ["okullara ver yapılmadı", C("iş geri", M.raceHereCommand, (r) => r?.op === "step" && !r.done)],

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
 import { cleanTo, isEmail } from "./outbox";
+import { t as tr } from "@/lib/i18n";
 
 const Check = ({ on }) => (
   <span className={`grid size-6 shrink-0 place-items-center rounded-full ${on ? "bg-acc text-white" : "ring-1 ring-line"}`}>{on && <Icon name="check" className="size-4" />}</span>
@@ -38,8 +39,8 @@ export function MailTo({ open, onClose, saved, onSaved, onSend }) {
           <button type="button" onClick={() => setSelf(!self)} data-press="row" className="flex w-full items-center gap-3 px-4 py-3 text-left">
             <Check on={self} />
             <span className="min-w-0 flex-1">
-              <b className="block text-[0.9375rem] font-semibold">Kendime</b>
-              <span className="block text-[0.8125rem] text-mut">Gmail betiğinin çalıştığı adres</span>
+              <b className="block text-[0.9375rem] font-semibold">{tr("Kendime")}</b>
+              <span className="block text-[0.8125rem] text-mut">{tr("Gmail betiğinin çalıştığı adres")}</span>
             </span>
           </button>
         </li>
@@ -60,14 +61,14 @@ export function MailTo({ open, onClose, saved, onSaved, onSend }) {
           value={add}
           onChange={(e) => setAdd(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && addOne()}
-          placeholder="Adres ekle (ör. okul@meb.k12.tr)"
+          placeholder={tr("Adres ekle (ör. okul@meb.k12.tr)")}
           inputMode="email"
           autoCapitalize="off"
           autoCorrect="off"
           className="h-11 min-w-0 flex-1 rounded-xl bg-bg px-3.5 text-[0.9375rem] outline-none placeholder:text-mut/70"
         />
         <button type="button" onClick={addOne} disabled={!isEmail(add.trim())} data-press className="btn btn-secondary text-acc">
-          Ekle
+          {tr("Ekle")}
         </button>
       </div>
       <button
@@ -77,7 +78,7 @@ export function MailTo({ open, onClose, saved, onSaved, onSend }) {
         className="sticky bottom-0 mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-acc text-[0.9375rem] font-semibold text-white disabled:opacity-50"
       >
         <Icon name="mail" className="size-5" />
-        {none ? "Alıcı seç" : `Gönder · ${(self ? 1 : 0) + to.length} kişi`}
+        {none ? tr("Alıcı seç") : tr("Gönder · {n} kişi", { n: (self ? 1 : 0) + to.length })}
       </button>
     </Sheet>
   );

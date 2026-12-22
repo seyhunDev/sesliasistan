@@ -24,7 +24,15 @@ export const KAPAN_SAAT = [0, 1, 2, 3, 4];
 export const KAPAN_UYARI = 5 * 60e3;
 export const kapanAt = (at, saat) => (saat > 0 ? at + saat * 3600e3 : null);
 export const kanalLeft = (k, now) => (k?.open && k.until ? k.until - now : null);
-export const kanalLive = (k, now) => !!k?.open && !(k.until && now >= k.until);
+// Gün anahtarı YYYY-AA-GG (yerel saat). Gün değişince açık kanal biter (Seyhun 2026-12-14 "bir önceki gün antrenman yapıldıysa otomatik bitmesi lazım"):
+// başka günde başlamış kanal canlı sayılmaz, Yönet açılınca kapatılır; geçmiş günler yalnız İzlenir.
+const p2 = (n) => String(n).padStart(2, "0");
+export const dayKey = (t) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+};
+export const kanalStale = (k, now) => !!k?.open && !!k.at && dayKey(k.at) !== dayKey(now);
+export const kanalLive = (k, now) => !!k?.open && !(k.until && now >= k.until) && !kanalStale(k, now);
 // Sporcu ekranında yazılı mesaj (kalıp dahil) bu kadar görünür, sonra kaybolur; sabitlenen de kalmaz (Seyhun 2026-11-28 "çok fazla durmamalı")
 export const MSG_SHOW_MS = 15e3;
 // Kime (Seyhun 2026-11-25 "hangi sporcuya tıklıyorsam onunla, hepsine tıklıyorsam onlarla"): to = cihaz kimlikleri virgülle; boşsa herkes
@@ -50,7 +58,7 @@ export function cleanBilgi(d = {}) {
     show: cleanShow(d.show),
     link: /^[a-z0-9]{12,40}$/.test(d.link || "") ? d.link : "",
     state: S(d.state, 80),
-    timer: t ? { dur: Number(t.dur) || 300, end: Number.isFinite(+t.end) && t.end != null ? +t.end : null, left: Number.isFinite(+t.left) && t.left != null ? +t.left : null, mode: S(t.mode, 20) } : null,
+    timer: t ? { dur: Number(t.dur) || 300, end: Number.isFinite(+t.end) && t.end != null ? +t.end : null, left: Number.isFinite(+t.left) && t.left != null ? +t.left : null, mode: S(t.mode, 20), ...(t.srv === true ? { srv: true } : {}) } : null,
     msg: m && m.id ? { id: S(m.id, 40), text: S(m.text, MSG_MAX), at: Number(m.at) || 0, to: S(m.to, TO_MAX) } : null,
     pin: d.pin && typeof d.pin === "object" && d.pin.id ? { id: S(d.pin.id, 40), text: S(d.pin.text, MSG_MAX), at: Number(d.pin.at) || 0, to: S(d.pin.to, TO_MAX) } : null,
     parkur: cleanParkur(d.parkur),
@@ -59,18 +67,19 @@ export function cleanBilgi(d = {}) {
   };
 }
 
-// Ceza uyarısı (Seyhun 2026-11-25): Yönet bir sporcuya 360° / 720° ceza dönüşü ya da faux départ verir; ekran belgesinde
+// Ceza uyarısı (Seyhun 2026-11-25): Yönet bir sporcuya 1 / 2 ceza dönüşü, sarı bayrak ya da erken start verir; ekran belgesinde
 // ceza = { [cihaz]: { k: "1" | "2" | "sb" | "fd", at } }. Sporcu ekranı 10 sn tam ekran, sonra şerit; Yönet kaldırana kadar durur.
 export const PEN = {
-  // name: yönetimde ve tanıtımda görünen ad, deg: yanında küçük soluk (Seyhun 2026-11-27 "360-720 yerine bir ceza dönüşü, 2 ceza dönüşü");
-  // short: rozet (sporcu karesi, harita). big: sporcu ekranındaki büyük yazı
-  1: { name: "1 ceza dönüşü", deg: "360°", short: "1 dönüş", big: "360°", t: "Bir ceza dönüşü yap", say: "Bir ceza dönüşü" },
-  2: { name: "2 ceza dönüşü", deg: "720°", short: "2 dönüş", big: "720°", t: "İki ceza dönüşü yap", say: "İki ceza dönüşü" },
+  // name: her yerde görünen ad (yönet, sporcu ekranı, tanıtım, PDF). Derece (360°/720°) ve Fransızca söz ekranda YOK
+  // (Seyhun 2026-11-29 "360-720 kullanmıyorduk; 1 ceza dönüşü, 2 ceza dönüşü"; "erken start yazmalıyız, Fransızca kelime yazıyor").
+  // deg: adın altında küçük soluk açıklama (boşsa yok). short: rozet (sporcu karesi, harita, PDF sporcu satırı)
+  1: { name: "1 ceza dönüşü", deg: "", short: "1 dönüş", t: "Bir ceza dönüşü yap", say: "Bir ceza dönüşü" },
+  2: { name: "2 ceza dönüşü", deg: "", short: "2 dönüş", t: "İki ceza dönüşü yap", say: "İki ceza dönüşü" },
   // Ses (Seyhun 2026-11-28, bip kaldırıldı): yalnız kısa söz: "Bir ceza dönüşü", "İki ceza dönüşü", "Erken start. Fodepar."
-  // Faux départ = erken start (Seyhun 2026-11-27 "Fox depart değil, Faux départ diyoruz; yani erken start"): ses Türkçe okunuşla "Fodepar"
-  // Sarı bayrak (Seyhun 2026-11-28 "o da bir ceza, 720 dönüşü yapması gerekiyor; sarı bayrak vermek olarak vereceğiz")
-  sb: { name: "Sarı bayrak", deg: "720°", short: "SB", big: "720°", t: "Sarı bayrak · iki ceza dönüşü (720°) yap", say: "Sarı bayrak. İki ceza dönüşü." },
-  fd: { name: "Fodepar", deg: "Erken start", short: "FD", big: "FD", t: "Fodepar · erken start, hattın gerisine dön, yeniden başla", say: "Erken start. Fodepar." },
+  // Erken start = faux départ (Seyhun 2026-11-27): "Fodepar" yalnız seste kalır, ekranda hep "Erken start"
+  // Sarı bayrak (Seyhun 2026-11-28 "o da bir ceza, 720 dönüşü yapması gerekiyor"): ekranda "2 ceza dönüşü" diye açıklanır
+  sb: { name: "Sarı bayrak", deg: "2 ceza dönüşü", short: "SB", t: "Sarı bayrak · 2 ceza dönüşü yap", say: "Sarı bayrak. İki ceza dönüşü." },
+  fd: { name: "Erken start", deg: "Hattın gerisine dön", short: "Erken", t: "Erken start · hattın gerisine dön, yeniden başla", say: "Erken start. Fodepar." },
 };
 export const PEN_BIG_MS = 10e3;
 function cleanCeza(c) {
@@ -110,7 +119,8 @@ export function startView(t, now = Date.now()) {
   if (t.end != null) {
     const ms = t.end - now;
     if (ms > 0) {
-      const left = Math.ceil(ms / 1000);
+      // 3-2-1 bekleyişinde (Yönet'te Başlat'tan sonraki 3 sn) süre seçilen sürede durur, herkeste aynı anda akmaya başlar
+      const left = Math.min(Math.ceil(ms / 1000), t.dur > 0 ? t.dur : Infinity);
       return { phase: "down", txt: mmss(left), left };
     }
     const up = Math.floor(-ms / 1000);

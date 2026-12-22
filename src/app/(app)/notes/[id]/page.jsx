@@ -13,6 +13,8 @@ import { stamp } from "@/features/add/EditCard";
 import { NOTE_COLORS, NOTE_GONE, noteColor, noteDonePatch, noteReopenPatch, noteText } from "@/lib/noteState";
 import { cap } from "@/lib/utils/format";
 import { lockedFor } from "@/lib/people";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Yazdıkça uzayan yazı alanı
 function Grow({ value, onChange, className, ...rest }) {
@@ -35,6 +37,7 @@ const plain = `${btn} border-line bg-card text-fg`;
 // renk, sorumlu, kopyala, arşiv, sil); yazı altta. Altta sabit: Sabitle, Paylaş, Tamamla. Tamamla: halka yeşil dolar, tik çizilir,
 // başlığın üstü çizilir; sonra liste açılır, not satırı kayarak çıkar (NOTE_GONE), "Geri al".
 export default function NotePage() {
+  useT(); // dil değişince sayfa yeniden çizilir
   const { id: param } = useParams();
   const router = useRouter();
   const toast = useToast();
@@ -120,7 +123,7 @@ export default function NotePage() {
 
   if (id && !rec && notes.length) {
     return (
-      <main className="sahne-pg mx-auto max-w-[30rem] px-5 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <BackButton href="/notes" />
         <Empty icon="note" title="Not bulunamadı" />
       </main>
@@ -130,7 +133,7 @@ export default function NotePage() {
   const off = rec?.done || rec?.archived;
   const ro = lockedFor(rec, myUid, isStaff); // çalışana başkasının verdiği not: yalnız okunur, paylaşılır
   const meta = rec
-    ? [rec.createdByUid ? (nameOf(rec.createdByUid) === "Sen" ? "Sen yazdın" : `${nameOf(rec.createdByUid) || "Başkası"} yazdı`) : "", stamp(rec.updatedAt || rec.createdAt), off ? (rec.done ? "Yapıldı" : "Arşivde") : ""]
+    ? [rec.createdByUid ? (nameOf(rec.createdByUid) === "Sen" ? tr("Sen yazdın") : tr("{x} yazdı", { x: nameOf(rec.createdByUid) || tr("Başkası") })) : "", stamp(rec.updatedAt || rec.createdAt), off ? tr(rec.done ? "Yapıldı" : "Arşivde") : ""]
       .filter(Boolean)
       .join(" · ")
     : "";
@@ -182,17 +185,17 @@ export default function NotePage() {
   const whoNames = assigned.map((u) => nameOf(u)).filter(Boolean).join(", ");
 
   return (
-    <main className="sahne-pg mx-auto flex min-h-[100dvh] max-w-[30rem] flex-col px-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-10 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Not">
+    <main className="sahne-pg dz dzp mx-auto flex min-h-[100dvh] max-w-[30rem] flex-col px-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <section className="ck -mx-5 px-5 pb-10 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Not")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/notes" />
           <span className="flex-1" />
           {rec && !ro && (
             <>
-              <button type="button" onClick={() => setMenu(true)} aria-label="Renk" data-press className="btn btn-round">
+              <button type="button" onClick={() => setMenu(true)} aria-label={tr("Renk")} data-press className="btn btn-round">
                 <span className="size-3.5 rounded-full" style={{ background: rec.color ? noteColor(rec) : "rgba(255,255,255,.35)" }} />
               </button>
-              <button type="button" onClick={() => setMenu(true)} aria-label="Not ayarları" data-press className="btn btn-round text-[1.125rem] font-bold leading-none">
+              <button type="button" onClick={() => setMenu(true)} aria-label={tr("Not ayarları")} data-press className="btn btn-round text-[1.125rem] font-bold leading-none">
                 ⋯
               </button>
             </>
@@ -203,7 +206,7 @@ export default function NotePage() {
           onChange={(e) => setTitle(cap(e.target.value))}
           onBlur={save}
           readOnly={ro || finishing}
-          placeholder="Başlık"
+          placeholder={tr("Başlık")}
           autoCapitalize="sentences"
           enterKeyHint="next"
           autoFocus={!id}
@@ -224,7 +227,7 @@ export default function NotePage() {
                 <path d="M5 12.5l4.5 4.5L19 7.5" className="note-check" />
               </svg>
             </span>
-            <b className="text-[1.125rem] font-bold text-ok">Yapıldı</b>
+            <b className="text-[1.125rem] font-bold text-ok">{tr("Yapıldı")}</b>
           </div>
         )}
       </div>
@@ -233,15 +236,15 @@ export default function NotePage() {
         <div className={`mx-auto flex max-w-[30rem] gap-2 ${finishing ? "pointer-events-none" : ""}`}>
           {!ro && !off && (
             <button type="button" onClick={() => rec && set({ pinned: !rec.pinned })} disabled={!rec || finishing} aria-pressed={!!rec?.pinned} data-press className={`${plain} ${rec?.pinned ? "!text-acc" : ""} disabled:opacity-40`}>
-              {rec?.pinned ? "Sabitli" : "Sabitle"}
+              {tr(rec?.pinned ? "Sabitli" : "Sabitle")}
             </button>
           )}
           <button type="button" onClick={share} disabled={finishing} data-press className={`${plain} disabled:opacity-40`}>
-            Paylaş
+            {tr("Paylaş")}
           </button>
           {ro ? null : off ? (
             <button type="button" onClick={() => set(noteReopenPatch())} data-press className={`${btn} flex-[1.6] border-acc bg-acc text-white`}>
-              Notlara al
+              {tr("Notlara al")}
             </button>
           ) : (
             <button
@@ -259,7 +262,7 @@ export default function NotePage() {
               ) : (
                 <span className="size-[1.375rem] rounded-full border-2 border-white/90" aria-hidden="true" />
               )}
-              {finishing ? "Yapıldı" : "Tamamla"}
+              {tr(finishing ? "Yapıldı" : "Tamamla")}
             </button>
           )}
         </div>
@@ -270,13 +273,13 @@ export default function NotePage() {
           <div className="overflow-hidden rounded-[1.25rem] border border-line bg-card px-3.5 [&>*+*]:border-t [&>*+*]:border-line">
             {rec && (
               <div className="flex min-h-[3.5rem] items-center justify-between gap-3">
-                <span className="text-[0.9375rem]">Renk</span>
+                <span className="text-[0.9375rem]">{tr("Renk")}</span>
                 <span className="flex gap-2.5">
                   {NOTE_COLORS.map(([k, l, c]) => (
                     <button
                       key={k || "none"}
                       type="button"
-                      aria-label={l}
+                      aria-label={tr(l)}
                       aria-pressed={(rec.color || "") === k}
                       onClick={() => set({ color: k })}
                       className={`size-7 rounded-full border border-line ${(rec.color || "") === k ? "ring-2 ring-acc ring-offset-2 ring-offset-card" : ""}`}
@@ -289,7 +292,7 @@ export default function NotePage() {
             {canAssign && (
               <div>
                 <button type="button" onClick={() => setWho(!who)} data-press="row" className="flex min-h-[3.5rem] w-full items-center justify-between gap-3 text-left">
-                  <span className="text-[0.9375rem]">Sorumlu</span>
+                  <span className="text-[0.9375rem]">{tr("Sorumlu")}</span>
                   <span className="min-w-0 truncate text-[0.9375rem] font-semibold text-mut">{whoNames || "Genel"}</span>
                 </button>
                 {who && (
@@ -313,15 +316,15 @@ export default function NotePage() {
               </div>
             )}
             <button type="button" onClick={() => (copy(), setMenu(false))} data-press="row" className="flex min-h-[3.5rem] w-full items-center text-left text-[0.9375rem]">
-              Kopyala
+              {tr("Kopyala")}
             </button>
             <Link href="/archive?t=note" className="flex min-h-[3.5rem] w-full items-center text-[0.9375rem]">
-              Arşiv
+              {tr("Arşiv")}
             </Link>
           </div>
           {rec && (
             <button type="button" onClick={del} data-press className="mx-auto mt-4 block px-4 py-2 text-[0.9375rem] font-semibold text-rec">
-              Notu sil
+              {tr("Notu sil")}
             </button>
           )}
         </div>
@@ -345,7 +348,7 @@ function BodyArea({ value, onChange, onBlur, inputRef, readOnly }) {
       onChange={(e) => onChange(e.target.value)}
       onBlur={onBlur}
       readOnly={readOnly}
-      placeholder="Yaz"
+      placeholder={tr("Yaz")}
       autoCapitalize="sentences"
       className="block w-full resize-none overflow-hidden bg-transparent !text-[1.0625rem] leading-relaxed text-fg/90 outline-none placeholder:text-mut/60"
     />

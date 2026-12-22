@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { todayStr } from "@/lib/utils/format";
+import { useT } from "@/features/i18n/LangProvider";
 
 // VELORA SAILING SENARYO KARTI (Seyhun 2026-11-28, örnek https://claude.ai/artifact/UuzwkxoGUEy1Q6uabvLj61 v4 onaylandı):
 // her gün Velora Sailing'den başka bir senaryo, kendi gerçek animasyonuyla; önce izlenmeyenler. Yalnız senaryonun adı (tek satır, uzunsa …),
@@ -10,14 +11,15 @@ import { todayStr } from "@/lib/utils/format";
 // Animasyon Sailing'in kendi kodu: public/vitrin/sail/ (engine, boat-draw, rules, scenarios, thumbs; velora-sailing deposundan kopya,
 // yeni senaryolar için o klasör yeniden kopyalanır). Betikler yalnız bu kart açılınca bir kez yüklenir. Hareket azaltılmışsa durağan kare (thumbs.js).
 // İzlenenler: Sailing kendi kaydını kendi sitesinde tutar, Velora göremez; Velora bu karttan açılanları cihazda hatırlar (sa-sail-izlenen).
-const FILES = ["engine", "boat-draw", "rules", "scenarios", "thumbs"];
+// live: ana sayfa karelerinin gerçek hızda Optimist çizimi (Velora dosyası, Sailing kopyası değil; Seyhun 2026-12-17)
+const FILES = ["engine", "boat-draw", "rules", "scenarios", "thumbs", "live"];
 const SEEN_KEY = "sa-sail-izlenen";
 const DAY_KEY = "sa-sail-gun";
 let loading = null;
 
-function loadSail() {
+export function loadSail() {
   if (typeof window === "undefined") return Promise.resolve(null);
-  if (window.SCENARIOS && window.SailThumbs) return Promise.resolve(window.SCENARIOS);
+  if (window.SCENARIOS && window.SailThumbs && window.SailLive) return Promise.resolve(window.SCENARIOS);
   if (!loading) {
     loading = FILES.reduce(
       (p, f) =>
@@ -76,7 +78,8 @@ const PLAY = (
   </svg>
 );
 
-export function SailDay() {
+export function SailDay({ kare = false } = {}) {
+  const T = useT();
   const [list, setList] = useState(null);
   const [step, setStep] = useState(0);
   const [seen, setSeen] = useState([]);
@@ -102,6 +105,16 @@ export function SailDay() {
     if (!el || !id || !window.SailThumbs) return;
     const s = window.SCENARIOS.find((x) => x.id === id);
     el.textContent = "";
+    // Kare: senaryo gerçek hızında, hepsi Optimist, iz çizgisi ve hız (live.js; Seyhun 2026-12-17 "gerçekçi olsun")
+    if (kare && window.SailLive) {
+      let stop = null;
+      try {
+        stop = window.SailLive.sail(el, s);
+      } catch {
+        /* çizilemezse boş deniz kalır */
+      }
+      return () => stop?.();
+    }
     try {
       el.appendChild(window.SailThumbs.make(s, { meet: true }));
     } catch {
@@ -111,7 +124,7 @@ export function SailDay() {
       window.SailThumbs.reset();
       el.textContent = "";
     };
-  }, [id]);
+  }, [id, kare]);
   const other = () => {
     const n = step + 1;
     setStep(n);
@@ -123,10 +136,29 @@ export function SailDay() {
     write(SEEN_KEY, s);
   };
   if (list && !scn) return null;
+  // Kare (B tasarımı, Seyhun 2026-12-06): kartın kendisi animasyon, çerçeve yok; altında ince ad ve senaryonun adı.
+  // Kareye ya da ada dokununca Velora Sailing ana sayfası açılır (Seyhun 2026-12-07 "ana sayfasına gitmeli o anki senaryoya değil").
+  if (kare)
+    return (
+      <div className="kg-app">
+        <Link href="/sailing" className="kg-art kg-art-sail" aria-label="Velora Sailing">
+          <span ref={box} className="kg-thumb" aria-hidden="true" />
+        </Link>
+        <button type="button" className="kg-other" onClick={other} disabled={!scn} aria-label={T("Başka senaryo")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <Link href="/sailing" className="kg-app-t">
+          <b>Velora Sailing</b>
+          <small>{scn ? scnTitle(scn.title) : "\u00a0"}</small>
+        </Link>
+      </div>
+    );
   return (
     <div className="vt vt-sail vt-day">
       <div ref={box} className="vt-art vt-thumb" aria-hidden="true" />
-      <button type="button" className="vt-other" onClick={other} disabled={!scn} aria-label="Başka senaryo">
+      <button type="button" className="vt-other" onClick={other} disabled={!scn} aria-label={T("Başka senaryo")}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -136,10 +168,10 @@ export function SailDay() {
         <span className="vt-acts">
           <Link href={id ? `/sailing?s=${id}` : "/sailing"} data-press className="vt-go" onClick={watch}>
             {PLAY}
-            İzle
+            {T("İzle")}
           </Link>
           <Link href="/sailing" className="vt-more">
-            Daha fazlası
+            {T("Daha fazlası")}
           </Link>
         </span>
       </div>

@@ -2,8 +2,11 @@
 
 import "@/features/home/sporcu.css";
 import "./calSahne.css";
+import "@/features/home/kagit.css";
+import "./calKagit.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { BackLink } from "@/components/ui/BackLink";
 import { ImpTag } from "@/components/ui/ImpTag";
 import { isImportant } from "@/lib/planImportant";
 import { Icon } from "@/components/ui/Icon";
@@ -12,7 +15,7 @@ import { usePlanOpen } from "@/features/athletes/usePlanOpen";
 import { useData } from "@/features/data/DataProvider";
 import { useWho } from "@/features/data/useWho";
 import { liveHead } from "@/features/liveScreen/fonts";
-import { birthdaysOn, dayItems, daysBetween, fitOn, leftLabel, lessonsOn, monthGrid, nextBirthday, remainLabel } from "@/lib/agenda";
+import { birthdaysOn, dayItems, daysBetween, fitOn, lessonsOn, monthGrid, nextBirthday } from "@/lib/agenda";
 import { fitDays, planTag, planTone } from "@/lib/homeTiles";
 import { isFit, statusOf } from "@/lib/fitness/model";
 import { useBirthday } from "@/features/birthdays/BirthdayProvider";
@@ -23,8 +26,11 @@ import { audLabel } from "@/lib/kimler";
 import { TopluAntrenman } from "./TopluAntrenman";
 import { VeliTakvimi } from "./VeliTakvimi";
 import { onCalendarSheet, takeCalendarSheet } from "./bulkOpen";
+import { useT } from "@/features/i18n/LangProvider";
+import { locale } from "@/lib/i18n";
 
-const WEEK = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+// Hafta başı pazartesi; gün kısaltmaları seçili dilde (2026-01-05 pazartesi)
+const WEEK = () => Array.from({ length: 7 }, (_, i) => new Date(2026, 0, 5 + i).toLocaleDateString(locale(), { weekday: "short" }).replace(".", ""));
 const shift = (ym, n) => {
   const [y, m] = ym.split("-").map(Number);
   const d = new Date(y, m - 1 + n, 1);
@@ -33,11 +39,11 @@ const shift = (ym, n) => {
 // Fitness durumu (ana sayfadaki Fitness alanıyla aynı)
 const FST = { done: "Yaptı", missed: "Yapmadı", skip: "Atladı" };
 const D = (s) => new Date(`${s}T00:00`);
-const longDay = (s) => D(s).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
-const dm = (s) => D(s).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+const longDay = (s) => D(s).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
+const dm = (s) => D(s).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 // Gün başlığı: "Çarşamba 25"; başka aydaysa "Salı 1 Aralık"
-const dayHead = (s, month) => D(s).toLocaleDateString("tr-TR", s.slice(0, 7) === month ? { weekday: "long", day: "numeric" } : { weekday: "long", day: "numeric", month: "long" });
-const monthName = (ym) => D(`${ym}-01`).toLocaleDateString("tr-TR", { month: "long" });
+const dayHead = (s, month) => D(s).toLocaleDateString(locale(), s.slice(0, 7) === month ? { weekday: "long", day: "numeric" } : { weekday: "long", day: "numeric", month: "long" });
+const monthName = (ym) => D(`${ym}-01`).toLocaleDateString(locale(), { month: "long" });
 
 // Takvim "Sahne" (Seyhun 2026-11-25 "Yap"; örnek project-files/takvim-sahne/ornek.html): ana sayfanın koyu dili, daha sade.
 // Üstte yuvarlak düğmeler (geri · Takvim · ders programı · limon +), dar büyük ay adı, ay ızgarası (telefonda rakam + noktalar,
@@ -45,6 +51,12 @@ const monthName = (ym) => D(`${ym}-01`).toLocaleDateString("tr-TR", { month: "lo
 // saat · tür rengi çizgi · ad ve alt satır · durum; süren plan limon zeminli. iPad yatayda (64rem+) solda ay, sağda gün.
 // Fitness: kendi ve sporcuların antrenmanları (fitDays; fitOthers zaten yüklü, ek okuma yok).
 export function CalendarView({ initial }) {
+  const T = useT();
+  // "Bugün", "Yarın", "3 gün kaldı", "2 gün önce" (lib/agenda leftLabel ile aynı kural, seçili dilde)
+  const leftT = (day, from) => {
+    const n = daysBetween(from, day);
+    return n === 0 ? T("Bugün") : n === 1 ? T("Yarın") : n > 0 ? T("{n} gün kaldı", { n }) : T("{n} gün önce", { n: -n });
+  };
   const { plans: all, fitOthers, members, myUid, tasks, toggleTask, birthdays, lessons, isStaff } = useData();
   const plans = useMemo(() => all.filter((p) => !isFit(p)), [all]);
   const fit = useMemo(() => fitDays(all, fitOthers || [], members, myUid), [all, fitOthers, members, myUid]);
@@ -79,6 +91,7 @@ export function CalendarView({ initial }) {
     take();
     return onCalendarSheet(take);
   }, []);
+  const openBulk = () => setSheet((s) => ({ kind: "bulk", n: (s?.n || 0) + 1 }));
   const [addMenu, setAddMenu] = useState(false);
   const addRef = useRef(null);
   useEffect(() => {
@@ -98,10 +111,10 @@ export function CalendarView({ initial }) {
     const h = holidayOn(day);
     // iPad'de hücrede görünen adlar (telefonda yalnız noktalar)
     const evs = [
-      ...(h && !h.own ? [{ k: "h", t: h.name, c: "hol" }] : []),
+      ...(h && !h.own ? [{ k: "h", t: h.name.split(" · ").map((x) => T(x)).join(" · "), c: "hol" }] : []),
       ...b.map((x) => ({ k: `b${x.id}`, t: x.name, c: "bday" })),
       ...p.map((x) => ({ k: `p${x.id}`, h: x.time && (x.endDate || x.date) === x.date ? x.time : "", t: x.title, c: `tone-${planTone(x)}` })),
-      ...f.map((x) => ({ k: `f${x.id}`, h: x.plan.time || "", t: x.mine ? x.plan.fit?.name || x.plan.title || "Fitness" : x.name, c: "tone-fit" })),
+      ...f.map((x) => ({ k: `f${x.id}`, h: x.plan.time || "", t: x.mine ? x.plan.fit?.name || x.plan.title || T("Fitness") : x.name, c: "tone-fit" })),
       ...open.map((x) => ({ k: `t${x.id}`, t: x.title, c: day < today ? "late" : "task" })),
     ];
     const dots = [h && !h.half && "hol", p.length && "plan", fitDates.has(day) && "fit", open.length && (late ? "late" : "task"), b.length && "bday"].filter(Boolean);
@@ -116,7 +129,7 @@ export function CalendarView({ initial }) {
   const hol0 = holidayOn(sel);
   const dayHol = hol0?.own ? null : hol0;
   const count = items.plans.length + dayFit.length + items.tasks.length + bdays.length + dayLessons.length;
-  const when = sel === today ? "Bugün" : sel > today ? leftLabel(sel, today) : "";
+  const when = sel === today ? T("Bugün") : sel > today ? leftT(sel, today) : "";
   // Süren plan (ana sayfadaki kural): bugün, başlama saati geçmiş, bitişi (yoksa süre, antrenmanda 2 saat, diğerlerinde 1 saat) gelmemiş
   const hOf = (t) => (/^\d{1,2}:\d{2}/.test(t || "") ? +t.split(":")[0] + +t.split(":")[1].slice(0, 2) / 60 : null);
   const nowD = new Date();
@@ -128,17 +141,17 @@ export function CalendarView({ initial }) {
   };
 
   return (
-    <main data-theme="dark" className={`sh cal-sh ${liveHead.variable}`}>
+    <main data-theme="light" className={`sh cal-sh kg dz dzp ${liveHead.variable}`}>
       <header className="sh-top">
-        <Link href="/" aria-label="Geri" data-press className="sh-rb">
+        <BackLink href="/" aria-label={T("Geri")} data-press className="sh-rb">
           <Icon name="back" className="size-5" />
-        </Link>
-        <h1 className="sh-date m-0">Takvim</h1>
-        <Link href="/schedule" aria-label="Ders programı" data-press className="sh-rb">
+        </BackLink>
+        <h1 className="sh-date m-0">{T("Takvim")}</h1>
+        <Link href="/schedule" aria-label={T("Ders programı")} data-press className="sh-rb">
           <Icon name="book" className="size-5" />
         </Link>
         <span className="relative" ref={addRef}>
-          <button type="button" onClick={() => setAddMenu((v) => !v)} aria-expanded={addMenu} aria-haspopup="menu" aria-label="Ekle" data-press className="sh-rb cal-sh-add">
+          <button type="button" onClick={() => setAddMenu((v) => !v)} aria-expanded={addMenu} aria-haspopup="menu" aria-label={T("Ekle")} data-press className="sh-rb cal-sh-add">
             <Icon name="plus" className="size-5" />
           </button>
           {addMenu && (
@@ -150,11 +163,11 @@ export function CalendarView({ initial }) {
                 ...(isStaff
                   ? []
                   : [
-                      ["Toplu antrenman", () => setSheet({ kind: "bulk", n: Date.now() })],
+                      ["Toplu antrenman", openBulk],
                     ]),
               ].map(([l, f]) => (
                 <button key={l} type="button" role="menuitem" data-press="row" onClick={() => (setAddMenu(false), f())}>
-                  {l}
+                  {T(l)}
                 </button>
               ))}
             </div>
@@ -163,7 +176,7 @@ export function CalendarView({ initial }) {
       </header>
 
       <div className="cal-sh-g">
-        <section className="cal-sh-left" aria-label="Ay">
+        <section className="cal-sh-left" aria-label={T("Ay")}>
           <div className="cal-sh-mh">
             <h2 className="sh-c">
               {monthName(month)}
@@ -171,19 +184,19 @@ export function CalendarView({ initial }) {
             </h2>
             {(sel !== today || month !== today.slice(0, 7)) && (
               <button type="button" onClick={() => pick(today)} data-press className="sh-pill">
-                Bugün
+                {T("Bugün")}
               </button>
             )}
-            <button type="button" onClick={() => setMonth(-1)} aria-label="Önceki ay" data-press className="sh-rb">
+            <button type="button" onClick={() => setMonth(-1)} aria-label={T("Önceki ay")} data-press className="sh-rb">
               <Icon name="back" className="size-4" />
             </button>
-            <button type="button" onClick={() => setMonth(1)} aria-label="Sonraki ay" data-press className="sh-rb">
+            <button type="button" onClick={() => setMonth(1)} aria-label={T("Sonraki ay")} data-press className="sh-rb">
               <Icon name="chev" className="size-4" />
             </button>
           </div>
           <div className="cal-sh-mo">
             <div className="cal-sh-wk">
-              {WEEK.map((w) => (
+              {WEEK().map((w) => (
                 <span key={w}>{w}</span>
               ))}
             </div>
@@ -195,7 +208,7 @@ export function CalendarView({ initial }) {
                     key={day}
                     type="button"
                     onClick={() => pick(day)}
-                    aria-label={`${longDay(day)}${m.n ? `, ${m.n} kayıt` : ""}`}
+                    aria-label={`${longDay(day)}${m.n ? `, ${T("{n} kayıt", { n: m.n })}` : ""}`}
                     aria-pressed={day === sel}
                     data-on={day === sel || undefined}
                     data-today={day === today || undefined}
@@ -216,7 +229,7 @@ export function CalendarView({ initial }) {
                             {e.t}
                           </i>
                         ))}
-                        {m.evs.length > 3 && <i data-c="more">+{m.evs.length - 3} daha</i>}
+                        {m.evs.length > 3 && <i data-c="more">{T("+{n} daha", { n: m.evs.length - 3 })}</i>}
                       </span>
                     )}
                   </button>
@@ -226,37 +239,37 @@ export function CalendarView({ initial }) {
           </div>
         </section>
 
-        <section className="cal-sh-day" aria-label="Seçili gün">
+        <section className="cal-sh-day" aria-label={T("Seçili gün")}>
           <div className="cal-sh-dh">
             <h3 className="sh-c">{dayHead(sel, today.slice(0, 7))}</h3>
             <small>
               {when && <em>{when}</em>}
               {when && count > 0 && " · "}
-              {count > 0 && `${count} kayıt`}
+              {count > 0 && T("{n} kayıt", { n: count })}
             </small>
           </div>
           <ul className="cal-sh-ls">
             {dayHol && (
               <li className="cal-sh-it" data-c="hol">
-                <span className="num cal-sh-t">Gün</span>
+                <span className="num cal-sh-t">{T("Gün")}</span>
                 <i />
                 <span className="cal-sh-x">
-                  <b>{dayHol.name}</b>
-                  <small>{dayHol.half ? "Yarım gün tatil" : "Resmi tatil"}</small>
+                  <b>{dayHol.name.split(" · ").map((x) => T(x)).join(" · ")}</b>
+                  <small>{T(dayHol.half ? "Yarım gün tatil" : "Resmi tatil")}</small>
                 </span>
               </li>
             )}
-            {count === 0 && !dayHol && <li className="cal-sh-none">Kayıt yok</li>}
+            {count === 0 && !dayHol && <li className="cal-sh-none">{T("Kayıt yok")}</li>}
             {bdays.map((b) => {
               const age = nextBirthday(b, sel).age;
               return (
                 <li key={b.id}>
                   <button type="button" onClick={() => openBirthday({ edit: b.id })} data-press="row" className="cal-sh-it" data-c="bday">
-                    <span className="num cal-sh-t">Gün</span>
+                    <span className="num cal-sh-t">{T("Gün")}</span>
                     <i />
                     <span className="cal-sh-x">
                       <b>{b.name}</b>
-                      <small>{["Doğum günü", age && `${age} yaş`, b.note].filter(Boolean).join(" · ")}</small>
+                      <small>{[T("Doğum günü"), age && T("{n} yaş", { n: age }), b.note].filter(Boolean).join(" · ")}</small>
                     </span>
                   </button>
                 </li>
@@ -269,7 +282,7 @@ export function CalendarView({ initial }) {
                   <i />
                   <span className="cal-sh-x">
                     <b>{l.title}</b>
-                    <small>{["Ders", l.end && `${l.start}–${l.end}`, l.place].filter(Boolean).join(" · ")}</small>
+                    <small>{[T("Ders"), l.end && `${l.start}–${l.end}`, l.place].filter(Boolean).join(" · ")}</small>
                   </span>
                 </Link>
               </li>
@@ -278,23 +291,24 @@ export function CalendarView({ initial }) {
               const multi = p.endDate && p.endDate !== p.date;
               // Çok günlü planda "5. gün · son gün" / "2. gün · 3 gün daha", tek günlüde "Bugün" / "Yarın" / "N gün kaldı"
               const k = multi ? daysBetween(p.date, sel) + 1 : 0;
-              const left = multi ? `${k}. gün · ${sel === p.endDate ? "son gün" : remainLabel({ ...p, endDate: p.endDate }, sel).toLocaleLowerCase("tr-TR")}` : leftLabel(p.date, today);
+              const rest = daysBetween(sel, p.endDate);
+              const left = multi ? `${T("{n}. gün", { n: k })} · ${sel === p.endDate || rest <= 0 ? T("son gün") : T("{n} gün daha", { n: rest })}` : leftT(p.date, today);
               const imp = isImportant(p);
               const now = live(p);
               return (
                 <li key={p.id}>
                   <button type="button" onClick={() => openPlan(p)} data-press="row" className={`cal-sh-it tone-${planTone(p)}`} data-now={now || undefined} data-imp={imp || undefined}>
-                    <span className="num cal-sh-t">{multi ? (sel === p.date && p.time ? p.time.slice(0, 5) : `${k}. gün`) : p.time ? p.time.slice(0, 5) : "Gün"}</span>
+                    <span className="num cal-sh-t">{multi ? (sel === p.date && p.time ? p.time.slice(0, 5) : T("{n}. gün", { n: k })) : p.time ? p.time.slice(0, 5) : T("Gün")}</span>
                     <i />
                     <span className="cal-sh-x">
                       <b className={p.status === "cancelled" ? "cal-sh-off" : ""}>{p.title}</b>
                       <small>
                         {imp && <ImpTag />}
-                        {[left, planTag(p), p.aud && audLabel(p.aud), multi && `${dm(p.date)} – ${dm(p.endDate)}`, p.place].filter(Boolean).join(" · ")}
+                        {[left, T(planTag(p)), p.aud && audLabel(p.aud, T), multi && `${dm(p.date)} – ${dm(p.endDate)}`, p.place].filter(Boolean).join(" · ")}
                       </small>
                       {pillOf(p) && <span className="cal-sh-who">{pillOf(p)}</span>}
                     </span>
-                    {now && <span className="cal-sh-tg cal-sh-live">Şimdi</span>}
+                    {now && <span className="cal-sh-tg cal-sh-live">{T("Şimdi")}</span>}
                   </button>
                 </li>
               );
@@ -304,13 +318,13 @@ export function CalendarView({ initial }) {
               return (
                 <li key={f.id}>
                   <button type="button" onClick={() => openAdd({ edit: { kind: "plan", id: f.id } })} data-press="row" className="cal-sh-it tone-fit">
-                    <span className="num cal-sh-t">{f.plan.time ? f.plan.time.slice(0, 5) : "Gün"}</span>
+                    <span className="num cal-sh-t">{f.plan.time ? f.plan.time.slice(0, 5) : T("Gün")}</span>
                     <i />
                     <span className="cal-sh-x">
-                      <b>{f.mine ? f.plan.fit?.name || f.plan.title || "Fitness" : f.name}</b>
-                      <small>{["Fitness", !f.mine && (f.plan.fit?.name || f.plan.title)].filter(Boolean).join(" · ")}</small>
+                      <b>{f.mine ? f.plan.fit?.name || f.plan.title || T("Fitness") : f.name}</b>
+                      <small>{[T("Fitness"), !f.mine && (f.plan.fit?.name || f.plan.title)].filter(Boolean).join(" · ")}</small>
                     </span>
-                    {st && <span className={`cal-sh-tg ${st === "Yaptı" ? "cal-sh-ok" : ""}`}>{st}</span>}
+                    {st && <span className={`cal-sh-tg ${st === "Yaptı" ? "cal-sh-ok" : ""}`}>{T(st)}</span>}
                   </button>
                 </li>
               );
@@ -323,7 +337,7 @@ export function CalendarView({ initial }) {
                     <button
                       type="button"
                       onClick={() => toggleTask(t.id)}
-                      aria-label={t.done ? "Yeniden aç" : "Yapıldı olarak işaretle"}
+                      aria-label={T(t.done ? "Yeniden aç" : "Yapıldı olarak işaretle")}
                       className="cal-sh-ck"
                       data-done={t.done || undefined}
                     >
@@ -333,7 +347,7 @@ export function CalendarView({ initial }) {
                   <i />
                   <button type="button" onClick={() => openAdd({ edit: { kind: "task", id: t.id } })} className="cal-sh-x text-left active:opacity-60">
                     <b className={t.done ? "cal-sh-off" : ""}>{t.title}</b>
-                    <small className={late ? "cal-sh-late" : ""}>{t.done ? "Yapıldı" : late ? "Gecikti" : "Görev · son gün"}</small>
+                    <small className={late ? "cal-sh-late" : ""}>{T(t.done ? "Yapıldı" : late ? "Gecikti" : "Görev · son gün")}</small>
                     {pillOf(t) && <span className="cal-sh-who">{pillOf(t)}</span>}
                   </button>
                 </li>
@@ -342,18 +356,18 @@ export function CalendarView({ initial }) {
           </ul>
           <div className="cal-sh-acts">
             <button type="button" onClick={() => openAdd({ type: "plan", date: sel })} data-press className="cal-sh-bt cal-sh-p">
-              + Plan
+              {T("+ Plan")}
             </button>
             <button type="button" onClick={() => openAdd({ type: "task", date: sel })} data-press className="cal-sh-bt">
-              + Görev
+              {T("+ Görev")}
             </button>
-            <button type="button" onClick={() => openBirthday({ date: sel })} aria-label="Doğum günü ekle" data-press className="cal-sh-bt cal-sh-r">
+            <button type="button" onClick={() => openBirthday({ date: sel })} aria-label={T("Doğum günü ekle")} data-press className="cal-sh-bt cal-sh-r">
               <Icon name="cake" className="size-5" />
             </button>
           </div>
           {!isStaff && (
             <button type="button" onClick={() => setSheet({ kind: "parents", n: Date.now() })} data-press className="cal-sh-bt cal-sh-pdf">
-              PDF hazırla
+              {T("PDF hazırla")}
             </button>
           )}
         </section>

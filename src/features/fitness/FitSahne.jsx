@@ -6,6 +6,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { MEDIA_MAX, prepMedia, saveMedia } from "./fitMedia";
 import { useFitLib } from "./useFitLib";
+import { t as tr, locale } from "@/lib/i18n";
 
 // "Sahne" görünümü (Seyhun 2026-11-25, örnek /mnt/project-files/fitness-giris/ornek.html "A · Sahne"): adım adım antrenman
 // spor reklamı gibi koyu, görüntü tam ekran, yazılar dev ve dar (Barlow Condensed, liveScreen/fonts), tek vurgu limon sarısı.
@@ -21,11 +22,11 @@ export function SahneToggles({ auto, onMode, quiet, onQuiet }) {
   return (
     <div className="flex items-center gap-2">
       <button type="button" onClick={() => onMode(!auto)} aria-pressed={auto} className={`${pill} ${auto ? "" : "border-white/30 text-white"}`} style={auto ? { borderColor: LIME, color: LIME } : undefined}>
-        {auto ? "Otomatik" : "Elle"}
+        {auto ? tr("Otomatik") : tr("Elle")}
       </button>
       <button type="button" onClick={onQuiet} aria-pressed={!quiet} className={`${pill} ${quiet ? "border-white/30 text-white/80" : "border-white/30 text-white"}`}>
         <Icon name={quiet ? "mute" : "volume"} className="size-5" />
-        {quiet ? "Sessiz" : "Ses açık"}
+        {quiet ? tr("Sessiz") : tr("Ses açık")}
       </button>
     </div>
   );
@@ -37,7 +38,7 @@ export function SahneIcons({ auto, onMode, quiet, onQuiet, count }) {
   const ic = "grid size-9 place-items-center rounded-full";
   return (
     <div className="flex items-center gap-0.5 rounded-full bg-black/45 p-0.5 text-white backdrop-blur">
-      <button type="button" onClick={() => onMode(!auto)} aria-pressed={auto} aria-label={auto ? "Otomatik" : "Elle"} className={ic} style={auto ? { color: LIME } : undefined}>
+      <button type="button" onClick={() => onMode(!auto)} aria-pressed={auto} aria-label={auto ? tr("Otomatik") : tr("Elle")} className={ic} style={auto ? { color: LIME } : undefined}>
         {auto ? (
           <Icon name="repeat" className="size-[1.125rem]" />
         ) : (
@@ -46,7 +47,7 @@ export function SahneIcons({ auto, onMode, quiet, onQuiet, count }) {
           </svg>
         )}
       </button>
-      <button type="button" onClick={onQuiet} aria-pressed={!quiet} aria-label={quiet ? "Sessiz" : "Ses açık"} className={`${ic} ${quiet ? "text-white/75" : ""}`}>
+      <button type="button" onClick={onQuiet} aria-pressed={!quiet} aria-label={quiet ? tr("Sessiz") : tr("Ses açık")} className={`${ic} ${quiet ? "text-white/75" : ""}`}>
         <Icon name={quiet ? "mute" : "volume"} className="size-[1.125rem]" />
       </button>
       {count && <span className={`${head} pl-1 pr-3 text-[1.0625rem] tabular-nums`}>{count}</span>}
@@ -57,17 +58,17 @@ export function SahneIcons({ auto, onMode, quiet, onQuiet, count }) {
 export function SahneIntro({ name, items, sets, min, bg, speaking, onSay, onGo, onClose, toggles }) {
   const total = sets.reduce((t, s) => t + s.length, 0);
   const d = new Date();
-  const day = d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+  const day = d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
   return (
-    <div role="dialog" aria-label="Bugünkü antrenman" className="fixed inset-0 z-[54] flex flex-col overflow-hidden bg-[#0c0d0f] text-[#f4f4f2]">
+    <div role="dialog" aria-label={tr("Bugünkü antrenman")} className="fixed inset-0 z-[54] flex flex-col overflow-hidden bg-[#0c0d0f] text-[#f4f4f2]">
       {bg && <div className="absolute inset-x-0 top-0 h-[62dvh]">{bg}</div>}
       <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(12,13,15,.35)_0%,rgba(12,13,15,0)_20%,rgba(12,13,15,.6)_42%,#0c0d0f_62%)]" />
-      <button type="button" onClick={onClose} aria-label="Kapat" className="absolute left-4 top-[max(0.75rem,env(safe-area-inset-top))] z-10 grid size-10 place-items-center rounded-full bg-black/40 text-white backdrop-blur">
+      <button type="button" onClick={onClose} aria-label={tr("Kapat")} className="absolute left-4 top-[max(0.75rem,env(safe-area-inset-top))] z-10 grid size-10 place-items-center rounded-full bg-black/40 text-white backdrop-blur">
         <Icon name="x" className="size-5" />
       </button>
       {toggles && <div className="absolute right-4 top-[max(0.75rem,env(safe-area-inset-top))] z-10">{toggles}</div>}
       <div className="relative mt-auto flex min-h-0 flex-col px-5">
-        <small className="text-[0.75rem] font-bold uppercase tracking-[.14em] text-white/75">{`Bugün · ${day}`}</small>
+        <small className="text-[0.75rem] font-bold uppercase tracking-[.14em] text-white/75">{tr("Bugün · {n}", { n: day })}</small>
         <h2 className={`${head} mt-2 text-[3.5rem] [overflow-wrap:anywhere]`}>{name}</h2>
         <div className="mt-4 flex gap-6">
           {[
@@ -88,7 +89,7 @@ export function SahneIntro({ name, items, sets, min, bg, speaking, onSay, onGo, 
             <Icon name={speaking ? "pause" : "play"} className="size-4" />
           </span>
           <Wave />
-          <span className="text-[0.875rem] font-semibold text-white">{speaking ? "Durdur" : "Dinle"}</span>
+          <span className="text-[0.875rem] font-semibold text-white">{speaking ? tr("Durdur") : tr("Dinle")}</span>
         </button>
         <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((it, i) => (
@@ -101,7 +102,7 @@ export function SahneIntro({ name, items, sets, min, bg, speaking, onSay, onGo, 
         </div>
       </div>
       <div className="relative px-5 pb-[calc(var(--rec-h,0px)+1rem)] pt-4">
-        <SahneBtn onClick={onGo}>Devam et</SahneBtn>
+        <SahneBtn onClick={onGo}>{tr("Devam et")}</SahneBtn>
       </div>
     </div>
   );
@@ -110,8 +111,8 @@ export function SahneIntro({ name, items, sets, min, bg, speaking, onSay, onGo, 
 // "3 × 10", "3 × 40 sn", "20 dk"
 export function lineOf(it, s = []) {
   const n = s.length || +it.sets || 1;
-  if (it.kind === "cardio") return `${it.min || ""} dk`;
-  if (it.kind === "time") return `${n} × ${it.sec || ""} sn`;
+  if (it.kind === "cardio") return tr("{n} dk", { n: it.min || "" });
+  if (it.kind === "time") return tr("{n} × {m} sn", { n: n, m: it.sec || "" });
   return `${n} × ${it.reps || ""}${it.repsTo ? `–${it.repsTo}` : ""}`;
 }
 
@@ -149,11 +150,11 @@ export function SahneAdd({ it, onAdded }) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !profile?.orgId) return;
-    setBusy("Hazırlanıyor…");
+    setBusy(tr("Hazırlanıyor…"));
     try {
-      const m = await prepMedia(file, (p) => setBusy(`Video küçültülüyor %${Math.round(p * 100)}`));
-      setBusy("Yükleniyor…");
-      const meta = await saveMedia(profile.orgId, m, (p) => setBusy(`Yükleniyor %${Math.round(p * 100)}`));
+      const m = await prepMedia(file, (p) => setBusy(tr("Video küçültülüyor %{n}", { n: Math.round(p * 100) })));
+      setBusy(tr("Yükleniyor…"));
+      const meta = await saveMedia(profile.orgId, m, (p) => setBusy(tr("Yükleniyor %{n}", { n: Math.round(p * 100) })));
       onAdded(meta);
       await setMedia(it, (cur) => ({ yt: cur.yt, media: [...(cur.media || []).filter((x) => x.id !== meta.id), meta].slice(0, MEDIA_MAX) }));
     } catch (x) {
@@ -171,7 +172,7 @@ export function SahneAdd({ it, onAdded }) {
       <span className="grid size-[4.75rem] place-items-center rounded-full text-[#0c0d0f]" style={{ background: LIME }}>
         {busy ? <span className="size-7 animate-spin rounded-full border-[3px] border-[#0c0d0f]/25 border-t-[#0c0d0f]" /> : <Icon name="plus" className="size-9 [stroke-width:2.8]" />}
       </span>
-      {busy || "Fotoğraf veya video ekle"}
+      {busy || tr("Fotoğraf veya video ekle")}
       <input ref={ref} type="file" accept="image/*,video/*" className="hidden" onChange={pick} />
     </button>
   );

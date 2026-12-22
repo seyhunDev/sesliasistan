@@ -46,3 +46,40 @@ main.rsl section:first-child > .rsl-h { margin-top: 1rem; }
   .rsl-cols > div:last-child > section:first-child > .rsl-h { margin-top: 1rem; }
   .rsl-cols > div:last-child > .rsl-extra:first-child { margin-top: 2.6rem; }
 }
+
+/* Kâğıt liste (Seyhun 2026-12-07 "bu sayfanın tasarımını iyileştir, içi değil"; örnek https://claude.ai/artifact/Cu6gXLj8iK3pEXNSKLJyou):
+   büyük ince "Yarışlar" başlığı ve sayılar, Sıradaki kartı açık kâğıt kart, satırlar tek kart içinde, ince yazı, tek yeşil vurgu.
+   Yalnız liste sayfası (main.rsl); yarış detayı (raceSahne.css) değişmez. */
+main.fs.rsl .rsl-title { margin: .6rem 0 .1rem; font-size: 2.1rem; font-weight: 300; letter-spacing: -.02em; line-height: 1.1; color: var(--fg); }
+main.fs.rsl .rsl-sub { font-size: .85rem; color: var(--mut); }
+main.fs.rsl .rsh-c { font-family: inherit; text-transform: none; letter-spacing: -.01em; line-height: 1; }
+main.fs.rsl .rsl-hero { margin-top: 1rem; padding: 1rem; border-radius: 1.25rem; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+main.fs.rsl .rsl-hero[data-pressed] { background: var(--fill); }
+main.fs.rsl .rsl-hero .rsh-k { font-size: .6875rem; font-weight: 700; letter-spacing: .08em; color: var(--mut); }
+main.fs.rsl .rsl-hero .rsh-tt { margin: .3rem 0 .15rem; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+main.fs.rsl .rsl-hero .rsh-pr { padding-right: 4.5rem; }
+main.fs.rsl .rsl-hero .rsh-sub { font-size: .85rem; color: var(--mut); }
+main.fs.rsl .rsl-hero .rsh-cnt { top: 1rem; }
+main.fs.rsl .rsl-hero .rsh-cnt b { font-size: 2.6rem; font-weight: 300; color: var(--acc); }
+main.fs.rsl .rsl-hero .rsh-cnt small { color: var(--mut); font-weight: 600; letter-spacing: .02em; text-transform: none; font-size: .75rem; }
+main.fs.rsl .rsl-hero .rsl-cnt-w { font-size: 1.5rem !important; font-weight: 400 !important; }
+main.fs.rsl .rsl-on { color: var(--fg); }
+main.fs.rsl .rsl-tag { display: inline-block; margin-top: .6rem; padding: .15rem .55rem; border-radius: 99px; font-size: .72rem; font-weight: 600; background: var(--accbg); color: var(--acc); }
+main.fs.rsl .rsl-facts > span { background: var(--fill); border-radius: .875rem; }
+main.fs.rsl .rsl-facts > span > span { color: var(--mut); font-weight: 600; }
+main.fs.rsl .rsl-facts b { font-size: 1.2rem; font-weight: 500; }
+main.fs.rsl .rsl-amber { color: var(--warn); }
+main.fs.rsl .rsl-h { margin: 1.25rem .25rem .4rem; font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+main.fs.rsl .rsl-all { color: var(--acc); font-weight: 600; }
+html main.fs.rsl .fs-list { overflow: hidden; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--card); }
+main.fs.rsl .rsl-row { min-height: 3.6rem; padding: .7rem .9rem; gap: .75rem; }
+main.fs.rsl .rsl-row[data-pressed] { background: var(--fill); }
+main.fs.rsl .rsl-day { width: 2.75rem; }
+main.fs.rsl .rsl-day b { font-size: 1.3rem; font-weight: 400; }
+main.fs.rsl .rsl-day small { margin-top: .2rem; font-size: .62rem; text-transform: uppercase; }
+main.fs.rsl .rsl-k b { font-size: .9375rem; font-weight: 600; }
+main.fs.rsl .rsl-k small { font-size: .8rem; }
+main.fs.rsl .rsl-n b { display: inline; font-size: .875rem; font-weight: 600; color: var(--acc); }
+main.fs.rsl .rsl-n small { display: inline; margin-left: .2rem; font-size: .875rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--acc); }
+main.fs.rsl .rsl-best b, main.fs.rsl .rsl-best small { color: var(--fg); }
+main.fs.rsl .rsl-warn { font-size: .8125rem; font-weight: 600; }

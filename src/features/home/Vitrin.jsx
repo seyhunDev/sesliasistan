@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBilgi, useTekneler } from "@/features/bilgi/bilgiStore";
 import { membersOf } from "@/lib/bilgi";
 import { bilgiOrg } from "@/lib/kinds";
 import { useNow } from "@/hooks/useNow";
-import { SailDay } from "./SailDay";
+import { SailDay, loadSail } from "./SailDay";
+import { EnKare } from "./EnKare";
+import { useT } from "@/features/i18n/LangProvider";
 
 // VİTRİN KARTLARI (Seyhun 2026-11-28 "Velora Sailing'i sadece bir buton olarak değil, güzel bir tasarımla, telefonda yatayda full göstermek istiyorum;
 // Yönet de aynı şekilde; arka fonları, solukluk, yazı güzel alanlar olmalı"; örnek yonetim-paneli/ornek.html v2).
@@ -53,6 +55,29 @@ function YonetArt({ still }) {
   );
 }
 
+// Kare (ana sayfa Uygulamalar): gerçekçi orsa-pupa antrenmanı (live.js SailLive.yonet; Seyhun 2026-12-17 "tekneler gerçekçi gitsin,
+// Optimist, hızlar, çizgiler"; örnek https://claude.ai/artifact/QL8poBRpiMA4XTcwyqomn8). Betikler Velora Sailing karesiyle ortak, bir kez yüklenir.
+function YonetLive() {
+  const box = useRef(null);
+  useEffect(() => {
+    let stop = null;
+    let on = true;
+    loadSail().then(() => {
+      if (!on || !box.current || !window.SailLive) return;
+      try {
+        stop = window.SailLive.yonet(box.current);
+      } catch {
+        /* çizilemezse boş deniz kalır */
+      }
+    });
+    return () => {
+      on = false;
+      stop?.();
+    };
+  }, []);
+  return <span ref={box} className="kg-thumb" aria-hidden="true" />;
+}
+
 const PLAY = (
   <svg viewBox="0 0 12 12" aria-hidden="true">
     <path d="M2.5 1.5v9l8-4.5z" fill="currentColor" />
@@ -61,17 +86,18 @@ const PLAY = (
 
 // Kart: solda küçük üst yazı, net başlık, tek satır ve hemen altında Başlat; sağda animasyon (Seyhun 2026-11-28 "gereksiz boşluk kullanmayalım")
 function Card({ href, cls, art, top, title, line, chip }) {
+  const T = useT();
   return (
     <Link href={href} data-press className={`vt ${cls}`}>
       {art}
       {chip}
       <span className="vt-in">
-        <span className="vt-top">{top}</span>
-        <b className="vt-t">{title}</b>
-        <span className="vt-l">{line}</span>
+        <span className="vt-top">{T(top)}</span>
+        <b className="vt-t">{T(title)}</b>
+        <span className="vt-l">{T(line)}</span>
         <span className="vt-go">
           {PLAY}
-          Başlat
+          {T("Başlat")}
         </span>
       </span>
     </Link>
@@ -79,32 +105,48 @@ function Card({ href, cls, art, top, title, line, chip }) {
 }
 
 // Yönet kartı: kanal açıkken düğmenin yanında "Açık · 5 tekne" (son 90 sn'de konum veren tekneler; tekneler yalnız kanal açıkken dinlenir)
-function YonetCard({ profile, still }) {
+function YonetCard({ profile, still, kare }) {
+  const T = useT();
   const org = bilgiOrg(profile);
   const b = useBilgi(org);
   const k = b?.kanal?.open ? b.kanal : null;
   const boats = useTekneler(k ? org : "");
   const now = useNow(30000).getTime();
   const n = k ? membersOf(boats, k.id, now).length : 0;
+  if (kare)
+    return (
+      <Link href="/bilgi/yonet" className="kg-app">
+        <span className="kg-art kg-art-yon">
+          <YonetLive />
+        </span>
+        <span className="kg-app-t">
+          <b>{T("Antrenmanı yönet")}</b>
+          <small>{k ? (n ? `${T("Açık")} · ${T("{n} tekne", { n })}` : T("Kanal açık")) : T("Kanal kapalı")}</small>
+        </span>
+      </Link>
+    );
   return (
     <Card
       href="/bilgi/yonet"
       cls="vt-yon"
       art={<YonetArt still={still} />}
       top="Su üstü"
-      title="Yönet"
+      title="Antrenmanı yönet"
       line="Tekneler ve parkur tek haritada."
-      chip={k ? <em className="vt-live">{n ? `${n} tekne` : "Açık"}</em> : null}
+      chip={k ? <em className="vt-live">{n ? T("{n} tekne", { n }) : T("Açık")}</em> : null}
     />
   );
 }
 
-export function Vitrin({ yonet, profile }) {
+// kare: B tasarımı (2026-12-06) iki kare yan yana, çerçevesiz, altında ince yazı
+// en: ana hesapta İngilizce kaldığın yer kartı (Seyhun 2026-12-18)
+export function Vitrin({ yonet, profile, kare = false, en = false }) {
   const still = useStill();
   return (
-    <div className="vt-row">
-      <SailDay />
-      {yonet && <YonetCard profile={profile} still={still} />}
+    <div className={kare ? `kg-apps${en ? " kg-apps-en" : ""}` : "vt-row"}>
+      <SailDay kare={kare} />
+      {yonet && <YonetCard profile={profile} still={still} kare={kare} />}
+      {kare && en && <EnKare genis />}
     </div>
   );
 }

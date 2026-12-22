@@ -28,13 +28,15 @@ export function rainLine(rows, fc, nowAt, oSum, radH) {
 // radar: /api/rain-radar cevabı ({ frames, near }); soon: tahmin önümüzdeki 3 saatte yağış diyor mu. Gösterilecek bir şey yoksa "".
 const LV = ["", "hafif", "orta", "kuvvetli"];
 const AT = { kuzey: "kuzeyinde", kuzeydoğu: "kuzeydoğusunda", doğu: "doğusunda", güneydoğu: "güneydoğusunda", güney: "güneyinde", güneybatı: "güneybatısında", batı: "batısında", kuzeybatı: "kuzeybatısında" };
-export function hereLine(radar, soon, hm = (ms) => new Date(ms).toTimeString().slice(0, 5)) {
+// t: çevirmen (ekranda seçili dil; verilmezse Türkçe, asistan ve özetler için)
+const fillTr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
+export function hereLine(radar, soon, hm = (ms) => new Date(ms).toTimeString().slice(0, 5), t = fillTr) {
   const last = radar?.frames?.at(-1);
   if (!last || radar.near === undefined) return "";
   const when = ` · ${hm(Date.parse(last.at))}`; // tek satır (Seyhun 2026-11-04): radar saati kısa
-  if (last.level > 0) return `Burada ${LV[last.level]} yağış var${when}`;
-  if (radar.near) return `Burada yağmıyor · ${radar.near.km} km ${AT[radar.near.dir] || radar.near.dir} ${LV[radar.near.level]}${when}`;
-  return soon ? `Burada ve 30 km içinde yağış yok${when}` : "";
+  if (last.level > 0) return `${t("Burada {lv} yağış var", { lv: t(LV[last.level]) })}${when}`;
+  if (radar.near) return `${t("Burada yağmıyor")} · ${t("{km} km {yer} {lv}", { km: radar.near.km, yer: t(AT[radar.near.dir] || radar.near.dir), lv: t(LV[radar.near.level]) })}${when}`;
+  return soon ? `${t("Burada ve 30 km içinde yağış yok")}${when}` : "";
 }
 
 // Radar burada yağış görmüyorsa tahminin yağmurunu şu ana yansıtma (Seyhun 2026-11-04: "burada ve etrafta yağmur yoksa arka planı yağmurlu yapmayalım,

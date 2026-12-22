@@ -14,24 +14,27 @@ import { askWord, loadDeck, moreWord, updateDeck } from "@/features/words/wordDa
 import { primeEn, sayEn } from "@/features/words/WordView";
 import { WordTalk } from "@/features/words/WordTalk";
 import { ChunkStudy } from "@/features/words/ChunkStudy";
+import { Practice } from "@/features/words/Practice";
 import { ChunkPics } from "@/features/words/ChunkPics";
 import { EnHome, PathPage, rememberChunk } from "@/features/words/EnHome";
 import { pathById } from "@/lib/englishPaths";
-import { chunkById, chunkState, chunkTopics, finishChunk, knowChunk, knownChunkRows, nextChunk, patternText, resetChunk, studyChunkRows } from "@/lib/englishChunkStudy";
+import { chunkById, chunkState, chunkTopics, finishChunk, knowChunk, setExDone, knownChunkRows, nextChunk, patternText, resetChunk, studyChunkRows } from "@/lib/englishChunkStudy";
 import { cachedDeck, findWord, hasMore, knowWord, knownList, missWord, pageCard, quizFor, reviewWord, sentencesOf, setMore, studyRows, studyWord, topicStats } from "@/lib/englishWords";
 import { todayStr } from "@/lib/utils/format";
+import { trOnly as tr } from "@/lib/i18n";
+import { TurkishOnly, useT } from "@/features/i18n/LangProvider";
 
+const locale = () => "tr-TR";
 const DAYS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
-const MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 const at = (d) => new Date(`${d}T12:00:00`);
 // Tekrar günü: "Bugün", "Yarın", hafta içindeyse gün adı, sonra "17 Eki"
 function dueText(due, today) {
-  if (!due || due <= today) return "Bugün";
+  if (!due || due <= today) return tr("Bugün");
   const n = Math.round((at(due) - at(today)) / 86400000);
-  if (n === 1) return "Yarın";
-  return n < 7 ? DAYS[at(due).getDay()] : `${at(due).getDate()} ${MONTHS[at(due).getMonth()]}`;
+  if (n === 1) return tr("Yarın");
+  return n < 7 ? tr(DAYS[at(due).getDay()]) : at(due).toLocaleDateString(locale(), { day: "numeric", month: "short" }).replace(/\./g, "");
 }
-const dayText = (d) => (d ? `${at(d).getDate()} ${MONTHS[at(d).getMonth()]}` : "");
+const dayText = (d) => (d ? at(d).toLocaleDateString(locale(), { day: "numeric", month: "short" }).replace(/\./g, "") : "");
 
 const CYAN = "text-[#8fb3ff]";
 // Arka plan: soluk şehir fotoğrafı (ücretsiz lisanslı Unsplash), aşağı doğru koyu zemine karışır. Yüklenemezse yalnız koyu zemin.
@@ -91,7 +94,7 @@ function Card({ w, wait }) {
       <p className={`mt-2.5 text-[1.25rem] font-medium ${CYAN}`}>{w.tr}</p>
       <button type="button" onClick={() => sayEn(w.en)} className="mt-4 inline-flex items-center gap-1.5 text-[0.875rem] text-white/50">
         <Icon name="volume" className={`size-[1.125rem] ${CYAN}`} />
-        {phrase ? w.topic || "Eklediklerim" : w.type}
+        {phrase ? w.topic || tr("Eklediklerim") : w.type}
       </button>
       {ex.length > 0 && (
         <div className="mt-9 space-y-4">
@@ -108,7 +111,7 @@ function Card({ w, wait }) {
         </div>
       )}
       {wait && !w.dlg?.length && (
-        <div aria-label="Örnekler hazırlanıyor" className="mt-9 space-y-3">
+        <div aria-label={tr("Örnekler hazırlanıyor")} className="mt-9 space-y-3">
           {[80, 64, 72].map((n) => (
             <div key={n} style={{ width: `${n}%` }} className="h-3.5 animate-pulse rounded-full bg-white/8" />
           ))}
@@ -125,9 +128,9 @@ function Quiz({ qs, step, picked, onPick }) {
   const parts = q.kind === "blank" ? q.ask.split("___") : null;
   return (
     <div className="py-6">
-      <small className="text-[0.8125rem] tracking-[.04em] text-white/45">{ASK[q.kind]}</small>
+      <small className="text-[0.8125rem] tracking-[.04em] text-white/45">{tr(ASK[q.kind])}</small>
       {q.kind === "listen" ? (
-        <button type="button" onClick={() => sayEn(q.say)} aria-label="Dinle" className="mt-4 grid size-20 place-items-center rounded-full bg-[#8fb3ff]/14">
+        <button type="button" onClick={() => sayEn(q.say)} aria-label={tr("Dinle")} className="mt-4 grid size-20 place-items-center rounded-full bg-[#8fb3ff]/14">
           <Icon name="volume" className={`size-9 ${CYAN}`} />
         </button>
       ) : (
@@ -146,7 +149,7 @@ function Quiz({ qs, step, picked, onPick }) {
       {q.kind === "blank" && (
         <button type="button" onClick={() => sayEn(q.say)} className="mt-4 inline-flex items-center gap-1.5 text-[0.875rem] text-white/50">
           <Icon name="volume" className={`size-[1.125rem] ${CYAN}`} />
-          dinle
+          {tr("dinle")}
         </button>
       )}
       <div className="mt-8">
@@ -173,6 +176,15 @@ function Quiz({ qs, step, picked, onPick }) {
 // Sına (3 soru: hepsi doğruysa Öğrendiklerim'e, değilse yarın yeniden). Listeler, konular ve Ekle "⋯" içinde.
 // Deste kelime kartıyla aynı (orgs/{orgId}/english/deck, features/words/wordData.js).
 export default function EnglishPage() {
+  return (
+    <TurkishOnly>
+      <EnglishInner />
+    </TurkishOnly>
+  );
+}
+
+function EnglishInner() {
+  useT();
   const { profile, isOwner } = useAuth();
   const orgId = isOwner ? profile?.orgId || "" : "";
   const toast = useToast();
@@ -186,6 +198,7 @@ export default function EnglishPage() {
   // Bölüm (2026-11-26): "" = açılış; inStudy = kalıp çalışması açık (değilse bölüm sayfası); fromStart = Baştan çalış
   const [path, setPath] = useState("");
   const [inStudy, setInStudy] = useState(false);
+  const [practice, setPractice] = useState(false); // Pratik (Seyhun 2026-12-01)
   const [fromStart, setFromStart] = useState(false);
   const [topic, setTopic] = useState("");
   const [skip, setSkip] = useState([]);
@@ -357,17 +370,21 @@ export default function EnglishPage() {
   const topics = deck && kind === "phrase" ? topicStats(deck) : [];
   const shown = allKnown ? known : known.slice(0, 5);
   const q = quiz && !quiz.done ? quiz : null;
+  const enMenu = isChunk && !!deck && !practice && (!path || !inStudy);
 
   return (
-    <main data-theme="dark" className={`sahne-pg navy fit-dark relative mx-auto flex min-h-dvh ${wide ? "max-w-[64rem] md:px-10" : "max-w-[30rem]"} flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+1rem)]`}>
-      {isChunk ? <Glow /> : <Photo />}
+    // Menü ekranları (Bugün ne çalışalım, bölüm sayfası) B kâğıt (2026-12-06, kagit-sayfa.css main.en-kg); çalışma ekranları koyu kalır
+    <main data-theme={enMenu ? "light" : "dark"} className={`sahne-pg ${enMenu ? "en-kg dz dzp" : "navy fit-dark dz dzp"} relative mx-auto flex min-h-dvh ${wide ? "max-w-[64rem] md:px-10" : "max-w-[30rem]"} flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+1rem)]`}>
+      {enMenu ? null : isChunk ? <Glow /> : <Photo />}
       {isChunk ? (
         !deck ? (
           <section className="relative flex flex-1 items-center justify-center">
             <Loading label="Yükleniyor" />
           </section>
+        ) : practice ? (
+          <Practice deck={deck} onClose={() => setPractice(false)} />
         ) : !path ? (
-          <EnHome deck={deck} today={today} onPath={(id) => (setPath(id), setInStudy(false))} onResume={(c) => study(c.path, { pin: c.id })} onAgain={(id) => study(id, { again: true })} onWords={() => pickKind("word")} />
+          <EnHome deck={deck} today={today} onPath={(id) => (setPath(id), setInStudy(false))} onResume={(c) => study(c.path, { pin: c.id })} onAgain={(id) => study(id, { again: true })} onWords={() => pickKind("word")} onPractice={() => (primeEn(), setPractice(true))} />
         ) : !inStudy ? (
           <PathPage pathId={path} deck={deck} onBack={() => setPath("")} onTopic={(t) => study(path, { topic: t })} onStart={() => study(path)} onAgain={() => study(path, { again: true })} />
         ) : chunk ? (
@@ -379,6 +396,7 @@ export default function EnglishPage() {
             topic={cTopic}
             orgId={orgId}
             onSave={(right) => (setCPin(chunk.id), save((d) => finishChunk(d, chunk.id, today, right)))}
+            onExDone={(k) => updateDeck(orgId, (d) => setExDone(d, chunk.id, k)).then(setDeck, () => {})}
             onNext={nextC}
             onSkip={nextC}
             onOpen={openC}
@@ -390,12 +408,12 @@ export default function EnglishPage() {
           <>
             <header className="relative flex items-center justify-between pt-[calc(0.75rem+env(safe-area-inset-top))]">
               <BackButton onClick={() => setInStudy(false)} className="opacity-60" />
-              <Button variant="icon" size="sm" aria-label="Konular ve listeler" onClick={() => setMenu(true)} className="!text-white/50">
+              <Button variant="icon" size="sm" aria-label={tr("Konular ve listeler")} onClick={() => setMenu(true)} className="!text-white/50">
                 <Icon name="more" className="size-5" />
               </Button>
             </header>
             <section className="relative flex flex-1 items-center">
-              <p className="text-[1.25rem] font-semibold">{cTopic ? "Bu grubun hepsini çalıştın." : fromStart ? "Bölümü baştan bitirdin." : "Bu bölümün hepsini öğrendin."}</p>
+              <p className="text-[1.25rem] font-semibold">{cTopic ? tr("Bu grubun hepsini çalıştın.") : fromStart ? tr("Bölümü baştan bitirdin.") : tr("Bu bölümün hepsini öğrendin.")}</p>
             </section>
           </>
         )
@@ -414,7 +432,7 @@ export default function EnglishPage() {
       <header className="relative flex items-center justify-between gap-3 pt-[calc(0.75rem+env(safe-area-inset-top))] text-[0.875rem] text-white/45">
         {quiz ? (
           <>
-            <Button variant="icon" size="sm" aria-label="Sınavı kapat" onClick={() => setQuiz(null)} className="!text-white/50">
+            <Button variant="icon" size="sm" aria-label={tr("Sınavı kapat")} onClick={() => setQuiz(null)} className="!text-white/50">
               <Icon name="x" className="size-5" />
             </Button>
             <span className="tabular-nums">{quiz.done ? "" : `${quiz.step + 1} / ${quiz.qs.length}`}</span>
@@ -425,9 +443,9 @@ export default function EnglishPage() {
             <BackButton href="/" className="opacity-60" />
             <div className="flex items-center gap-1">
               {[
-                ["chunk", "Kalıp"],
-                ["word", "Kelime"],
-                ["phrase", "Cümle"],
+                ["chunk", tr("Kalıp")],
+                ["word", tr("Kelime")],
+                ["phrase", tr("Cümle")],
               ].map(([k, l], i) => (
                 <span key={k} className="flex items-center gap-1">
                   {i > 0 && <span aria-hidden="true">·</span>}
@@ -437,16 +455,16 @@ export default function EnglishPage() {
                 </span>
               ))}
             </div>
-            <Button variant="icon" size="sm" aria-label="Listeler ve ekle" onClick={() => setMenu(true)} className="!text-white/50">
+            <Button variant="icon" size="sm" aria-label={tr("Listeler ve ekle")} onClick={() => setMenu(true)} className="!text-white/50">
               <Icon name="more" className="size-5" />
             </Button>
           </>
         )}
       </header>
 
-      <section className="relative flex flex-1 flex-col justify-center" aria-label="İngilizce">
+      <section className="relative flex flex-1 flex-col justify-center" aria-label={tr("İngilizce")}>
         {!deck && <Loading label="Yükleniyor" />}
-        {deck && !quiz && (cur ? <Card w={cur} wait={wait === cur.en} /> : <p className="text-[1.25rem] font-semibold">{kind === "phrase" ? "Bu konunun hepsini öğrendin." : "Listedeki her kelimeyi öğrendin."}</p>)}
+        {deck && !quiz && (cur ? <Card w={cur} wait={wait === cur.en} /> : <p className="text-[1.25rem] font-semibold">{kind === "phrase" ? tr("Bu konunun hepsini öğrendin.") : tr("Listedeki her kelimeyi öğrendin.")}</p>)}
         {q && <Quiz qs={q.qs} step={q.step} picked={q.picked} onPick={pickOpt} />}
         {quiz?.done && (
           <div className="py-6">
@@ -456,7 +474,7 @@ export default function EnglishPage() {
             <button type="button" onClick={() => sayEn(quiz.w.en)} className="mt-4 block text-left text-[1.5rem] font-semibold">
               {quiz.w.en}
             </button>
-            <p className={`mt-1.5 text-[1.0625rem] ${quiz.right === quiz.qs.length ? "text-[#9fe7c6]" : "text-white/55"}`}>{quiz.right === quiz.qs.length ? "Öğrendiklerine eklendi" : "Yarın yeniden soracağım"}</p>
+            <p className={`mt-1.5 text-[1.0625rem] ${quiz.right === quiz.qs.length ? "text-[#9fe7c6]" : "text-white/55"}`}>{quiz.right === quiz.qs.length ? tr("Öğrendiklerine eklendi") : tr("Yarın yeniden soracağım")}</p>
           </div>
         )}
       </section>
@@ -465,12 +483,12 @@ export default function EnglishPage() {
         <footer className="relative flex items-center justify-between gap-3">
           {quiz ? <span /> : (
             <Button variant="text" onClick={next} className="!px-0 !text-white/50">
-              Geç
+              {tr("Geç")}
             </Button>
           )}
           {!quiz && (
             <Button variant="text" onClick={startQuiz} className="!text-white/50">
-              Sına
+              {tr("Sına")}
             </Button>
           )}
           {(!quiz || quiz.picked != null || quiz.done) && (
@@ -484,7 +502,7 @@ export default function EnglishPage() {
               }}
               className="!h-12 !rounded-full !border-0 !bg-none !bg-[#8fb3ff]/14 !px-7 !text-[#8fb3ff] !shadow-none"
             >
-              {!quiz ? "Konuş" : quiz.done ? "Sıradaki" : "Devam"}
+              {!quiz ? tr("Konuş") : quiz.done ? tr("Sıradaki") : tr("Devam")}
             </Button>
           )}
         </footer>
@@ -492,7 +510,7 @@ export default function EnglishPage() {
       </>
       )}
 
-      <Sheet open={menu && isChunk && !!path} onClose={() => setMenu(false)} navy title={cPath?.name || "Kalıplar"}>
+      <Sheet open={menu && isChunk && !!path} onClose={() => setMenu(false)} navy title={cPath?.name || tr("Kalıplar")}>
         <div className="space-y-6 pb-1">
           <section>
             <ListHead title="Konular" />
@@ -525,21 +543,21 @@ export default function EnglishPage() {
           )}
           {chunk && chunkState(deck, chunk.id)?.st !== "known" && (
             <Button variant="secondary" onClick={() => save((d) => knowChunk(d, chunk.id, today)).then(() => (setMenu(false), nextC()))}>
-              Bu kalıbı zaten biliyorum
+              {tr("Bu kalıbı zaten biliyorum")}
             </Button>
           )}
           {chunk && chunkState(deck, chunk.id)?.st === "known" && (
             <Button variant="secondary" onClick={() => save((d) => resetChunk(d, chunk.id)).then(() => setMenu(false))}>
-              Bu kalıbı yeniden çalış
+              {tr("Bu kalıbı yeniden çalış")}
             </Button>
           )}
           {orgId && path === "kalip" && (
             <Button variant="secondary" onClick={() => (setMenu(false), setPics(true))}>
-              Resimler
+              {tr("Resimler")}
             </Button>
           )}
           <Button variant="text" onClick={() => (pickKind("word"), setMenu(false))}>
-            Kelimelerim ve cümlelerim
+            {tr("Kelimelerim ve cümlelerim")}
           </Button>
         </div>
       </Sheet>
@@ -548,7 +566,7 @@ export default function EnglishPage() {
         {pics && orgId && <ChunkPics orgId={orgId} onOpen={(id) => (setPics(false), openC(id))} />}
       </Sheet>
 
-      <Sheet open={menu && !isChunk} onClose={() => setMenu(false)} navy title={kind === "phrase" ? "Cümleler" : "Kelimeler"}>
+      <Sheet open={menu && !isChunk} onClose={() => setMenu(false)} navy title={kind === "phrase" ? tr("Cümleler") : tr("Kelimeler")}>
         <div className="space-y-6 pb-1">
           <Button
             variant="secondary"
@@ -557,7 +575,7 @@ export default function EnglishPage() {
               setAdd(true);
             }}
           >
-            {kind === "phrase" ? "Cümle ekle" : "Kelime ekle"}
+            {kind === "phrase" ? tr("Cümle ekle") : tr("Kelime ekle")}
           </Button>
           {topics.length > 0 && (
             <section>
@@ -583,11 +601,11 @@ export default function EnglishPage() {
             <section>
               <div className="mb-1.5 flex items-center justify-between gap-3 px-1">
                 <h2 className="text-[0.8125rem] font-bold tracking-[.04em] text-mut">
-                  ÖĞRENDİKLERİM <span className="ml-1 font-semibold tabular-nums">{known.length}</span>
+                  {tr("ÖĞRENDİKLERİM")} <span className="ml-1 font-semibold tabular-nums">{known.length}</span>
                 </h2>
                 {known.length > 5 && (
                   <button type="button" onClick={() => setAllKnown((v) => !v)} className="text-[0.8125rem] font-semibold text-acc">
-                    {allKnown ? "Daha az" : "Tümü ›"}
+                    {allKnown ? tr("Daha az") : tr("Tümü ›")}
                   </button>
                 )}
               </div>
@@ -604,7 +622,7 @@ export default function EnglishPage() {
       <Sheet open={add} onClose={() => !adding && setAdd(false)} navy title={kind === "phrase" ? "Cümle ekle" : "Kelime ekle"}>
         <div className="space-y-4 pb-1">
           <Field
-            label={kind === "phrase" ? "İngilizce ya da Türkçe cümle" : "İngilizce ya da Türkçe kelime"}
+            label={kind === "phrase" ? tr("İngilizce ya da Türkçe cümle") : tr("İngilizce ya da Türkçe kelime")}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && addNew()}
@@ -612,7 +630,7 @@ export default function EnglishPage() {
             enterKeyHint="done"
           />
           <Button full onClick={addNew} loading={adding} disabled={!text.trim()}>
-            Ekle
+            {tr("Ekle")}
           </Button>
         </div>
       </Sheet>

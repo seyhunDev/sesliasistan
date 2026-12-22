@@ -53,7 +53,8 @@ export async function GET(request) {
           email: x.email || "",
           clubId: x.clubId || "",
           createdAt: x.createdAt || "",
-          count: await sayOf(db, d.id),
+          count: await sayOf(db, d.id, { kulup: !!x.kulupHesap }),
+          kulup: typeof x.kulupHesap === "string" ? x.kulupHesap : "",
           paket: cleanPaket(x.paket),
           istek: istekOf(x),
           kod: kodOf(d.id),
@@ -67,7 +68,7 @@ export async function GET(request) {
   if (me.role !== "owner") return bad("Paket yalnız ana hesapta.", 403);
   const d = (await db.collection("users").doc(au.uid).get()).data() || {};
   const limit = limitOf(d.paket, { admin: g.admin });
-  return NextResponse.json({ paket: cleanPaket(d.paket), istek: istekOf(d), count: await sayOf(db, au.uid), limit: limit === Infinity ? null : limit, kod: kodOf(au.uid), odeme });
+  return NextResponse.json({ paket: cleanPaket(d.paket), istek: istekOf(d), count: await sayOf(db, au.uid, { kulup: !!d.kulupHesap }), kulup: !!d.kulupHesap, limit: limit === Infinity ? null : limit, kod: kodOf(au.uid), odeme });
 }
 
 export async function POST(request) {

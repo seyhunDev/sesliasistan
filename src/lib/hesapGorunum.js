@@ -43,7 +43,7 @@ export const tabsOf = (view, kind) => {
 export const seesMoney = (view) => view === "ana";
 
 // Ana sayfa › İşlemler düğmeleri, gruplu (sıra sabit). o: { staff, owner, money (seesMoney), side (sporcu/öğrenci/veli), parent, athletes (sporcu yetkisi), plain, coach,
-// admin (Velora sahibi; isVeloraAdmin), races (Yarışlar ana sayfada), training, receipts, shop, lessons, fit (antrenörün hazırladığı fitness antrenmanı var) }. Toplantı bir sayfa değil: { id: "meeting" } döner.
+// kulup (kulüp hesabı; profile.kulupHesap), admin (Velora sahibi; isVeloraAdmin), races (Yarışlar ana sayfada), training, receipts, shop, lessons, fit (antrenörün hazırladığı fitness antrenmanı var) }. Toplantı bir sayfa değil: { id: "meeting" } döner.
 // Dönüş: [{ title, items: [{ href | id, icon, label }] }]; boş grup çıkmaz.
 export function homeActions(o) {
   // Tümü penceresi 6 açılır grup (Seyhun 2026-11-01 "A · Açılır gruplar"): aynı sayfaya giden ikinci düğme yok
@@ -62,15 +62,17 @@ export function homeActions(o) {
       full && { href: "/archive", icon: "archive", label: "Arşiv" },
     ]],
     ["Kulüp", [
-      o.coach && !o.athletes && { href: "/bilgi/yonet", icon: "clock", label: "Yönet" }, // antrenörün kendi Yönet'i (kendi sporcuları, kendi linki)
+      o.coach && !o.athletes && { href: "/bilgi/yonet", icon: "clock", label: "Antrenmanı yönet" }, // antrenörün kendi Yönet'i (kendi sporcuları, kendi linki)
+      o.coach && !o.athletes && { href: "/sporcularim", icon: "anchor", label: "Sporcularım" }, // kulübün bu antrenöre verdiği sporcular (2026-12-07)
       o.athletes && { href: "/athletes", icon: "anchor", label: "Sporcular" },
+      o.kulup && o.owner && { href: "/kulup/antrenorler", icon: "users", label: "Antrenörler" }, // kulüp hesabı: antrenör ekle, sporcu ver (Seyhun 2026-12-07)
       o.athletes && { href: "/athletes/attendance", icon: "checks", label: "Yoklama" },
-      o.athletes && !o.side && { href: "/bilgi/yonet", icon: "clock", label: "Yönet" }, // süre, yoklama, günlük (2026-11-23; adı Seyhun 2026-11-25)
+      o.athletes && !o.side && { href: "/bilgi/yonet", icon: "clock", label: "Antrenmanı yönet" }, // süre, yoklama, günlük (2026-11-23; adı Seyhun 2026-11-25)
       !o.athletes && !o.side && full && o.training && { href: "/training", icon: "clock", label: "Antrenman" },
       o.side && { href: "/sailing", icon: "anchor", label: "Velora Sailing" }, // sporcu kendi Velora hesabıyla girer (/api/sailing-giris)
       o.side
         ? { href: "/my-races", icon: "flag", label: "Yarışlarım" } // sporcu yalnız kayıtlı olduğu yarışları görür (Seyhun 2026-11-25)
-        : { href: o.races ? "/athletes/races" : "/races", icon: "flag", label: "Yarışlar" }, // Kulübüm · Takvim tek sayfa
+        : { href: o.races || o.athletes ? "/athletes/races" : "/races", icon: "flag", label: "Yarışlar" }, // kulüpte (sporcu yetkisi) her zaman kulübün listesi (2026-12-07)
       o.athletes && !o.side && { href: "/media", icon: "image", label: "Medya" }, // antrenman ve yarış fotoğraf/videoları (Seyhun 2026-10-22)
       o.athletes && o.owner && { href: "/dues", icon: "wallet", label: "Aidatlar" },
       !o.staff && { href: "/inventory", icon: "box", label: "Envanter" },
@@ -98,6 +100,22 @@ export function homeActions(o) {
   ];
   // Seyrek sayfalar (Seyhun 2026-11-25 "gizli olarak, tıkladığımda açılabilir bir yerde tutalım"): kendi gruplarından çıkar, en sonda kapalı "Gizli" grubunda
   const all = groups.map(([title, items]) => ({ title, items: items.filter(Boolean) }));
+  if (o.sade && !o.side) return sadeMenu(all, o);
   const hid = all.flatMap((g) => g.items.filter((a) => a.hid));
   return [...all.map((g) => ({ ...g, items: g.items.filter((a) => !a.hid) })), { title: "Gizli", items: hid }].filter((g) => g.items.length);
+}
+
+// SADE MENÜ (Seyhun 2026-12-07 "menüyü de sadeleştirelim, Velora Sailing olsun, çok fazla bir şey olmasın"; örnek
+// https://claude.ai/artifact/Gk37Mbn5UAvYqkQs5hz7XZ): kayıt olan antrenör (Velora sahibi olmayan ana hesap) ve normal kullanıcı.
+// Tek kısa liste ("Sayfalar"; menüde büyük kutudakiler tekrar çıkmaz). "Diğer" grubu yok (Seyhun 2026-12-07 "diğerleri diye bir alan
+// olmasın, uygun olan menüde gösterilsin"): listede olmayan sayfalar bu hesaplarda menüde görünmez (silinmedi; sonra eklenecek özellik
+// buradaki listeye yazılır). Antrenöre uygun olan Aidatlar listeye alındı; Görevler ana hesabın alt çubuğunda.
+const SAILING = { href: "/sailing", icon: "anchor", label: "Velora Sailing" };
+function sadeMenu(all, o) {
+  const items = all.flatMap((g) => g.items);
+  const races = o.races || o.athletes ? "/athletes/races" : "/races";
+  const keep = ["/bilgi/yonet", "/athletes", "/kulup/antrenorler", "/sporcularim", "/sailing", "/fitness", "/plans", o.plain && "/tasks", "/notes", "/athletes/attendance", "/dues", races, "/weather", "/english"].filter(Boolean);
+  const by = (h) => (h === "/sailing" ? SAILING : items.find((a) => a.href === h));
+  const main = keep.map(by).filter(Boolean);
+  return [{ title: "Sayfalar", bare: true, items: main }].filter((g) => g.items.length);
 }

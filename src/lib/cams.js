@@ -25,13 +25,14 @@ export function distKm(a, b) {
 export const kmLabel = (km) => (km < 1 ? "<1 km" : `${Math.round(km)} km`);
 
 // "şimdi", "5 dk", "2 sa", "3 gün" (kameranın son görüntüsü)
-export function agoLabel(t, now = Date.now()) {
+const fillTr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
+export function agoLabel(t, now = Date.now(), tr = fillTr) {
   if (!t) return "";
   const m = Math.max(0, Math.round((now - t) / 60e3));
-  if (m < 1) return "şimdi";
-  if (m < 60) return `${m} dk`;
-  if (m < 48 * 60) return `${Math.round(m / 60)} sa`;
-  return `${Math.round(m / 1440)} gün`;
+  if (m < 1) return tr("şimdi");
+  if (m < 60) return tr("{n} dk", { n: m });
+  if (m < 48 * 60) return tr("{n} sa", { n: Math.round(m / 60) });
+  return tr("{n} gün", { n: Math.round(m / 1440) });
 }
 
 // Telefonun konumuna 15 km'den yakın hazır yer varsa onun adı ("Konumum · Dikili")

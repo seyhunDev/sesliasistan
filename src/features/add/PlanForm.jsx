@@ -8,6 +8,7 @@ import { useWide } from "@/hooks/useWide";
 import { liveHead } from "@/features/liveScreen/fonts";
 import { Icon } from "@/components/ui/Icon";
 import { Picker, TIMES, addDaysFrom, remindOf, remindText, saturday } from "./DraftCard";
+import { locale, t as tr } from "@/lib/i18n";
 
 // Yeni plan penceresi "Sahne" (Seyhun 2026-11-27 "Yap"; örnek project-files/plan-ekle/ornek.html): koyu pencere (Sheet + SheetTone "sahne"),
 // önce tür (Antrenman, Yarış, Toplantı, Kamp, Diğer; renk takvimdeki noktayla aynı), ad türden dolar ve değiştirilebilir, Diğer'de boş.
@@ -25,10 +26,11 @@ const NAMES = new Set(PLAN_TYPES.filter((t) => t.cat !== "Genel").map((t) => t.c
 export const isTypeName = (s) => NAMES.has(String(s || "").trim());
 const KINDS = [["plan", "Plan"], ["task", "Görev"], ["note", "Not"]];
 const WD = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
-const MO = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+const MO = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]; // İngilizcede locale()
 export const dayShort = (s) => {
   if (!s) return "";
   const d = new Date(`${s}T00:00`);
+  if (locale() !== "tr-TR") return d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }).replace(/,/g, "");
   return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`;
 };
 
@@ -61,7 +63,7 @@ const row = "flex min-h-[3rem] items-center gap-3 border-t border-line px-3.5 py
 
 function Switch({ on, onClick, label }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick} className={`relative h-6 w-10 shrink-0 rounded-full transition ${on ? "bg-acc" : "bg-[#3f3f46]"}`}>
+    <button type="button" role="switch" aria-checked={on} aria-label={tr(label)} onClick={onClick} className={`relative h-6 w-10 shrink-0 rounded-full transition ${on ? "bg-acc" : "bg-[#3f3f46]"}`}>
       <span className={`absolute top-0.5 size-5 rounded-full transition-all ${on ? "left-[1.125rem] bg-[#111]" : "left-0.5 bg-white"}`} />
     </button>
   );
@@ -79,7 +81,7 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
   const customTime = d.time && !TIMES.includes(d.time);
   const remind = remindOf(d);
   const known = (d.assignees || []).filter((u) => members?.some((m) => m.uid === u));
-  const moreSum = [d.important && "Önemli", d.repeat === "week" && "Her hafta", d.date && remind != null && `Hatırlat ${remindText(remind).replace(" önce", "")}`].filter(Boolean).join(" · ");
+  const moreSum = [d.important && tr("Önemli"), d.repeat === "week" && tr("Her hafta"), d.date && remind != null && `${tr("Hatırlat")} ${remindText(remind).replace(/ (önce|before)$/, "")}`].filter(Boolean).join(" · ");
   const toggleWho = (uid) => {
     const v = known.includes(uid) ? known.filter((u) => u !== uid) : [...known, uid];
     put({ assignees: v, _general: !v.length });
@@ -100,9 +102,9 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
           >
             <b className="flex items-center gap-1.5 whitespace-nowrap text-[0.9375rem] font-semibold">
               <i className="size-2 shrink-0 rounded-full" style={{ background: t.color }} />
-              {t.name || t.cat}
+              {tr(t.name || t.cat)}
             </b>
-            <small className="mt-0.5 block truncate text-[0.75rem] text-mut">{t.sub}</small>
+            <small className="mt-0.5 block truncate text-[0.75rem] text-mut">{tr(t.sub)}</small>
           </button>
         );
       })}
@@ -115,8 +117,8 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
         <input
           value={d.title}
           onChange={(e) => put({ title: cap(e.target.value) })}
-          placeholder="Plan adı"
-          aria-label="Plan adı"
+          placeholder={tr("Plan adı")}
+          aria-label={tr("Plan adı")}
           autoCapitalize="sentences"
           enterKeyHint="done"
           className="pf-title sahne-t w-full bg-transparent px-3.5 py-3 text-fg caret-[#d4ff3a] outline-none placeholder:text-[#52525b]"
@@ -128,25 +130,25 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
           <div className="grid grid-cols-2 gap-2 p-3">
             {[["Başlar", d.date, (v) => put({ date: v, ...(d.endDate && v > d.endDate ? { endDate: "" } : {}) })], ["Biter", d.endDate, (v) => put({ endDate: v && d.date && v < d.date ? d.date : v, time: "", allDay: true })]].map(([l, v, set]) => (
               <Picker key={l} type="date" value={v} onChange={set} className="block rounded-[0.9rem] bg-[#26262b] px-3 py-2">
-                <small className="block text-[0.6875rem] font-bold uppercase tracking-[.08em] text-mut">{l}</small>
-                <b className={`block text-[0.9375rem] font-semibold ${v ? "" : l === "Başlar" ? "text-warn" : "text-mut"}`}>{v ? dayShort(v) : l === "Başlar" ? "Seç" : "Tek gün"}</b>
+                <small className="block text-[0.6875rem] font-bold uppercase tracking-[.08em] text-mut">{tr(l)}</small>
+                <b className={`block text-[0.9375rem] font-semibold ${v ? "" : l === "Başlar" ? "text-warn" : "text-mut"}`}>{v ? dayShort(v) : tr(l === "Başlar" ? "Seç" : "Tek gün")}</b>
               </Picker>
             ))}
           </div>
         ) : (
           <>
             <div className={row}>
-              <span className="flex-1 text-[0.9375rem] font-semibold">Gün</span>
-              <span className={`text-[0.875rem] ${d.date ? "text-mut" : "text-warn"}`}>{d.date ? dayShort(d.date) : "Seç"}</span>
+              <span className="flex-1 text-[0.9375rem] font-semibold">{tr("Gün")}</span>
+              <span className={`text-[0.875rem] ${d.date ? "text-mut" : "text-warn"}`}>{d.date ? dayShort(d.date) : tr("Seç")}</span>
             </div>
             <div className="flex flex-wrap gap-1.5 px-3.5 pb-3">
               {quick.map(([l, v]) => (
                 <button key={l} type="button" onClick={() => put({ date: v })} className={chip(d.date === v)}>
-                  {l}
+                  {tr(l)}
                 </button>
               ))}
               <Picker type="date" value={d.date} onChange={(v) => v && put({ date: v })} className={chip(customDay)}>
-                {customDay ? dayShort(d.date) : "Tarih seç"}
+                {customDay ? dayShort(d.date) : tr("Tarih seç")}
               </Picker>
             </div>
           </>
@@ -154,8 +156,8 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
         {!d.endDate && (
           <>
             <div className={row}>
-              <span className="flex-1 text-[0.9375rem] font-semibold">Saat</span>
-              <span className="text-[0.875rem] tabular-nums text-mut">{allDay ? "Tüm gün" : d.time}</span>
+              <span className="flex-1 text-[0.9375rem] font-semibold">{tr("Saat")}</span>
+              <span className="text-[0.875rem] tabular-nums text-mut">{allDay ? tr("Tüm gün") : d.time}</span>
             </div>
             <div className="flex flex-wrap gap-1.5 px-3.5 pb-3">
               {TIMES.map((t) => (
@@ -164,20 +166,20 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
                 </button>
               ))}
               <Picker type="time" value={d.time} onChange={(v) => v && put({ time: v, allDay: false })} className={chip(customTime)}>
-                {customTime ? d.time : "Saat seç"}
+                {customTime ? d.time : tr("Saat seç")}
               </Picker>
               <button type="button" onClick={() => put({ time: "", allDay: true })} className={chip(allDay)}>
-                Tüm gün
+                {tr("Tüm gün")}
               </button>
             </div>
           </>
         )}
         <label className={row}>
-          <span className="text-[0.9375rem] font-semibold">Yer</span>
+          <span className="text-[0.9375rem] font-semibold">{tr("Yer")}</span>
           <input
             value={d.place}
             onChange={(e) => put({ place: e.target.value })}
-            placeholder="Ekle"
+            placeholder={tr("Ekle")}
             autoCapitalize="words"
             className="min-w-0 flex-1 bg-transparent text-right text-[0.875rem] text-fg outline-none placeholder:text-mut"
           />
@@ -186,19 +188,19 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
 
       <div className={box}>
         <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className={`${row} w-full text-left`}>
-          <span className="flex-1 text-[0.9375rem] font-semibold">Daha fazla</span>
+          <span className="flex-1 text-[0.9375rem] font-semibold">{tr("Daha fazla")}</span>
           {!more && moreSum && <span className="min-w-0 truncate text-[0.875rem] text-mut">{moreSum}</span>}
           <Icon name="chev" className={`size-4 shrink-0 text-mut transition-transform ${more ? "rotate-90" : ""}`} />
         </button>
         {more && (
           <>
             <div className={row}>
-              <span className="flex-1 text-[0.9375rem] font-semibold">Önemli</span>
+              <span className="flex-1 text-[0.9375rem] font-semibold">{tr("Önemli")}</span>
               <Switch on={!!d.important} label="Önemli" onClick={() => put({ important: !d.important })} />
             </div>
             {!type.multi && (
               <div className={row}>
-                <span className="flex-1 text-[0.9375rem] font-semibold">Birkaç gün</span>
+                <span className="flex-1 text-[0.9375rem] font-semibold">{tr("Birkaç gün")}</span>
                 <Switch on={!!d.endDate} label="Birkaç gün" onClick={() => put(d.endDate ? { endDate: "" } : { endDate: addDaysFrom(d.date || todayStr(), 1), date: d.date || todayStr(), time: "", allDay: true, repeat: "", repeatUntil: "" })} />
               </div>
             )}
@@ -217,22 +219,22 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
             )}
             <div className="border-t border-line px-3.5 py-2.5">
               <p className="text-[0.9375rem] font-semibold">
-                Hatırlat <span className="font-normal text-mut">· {remindText(remind)}</span>
+                {tr("Hatırlat")} <span className="font-normal text-mut">· {remindText(remind)}</span>
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {REMIND_OPTS.map((o) => (
                   <button key={o.min} type="button" onClick={() => put({ remind: o.min })} className={chip(remind === o.min)}>
-                    {o.label}
+                    {tr(o.label)}
                   </button>
                 ))}
               </div>
             </div>
             {members?.length > 0 && (
               <div className="border-t border-line px-3.5 py-2.5">
-                <p className="text-[0.9375rem] font-semibold">Sorumlu</p>
+                <p className="text-[0.9375rem] font-semibold">{tr("Sorumlu")}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <button type="button" onClick={() => put({ assignees: [], _general: true })} className={chip(!known.length)}>
-                    Genel
+                    {tr("Genel")}
                   </button>
                   {members.map((m) => (
                     <button key={m.uid} type="button" aria-pressed={known.includes(m.uid)} onClick={() => toggleWho(m.uid)} className={chip(known.includes(m.uid))}>
@@ -253,7 +255,7 @@ export function PlanForm({ d, onChange, onKind, plans, members }) {
       <div className="mb-3 flex rounded-full border border-line bg-[#141416] p-[3px]">
         {KINDS.map(([k, l]) => (
           <button key={k} type="button" aria-pressed={k === "plan"} onClick={() => k !== "plan" && onKind(k)} className={`flex-1 rounded-full py-1.5 text-[0.875rem] font-bold ${k === "plan" ? "bg-[#fff] text-[#111]" : "text-mut"}`}>
-            {l}
+            {tr(l)}
           </button>
         ))}
       </div>

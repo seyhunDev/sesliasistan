@@ -3,7 +3,7 @@
 // Sesle şamandıra dönüşü (lib/roundSay.js): yarışın kayıt listesi ve yapay zeka çağrıları.
 // Kayıt listesi orgs/{org}/raceLive/{yarış}/entries/list belgesinde { rows: [{ sail, name, club, cls }], at } (yalnız ana hesap; kural değişmedi).
 // Dönüşlerin kendisi canlı ekranın kaydında (raceLiveStore.saveRounds, lib/raceRounds.js).
-import { FieldPath, doc } from "firebase/firestore";
+import { FieldPath, deleteField, doc } from "firebase/firestore";
 import { readServer } from "@/lib/firebase/fastRead";
 import { setDoc } from "@/lib/firebase/write";
 import { db } from "@/lib/firebase/clientApp";
@@ -11,6 +11,7 @@ import { authFetch } from "@/lib/authFetch";
 import { compressImage } from "@/lib/image";
 import { cleanEntries, cleanOps } from "@/lib/roundSay";
 import { cleanGroups } from "@/lib/roundScore";
+import { groupNamesOf, matchGroups } from "@/lib/fleetSplit";
 import { kindOf } from "@/features/athletes/raceNotice";
 import { pdfPages } from "@/lib/pdfText";
 import { chunkLines, linesOf, tableOf } from "@/lib/pdfLines";
@@ -23,12 +24,20 @@ export async function loadEntryDoc(orgId, id) {
   return { rows: cleanEntries(d.rows), groups: cleanGroups(d.groups) };
 }
 export const loadEntries = (orgId, id) => loadEntryDoc(orgId, id).then((d) => d.rows);
-export const saveEntries = (orgId, id, rows) => setDoc(ref(orgId, id), { rows: cleanEntries(rows).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "grp"))), at: new Date().toISOString() }, { merge: true });
+// Liste değişince sunucu adları kulübün sporcularıyla bir kez eşler (races/{id}.listeIds; lib/server/yarisBag.js). Hata yazmayı bozmaz.
+export const bagla = (id) => authFetch("/api/yaris-bagla", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ race: id }) }).catch(() => null);
+export const saveEntries = (orgId, id, rows) =>
+  setDoc(ref(orgId, id), { rows: cleanEntries(rows).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "grp"))), at: new Date().toISOString() }, { merge: true }).then((x) => (bagla(id), x));
 // Günün grup listesi: o günün eskisi tümüyle değişir. Kayıtta { yelken: grup } (eski [[yelken, grup]] biçimini Firestore reddediyordu)
 export const saveGroups = (orgId, id, day, list) => {
   const g = Object.fromEntries(cleanGroups({ [day]: list })[day] || []);
   return setDoc(ref(orgId, id), { groups: { [day]: g } }, { mergeFields: [new FieldPath("groups", day)] });
 };
+// Kayıt (sporcu) listesini sil (Seyhun 2026-12-07 "deneme amaçlı sporcu listesi ekledim, silemiyorum"): gruplar da gider
+export const dropEntries = (orgId, id) => setDoc(ref(orgId, id), { rows: [], groups: {}, at: new Date().toISOString() }, { mergeFields: ["rows", "groups", "at"] }).then((x) => (bagla(id), x));
+// Grup listesini sil (Seyhun 2026-12-07 "denemeler yapıyorum, eklediklerimi silebilmeliyim"): gün verilirse yalnız o gün, yoksa bütün günler
+export const dropGroups = (orgId, id, day = "") =>
+  day ? setDoc(ref(orgId, id), { groups: { [day]: deleteField() } }, { merge: true }) : setDoc(ref(orgId, id), { groups: {} }, { mergeFields: ["groups"] });
 
 const MAX = 4 * 1024 * 1024;
 const toBase64 = (file) =>
@@ -91,4 +100,24 @@ export async function sayOps({ text, leg, known, route, k }) {
     throw e;
   }
   return cleanOps(p.ops);
+}
+
+// Söylenen gruplara böl (Seyhun 2026-12-10): önce sınıf ve kategori işaretinden (lib/fleetSplit), olmazsa yapay zeka (/api/race-groups).
+// Dönen { groups: [{ g, n }], map: { yelken: grup }, left: gruba girmeyen sayısı }
+export async function splitGroups(rows, say) {
+  const names = groupNamesOf(say);
+  const local = names.length ? matchGroups(rows, names) : null;
+  if (local?.ok) return { groups: local.groups, map: local.map, left: 0 };
+  const res = await authFetch("/api/race-groups", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ say, rows: rows.map((r) => ({ sail: r.sail, cls: r.cls, cat: r.cat, born: r.born, sex: r.sex })) }),
+    timeout: 65000,
+  });
+  const p = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(p.error || "Gruplara bölünemedi, tekrar dene.");
+  const map = Object.fromEntries((p.rows || []).map((r) => [r.sail, r.grp]));
+  const groups = (p.groups || []).map((g) => ({ g, n: Object.values(map).filter((x) => x === g).length })).filter((x) => x.n);
+  if (!groups.length) throw new Error("Gruplara bölünemedi, tekrar dene.");
+  return { groups, map, left: rows.filter((r) => !map[r.sail]).length };
 }

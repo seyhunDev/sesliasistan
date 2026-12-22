@@ -29,13 +29,16 @@ import { goBack } from "@/lib/navTrail";
 import { siteDocBlob } from "@/features/athletes/raceSite";
 import { SiteDocs } from "@/features/athletes/SiteDocs";
 import { addResults, importResults, importToast } from "@/features/athletes/resultsImport";
-import { BilgiBtns, LiveBtn, kickText, racing } from "@/features/athletes/raceUi";
 import { liveHead } from "@/features/liveScreen/fonts";
 import "@/features/fitness/fitSahne.css";
 import "@/features/athletes/raceSahne.css";
+import "@/features/athletes/raceDetayKagit.css";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Tek yarış (yeni yarış için /athletes/races/new)
 export default function RacePage() {
+  useT();
   const { user, profile, isOwner } = useAuth();
   const router = useRouter();
   const allowed = canSeeAthletes(profile?.email);
@@ -274,35 +277,30 @@ function Race({ orgId, uid, email, by, mail, coach }) {
   }, [plain]);
 
   // Üst çubuk (Sahne, Seyhun 2026-11-25 "Yap"; örnek project-files/yaris-detay-sahne/ornek.html): yuvarlak geri, ortada küçük büyük harfle
-  // "Yarışlar" ya da yarış günü kırmızı noktalı "Yarışta · 2. gün", sağda (ana hesap, yarış günleri) Ekran · Yönet · Canlı ve ⋯ (Yayın, düzenle,
+  // "Yarışlar" ya da yarış günü kırmızı noktalı "Yarışta · 2. gün", sağda (ana hesap, yarış günleri) Yönet (o yarış, 2026-12-04) ve ⋯ (Yayın, düzenle,
   // siteden bağla, sil). Yarışın adı, tarih ve yer altındaki yarış kartında (RaceHero, RaceEditor).
-  const rr = race ? { ...race, ...head0 } : null;
-  const on = !!rr && racing(rr);
-  const head = (
-    <header className="rsh-bar">
+  const title = (head0 || race)?.name || tr(id === "new" ? "Yeni yarış" : "Yarış");
+  // Üst çubuk A (Seyhun 2026-12-08 "A"; örnek https://claude.ai/artifact/8pMnGgsDPoqNnn4f1eWyJt): geri, yanında ad ve tarih · yer, sağda kalan gün ve ⋯.
+  // Ortası (mid) RaceEditor'dan gelir (raceUi.RaceBarMid; canlı ad ve tarih); yüklenirken yalnız ad.
+  const bar = (mid) => (
+    <header className="rsh-bar rsk-bar">
       <BackButton href="/athletes/races" />
-      <span className={`rsh-mid ${on ? "rsh-mid-on" : ""}`}>{on ? kickText(rr) : "Yarışlar"}</span>
-      {on && isOwner && race?.id && <BilgiBtns />}
-      {on && isOwner && race?.id && <LiveBtn id={race.id} />}
+      {mid || <span className="rsk-mid"><b>{title}</b></span>}
       {(race?.id || head0) && (
-        <button type="button" onClick={() => setMenu(true)} aria-label="Yarış ayarları" data-press className="rz-more btn btn-round">
+        <button type="button" onClick={() => setMenu(true)} aria-label={tr("Yarış ayarları")} data-press className="rz-more btn btn-round">
           <Icon name="more" className="size-6" />
         </button>
       )}
     </header>
   );
-  const title = (head0 || race)?.name || (id === "new" ? "Yeni yarış" : "Yarış");
 
   return (
-    <main className={`rz rzc rzd fs rsh ${liveHead.variable} split split-even mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
+    <main className={`rz rzc rzd fs rsh rsk dz dzp ${liveHead.variable} mx-auto max-w-[30rem] px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
       {!race || missingRace ? (
         <>
-          <section className="rzt split-top pb-4 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-            {head}
-            <h1 className="rsh-c rsh-title">{title}</h1>
-          </section>
+          <section className="rsk-top pt-[calc(0.75rem+env(safe-area-inset-top))]">{bar()}</section>
           <div className="rzc-body bg-bg pb-4">
-            {missingRace ? <p className="mt-6 text-center text-[0.875rem] text-mut">Yarış bulunamadı.</p> : fail && !race ? <LoadFail onRetry={() => (setFail(false), setRetry((n) => n + 1))} /> : <Loading label="Yarış yükleniyor" />}
+            {missingRace ? <p className="mt-6 text-center text-[0.875rem] text-mut">{tr("Yarış bulunamadı.")}</p> : fail && !race ? <LoadFail onRetry={() => (setFail(false), setRetry((n) => n + 1))} /> : <Loading label="Yarış yükleniyor" />}
           </div>
         </>
       ) : (
@@ -311,7 +309,7 @@ function Race({ orgId, uid, email, by, mail, coach }) {
             key={ver}
             sec={sec}
             uid={uid}
-            head={head}
+            head={bar}
             title={title}
             sharedList={id === "new" ? sharedList : []}
             orgId={orgId}

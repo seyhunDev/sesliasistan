@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { PICKS } from "@/lib/raceCourse";
 import { compassReader, angDiff, meanDeg } from "@/lib/compass";
 import { hasCompass, startCompass } from "@/lib/nativeIos";
+import { t as tr } from "@/lib/i18n";
 
 // Pusula ile ölçüm (Seyhun 2026-10-28, örnek yaris-tasarim/parkur/parkur-3-pusula.png): arka kamera açılır, ortada nişangâh,
 // üstte telefonun pusulası: kameranın baktığı yön (lib/compass.js; manyetik, elde tutulan pusulayla aynı; dik tutulunca da doğru). Hedefe nişan alıp "Al"a basınca
@@ -98,11 +99,11 @@ function Body({ onClose, onAdd, place }) {
     <div className="fixed inset-0 z-[60] bg-[#0b1626] text-white">
       {cam && <video ref={video} autoPlay playsInline muted className="absolute inset-0 size-full object-cover" />}
       <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-[#0b0b0c]/80 to-transparent px-5 pb-6 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-center">
-        <button type="button" onClick={onClose} aria-label="Kapat" className="absolute left-5 top-[calc(env(safe-area-inset-top)+0.75rem)] grid size-10 place-items-center rounded-full bg-white/20 active:bg-white/30">
+        <button type="button" onClick={onClose} aria-label={tr("Kapat")} className="absolute left-5 top-[calc(env(safe-area-inset-top)+0.75rem)] grid size-10 place-items-center rounded-full bg-white/20 active:bg-white/30">
           <Icon name="x" className="size-5" />
         </button>
         <b className="block text-[4rem] font-bold leading-none tracking-[-.03em] tabular-nums [text-shadow:0_2px_8px_rgba(0,0,0,.3)]">{shown === null ? "–" : `${shown}°`}</b>
-        <span className="mt-1.5 block text-[0.9375rem] font-semibold text-white/85">{shown === null ? "Telefonu bir an düz tut" : `${dirName(shown)}${held !== null ? ` · 10 sn ortalama${spread ? ` (±${spread}°)` : ""}` : left > 0 ? " · ölçüyor" : ""}`}</span>
+        <span className="mt-1.5 block text-[0.9375rem] font-semibold text-white/85">{shown === null ? tr("Telefonu bir an düz tut") : `${dirName(shown)}${held !== null ? ` · ${tr("10 sn ortalama")}${spread ? ` (±${spread}°)` : ""}` : left > 0 ? tr(" · ölçüyor") : ""}`}</span>
         {shown !== null && (
           <div className="relative mx-auto mt-2.5 h-7 w-64 overflow-hidden rounded-lg bg-black/40">
             {ticks.map((t) => (
@@ -120,12 +121,12 @@ function Body({ onClose, onAdd, place }) {
         {held === null ? (
           <>
             {place && <p className="mb-3 text-center text-[0.9375rem] text-mut">{place}</p>}
-            <Button full className="h-14" disabled={deg === null || left > 0} onClick={take}>{left > 0 ? `Ölçüyor · ${left} sn` : "Al"}</Button>
+            <Button full className="h-14" disabled={deg === null || left > 0} onClick={take}>{left > 0 ? tr("Ölçüyor · {n} sn", { n: left }) : tr("Al")}</Button>
           </>
         ) : (
           <>
             <div className="flex items-baseline justify-between">
-              <b className="text-[1.1875rem] font-semibold">Bu açı ne?</b>
+              <b className="text-[1.1875rem] font-semibold">{tr("Bu açı ne?")}</b>
               {place && <span className="truncate pl-3 text-[0.8125rem] text-mut">{place}</span>}
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-2">
@@ -136,8 +137,8 @@ function Body({ onClose, onAdd, place }) {
               ))}
             </div>
             <div className="mt-3.5 grid grid-cols-[1fr_2fr] gap-2">
-              <Button variant="secondary" onClick={() => (setHeld(null), setSpread(null))}>Yeniden</Button>
-              <Button onClick={() => onAdd({ kind: PICKS[pick][0], ref: PICKS[pick][1], deg: held })}>Ekle</Button>
+              <Button variant="secondary" onClick={() => (setHeld(null), setSpread(null))}>{tr("Yeniden")}</Button>
+              <Button onClick={() => onAdd({ kind: PICKS[pick][0], ref: PICKS[pick][1], deg: held })}>{tr("Ekle")}</Button>
             </div>
           </>
         )}

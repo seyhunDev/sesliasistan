@@ -8,17 +8,18 @@ import { useData } from "@/features/data/DataProvider";
 import { leftLabel, nextBirthday } from "@/lib/agenda";
 import { cap, todayStr } from "@/lib/utils/format";
 import { matchPerson } from "@/lib/names";
+import { t as tr, locale } from "@/lib/i18n";
 
 const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const Ctx = createContext({ openBirthday: () => {} });
-const longDay = (s) => new Date(`${s}T00:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+const longDay = (s) => new Date(`${s}T00:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
 const box = "h-12 rounded-xl bg-bg px-3 text-base text-fg outline-none focus:bg-card focus:ring-1 focus:ring-acc";
 const field = `${box} w-full`;
 
 // Açılır liste (ok ve boşlukları globals.css'teki select kuralı çizer)
 function Select({ value, onChange, label, className, children }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className={`${box} pl-3.5 ${className}`}>
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={tr(label)} className={`${box} pl-3.5 ${className}`}>
       {children}
     </select>
   );
@@ -68,16 +69,16 @@ function BirthdaySheet({ seed, onClose }) {
     const year = String(f.year).trim();
     if (year && (!/^\d{4}$/.test(year) || +year > +today.slice(0, 4))) return toast("Doğum yılı 4 haneli olmalı (ör. 1968) ya da boş kalsın");
     saveBirthday({ ...f, name, day: Math.min(f.day, days), year: year || null }, rec?.id);
-    toast(rec ? "Doğum günü güncellendi" : `${name} · doğum günü eklendi`);
+    toast(rec ? tr("Doğum günü güncellendi") : tr("{n} · doğum günü eklendi", { n: name }));
     onClose();
   }
 
   return (
-    <Sheet open={!!seed} onClose={onClose} title={rec ? "Doğum günü" : "Doğum günü ekle"}>
+    <Sheet open={!!seed} onClose={onClose} title={rec ? tr("Doğum günü") : tr("Doğum günü ekle")}>
       <div className="space-y-4 pb-2">
         {/* Kimin */}
         <div>
-          <label className="mb-1.5 block text-[0.8125rem] font-medium text-mut">Kimin?</label>
+          <label className="mb-1.5 block text-[0.8125rem] font-medium text-mut">{tr("Kimin?")}</label>
           {people.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {people.map((m) => {
@@ -98,7 +99,7 @@ function BirthdaySheet({ seed, onClose }) {
           <input
             value={f.name}
             onChange={(e) => set({ name: e.target.value, memberUid: "" })}
-            placeholder={people.length ? "ya da yaz: Ayşe Teyze" : "Ad, ör. Ayşe Teyze"}
+            placeholder={people.length ? tr("ya da yaz: Ayşe Teyze") : tr("Ad, ör. Ayşe Teyze")}
             autoCapitalize="words"
             className={field}
           />
@@ -106,7 +107,7 @@ function BirthdaySheet({ seed, onClose }) {
 
         {/* Tarih */}
         <div>
-          <label className="mb-1.5 block text-[0.8125rem] font-medium text-mut">Tarih</label>
+          <label className="mb-1.5 block text-[0.8125rem] font-medium text-mut">{tr("Tarih")}</label>
           <div className="flex gap-2">
             <Select value={Math.min(f.day, days)} onChange={(v) => set({ day: +v })} label="Gün" className="w-[4.75rem] shrink-0">
               {Array.from({ length: days }, (_, i) => (
@@ -115,23 +116,23 @@ function BirthdaySheet({ seed, onClose }) {
             </Select>
             <Select value={f.month} onChange={(v) => set({ month: +v })} label="Ay" className="min-w-0 flex-1">
               {MONTHS.map((m, i) => (
-                <option key={m} value={i + 1}>{m}</option>
+                <option key={m} value={i + 1}>{new Date(2000, i, 1).toLocaleDateString(locale(), { month: "long" })}</option>
               ))}
             </Select>
             <input
               value={f.year}
               onChange={(e) => set({ year: e.target.value.replace(/\D/g, "").slice(0, 4) })}
               inputMode="numeric"
-              placeholder="Yıl"
-              aria-label="Doğum yılı (isteğe bağlı)"
+              placeholder={tr("Yıl")}
+              aria-label={tr("Doğum yılı (isteğe bağlı)")}
               className={`${box} w-[4.75rem] shrink-0 text-center`}
             />
           </div>
           <p className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-mut">
             <Icon name="cake" className="size-4 text-acc" />
             {longDay(next.date)}
-            {next.age ? ` · ${next.age} yaşına giriyor` : ""}
-            {next.date === today ? " · bugün!" : ` · ${leftLabel(next.date, today)}`}
+            {next.age ? ` · ${tr("{n} yaşına giriyor", { n: next.age })}` : ""}
+            {next.date === today ? tr(" · bugün!") : ` · ${leftLabel(next.date, today, tr)}`}
           </p>
         </div>
 
@@ -141,10 +142,10 @@ function BirthdaySheet({ seed, onClose }) {
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          placeholder="Telefon (arama ve WhatsApp için)"
+          placeholder={tr("Telefon (arama ve WhatsApp için)")}
           className={field}
         />
-        <input value={f.note} onChange={(e) => set({ note: e.target.value })} placeholder="Not (isteğe bağlı): hediye fikri…" className={field} />
+        <input value={f.note} onChange={(e) => set({ note: e.target.value })} placeholder={tr("Not (isteğe bağlı): hediye fikri…")} className={field} />
 
         <div className="flex gap-2.5 pt-1">
           {rec && (
@@ -156,11 +157,11 @@ function BirthdaySheet({ seed, onClose }) {
               }}
               data-press className="btn btn-danger flex-1"
             >
-              Sil
+              {tr("Sil")}
             </button>
           )}
           <button type="button" onClick={save} data-press className="btn btn-primary flex-[1.6]">
-            Kaydet
+            {tr("Kaydet")}
           </button>
         </div>
       </div>

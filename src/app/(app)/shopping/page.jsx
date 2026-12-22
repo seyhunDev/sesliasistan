@@ -12,6 +12,8 @@ import { useKind } from "@/features/auth/useKind";
 import { useData } from "@/features/data/DataProvider";
 import { FoodHome } from "@/yemek/ui/FoodHome";
 import { LISTS, addItems, clearDone, listsFor, removeItem, splitItems, toggleItem, useShop } from "@/features/shop/shop";
+import { t as tr } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
 // Alışveriş (Seyhun 2026-10-22: "alışveriş, yemek siparişi gibisinden birleştirmeliyiz"): ana hesapta lacivert üstte
 // Liste / Yemek. Yemek: Velora Yemek (src/yemek, ayrı projeye taşınacak). ?tab=yemek ile o sekme açılır.
@@ -25,6 +27,7 @@ export default function ShoppingPage() {
 }
 
 function Shopping() {
+  useT();
   const kind = useKind();
   const sp = useSearchParams();
   const [picked, setPicked] = useState(null);
@@ -39,7 +42,7 @@ function Shopping() {
       <div className="mt-3.5 grid grid-cols-2 gap-2">
         {[["liste", "Liste"], ["yemek", "Yemek"]].map(([k, n]) => (
           <button key={k} type="button" data-press aria-pressed={tab === k} onClick={() => pick(k)} className={`raised h-11 rounded-xl border text-[0.9375rem] font-semibold ${tab === k ? "ck-sel" : ""}`}>
-            {n}
+            {tr(n)}
           </button>
         ))}
       </div>
@@ -80,9 +83,9 @@ function ListPage({ tabs }) {
   const done = (items || []).filter((i) => i.done);
   if (!lists.length)
     return (
-      <main className="mx-auto max-w-[30rem] px-5">
+      <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5">
         <PageHeader title="Alışveriş" />
-        <p className="mt-10 text-center text-[0.9375rem] text-mut">Bu hesapta alışveriş listesi yok.</p>
+        <p className="mt-10 text-center text-[0.9375rem] text-mut">{tr("Bu hesapta alışveriş listesi yok.")}</p>
       </main>
     );
 
@@ -94,23 +97,23 @@ function ListPage({ tabs }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-[1rem] ${it.done ? "text-mut line-through" : "font-medium"}`}>{it.text}</span>
-          {kind === "owner" || it.by !== uid ? <small className="block truncate text-[0.75rem] text-mut">{it.done ? (it.doneBy === uid ? "Sen aldın" : `${nameOf(it.doneBy) || "Biri"} aldı`) : it.by === uid ? "Sen ekledin" : `${nameOf(it.by) || "Biri"} ekledi`}</small> : null}
+          {kind === "owner" || it.by !== uid ? <small className="block truncate text-[0.75rem] text-mut">{it.done ? (it.doneBy === uid ? tr("Sen aldın") : tr("{n} aldı", { n: nameOf(it.doneBy) || tr("Biri") })) : it.by === uid ? tr("Sen ekledin") : tr("{n} ekledi", { n: nameOf(it.by) || tr("Biri") })}</small> : null}
         </span>
       </button>
-      <button type="button" onClick={() => removeItem(orgId, it)} aria-label={`${it.text} sil`} data-press className="btn btn-icon btn-sm mr-2 shrink-0 text-mut">
+      <button type="button" onClick={() => removeItem(orgId, it)} aria-label={tr("{n} sil", { n: it.text })} data-press className="btn btn-icon btn-sm mr-2 shrink-0 text-mut">
         <Icon name="x" className="size-4" />
       </button>
     </li>
   );
 
   return (
-    <main className="mx-auto max-w-[30rem] px-5 pb-[calc(var(--dome-h,var(--stage-h,6rem))+2rem)]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Alışveriş">
+    <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5 pb-[calc(var(--dome-h,var(--stage-h,6rem))+2rem)]">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Alışveriş")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Alışveriş</h1>
-            <p className="truncate text-[0.8125rem] text-white/65">{items ? (open.length ? `${open.length} alınacak` : "Liste boş") : "…"}</p>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Alışveriş")}</h1>
+            <p className="truncate text-[0.8125rem] text-white/65">{items ? (open.length ? tr("{n} alınacak", { n: open.length }) : tr("Liste boş")) : "…"}</p>
           </div>
         </header>
         {tabs}
@@ -137,15 +140,15 @@ function ListPage({ tabs }) {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Ekle: süt, ekmek, 2 kg domates"
+          placeholder={tr("Ekle: süt, ekmek, 2 kg domates")}
           enterKeyHint="done"
           className="h-12 min-w-0 flex-1 rounded-xl bg-card px-4 text-base outline-none ring-1 ring-line focus:ring-acc"
         />
-        <button type="submit" disabled={!text.trim()} aria-label="Ekle" className="grid size-12 shrink-0 place-items-center rounded-xl bg-deep text-white disabled:opacity-40 active:scale-95">
+        <button type="submit" disabled={!text.trim()} aria-label={tr("Ekle")} className="grid size-12 shrink-0 place-items-center rounded-xl bg-deep text-white disabled:opacity-40 active:scale-95">
           <Icon name="plus" className="size-6" />
         </button>
       </form>
-      <p className="mt-1.5 px-1 text-[0.75rem] text-mut">Asistana da söyleyebilirsin: “listeye süt ve ekmek ekle”.</p>
+      <p className="mt-1.5 px-1 text-[0.75rem] text-mut">{tr("Asistana da söyleyebilirsin: “listeye süt ve ekmek ekle”.")}</p>
 
       {!items ? (
         <Loading className="py-10" />
@@ -158,7 +161,7 @@ function ListPage({ tabs }) {
               <span className="grid size-14 place-items-center rounded-full bg-acc/10 text-acc">
                 <Icon name="cart" className="size-7" />
               </span>
-              <p className="mt-3 text-[0.9375rem] text-mut">{done.length ? "Hepsi alındı." : "Alınacak bir şey yok."}</p>
+              <p className="mt-3 text-[0.9375rem] text-mut">{done.length ? tr("Hepsi alındı.") : tr("Alınacak bir şey yok.")}</p>
             </div>
           )}
           {done.length > 0 && (
@@ -166,7 +169,7 @@ function ListPage({ tabs }) {
               <div className="mt-5 flex items-center justify-between px-1">
                 <span className="text-[0.75rem] font-bold tracking-[.08em] text-mut">ALINDI · {done.length}</span>
                 <button type="button" onClick={() => clearDone(orgId, items).catch(() => toast("Temizlenemedi"))} data-press className="btn btn-text btn-sm">
-                  Temizle
+                  {tr("Temizle")}
                 </button>
               </div>
               <ul className="mt-2 divide-y divide-line overflow-hidden rounded-[1.25rem] bg-card/70">{done.map(row)}</ul>

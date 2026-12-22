@@ -21,12 +21,13 @@ import { changedRows, cleanSchedule, currentAmend, kindLabel, latestNews, result
 import { GROUP_PICK, groupColor } from "@/lib/roundScore";
 import { ResultCards, ResultsAdd } from "./ResultCards";
 import { saveDocState, siteDocBlob, watchEntryDoc, watchSiteDocs } from "./raceSite";
+import { t as tr, locale } from "@/lib/i18n";
 
 const RULES = ["notice", "amend", "program"];
 const GROUPS = ["groups", "fleets"];
 const when = (at) => {
   const d = new Date(`${String(at).slice(0, 10)}T12:00:00`);
-  return `${d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} ${String(at).slice(11, 16)}`.trim();
+  return `${d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} ${String(at).slice(11, 16)}`.trim();
 };
 // "Optimist / 120 · Gümüş 5. · Junior 4."
 
@@ -46,7 +47,7 @@ export function trackGroups(docs) {
 }
 
 // cur: geçerli ek talimat (eskileri soluk, "eski"); alt satırda belgenin ne getirdiği (sunucunun notu: "İlk start 11:00 → 12:00", "45 teknenin grubu")
-const dayName = (day) => new Date(`${day}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short" });
+const dayName = (day) => new Date(`${day}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", weekday: "short" });
 // Gösterilecek grup günü: bugünün grubu, yoksa ilk gelecek gün, yoksa son gün
 export function groupDay(groups, today) {
   const days = Object.keys(groups || {}).filter((d) => groups[d]?.length).sort();
@@ -62,7 +63,7 @@ export function groupDays(groups, today) {
 }
 const tomorrowOf = (today) => new Date(Date.parse(`${today}T12:00:00`) + 864e5).toLocaleDateString("sv-SE");
 // Grup gününün etiketi: bugünse boş, yarınsa "Yarın", değilse kısa tarih
-const dayTag = (d, today) => (d === today ? "" : d === tomorrowOf(today) ? "Yarın" : new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }));
+const dayTag = (d, today) => (d === today ? "" : d === tomorrowOf(today) ? tr("Yarın") : new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" }));
 // Günün grupları (Seyhun 2026-11-07 "gruplar açıklandı ama göremiyorum; her eklendiğinde güncellenmeli"): kayıt listesindeki grup
 // listesi canlı (raceSite.watchEntryDoc); grup başına tekne sayısı, bizim sporcuların grubu
 // Takip yeni tasarım (Seyhun 2026-11-09): tek renk çubuğu (grup başına pay) ve altında grup adı + tekne sayısı
@@ -121,7 +122,7 @@ function ProgramRows({ schedule, changed = {} }) {
   const [pick, setPick] = useState("");
   const sel = days.find(([d]) => d === pick) || days[0];
   if (!sel) return null;
-  const label = (d) => (d === today ? "Bugün" : d === tomorrowOf(today) ? "Yarın" : new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }));
+  const label = (d) => (d === today ? tr("Bugün") : d === tomorrowOf(today) ? tr("Yarın") : new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" }));
   return (
     <>
       {days.length > 1 && (
@@ -155,14 +156,14 @@ function ProgramRows({ schedule, changed = {} }) {
 function DocRows({ list, onOpen, cur = null }) {
   return list.map((d) => {
     const old = d.kind === "amend" && cur && d.id !== cur.id;
-    const mark = old ? "eski" : markOf(d);
+    const mark = old ? tr("eski") : tr(markOf(d));
     return (
       <button key={d.id} type="button" data-press="row" onClick={() => onOpen(d)} className={`flex min-h-[3.5rem] w-full items-center gap-2.5 border-t border-line py-2 text-left first:border-t-0 ${old ? "opacity-55" : ""}`}>
         {/* yeni belge solda mavi nokta (Takip yeni tasarım) */}
-        <i className={`size-[0.4375rem] shrink-0 rounded-full ${d.seen ? "" : "bg-acc"}`} aria-label={d.seen ? undefined : "Yeni"} />
+        <i className={`size-[0.4375rem] shrink-0 rounded-full ${d.seen ? "" : "bg-acc"}`} aria-label={d.seen ? undefined : tr("Yeni")} />
         <span className="min-w-0 flex-1">
           <b className="block break-words text-[0.9375rem] font-semibold">{d.name}</b>
-          <small className="block break-words text-[0.8125rem] text-mut">{[kindLabel(d.kind), when(d.at), d.state === "used" && d.note && d.note !== "Yarış ilanı" ? d.note : ""].filter(Boolean).join(" · ")}</small>
+          <small className="block break-words text-[0.8125rem] text-mut">{[tr(kindLabel(d.kind)), when(d.at), d.state === "used" && d.note && d.note !== "Yarış ilanı" ? d.note : ""].filter(Boolean).join(" · ")}</small>
         </span>
         {mark && <span className="shrink-0 rounded-full bg-bg px-2 py-0.5 text-[0.75rem] font-semibold text-mut">{mark}</span>}
         <Icon name="chev" className="size-4 shrink-0 text-mut/60" />
@@ -227,10 +228,10 @@ export function RaceTrack({ orgId, race, chosen = [], more = null, onResultsFile
   const places = ourPlaces(race.results, chosen);
   const girls = girlPlaces(places);
   const box = "overflow-hidden rounded-[1.25rem] border border-line bg-card px-3.5";
-  const empty = (t) => <p className="py-3.5 text-[0.9375rem] text-mut">{docs ? t : "Yükleniyor…"}</p>;
+  const empty = (t) => <p className="py-3.5 text-[0.9375rem] text-mut">{tr(docs ? t : "Yükleniyor…")}</p>;
   // Belgeler tek kartta (sade, 2026-11-08): talimat, ek talimat, program, duyuru, grup belgesi; yeni gelenler ve son üçü açık, gerisi "Diğer N belge"
   const papers = [...g.rules, ...g.news, ...g.groups].sort((a, b) => Number(!!a.seen) - Number(!!b.seen) || String(b.at).localeCompare(String(a.at)));
-  const state = g.results.length ? (resultState(g.results[0].name) === "kesin" ? "Kesin" : "Geçici") : "";
+  const state = g.results.length ? tr(resultState(g.results[0].name) === "kesin" ? "Kesin" : "Geçici") : "";
   const raceN = Math.max(0, ...Object.values(race.results?.rows || {}).map((x) => x?.r?.length || 0));
   const row = "flex min-h-[3.5rem] w-full items-center gap-2 border-t border-line py-2 text-left first:border-t-0";
   const grpOf = ourGroups(ent, chosen);
@@ -241,7 +242,7 @@ export function RaceTrack({ orgId, race, chosen = [], more = null, onResultsFile
       {/* Belgelerin tamamı ve işlemleri (Geri al, Yeniden işle, Şimdi bak, İzlemeyi bırak): SiteDocs, özellik kaybolmasın */}
       {more && (
         <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} data-press="row" className={`${row} font-semibold text-acc`}>
-          <span className="min-w-0 flex-1">{all ? "Kapat" : "Belge işlemleri"}</span>
+          <span className="min-w-0 flex-1">{tr(all ? "Kapat" : "Belge işlemleri")}</span>
         </button>
       )}
     </>
@@ -249,7 +250,7 @@ export function RaceTrack({ orgId, race, chosen = [], more = null, onResultsFile
   if (mode === "docs")
     return (
       <div>
-        <section className="mt-5" aria-label="Belgeler">
+        <section className="mt-5" aria-label={tr("Belgeler")}>
           <ListHead title="Belgeler" count={papers.length + g.results.length} />
           <div className={box}>
             <DocRows list={[...papers, ...g.results].sort((a, b) => Number(!!a.seen) - Number(!!b.seen) || String(b.at).localeCompare(String(a.at)))} onOpen={setView} cur={currentAmend(g.rules)} />
@@ -267,24 +268,24 @@ export function RaceTrack({ orgId, race, chosen = [], more = null, onResultsFile
   const changed = news?.kind === "amend" && news.undo?.notice ? changedRows(news.undo.notice.schedule, race.notice?.schedule) : {};
   const grpDay = groupDays(ent?.groups, todayStr())[0] || "";
   const grpN = grpDay ? ent.groups[grpDay].length : 0;
-  const grpLabel = grpDay === todayStr() ? "Bugün gruplar" : grpDay === tomorrowOf(todayStr()) ? "Yarın gruplar" : `${dayName(grpDay)} gruplar`;
+  const grpLabel = grpDay === todayStr() ? tr("Bugün gruplar") : grpDay === tomorrowOf(todayStr()) ? tr("Yarın gruplar") : tr("{d} gruplar", { d: dayName(grpDay) });
   return (
     <div className="tk">
       {news && (
-        <section className="tk-news mt-5" aria-label="Son belge">
+        <section className="tk-news mt-5" aria-label={tr("Son belge")}>
           <div className="min-w-0 flex-1">
             <small>
-              {[kindLabel(news.kind), version(news.name) ? `${version(news.name)}` : ""].filter(Boolean).join(" ").toLocaleUpperCase("tr-TR")}
+              {[tr(kindLabel(news.kind)), version(news.name) ? `${version(news.name)}` : ""].filter(Boolean).join(" ").toLocaleUpperCase(locale())}
               <span> · {when(news.at)}</span>
             </small>
             <p>{news.state === "used" && news.note ? news.note : news.name}</p>
           </div>
           <div className="tk-news-b">
             <button type="button" onClick={() => setView(news)} data-press className="btn rz-soft">
-              Aç
+              {tr("Aç")}
             </button>
             <button type="button" onClick={() => saveDocState(orgId, race.id, news.id, { read: true, seen: true }).catch(() => {})} data-press className="btn btn-primary">
-              Okudum
+              {tr("Okudum")}
             </button>
           </div>
         </section>
@@ -292,8 +293,8 @@ export function RaceTrack({ orgId, race, chosen = [], more = null, onResultsFile
       {/* Takip yeni tasarım (Seyhun 2026-11-09 "profesyonel, modern, minimal, sade"; örnek takip-*.png onaylı): kutu yok, bölümler ince
           çizgiyle; solda (telefonda üstte) Sporcularımız, yanında Program, Gruplar, Belgeler */}
       <div className="track-cols track-main">
-        <section className="mt-6" aria-label="Sporcularımız">
-          <ListHead title={["Sporcularımız", state, raceN && `${raceN} yarış`].filter(Boolean).join(" · ")} action={<ResultsAdd onFile={onResultsFile} />} />
+        <section className="mt-6" aria-label={tr("Sporcularımız")}>
+          <ListHead title={[tr("Sporcularımız"), state, raceN && tr("{n} yarış", { n: raceN })].filter(Boolean).join(" · ")} action={<ResultsAdd onFile={onResultsFile} />} />
           <div className="tk-box">
             <ResultCards list={places} groups={grpOf} rest={noRes.map((a) => ({ id: a.id, name: a.studentName }))} />
             {/* Kızlar ayrı (Seyhun 2026-11-10): bizim kızların kızlardaki sırası */}
@@ -302,7 +303,7 @@ export function RaceTrack({ orgId, race, chosen = [], more = null, onResultsFile
             {g.results.length > 0 && (
               <button type="button" aria-expanded={resOpen} onClick={() => setResOpen((v) => !v)} data-press="row" className={row}>
                 <span className="min-w-0 flex-1 text-[0.9375rem] text-mut">Sonuç belgeleri · {g.results.length}</span>
-                {g.results.some((d) => !d.seen) && <Tag tone="gen">Yeni</Tag>}
+                {g.results.some((d) => !d.seen) && <Tag tone="gen">{tr("Yeni")}</Tag>}
                 <Icon name="chev" className={`size-4 shrink-0 text-mut/60 transition ${resOpen ? "-rotate-90" : "rotate-90"}`} />
               </button>
             )}
@@ -310,7 +311,7 @@ export function RaceTrack({ orgId, race, chosen = [], more = null, onResultsFile
             {/* Genel sonuçlar (Genel · Kızlar · Junior süzgeçli sonuç sayfası) */}
             {(places.length > 0 || g.results.length > 0) && (
               <Link href={`/athletes/races/${race.id}/sonuclar`} data-press="row" className={`${row} font-semibold text-acc`}>
-                <span className="min-w-0 flex-1">Genel sonuçlar</span>
+                <span className="min-w-0 flex-1">{tr("Genel sonuçlar")}</span>
                 <Icon name="chev" className="size-4 shrink-0 text-mut/60" />
               </Link>
             )}
@@ -318,18 +319,18 @@ export function RaceTrack({ orgId, race, chosen = [], more = null, onResultsFile
         </section>
         <div>
           {cleanSchedule(race.notice?.schedule).length > 0 && (
-            <section className="mt-6" aria-label="Program">
+            <section className="mt-6" aria-label={tr("Program")}>
               <ListHead title="Program" />
               <ProgramRows schedule={race.notice.schedule} changed={changed} />
             </section>
           )}
           {hasGroups && (
-            <section className="mt-6" aria-label="Gruplar">
-              <ListHead title={grpLabel} action={<span className="text-[0.8125rem] text-mut tabular-nums">{grpN} tekne</span>} />
+            <section className="mt-6" aria-label={tr("Gruplar")}>
+              <ListHead title={grpLabel} action={<span className="text-[0.8125rem] text-mut tabular-nums">{tr("{n} tekne", { n: grpN })}</span>} />
               <GroupsNow e={ent} day={grpDay} />
             </section>
           )}
-          <section className="mt-6" aria-label="Belgeler">
+          <section className="mt-6" aria-label={tr("Belgeler")}>
             <ListHead title="Belgeler" />
             <div className="tk-box">
               <DocRows list={papers.slice(0, Math.max(4, unseen.length))} onOpen={setView} cur={currentAmend(g.rules)} />
@@ -338,7 +339,7 @@ export function RaceTrack({ orgId, race, chosen = [], more = null, onResultsFile
             </div>
             {onAll && papers.length > 0 && (
               <button type="button" onClick={onAll} data-press className="tk-all">
-                Tüm belgeler
+                {tr("Tüm belgeler")}
               </button>
             )}
             {!onAll && more && <div hidden={!all}>{more}</div>}

@@ -6,6 +6,7 @@ import { Loader } from "@/components/ui/Loader";
 import { FILE_LABELS, prepFile, sizeText } from "./invFiles";
 import { Button } from "@/components/ui/Button";
 import { OWNERS, SERVICE_KINDS, STATES, UNITS, ageText, canLink, cleanItem, cleanService, extraHints, hasSailNo, hostsOf, isBoat, isBot, isMotor, itemLabel, kitOf, lastService, motorsOf, serviceText } from "./invModel";
+import { t as tr, locale } from "@/lib/i18n";
 
 export const input =
   "h-11 w-full min-w-0 max-w-full rounded-xl border border-transparent bg-bg px-3 text-base text-fg outline-none transition placeholder:text-mut/70 focus:border-acc focus:bg-card";
@@ -16,7 +17,7 @@ const lab = "block text-[0.75rem] font-medium text-mut";
 function F({ label, children, className = "" }) {
   return (
     <label className={`block ${className}`}>
-      <span className={lab}>{label}</span>
+      <span className={lab}>{typeof label === "string" ? tr(label) : label}</span>
       <span className="mt-1 block">{children}</span>
     </label>
   );
@@ -59,9 +60,9 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
         });
       }
       if (r?.label) setPend((l) => l.map((p) => (p.tmp === f.tmp ? { ...p, label: r.label } : p)));
-      setMsg(r?.message || (r?.fields ? "Bilgileri doldurdum, kontrol edip kaydet." : "Okuyamadım; bilgileri elle yaz."));
+      setMsg(r?.message || (r?.fields ? tr("Bilgileri doldurdum, kontrol edip kaydet.") : tr("Okuyamadım; bilgileri elle yaz.")));
     } catch (e) {
-      setMsg(e?.message || "Okunamadı");
+      setMsg(e?.message || tr("Okunamadı"));
     } finally {
       setBusy("");
     }
@@ -77,7 +78,7 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
         setPend((l) => [...l, f]);
         if (now) await read(f);
       } catch (err) {
-        setMsg(err?.message || "Dosya eklenemedi");
+        setMsg(err?.message || tr("Dosya eklenemedi"));
       }
     }
   };
@@ -117,13 +118,13 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
           className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-acc/10 text-[0.9375rem] font-semibold text-acc active:scale-[.98] disabled:opacity-60"
         >
           {busy === "read" ? <Loader size="sm" className="text-current" /> : <Icon name="camera" className="size-5" />}
-          {busy === "read" ? "Okunuyor…" : "Fotoğraf ya da belgeden doldur"}
+          {busy === "read" ? tr("Okunuyor…") : tr("Fotoğraf ya da belgeden doldur")}
         </button>
       )}
       {!start.id && msg && <p className="text-[0.8125rem] text-mut">{msg}</p>}
       <div>
         {/* Belgeler en üstte: fotoğraf eklemek için aşağı inmek gerekmesin */}
-        <span className={lab}>Belgeler ve fotoğraflar (kütük belgesi, ruhsat, fatura…)</span>
+        <span className={lab}>{tr("Belgeler ve fotoğraflar (kütük belgesi, ruhsat, fatura…)")}</span>
         {(x.files?.length > 0 || pend.length > 0) && (
           <ul className="mt-1 divide-y divide-line/70 rounded-xl bg-bg">
             {(x.files || []).map((f) => (
@@ -150,7 +151,7 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
         {start.id && msg && <p className="mt-1 text-[0.8125rem] text-mut">{msg}</p>}
         <button type="button" onClick={() => pick.current?.click()} data-press className="btn btn-secondary btn-sm mt-1.5 w-full text-acc">
           <Icon name="paperclip" className="size-4" />
-          Fotoğraf ya da belge ekle
+          {tr("Fotoğraf ya da belge ekle")}
         </button>
       </div>
       <div className="flex gap-2">
@@ -158,14 +159,14 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
           <input value={x.no} onChange={set("no")} maxLength={20} className={`${input} tabular-nums`} />
         </F>
         <F label="Ürün" className="min-w-0 flex-1">
-          <input value={x.name} onChange={set("name")} maxLength={80} placeholder="ör. Optimist teknesi" className={input} />
+          <input value={x.name} onChange={set("name")} maxLength={80} placeholder={tr("ör. Optimist teknesi")} className={input} />
         </F>
       </div>
       <div className="flex gap-2">
         <F label="Kategori" className="min-w-0 flex-1">
           <select value={x.cat} onChange={set("cat")} className={input}>
             {catList.map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>{tr(c)}</option>
             ))}
           </select>
         </F>
@@ -173,27 +174,27 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
           <select value={x.state} onChange={set("state")} className={input}>
             {STATES.map(([k, l]) => (
               <option key={k} value={k}>
-                {l}
+                {tr(l)}
               </option>
             ))}
           </select>
         </F>
       </div>
       <div>
-        <span className={lab}>Sahibi</span>
+        <span className={lab}>{tr("Sahibi")}</span>
         <div className="mt-1 flex gap-2">
           {OWNERS.map(([k, l]) => (
             <button key={k} type="button" onClick={() => setX((v) => ({ ...v, owner: k }))} aria-pressed={x.owner === k} className={`h-11 flex-1 rounded-xl text-[0.875rem] font-semibold ${x.owner === k ? "bg-deep text-white" : "bg-bg text-fg"}`}>
-              {l}
+              {tr(l)}
             </button>
           ))}
         </div>
-        {x.owner === "private" && <input value={x.ownerName} onChange={set("ownerName")} maxLength={60} placeholder="Sahibinin adı (ör. sporcu ya da velisi)" className={`mt-2 ${input}`} />}
+        {x.owner === "private" && <input value={x.ownerName} onChange={set("ownerName")} maxLength={60} placeholder={tr("Sahibinin adı (ör. sporcu ya da velisi)")} className={`mt-2 ${input}`} />}
       </div>
       {(canLink(x) || x.parent) && (
         <F label={isMotor(x) ? "Takılı olduğu bot / tekne" : "Bağlı olduğu tekne (takımı)"}>
           <select value={x.parent} onChange={set("parent")} className={input}>
-            <option value="">{isMotor(x) ? "Takılı değil (boşta)" : "Teknede değil (boşta)"}</option>
+            <option value="">{isMotor(x) ? tr("Takılı değil (boşta)") : tr("Teknede değil (boşta)")}</option>
             {boats.map((b) => (
               <option key={b.id} value={b.id}>
                 {itemLabel(b)}
@@ -205,7 +206,7 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
       )}
       {kit && (
         <div className="rounded-xl bg-bg p-3">
-          <span className={lab}>Takımı (ayrıca kendi kategorisinde de sayılır)</span>
+          <span className={lab}>{tr("Takımı (ayrıca kendi kategorisinde de sayılır)")}</span>
           {kit.parts.length > 0 && (
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
               {kit.parts.map((p) => (
@@ -220,29 +221,29 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
           )}
           {kit.missing.length > 0 ? (
             <button type="button" onClick={() => onKit?.(x.id)} data-press className="btn btn-secondary btn-sm mt-2 w-full text-acc">
-              Eksik takımı ekle: {kit.missing.join(", ")}
+              {tr("Eksik takımı ekle: {n}", { n: kit.missing.map((c) => tr(c)).join(", ") })}
             </button>
           ) : (
-            <p className="mt-1.5 text-[0.8125rem] font-semibold text-ok">Tam takım</p>
+            <p className="mt-1.5 text-[0.8125rem] font-semibold text-ok">{tr("Tam takım")}</p>
           )}
         </div>
       )}
       {(motors.length > 0 || (x.id && isBot(x))) && (
         <div className="rounded-xl bg-bg p-3">
-          <span className={lab}>Motoru (bakımlar motorun kaydında tutulur)</span>
+          <span className={lab}>{tr("Motoru (bakımlar motorun kaydında tutulur)")}</span>
           {motors.map((m) => (
             <button key={m.id} type="button" onClick={() => onOpen?.(m)} className="mt-1.5 flex w-full items-center gap-2 rounded-lg bg-card px-3 py-2 text-left ring-1 ring-line active:scale-[.98]">
               <Icon name="wrench" className="size-4 shrink-0 text-mut" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[0.875rem] font-semibold">{[m.brand || m.name, ...(m.extra || []).filter((e) => /güç|hp|beygir/i.test(e.k)).map((e) => e.v)].join(" · ")}</span>
-                <small className="block truncate text-[0.75rem] text-mut">{lastService(m) ? `Son bakım: ${serviceText(lastService(m))}` : "Bakım kaydı yok"}</small>
+                <small className="block truncate text-[0.75rem] text-mut">{lastService(m) ? tr("Son bakım: {n}", { n: serviceText(lastService(m), tr) }) : tr("Bakım kaydı yok")}</small>
               </span>
               <Icon name="chev" className="size-4 shrink-0 text-mut" />
             </button>
           ))}
           {motors.length === 0 && (
             <button type="button" onClick={newMotor} data-press className="btn btn-secondary btn-sm mt-1.5 w-full text-acc">
-              Motor ekle
+              {tr("Motor ekle")}
             </button>
           )}
         </div>
@@ -250,11 +251,11 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
       <div className="flex items-end gap-2">
         <F label="Adet" className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <button type="button" onClick={() => step(-1)} data-press className="btn btn-round shrink-0" aria-label="Azalt">
+            <button type="button" onClick={() => step(-1)} data-press className="btn btn-round shrink-0" aria-label={tr("Azalt")}>
               −
             </button>
             <input value={x.qty} onChange={set("qty")} inputMode="numeric" className={`${input} text-center tabular-nums`} />
-            <button type="button" onClick={() => step(1)} data-press className="btn btn-round shrink-0" aria-label="Artır">
+            <button type="button" onClick={() => step(1)} data-press className="btn btn-round shrink-0" aria-label={tr("Artır")}>
               +
             </button>
           </span>
@@ -262,23 +263,23 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
         <F label="Birim" className="w-28 shrink-0">
           <select value={x.unit} onChange={set("unit")} className={input}>
             {(UNITS.includes(x.unit) ? UNITS : [...UNITS, x.unit]).map((u) => (
-              <option key={u}>{u}</option>
+              <option key={u} value={u}>{tr(u)}</option>
             ))}
           </select>
         </F>
       </div>
       <div className="flex gap-2">
-        <F label={`Alım yılı${x.year ? ` · ${ageText(Number(x.year))}` : ""}`} className="min-w-0 flex-1">
-          <input value={x.year || ""} onChange={set("year")} inputMode="numeric" maxLength={4} placeholder="ör. 2021" className={`${input} tabular-nums`} />
+        <F label={`${tr("Alım yılı")}${x.year ? ` · ${ageText(Number(x.year), undefined, tr)}` : ""}`} className="min-w-0 flex-1">
+          <input value={x.year || ""} onChange={set("year")} inputMode="numeric" maxLength={4} placeholder={tr("ör. 2021")} className={`${input} tabular-nums`} />
         </F>
         {(hasSailNo(x.cat) || x.sailNo) && (
           <F label="Yelken no" className="min-w-0 flex-1">
-            <input value={x.sailNo} onChange={set("sailNo")} maxLength={20} placeholder="ör. TUR 1204" className={input} />
+            <input value={x.sailNo} onChange={set("sailNo")} maxLength={20} placeholder={tr("ör. TUR 1204")} className={input} />
           </F>
         )}
       </div>
       <F label="Hasar / kusur">
-        <input value={x.damage} onChange={set("damage")} maxLength={120} placeholder="ör. yelkende yırtık, baş tarafta çatlak" className={input} />
+        <input value={x.damage} onChange={set("damage")} maxLength={120} placeholder={tr("ör. yelkende yırtık, baş tarafta çatlak")} className={input} />
       </F>
       <div className="flex gap-2">
         <F label="Eklenme tarihi" className="min-w-0 flex-1">
@@ -298,19 +299,19 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
       </div>
       <div className="flex gap-2">
         <F label="Yer" className="min-w-0 flex-1">
-          <input value={x.place} onChange={set("place")} maxLength={60} placeholder="Depo, hangar…" className={input} />
+          <input value={x.place} onChange={set("place")} maxLength={60} placeholder={tr("Depo, hangar…")} className={input} />
         </F>
         <F label="Kimde (zimmet)" className="min-w-0 flex-1">
           <input value={x.assignee} onChange={set("assignee")} maxLength={60} className={input} />
         </F>
       </div>
       <div>
-        <span className={lab}>Ek bilgiler</span>
+        <span className={lab}>{tr("Ek bilgiler")}</span>
         {(x.extra || []).map((e, i) => (
           <div key={i} className="mt-1.5 flex gap-2">
-            <input value={e.k} onChange={setExtra(i, "k")} maxLength={40} placeholder="Başlık (ör. Dümen)" className={`${input} w-[42%] shrink-0`} />
-            <input value={e.v} onChange={setExtra(i, "v")} maxLength={120} placeholder="Bilgi (ör. Hidrolik)" className={input} />
-            <button type="button" onClick={() => setX((v) => ({ ...v, extra: v.extra.filter((_, j) => j !== i) }))} aria-label="Sil" data-press className="btn btn-icon shrink-0 text-mut">
+            <input value={e.k} onChange={setExtra(i, "k")} maxLength={40} placeholder={tr("Başlık (ör. Dümen)")} className={`${input} w-[42%] shrink-0`} />
+            <input value={e.v} onChange={setExtra(i, "v")} maxLength={120} placeholder={tr("Bilgi (ör. Hidrolik)")} className={input} />
+            <button type="button" onClick={() => setX((v) => ({ ...v, extra: v.extra.filter((_, j) => j !== i) }))} aria-label={tr("Sil")} data-press className="btn btn-icon shrink-0 text-mut">
               <Icon name="x" className="size-4" />
             </button>
           </div>
@@ -318,11 +319,11 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {hints.map((h) => (
             <button key={h} type="button" onClick={() => addExtra(h)} data-press className="btn btn-secondary btn-sm">
-              + {h}
+              + {tr(h)}
             </button>
           ))}
           <button type="button" onClick={() => addExtra()} data-press className="btn btn-secondary btn-sm text-acc">
-            + Bilgi ekle
+            {tr("+ Bilgi ekle")}
           </button>
         </div>
       </div>
@@ -335,12 +336,12 @@ export function ItemForm({ start, cats, inv, onSave, onDelete, onOpen, onKit, on
       </F>
       {!formId && (
         <Button type="submit" disabled={!ready}>
-          Kaydet
+          {tr("Kaydet")}
         </Button>
       )}
       {!formId && onDelete && (
         <button type="button" onClick={onDelete} data-press className="btn btn-danger w-full">
-          Envanterden sil
+          {tr("Envanterden sil")}
         </button>
       )}
     </form>
@@ -360,16 +361,16 @@ function Services({ list, onChange }) {
   const set = (k) => (e) => setAdd((v) => ({ ...v, [k]: e.target.value }));
   return (
     <div>
-      <span className={lab}>Bakımlar</span>
+      <span className={lab}>{tr("Bakımlar")}</span>
       {list.length > 0 && (
         <ul className="mt-1 divide-y divide-line/70 rounded-xl bg-bg">
           {list.map((e) => (
             <li key={e.id} className="flex items-start gap-2 py-2 pl-3 pr-1">
               <span className="min-w-0 flex-1">
-                <span className="block text-[0.875rem] font-semibold">{serviceText(e)}</span>
-                {(e.what || e.cost > 0 || e.by) && <small className="block text-[0.75rem] text-mut">{[e.what, e.cost > 0 ? `${e.cost.toLocaleString("tr-TR")} ₺` : "", e.by].filter(Boolean).join(" · ")}</small>}
+                <span className="block text-[0.875rem] font-semibold">{serviceText(e, tr)}</span>
+                {(e.what || e.cost > 0 || e.by) && <small className="block text-[0.75rem] text-mut">{[e.what, e.cost > 0 ? `${e.cost.toLocaleString(locale())} ₺` : "", e.by].filter(Boolean).join(" · ")}</small>}
               </span>
-              <button type="button" onClick={() => onChange(list.filter((y) => y.id !== e.id))} aria-label="Sil" data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
+              <button type="button" onClick={() => onChange(list.filter((y) => y.id !== e.id))} aria-label={tr("Sil")} data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
                 <Icon name="x" className="size-4" />
               </button>
             </li>
@@ -383,28 +384,28 @@ function Services({ list, onChange }) {
             <select value={add.kind} onChange={set("kind")} className={`${input} bg-card`}>
               {SERVICE_KINDS.map(([k, l]) => (
                 <option key={k} value={k}>
-                  {l}
+                  {tr(l)}
                 </option>
               ))}
             </select>
           </div>
-          <textarea value={add.what} onChange={set("what")} rows={2} maxLength={300} placeholder="Yapılan (ör. yağ, filtre, pervane, impeller değişti)" className={`${input} h-auto bg-card py-2`} />
+          <textarea value={add.what} onChange={set("what")} rows={2} maxLength={300} placeholder={tr("Yapılan (ör. yağ, filtre, pervane, impeller değişti)")} className={`${input} h-auto bg-card py-2`} />
           <div className="flex gap-2">
-            <input value={add.cost} onChange={set("cost")} inputMode="decimal" placeholder="Tutar ₺" className={`${input} bg-card tabular-nums`} />
-            <input value={add.by} onChange={set("by")} maxLength={60} placeholder="Yapan (servis)" className={`${input} bg-card`} />
+            <input value={add.cost} onChange={set("cost")} inputMode="decimal" placeholder={tr("Tutar ₺")} className={`${input} bg-card tabular-nums`} />
+            <input value={add.by} onChange={set("by")} maxLength={60} placeholder={tr("Yapan (servis)")} className={`${input} bg-card`} />
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => setAdd(null)} data-press className="btn btn-text btn-sm flex-1 text-mut">
-              Vazgeç
+              {tr("Vazgeç")}
             </button>
             <button type="button" onClick={save} className="h-10 flex-1 rounded-xl bg-deep text-[0.875rem] font-semibold text-white active:scale-[.98]">
-              Bakımı ekle
+              {tr("Bakımı ekle")}
             </button>
           </div>
         </div>
       ) : (
         <button type="button" onClick={() => setAdd({ date: today, kind: "periyodik", what: "", cost: "", by: "" })} data-press className="btn btn-secondary btn-sm mt-1.5 w-full text-acc">
-          + Bakım ekle
+          {tr("+ Bakım ekle")}
         </button>
       )}
     </div>
@@ -419,27 +420,27 @@ function FileRow({ f, pending, onOpen, onRead, onLabel, onDrop }) {
       <Icon name={f.type === "application/pdf" ? "clip" : "image"} className="size-4 shrink-0 text-mut" />
       <span className="min-w-0 flex-1">
         <select value={f.label || ""} onChange={(e) => onLabel(e.target.value)} className="max-w-full bg-transparent text-[0.875rem] font-medium outline-none">
-          {!f.label && <option value="">Tür seç</option>}
+          {!f.label && <option value="">{tr("Tür seç")}</option>}
           {labels.map((l) => (
-            <option key={l}>{l}</option>
+            <option key={l} value={l}>{tr(l)}</option>
           ))}
         </select>
         <small className="block truncate text-[0.6875rem] text-mut">
           {f.name} · {sizeText(f.size)}
-          {pending ? " · Kaydet'te yüklenir" : ""}
+          {pending ? ` · ${tr("Kaydet'te yüklenir")}` : ""}
         </small>
       </span>
       {onRead && (
         <button type="button" onClick={onRead} data-press className="btn btn-text btn-sm shrink-0 text-acc">
-          Bilgileri oku
+          {tr("Bilgileri oku")}
         </button>
       )}
       {onOpen && (
         <button type="button" onClick={onOpen} data-press className="btn btn-text btn-sm shrink-0 text-acc">
-          Aç
+          {tr("Aç")}
         </button>
       )}
-      <button type="button" onClick={onDrop} aria-label="Sil" data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
+      <button type="button" onClick={onDrop} aria-label={tr("Sil")} data-press className="btn btn-icon btn-sm size-8 shrink-0 text-mut">
         <Icon name="x" className="size-4" />
       </button>
     </li>

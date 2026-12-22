@@ -46,7 +46,26 @@ export const finalsFirst = (grps) => {
   const f = finalsOnly(grps);
   return f.some(isFinalGrp) ? [...f].sort((a, b) => Object.keys(FINALS).indexOf(groupOf(a)) - Object.keys(FINALS).indexOf(groupOf(b))) : f;
 };
-export const groupColor = (g) => COLORS.find(([n]) => n === g)?.[2] || FINALS[g] || "";
+// Sınıf grupları (Seyhun 2026-12-10, Yosun Cup "Optimist, Optimist Junior, Bambino; 3 grup"): renk grubu yoksa filo sınıfa göre
+// bölünür, her sınıf ayrı start. Grup adı olarak kabul edilir; grup listesi final gibi sonraki günlere de geçer (groupsOn).
+export const FLEETS = [
+  ["Optimist", /^optimist$/, "#3b82f6"],
+  ["Optimist Junior", /^(optimistjunior|junior|optjunior)$/, "#eab308"],
+  ["Bambino", /^(optimistbambino|bambino|optbambino)$/, "#22a35a"],
+  ["ILCA 4", /^(ilca4|laser4)$/, "#ec4899"],
+  ["ILCA 6", /^(ilca6|laserradial|radial)$/, "#f08c2e"],
+  ["ILCA 7", /^(ilca7|laserstandart|laserstandard)$/, "#8b5cf6"],
+  ["420", /^420$/, "#e5484d"],
+  ["Techno 293", /^(techno|techno293)$/, "#1f9e74"],
+];
+const plainN = (s) => plain(String(s || "").replace(/\b(grup|grubu|group|fleet|filo|sınıfı|sinifi)\b/gi, "")) + String(s || "").replace(/\D/g, "");
+export function fleetOf(raw) {
+  const p = plainN(raw);
+  return p ? FLEETS.find(([, re]) => re.test(p))?.[0] || "" : "";
+}
+// Grup adı: renk, final ya da sınıf grubu
+export const grpName = (raw) => groupOf(raw) || fleetOf(raw);
+export const groupColor = (g) => COLORS.find(([n]) => n === g)?.[2] || FINALS[g] || FLEETS.find(([n]) => n === g)?.[2] || "";
 
 // Günün grup listesi: [[yelken, grup]] → { yelken: grup }
 export const groupMap = (list) => Object.fromEntries((Array.isArray(list) ? list : []).filter((x) => Array.isArray(x) && x[0] && x[1]).map(([s, g]) => [String(s), String(g)]));
@@ -57,7 +76,7 @@ export function cleanGroups(g) {
     // kayıtta { yelken: grup } (Firestore iç içe diziyi reddeder), bellekte [[yelken, grup]]
     out[day] = (Array.isArray(list) ? list : Object.entries(list))
       .filter((x) => Array.isArray(x))
-      .map(([s, gr]) => [String(s || "").replace(/\D/g, "").slice(0, 6), groupOf(gr)])
+      .map(([s, gr]) => [String(s || "").replace(/\D/g, "").slice(0, 6), grpName(gr)])
       .filter(([s, gr]) => s && gr)
       .slice(0, 600);
   }
@@ -72,7 +91,7 @@ export function groupsOn(groups, day) {
   const prev = Object.keys(groups).filter((d) => d < day).sort().pop();
   const list = prev ? groups[prev] : null;
   const gs = (Array.isArray(list) ? list : Object.entries(list || {})).map((x) => (Array.isArray(x) ? x[1] : ""));
-  return gs.length && gs.every((g) => FINALS[groupOf(g)]) ? list : [];
+  return gs.length && (gs.every((g) => FINALS[groupOf(g)]) || gs.every((g) => fleetOf(g))) ? list : [];
 }
 
 // Günün yeni grup listesi eskisine nasıl yazılır (Seyhun 2026-11-03): birden çok grup varsa liste günün tamamıdır (eskisi

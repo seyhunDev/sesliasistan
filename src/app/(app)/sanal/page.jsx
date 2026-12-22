@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { BackLink } from "@/components/ui/BackLink";
 import { Icon } from "@/components/ui/Icon";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { SANAL_URL, sanalToken } from "@/lib/sanal";
@@ -63,14 +63,14 @@ export default function Sanal() {
           className={`absolute inset-0 size-full border-0 transition-opacity duration-200 ${ready ? "opacity-100" : "opacity-0"}`}
         />
       )}
-      <Link
+      <BackLink
         href="/"
         data-press
         aria-label="Geri"
         className="absolute left-3 top-[calc(env(safe-area-inset-top)+0.5rem)] grid size-10 place-items-center rounded-full bg-black/45 text-white shadow-[0_2px_8px_rgba(0,0,0,.3)] backdrop-blur-md"
       >
         <Icon name="back" className="size-5" />
-      </Link>
+      </BackLink>
     </main>
   );
 }

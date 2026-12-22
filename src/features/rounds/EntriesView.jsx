@@ -11,6 +11,9 @@ import { sheetMatch } from "@/lib/resultSheet";
 import { entryClasses, mergeEntries } from "@/lib/roundSay";
 import { readEntryFile, readEntryText, saveEntries, saveGroups } from "./roundsStore";
 import { cleanGroups, dayGroups, groupColor, groupMap, groupsOn } from "@/lib/roundScore";
+import { classGroups } from "@/lib/fleetSplit";
+import { GrupSor } from "./GrupSor";
+import { t as tr } from "@/lib/i18n";
 
 // Yarışın kayıt listesi (sesle dönüş girişinin denetimi): organizasyonun listesi PDF, fotoğraf ya da Excel'den yapay zekayla okunur,
 // günün grup listesi (Mavi, Sarı…; satırlarda grup yazan liste) aynı düğmeyle eklenir ve bugüne yazılır,
@@ -26,6 +29,7 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
   const [open, setOpen] = useState("");
   const [sure, setSure] = useState(false);
   const [sheetRows, setSheetRows] = useState([]);
+  const [ask, setAsk] = useState(null);
   const sp = useSpeech({ onFinal: (t) => setText((p) => (p ? `${p}\n${t}` : t)), onFail: (m) => toast(m) });
   const listening = sp.status === "listening";
 
@@ -48,6 +52,9 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
     await saveEntries(orgId, raceId, next);
     setRows(next);
     toast(`${what}: ${add.length} tekne${n > 0 && n !== add.length ? `, ${n} yeni` : ""}`);
+    // Grupsuz liste ama sınıflar ayrı (Optimist, Optimist Junior, Bambino): grupları sor (Seyhun 2026-12-10)
+    const sug = !grouped.length && !groupsOn(groups, today()).length ? classGroups(next) : null;
+    if (sug) setAsk({ rows: next, suggest: sug });
   };
   const run = async (fn) => {
     setBusy(true);
@@ -88,18 +95,18 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
       <div className="flex items-center gap-3 px-4 pb-2 pt-3">
         <BackButton onClick={onClose} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[1.25rem] font-bold tracking-tight">Kayıt listesi</p>
+          <p className="truncate text-[1.25rem] font-bold tracking-tight">{tr("Kayıt listesi")}</p>
           <p className="truncate text-[0.875rem] text-mut">{rows.length ? `${rows.length} tekne${classes.length > 1 ? ` · ${classes.map((c) => `${c.cls || "Sınıfsız"} ${c.n}`).join(", ")}` : ""}` : "Boş"}</p>
         </div>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <div className={`grid gap-2 ${sheetRows.length ? "grid-cols-2" : "grid-cols-1"}`}>
           <Button variant="secondary" loading={busy} onClick={() => file.current?.click()}>
-            PDF / foto / Excel
+            {tr("PDF / foto / Excel")}
           </Button>
           {sheetRows.length > 0 && (
             <Button variant="secondary" disabled={busy} onClick={() => run(() => put(sheetRows, "Sonuçlardan"))}>
-              Sonuçlardan al
+              {tr("Sonuçlardan al")}
             </Button>
           )}
         </div>
@@ -107,29 +114,34 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
 
         <div className="rounded-2xl border border-line bg-card p-2">
           {listening ? (
-            <p className="min-h-16 px-2 py-1.5 text-[0.9375rem]">{`${sp.finalText || ""}${sp.interim || ""}` || <span className="text-mut">Dinliyorum…</span>}</p>
+            <p className="min-h-16 px-2 py-1.5 text-[0.9375rem]">{`${sp.finalText || ""}${sp.interim || ""}` || <span className="text-mut">{tr("Dinliyorum…")}</span>}</p>
           ) : (
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="1234 Ali Kaya, Dikili YK" className="w-full resize-none bg-transparent px-2 py-1.5 text-[0.9375rem] outline-none [field-sizing:content] placeholder:text-mut" />
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tr("1234 Ali Kaya, Dikili YK")} className="w-full resize-none bg-transparent px-2 py-1.5 text-[0.9375rem] outline-none [field-sizing:content] placeholder:text-mut" />
           )}
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" full={false} onClick={() => (listening ? sp.stop("edit") : sp.start({ autoStop: 15000 }))}>
               {listening ? "Bitti" : <Icon name="mic" className="size-[1.125rem]" />}
             </Button>
             <Button size="sm" disabled={busy || listening || !text.trim()} onClick={addText}>
-              Ekle
+              {tr("Ekle")}
             </Button>
           </div>
         </div>
 
+        {rows.length > 3 && !Object.keys(gCount).length && (
+          <button type="button" onClick={() => setAsk({ rows, suggest: classGroups(rows) })} className="w-full rounded-xl border border-line bg-card px-3 py-2.5 text-left text-[0.9375rem]" data-press>
+            {tr("Grupla")}
+          </button>
+        )}
         {Object.keys(gCount).length > 0 && (
           <p className="rounded-xl border border-line bg-card px-3 py-2.5 text-[0.9375rem]">
-            <span className="text-mut">Bugünün grupları: </span>
+            <span className="text-mut">{tr("Bugünün grupları:")} </span>
             {Object.entries(gCount)
               .map(([g, n]) => `${g} ${n}`)
               .join(" · ")}
           </p>
         )}
-        {rows.length > 0 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ara: no, ad, kulüp" className="w-full rounded-xl border border-line bg-card px-3 py-2.5 outline-none" />}
+        {rows.length > 0 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Ara: no, ad, kulüp")} className="w-full rounded-xl border border-line bg-card px-3 py-2.5 outline-none" />}
 
         {shown.length > 0 && (
           <div className="overflow-hidden rounded-2xl border border-line bg-card">
@@ -148,7 +160,7 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
                   {open === key && (
                     <div className="px-3 pb-2.5">
                       <Button variant="danger" size="sm" disabled={busy} onClick={() => drop(r)}>
-                        Sil
+                        {tr("Sil")}
                       </Button>
                     </div>
                   )}
@@ -161,18 +173,31 @@ export function EntriesView({ onClose, orgId, raceId, rows, setRows, groups = {}
           (sure ? (
             <div className="grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={() => setSure(false)}>
-                Vazgeç
+                {tr("Vazgeç")}
               </Button>
               <Button variant="danger" disabled={busy} onClick={clear}>
-                Hepsini sil
+                {tr("Hepsini sil")}
               </Button>
             </div>
           ) : (
             <Button variant="text" onClick={() => setSure(true)}>
-              Listeyi temizle
+              {tr("Listeyi temizle")}
             </Button>
           ))}
       </div>
+      {ask && (
+        <GrupSor
+          open
+          rows={ask.rows}
+          suggest={ask.suggest}
+          onClose={() => setAsk(null)}
+          onSave={async (map) => {
+            const list = Object.entries(map);
+            await saveGroups(orgId, raceId, today(), list);
+            setGroups?.((g) => ({ ...g, ...cleanGroups({ [today()]: list }) }));
+          }}
+        />
+      )}
     </>
   );
 }

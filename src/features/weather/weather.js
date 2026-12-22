@@ -2,6 +2,8 @@
 // Sonuç cihazda 30 dk saklanır; bağlantı yoksa son alınan gösterilir.
 
 // Varsayılan konum; kişi Ayarlar › Hava durumu konumu'ndan il/ilçe seçebilir (cihazda ve profilde saklanır)
+import { WX_MODEL } from "@/lib/wxModel";
+import { getLang } from "@/lib/i18n";
 export const PLACE = { name: "Dikili", region: "İzmir", lat: 39.0717, lon: 26.8886, tz: "Europe/Istanbul" };
 const TTL = 30 * 60e3;
 const KEY = "sa-weather";
@@ -16,15 +18,84 @@ export function getPlace() {
   return PLACE;
 }
 export const samePlace = (a, b) => !!a && !!b && placeKey(a) === placeKey(b);
-// Konumu değiştirir: önbellek geçersiz olur, açık ekranlar yenilenir
-export function setPlace(p) {
-  const clean = { name: String(p.name).slice(0, 60), region: String(p.region || "").slice(0, 60), lat: +p.lat, lon: +p.lon };
+// Konum modu (Seyhun 2026-12-08 "kim girerse girsin ana sayfadaki hava kullanıcının bulunduğu yeri göstermeli, yer seçimini değiştirebilmeli"):
+// varsayılan "otomatik": hava cihazın konumundan alınır; yer elle seçilince (auto: false) o sabit kalır, "Konumumu kullan" otomatiğe döner.
+export function isAutoPlace() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PKEY) || "null");
+    return !p || p.auto !== false;
+  } catch {
+    return true;
+  }
+}
+// Konumu değiştirir: önbellek geçersiz olur, açık ekranlar yenilenir. auto: cihaz konumundan (kullanıcı seçmedi)
+export function setPlace(p, auto = false) {
+  const clean = { name: String(p.name).slice(0, 60), region: String(p.region || "").slice(0, 60), lat: +p.lat, lon: +p.lon, auto: !!auto };
   try {
     localStorage.setItem(PKEY, JSON.stringify(clean));
     localStorage.removeItem(KEY);
   } catch {}
   window.dispatchEvent(new Event("sa-place"));
   return clean;
+}
+// Dokunulan noktanın adı (OpenStreetMap): köy / mahalle / ilçe; bulunamazsa "Seçilen nokta"
+export async function pointName({ lat, lon }) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=tr&lat=${lat}&lon=${lon}`);
+    const j = r.ok ? await r.json() : null;
+    const a = j?.address || {};
+    const name = a.village || a.suburb || a.neighbourhood || a.town || a.hamlet || a.city_district || a.county || a.city || "";
+    return { name: name || "Seçilen nokta", region: a.province || a.state || "" };
+  } catch {
+    return { name: "Seçilen nokta", region: "" };
+  }
+}
+const kmBetween = (a, b) => {
+  const r = (x) => (x * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+// Otomatik modda cihaz konumunu alır; kayıtlı yerden 5 km'den fazla uzaktaysa yeri günceller (uygulama açılınca ve öne gelince; 2 dk'da bir en çok).
+// Konum izni yoksa ya da alınamazsa son yer kalır. force: "Konumumu kullan" (süre sınırı yok)
+let locAt = 0;
+let locBusy = false;
+export function refreshAutoPlace(force = false) {
+  if (typeof navigator === "undefined" || !navigator.geolocation || locBusy || !isAutoPlace()) return Promise.resolve(false);
+  if (!force && Date.now() - locAt < 120e3) return Promise.resolve(false);
+  locAt = Date.now();
+  locBusy = true;
+  return new Promise((done) => {
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const at = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          let stored = null;
+          try {
+            stored = JSON.parse(localStorage.getItem(PKEY) || "null");
+          } catch {}
+          if (stored?.auto === true && kmBetween(at, stored) < 5) return done(false);
+          const got = await pointName(at);
+          if (isAutoPlace()) setPlace({ ...got, ...at }, true);
+          done(true);
+        } finally {
+          locBusy = false;
+        }
+      },
+      () => {
+        locBusy = false;
+        done(false);
+      },
+      { timeout: 10000, maximumAge: 5 * 60e3 },
+    );
+  });
+}
+// "Konumumu kullan" (goAutoPlace): otomatiğe döner (yer hemen konumdan alınır)
+export function goAutoPlace() {
+  try {
+    const cur = getPlace();
+    localStorage.setItem(PKEY, JSON.stringify({ ...cur, auto: true }));
+  } catch {}
+  return refreshAutoPlace(true);
 }
 export const placeLabel = (p = getPlace()) => (p.region && p.region !== p.name ? `${p.name} · ${p.region}` : p.name);
 
@@ -62,6 +133,13 @@ export function sky(code, day = true) {
   if (code >= 95) return { label: "Gök gürültülü", icon: "storm" };
   return { label: "—", icon: "cloud" };
 }
+
+// Ekranda gök: seçili dilde (Türkçe "Açık" ayarlardaki "Açık" ile karışmasın diye sözlük burada); ses ve özetler sky().label ile Türkçe
+const SKY_EN = { Açık: "Clear", "Az bulutlu": "Mostly clear", "Parçalı bulutlu": "Partly cloudy", Kapalı: "Overcast", Sisli: "Fog", Çisenti: "Drizzle", Yağmurlu: "Rain", Kar: "Snow", "Sağanak yağış": "Showers", "Kar sağanağı": "Snow showers", "Gök gürültülü": "Thunderstorm" };
+export const skyLabel = (code, day = true) => {
+  const l = sky(code, day).label;
+  return getLang() === "en" ? SKY_EN[l] || l : l;
+};
 
 // Hava simgesinin rengi (ana sayfa hava satırı ve rüzgâr grafiğindeki saat simgeleri): güneş sarı, ay gri-mavi, bulut gri, yağmur mavi…
 const SKY_TONE = { sun: "text-[#d39a2c]", moon: "text-[#7f8daa]", cloudSun: "text-[#c9953a]", cloud: "text-[#8a9099]", fog: "text-[#8a9099]", rain: "text-[#4f7fae]", storm: "text-[#5d6f9e]", snow: "text-[#7fa6c9]" };
@@ -227,7 +305,7 @@ export function sailWindows(rows) {
 
 function url(p) {
   const q = new URLSearchParams({
-    latitude: p.lat, longitude: p.lon, timezone: p.tz, wind_speed_unit: "kn", forecast_days: "7", past_days: "5",
+    latitude: p.lat, longitude: p.lon, timezone: p.tz, wind_speed_unit: "kn", models: WX_MODEL, forecast_days: "7", past_days: "5",
     current: "temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
     hourly: "temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,apparent_temperature",
     daily: "weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,precipitation_sum",
@@ -309,4 +387,24 @@ export function weatherDigest(w) {
   lines.push("GÜNLÜK:");
   w.days.forEach((d) => lines.push(`${dname(d.date)}: ${d.min}–${d.max}°C, ${sky(d.code).label}, en yüksek rüzgâr ${wind(d.wind, d.gust, d.dir)}`));
   return lines.join("\n");
+}
+
+// Windguru tarzı hücre rengi (Seyhun 2026-12-08 "Windguru gibi göstersek, grafiğin altında ve günlerde"): kâğıt görünümünde saatlik tablonun rüzgâr ve
+// sağanak hücreleri ile ana sayfa gün şeridi aynı tek ölçeği kullanır (kn → pastel zemin; koyu yazı).
+const KN_RAMP = [[0, "#e8eef2"], [6, "#b8e0d0"], [10, "#8fd49a"], [14, "#d9e36a"], [18, "#f3c75a"], [22, "#f0954a"], [28, "#e0605a"], [34, "#b05ab0"]];
+export function knColor(v) {
+  let c = KN_RAMP[0][1];
+  for (const [t, x] of KN_RAMP) if ((v ?? 0) >= t) c = x;
+  return c;
+}
+
+// Bir günün tek özeti (Seyhun 2026-12-18 "aynı gün için tek bir yerde tek sayı"): 06–21 arası en düşük–en yüksek rüzgâr ve en güçlü sağanak.
+// Büyük rakam, gün kartları ve tablo başlığı bunu kullanır. Bugünse geçen saatler istasyon ölçümünden (obs: {hh, wind, gust}), kalanlar tahminden.
+export function daySummary(rows, obs = [], today = false) {
+  const r = (rows || []).filter((h) => h.hh >= "06" && h.hh <= "21");
+  if (!r.length) return null;
+  const ob = today ? Object.fromEntries((obs || []).filter((o) => o.wind != null).map((o) => [o.hh, o])) : {};
+  const ws = r.map((h) => (ob[h.hh] ? ob[h.hh].wind : h.wind ?? 0));
+  const gs = r.map((h, i) => (ob[h.hh] ? ob[h.hh].gust ?? ob[h.hh].wind : h.gust ?? ws[i]));
+  return { lo: Math.round(Math.min(...ws)), hi: Math.round(Math.max(...ws)), gust: Math.round(Math.max(...gs, ...ws)) };
 }

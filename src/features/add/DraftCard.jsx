@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { addDays, cap, todayStr } from "@/lib/utils/format";
 import { defaultUntil, repeatLabel, seriesDates } from "@/lib/repeat";
 import { REMIND_OPTS } from "@/lib/reminders";
+import { locale, t as tr } from "@/lib/i18n";
 
 const TYPES = [["plan", "Plan", "cal"], ["task", "Görev", "task"], ["note", "Not", "note"]];
 export const TIMES = ["09:00", "10:00", "12:00", "14:00", "18:00"];
@@ -14,8 +15,8 @@ const D = (s) => new Date(`${s}T00:00`);
 // "Bugün · 29 Eylül Pazartesi" gibi okunaklı tarih
 export function dayLabel(s) {
   const n = Math.round((D(s) - D(todayStr())) / 864e5);
-  const long = D(s).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" });
-  return n === 0 ? `Bugün · ${long}` : n === 1 ? `Yarın · ${long}` : long;
+  const long = D(s).toLocaleDateString(locale(), { day: "numeric", month: "long", weekday: "long" });
+  return n === 0 ? `${tr("Bugün")} · ${long}` : n === 1 ? `${tr("Yarın")} · ${long}` : long;
 }
 // Bu haftanın (geçtiyse gelecek haftanın) cumartesisi
 export function saturday() {
@@ -43,7 +44,7 @@ export function Picker({ type, value, onChange, children, className }) {
           } catch {}
         }}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
-        aria-label={type === "date" ? "Tarih seç" : "Saat seç"}
+        aria-label={tr(type === "date" ? "Tarih seç" : "Saat seç")}
       />
     </label>
   );
@@ -52,13 +53,14 @@ export function Picker({ type, value, onChange, children, className }) {
 // Plana özel hatırlatma: Yok · 15 dk · 30 dk · 1 saat · 1 gün (önce). Sorumlulara ve ana hesaba gider.
 // value null: kişinin Ayarlar'daki hatırlatması geçerli.
 export const remindOf = (d) => d.remind ?? (d.assignees?.length ? 60 : null);
-export const remindText = (v) => (v === null ? "Ayarlardaki gibi" : v === 0 ? "Yok" : `${REMIND_OPTS.find((o) => o.min === v)?.label || `${v} dk`} önce`);
+// Seçili dilde: "Ayarlardaki gibi", "Yok", "30 dk önce" (lib/i18n)
+export const remindText = (v) => (v === null ? tr("Ayarlardaki gibi") : v === 0 ? tr("Yok") : tr("{x} önce", { x: tr(REMIND_OPTS.find((o) => o.min === v)?.label || `${v} dk`) }));
 export function RemindChips({ value, onPick }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {REMIND_OPTS.map((o) => (
         <button key={o.min} type="button" onClick={() => onPick(o.min)} className={chip(value === o.min)}>
-          {o.label}
+          {tr(o.label)}
         </button>
       ))}
     </div>
@@ -83,11 +85,11 @@ function DateRow({ value, onChange, optional, warn, label }) {
     <Row icon="cal" top>
       <div className="flex items-baseline justify-between gap-2">
         <span className={`text-[0.9375rem] ${value ? "font-medium" : warn ? "font-medium text-amber-700" : "text-mut"}`}>
-          {value ? dayLabel(value) : label}
+          {value ? dayLabel(value) : tr(label)}
         </span>
         {optional && value && (
           <button type="button" onClick={() => onChange("")} data-press className="btn btn-text btn-sm shrink-0 text-mut">
-            Kaldır
+            {tr("Kaldır")}
           </button>
         )}
       </div>
@@ -98,7 +100,7 @@ function DateRow({ value, onChange, optional, warn, label }) {
           </button>
         ))}
         <Picker type="date" value={value} onChange={onChange} className={chip(custom)}>
-          <span className="inline-flex items-center gap-1">Tarih seç</span>
+          <span className="inline-flex items-center gap-1">{tr("Tarih seç")}</span>
         </Picker>
       </div>
     </Row>
@@ -112,12 +114,12 @@ function AssignRow({ value, members, onChange }) {
   return (
     <Row icon="users" top>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[0.9375rem] font-medium">Sorumlu</span>
+        <span className="text-[0.9375rem] font-medium">{tr("Sorumlu")}</span>
         <span className="truncate text-[0.8125rem] text-mut">{known.length ? "Kayıt sorumlularda da görünür" : "Birden fazla kişi seçebilirsin"}</span>
       </div>
       <div className="mt-2.5 flex flex-wrap gap-1.5">
         <button type="button" onClick={() => onChange([])} className={chip(!known.length)}>
-          Genel
+          {tr("Genel")}
         </button>
         {members.map((m) => (
           <button key={m.uid} type="button" aria-pressed={known.includes(m.uid)} onClick={() => toggle(m.uid)} className={`${chip(known.includes(m.uid))} inline-flex items-center gap-1`}>
@@ -136,9 +138,9 @@ export function NoStaffRow({ onAdd, compact }) {
     <button type="button" onClick={onAdd} className={`flex w-full items-center gap-3 text-left active:bg-bg ${compact ? "px-3.5 pb-3 pt-0.5" : "px-4 py-3"}`}>
       <Icon name="users" className={`${compact ? "size-4" : "size-5"} shrink-0 text-mut`} />
       <span className="min-w-0 flex-1 text-[0.875rem] text-mut">
-        Sorumlu seçmek için önce kişi ekle
+        {tr("Sorumlu seçmek için önce kişi ekle")}
       </span>
-      <span className="shrink-0 text-[0.875rem] font-semibold text-acc">Kişi ekle</span>
+      <span className="shrink-0 text-[0.875rem] font-semibold text-acc">{tr("Kişi ekle")}</span>
     </button>
   );
 }
@@ -169,7 +171,7 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
             ))}
           </div>
           {!noRemove && (
-            <button type="button" onClick={() => onRemove(index)} aria-label="Kaldır" data-press className="btn btn-icon btn-sm shrink-0 text-mut">
+            <button type="button" onClick={() => onRemove(index)} aria-label={tr("Kaldır")} data-press className="btn btn-icon btn-sm shrink-0 text-mut">
               <Icon name="x" className="size-4" />
             </button>
           )}
@@ -182,7 +184,7 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
           <input
             value={d.title}
             onChange={set("title")}
-            placeholder={TITLE_PH[d.type]}
+            placeholder={tr(TITLE_PH[d.type])}
             autoCapitalize="sentences"
             enterKeyHint="done"
             className="w-full bg-transparent text-[1.125rem] font-semibold tracking-tight text-fg outline-none placeholder:font-normal placeholder:text-mut/70"
@@ -191,7 +193,7 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
             <textarea
               value={d.body}
               onChange={set("body")}
-              placeholder="Not"
+              placeholder={tr("Not")}
               autoCapitalize="sentences"
               rows={4}
               className="mt-1.5 w-full resize-none bg-transparent text-[0.9375rem] leading-relaxed text-fg outline-none placeholder:text-mut/70"
@@ -210,23 +212,23 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
                     Bitiş: {dayLabel(d.endDate)}
                   </Picker>
                   <button type="button" onClick={() => put({ endDate: "" })} data-press className="btn btn-text btn-sm shrink-0 text-mut">
-                    Tek gün
+                    {tr("Tek gün")}
                   </button>
                 </div>
               </Row>
             ) : (
               <Row icon="clock" top>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.9375rem] font-medium">{allDay ? "Tüm gün" : d.time}</span>
+                  <span className="text-[0.9375rem] font-medium">{allDay ? tr("Tüm gün") : d.time}</span>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={allDay}
-                    aria-label="Tüm gün"
+                    aria-label={tr("Tüm gün")}
                     onClick={() => put(allDay ? { allDay: false, time: "09:00" } : { time: "", allDay: true })}
                     className="flex items-center gap-2 text-[0.8125rem] text-mut"
                   >
-                    Tüm gün
+                    {tr("Tüm gün")}
                     <span className={`relative h-6 w-10 rounded-full transition ${allDay ? "bg-acc" : "bg-line"}`}>
                       <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${allDay ? "left-[1.125rem]" : "left-0.5"}`} />
                     </span>
@@ -251,7 +253,7 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
               <input
                 value={d.place}
                 onChange={set("place")}
-                placeholder="Yer (isteğe bağlı)"
+                placeholder={tr("Yer (isteğe bağlı)")}
                 autoCapitalize="words"
                 className="w-full bg-transparent text-[0.9375rem] text-fg outline-none placeholder:text-mut"
               />
@@ -259,7 +261,7 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
 
             <Row icon="star">
               <button type="button" role="switch" aria-checked={!!d.important} onClick={() => put({ important: !d.important })} className="flex w-full items-center justify-between gap-3 text-left">
-                <span className="text-[0.9375rem] font-medium">Önemli</span>
+                <span className="text-[0.9375rem] font-medium">{tr("Önemli")}</span>
                 <span className={`relative block h-6 w-10 shrink-0 rounded-full transition ${d.important ? "bg-acc" : "bg-line"}`}>
                   <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${d.important ? "left-[1.125rem]" : "left-0.5"}`} />
                 </span>
@@ -268,7 +270,7 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
 
             {!editing && d.date && (
               <Row icon="bell" top>
-                <p className="mb-1.5 text-[0.9375rem] font-medium">Hatırlat <span className="font-normal text-mut">· {remindText(remindOf(d))}</span></p>
+                <p className="mb-1.5 text-[0.9375rem] font-medium">{tr("Hatırlat")} <span className="font-normal text-mut">· {remindText(remindOf(d))}</span></p>
                 <RemindChips value={remindOf(d)} onPick={(v) => put({ remind: v })} />
               </Row>
             )}
@@ -281,13 +283,13 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
                       {repeatLabel(d.repeatUntil || defaultUntil(d.date))} ({seriesDates(d.date, d.repeatUntil).length} hafta)
                     </Picker>
                   ) : (
-                    <span className="text-[0.9375rem] font-medium">Her hafta tekrarla</span>
+                    <span className="text-[0.9375rem] font-medium">{tr("Her hafta tekrarla")}</span>
                   )}
                   <button
                     type="button"
                     role="switch"
                     aria-checked={d.repeat === "week"}
-                    aria-label="Her hafta tekrarla"
+                    aria-label={tr("Her hafta tekrarla")}
                     onClick={() => put(d.repeat === "week" ? { repeat: "", repeatUntil: "" } : { repeat: "week", repeatUntil: "" })}
                     className="shrink-0"
                   >
@@ -301,7 +303,7 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
 
             {!multi && d.date && d.repeat !== "week" && (
               <button type="button" onClick={() => put({ endDate: addDaysFrom(d.date, 1), time: "", allDay: true })} data-press="row" className="w-full px-4 py-3 text-left text-[0.875rem] font-medium text-acc">
-                + Birden fazla gün sürecek
+                {tr("+ Birden fazla gün sürecek")}
               </button>
             )}
           </>
@@ -320,8 +322,7 @@ export function DraftCard({ d, index, plan, editing, bare, noRemove, assign, onA
           className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[0.875rem] font-medium transition active:scale-95 ${d.link ? "bg-acc text-white" : "bg-card ring-1 ring-line"}`}
         >
           <Icon name="cal" className="size-4" />
-          {d.link ? "Plana bağlı: " : "Plana bağla: "}
-          {plan.title || "plan"}
+          {tr(d.link ? "Plana bağlı" : "Plana bağla")}: {plan.title || tr("plan")}
         </button>
       )}
     </div>

@@ -20,6 +20,7 @@ import { seenText } from "@/features/staff/StaffCard";
 import { KIND_LABEL, PEOPLE_GROUPS, kindOf, missingOf, shownLogin } from "@/lib/kinds";
 import { initials } from "@/lib/utils/format";
 import { personPath } from "@/lib/personPage";
+import { t as tr } from "@/lib/i18n";
 
 // Bir grubun kişileri (Çalışanlar / Aile / Sporcular / Diğer): giriş bilgisi ve "Gönder" (WhatsApp), hesap aç, düzenle.
 // Yeni tasarım (2026-11-03): lacivert üstte ad, kişi sayısı ve "+ Sporcu/Çalışan…"; altta Hesabı var / Hesabı yok listeleri.
@@ -65,17 +66,17 @@ export function PeopleList({ group }) {
           </span>
           <span className="min-w-0 flex-1">
             <b className="block truncate text-[0.9375rem] font-semibold">{m.name}</b>
-            <small className="block truncate text-[0.8125rem] text-mut">{[info, acc && `Giriş: ${login || "—"}`].filter(Boolean).join(" · ")}</small>
+            <small className="block truncate text-[0.8125rem] text-mut">{[info, acc && tr("Giriş: {n}", { n: login || "—" })].filter(Boolean).join(" · ")}</small>
             {miss.length > 0 && <small className="block truncate text-[0.8125rem] text-warn">Eksik: {miss.join(", ")}</small>}
           </span>
         </Link>
         {acc ? (
           <button type="button" onClick={() => setSend(m)} data-press className="btn btn-secondary btn-sm shrink-0">
-            Gönder
+            {tr("Gönder")}
           </button>
         ) : (
           <button type="button" onClick={() => setEdit({ person: m, step: "account" })} data-press className="btn btn-secondary btn-sm shrink-0">
-            Hesap aç
+            {tr("Hesap aç")}
           </button>
         )}
       </li>
@@ -90,7 +91,7 @@ export function PeopleList({ group }) {
     );
 
   return (
-    <main className="sahne-pg mx-auto max-w-[30rem] px-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <main className="sahne-pg dz dzp mx-auto max-w-[30rem] px-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={g.title}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/staff" />
@@ -100,20 +101,20 @@ export function PeopleList({ group }) {
           </div>
           <button type="button" onClick={() => setEdit({ person: null })} data-press className={addCls}>
             <Icon name="plus" className="size-4" />
-            {group === "family" ? "Aile" : group === "athletes" ? "Sporcu" : group === "staff" ? "Çalışan" : "Kişi"}
+            {group === "family" ? tr("Aile") : group === "athletes" ? tr("Sporcu") : group === "staff" ? tr("Çalışan") : tr("Kişi")}
           </button>
         </header>
         {group === "athletes" && canSeeAthletes(profile?.email) && (
           <Link href="/athletes" data-press className="btn btn-secondary mt-4 h-10 text-[0.9375rem]">
-            Kulüpten ekle
+            {tr("Kulüpten ekle")}
           </Link>
         )}
       </section>
 
       <div className="relative -mx-5 -mt-6 space-y-6 rounded-t-[1.75rem] bg-bg px-5 pt-5">
         {list.length === 0 && <Empty icon={g.icon} title="Henüz kimse yok" />}
-        {section("Hesabı var", list.filter((m) => m.account !== false))}
-        {section("Hesabı yok", list.filter((m) => m.account === false))}
+        {section(tr("Hesabı var"), list.filter((m) => m.account !== false))}
+        {section(tr("Hesabı yok"), list.filter((m) => m.account === false))}
       </div>
 
       {shown && <PersonSheet key={`${shown.person?.uid || "new"}-${shown.step || ""}`} open onClose={close} person={shown.person} defaultKind={g.add} initialStep={shown.step} prefill={shown.prefill} />}

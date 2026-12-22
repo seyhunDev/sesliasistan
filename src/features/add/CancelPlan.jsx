@@ -8,6 +8,7 @@ import { useChat } from "@/features/chat/ChatProvider";
 import { GROUPS } from "@/lib/kinds";
 import { CANCEL_REASONS, canCancel, cancelText, shareText } from "@/lib/cancelPlan";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr } from "@/lib/i18n";
 
 // Plan ekranında, İşlemler › "İptal et" ile açılan form: "İptal et ve haber ver". Plan silinmez, "iptal" olur (geri alınabilir); plandaki kişilere bildirim gider,
 // istenirse Sporcular/Ekip grubuna mesaj yazılır, WhatsApp'a da aynı metin paylaşılır.
@@ -45,7 +46,7 @@ export function CancelPlan({ rec, by, onClose }) {
 
   return (
     <div className="mt-3 rounded-2xl bg-card p-4 shadow-[0_1px_3px_rgba(38,40,44,.05)]">
-      <p className="text-[0.9375rem] font-semibold">İptal et ve haber ver</p>
+      <p className="text-[0.9375rem] font-semibold">{tr("İptal et ve haber ver")}</p>
       <div className="mt-3 flex gap-2">
         {CANCEL_REASONS.map(([k, l]) => (
           <button key={k} type="button" onClick={() => pickReason(k)} className={`rounded-full px-3 py-1.5 text-[0.875rem] font-medium active:scale-95 ${reason === k ? "bg-acc text-white" : "bg-bg"}`}>
@@ -72,17 +73,17 @@ export function CancelPlan({ rec, by, onClose }) {
           ))}
         </div>
       )}
-      <p className="mt-2 text-[0.8125rem] text-mut">Plandaki kişilere bildirim de gider. Hesabı olmayan velilere WhatsApp ile gönder.</p>
+      <p className="mt-2 text-[0.8125rem] text-mut">{tr("Plandaki kişilere bildirim de gider. Hesabı olmayan velilere WhatsApp ile gönder.")}</p>
       <div className="mt-3 flex gap-2">
         <button type="button" disabled={busy} onClick={go} data-press className="btn btn-danger flex-1">
           {busy ? "İptal ediliyor…" : "İptal et"}
         </button>
         <button type="button" onClick={() => shareText(text)} data-press className="btn btn-secondary">
           <span className="inline-flex items-center gap-1.5">
-            <Icon name="whatsapp" className="size-4" /> WhatsApp
+            <Icon name="whatsapp" className="size-4" /> {tr("WhatsApp")}
           </span>
         </button>
-        <button type="button" onClick={() => onClose?.()} aria-label="Vazgeç" data-press className="btn btn-icon text-mut">
+        <button type="button" onClick={() => onClose?.()} aria-label={tr("Vazgeç")} data-press className="btn btn-icon text-mut">
           <Icon name="x" className="size-5" />
         </button>
       </div>

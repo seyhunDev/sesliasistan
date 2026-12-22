@@ -17,6 +17,7 @@ import { telGoster } from "@/lib/basvuru";
 import { gunEkle, gunOf, gunlukKisi, sonGunlerde, sureYaz } from "@/lib/kullanim";
 import { Hatalar } from "./Hatalar";
 import { VELORA_ADMIN } from "@/lib/sharedRace";
+import { t as tr } from "@/lib/i18n";
 
 // Ayarlar › Admin (yalnız ana hesap; Seyhun 2026-11-26 "yap", örnek project-files/admin-sayfasi/ornek.html):
 // Başvurular (tanıtımdaki "Velora'ya katıl" formu, /api/basvuru) ve Kullanım (izin veren hesaplar; lib/kullanim.js).
@@ -79,7 +80,7 @@ export function AdminPage() {
   const yeni = veri?.basvuru.filter((b) => b.durum === "yeni").length || 0;
   const izinli = veri?.hesap.filter((h) => h.izin) || [];
   return (
-    <main className={`sahne-pg ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+    <main className={`sahne-pg dz dzp ${liveHead.variable} wide mx-auto max-w-[30rem] px-5 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <section className="pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <header className="flex items-center gap-2.5">
           <BackButton href="/settings" />
@@ -105,6 +106,8 @@ export function AdminPage() {
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Açılış" sub="Herkese açmadan önce" href="/settings/admin/acilis" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Paketler" href="/settings/admin/paketler" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Kulüpler" href="/settings/admin/kulupler" />}
+            {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Kullanıcılar" href="/settings/admin/kullanicilar" />}
+            {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="TYF listesi" href="/settings/admin/tyf" />}
           </div>
           <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-card p-1" role="tablist">
             {[
@@ -164,11 +167,44 @@ function Basvurular({ org, list, setList }) {
   const [acik, setAcik] = useState(list.find((b) => b.durum === "yeni")?.id || "");
   const ask = useConfirm();
   const toast = useToast();
+  const [acan, setAcan] = useState("");
   if (!list.length) return <Bos>Henüz başvuru yok. Tanıtımdaki &quot;Velora&apos;ya katıl&quot; formundan gelenler burada görünür.</Bos>;
   const durumYaz = async (b, durum) => {
     setList((l) => l.map((x) => (x.id === b.id ? { ...x, durum } : x)));
     await updateDoc(doc(db, "orgs", org, "basvurular", b.id), { durum }).catch(() => toast?.("Kaydedilemedi"));
   };
+  // Hesabı aç (2026-12-07): /api/basvuru-hesap kullanıcı adı (e-posta) ve şifreyi üretir; şimdilik şifre burada görünür
+  const hesapAc = (b) =>
+    ask({
+      title: `${b.ad} için hesap açılsın mı?`,
+      text: "Kulüp hesabı açılır. Kullanıcı adı kulübün kısa adı olur, şifre üretilir.",
+      yes: "Hesabı aç",
+      danger: false,
+      run: async () => {
+        setAcan(b.id);
+        try {
+          const { authFetch } = await import("@/lib/authFetch");
+          const r = await authFetch("/api/basvuru-hesap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: b.id }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || "Hesap açılamadı.");
+          setList((l) => l.map((x) => (x.id === b.id ? { ...x, durum: "acildi", hesap: j.hesap } : x)));
+          toast?.("Hesap açıldı");
+        } catch (e) {
+          toast?.(e.message);
+        } finally {
+          setAcan("");
+        }
+      },
+    });
+  const kopya = async (t, ad) => {
+    try {
+      await navigator.clipboard.writeText(t);
+      toast?.(`${ad} kopyalandı`);
+    } catch {
+      toast?.(t);
+    }
+  };
+  const girisMetni = (b) => `Velora hesabın açıldı.\nAdres: ${location.origin}/login\nKullanıcı adı: ${b.hesap.kullanici}\nŞifre: ${b.hesap.sifre}\nGirdikten sonra istersen "Şifremi unuttum" ile kendi şifreni belirleyebilirsin.`;
   const sil = (b) =>
     ask({
       title: `${b.ad} silinsin mi?`,
@@ -199,12 +235,24 @@ function Basvurular({ org, list, setList }) {
               <Bilgi ad="Telefon">{telGoster(b.tel)}</Bilgi>
               <Bilgi ad="E-posta">{b.mail}</Bilgi>
               <Bilgi ad="Geldiği yer">{[b.kaynak, b.cihaz].filter(Boolean).join(" · ")}</Bilgi>
+              {b.hesap && (
+                <>
+                  <Bilgi ad="Kullanıcı adı">{b.hesap.kullanici}</Bilgi>
+                  <Bilgi ad="Şifre">{b.hesap.sifre}</Bilgi>
+                </>
+              )}
               <div className="flex flex-wrap gap-2 pt-1">
-                <Dugme href={`tel:${b.tel}`} main>
-                  Ara
-                </Dugme>
+                {b.hesap ? (
+                  <Dugme main onClick={() => kopya(girisMetni(b), "Giriş bilgileri")}>
+                    Giriş bilgilerini kopyala
+                  </Dugme>
+                ) : b.rol === "Kulüp" ? (
+                  <Dugme main onClick={() => !acan && hesapAc(b)}>
+                    {acan === b.id ? "Açılıyor…" : "Hesabı aç"}
+                  </Dugme>
+                ) : null}
+                <Dugme href={`tel:${b.tel}`}>Ara</Dugme>
                 <Dugme href={`mailto:${b.mail}`}>Mail</Dugme>
-                <Dugme href="/staff">Kişilere ekle</Dugme>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 {DURUM.map(([k, l]) => (
@@ -403,7 +451,7 @@ export function AdminRow({ org }) {
     <Row
       title="Admin"
       href="/settings/admin"
-      right={n ? <span className="rounded-full bg-acc px-2 py-0.5 text-[0.6875rem] font-bold text-[#111]">{n} yeni</span> : null}
+      right={n ? <span className="rounded-full bg-acc px-2 py-0.5 text-[0.6875rem] font-bold text-[#111]">{tr("{n} yeni", { n })}</span> : null}
     />
   );
 }

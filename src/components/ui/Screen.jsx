@@ -26,7 +26,7 @@ export function Screen({ open, onClose, title, children, voice, full = false }) 
       data-voice={voice ? "" : undefined}
       data-screen=""
       inert={!open}
-      className={`fixed inset-0 z-50 flex flex-col bg-bg ${full ? "" : "pt-[env(safe-area-inset-top)]"} transition-transform duration-300 ease-out ${
+      className={`screen-panel fixed inset-0 z-50 flex flex-col bg-bg ${full ? "" : "pt-[env(safe-area-inset-top)]"} transition-transform duration-300 ease-out ${
         open ? "translate-y-0" : "pointer-events-none -translate-y-full"
       }`}
     >

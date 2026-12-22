@@ -4,18 +4,19 @@ import { byStart } from "@/lib/utils/format";
 // Ana sayfa özeti ve Planlar sayfası için kayıtları günlere göre seçer / gruplar.
 
 const D = (s) => new Date(`${s}T00:00`);
-export const weekdayShort = (s) => D(s).toLocaleDateString("tr-TR", { weekday: "short" });
-export const weekdayLong = (s) => D(s).toLocaleDateString("tr-TR", { weekday: "long" });
-export const dayMonth = (s) => D(s).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
-export const monthYear = (s) => D(s).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+// loc: ekranda seçili dil (lib/i18n locale()); verilmezse Türkçe (asistan ve ses Türkçe kalır)
+export const weekdayShort = (s, loc = "tr-TR") => D(s).toLocaleDateString(loc, { weekday: "short" });
+export const weekdayLong = (s, loc = "tr-TR") => D(s).toLocaleDateString(loc, { weekday: "long" });
+export const dayMonth = (s, loc = "tr-TR") => D(s).toLocaleDateString(loc, { day: "numeric", month: "long" });
+export const monthYear = (s, loc = "tr-TR") => D(s).toLocaleDateString(loc, { month: "long", year: "numeric" });
 
-// "Bugün", "Yarın", "Cuma" (bu hafta içindeyse) ya da "3 Ekim"
-export function dayLabel(s, today) {
-  if (s === today) return "Bugün";
-  if (s === addDate(today, 1)) return "Yarın";
+// "Bugün", "Yarın", "Cuma" (bu hafta içindeyse) ya da "3 Ekim". t, loc: ekranda seçili dil
+export function dayLabel(s, today, t = (x) => x, loc = "tr-TR") {
+  if (s === today) return t("Bugün");
+  if (s === addDate(today, 1)) return t("Yarın");
   const n = Math.round((D(s) - D(today)) / 864e5);
-  if (n > 1 && n < 7) return weekdayLong(s);
-  return dayMonth(s);
+  if (n > 1 && n < 7) return weekdayLong(s, loc);
+  return dayMonth(s, loc);
 }
 
 // Bugünden o güne kaç gün var (geçmişse eksi)
@@ -25,16 +26,18 @@ export const onDay = (p, d) => !!p?.date && p.date <= d && (p.endDate || p.date)
 export const timeOn = (p, d) => (p?.date === d ? p.time || "" : "");
 export const daysBetween = (from, to) => Math.round((D(to) - D(from)) / 864e5);
 // "Bugün", "Yarın", "4 gün kaldı", "3 gün önce"
-export function leftLabel(day, today) {
+const fillTr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
+// t: ekranda seçili dil (lib/i18n t); verilmezse Türkçe
+export function leftLabel(day, today, t = fillTr) {
   const n = daysBetween(today, day);
-  if (n === 0) return "Bugün";
-  if (n === 1) return "Yarın";
-  return n > 0 ? `${n} gün kaldı` : `${-n} gün önce`;
+  if (n === 0) return t("Bugün");
+  if (n === 1) return t("Yarın");
+  return n > 0 ? t("{n} gün kaldı", { n }) : t("{n} gün önce", { n: -n });
 }
 // Çok günlü, süren plan: "Son gün" ya da "2 gün daha"
-export function remainLabel(p, today) {
+export function remainLabel(p, today, t = fillTr) {
   const n = daysBetween(today, p.endDate || p.date);
-  return n <= 0 ? "Son gün" : `${n} gün daha`;
+  return n <= 0 ? t("Son gün") : t("{n} gün daha", { n });
 }
 
 // Görev son tarihi: "3 gün gecikti" (late) ya da "Bugün", "Yarın", "4 gün kaldı"

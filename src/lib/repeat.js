@@ -77,9 +77,11 @@ function repeatOnly(items, text, today) {
 }
 
 // "Her hafta · 26 Aralık'a kadar"
-export function repeatLabel(until) {
-  if (!until) return "Her hafta";
+// t, loc: ekranda seçili dil (lib/i18n); verilmezse Türkçe
+export function repeatLabel(until, t, loc) {
+  if (!until) return t ? t("Her hafta") : "Her hafta";
   const d = D(until);
+  if (t && loc && loc !== "tr-TR") return `${t("Her hafta")} · ${t("{d} tarihine kadar", { d: d.toLocaleDateString(loc, { day: "numeric", month: "long" }) })}`;
   const ek = d.getMonth() === 8 || d.getMonth() === 9 ? "e" : "a"; // Eylül'e, Ekim'e; diğerleri 'a
   return `Her hafta · ${d.toLocaleDateString("tr-TR", { day: "numeric", month: "long" })}'${ek} kadar`;
 }

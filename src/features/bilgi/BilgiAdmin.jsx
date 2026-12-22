@@ -5,16 +5,21 @@ import { PdfViewer } from "@/components/ui/PdfViewer";
 import { isLive, syncClock } from "@/lib/serverClock";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { bilgiOrg } from "@/lib/kinds";
+import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { Button } from "@/components/ui/Button";
+import { useWeather } from "@/features/weather/useWeather";
+import { nowOf, windName } from "@/features/weather/weather";
+import { BackLink } from "@/components/ui/BackLink";
 import { RecPick } from "@/features/raceMedia/RecPick";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { chooseDur, raceStart, useTimerRun, writeTimer } from "@/features/training/Countdown";
 import { mmss } from "@/lib/raceScore";
 import { Sheet } from "@/components/ui/Sheet";
-import { LIVE_MS, PEN, PK_NAMES, PK_TYPES, SEEN_WAIT, SES_MAX_SEC, SHOW, SHOW_DEF, buildCourse, deliveryOf, isFor, fmtPt, KAPAN_UYARI, kanalLeft, kareSpans, markKeys, membersOf, parsePt } from "@/lib/bilgi";
+import { LIVE_MS, PEN, PK_NAMES, PK_TYPES, SEEN_WAIT, SES_MAX_SEC, SHOW, SHOW_DEF, buildCourse, deliveryOf, isFor, fmtPt, KAPAN_UYARI, kanalLeft, kanalStale, kareSpans, markKeys, membersOf, parsePt } from "@/lib/bilgi";
 import { Switch } from "@/features/settings/ui";
 import { MsgList } from "./BilgiMesaj";
 import {
@@ -23,6 +28,7 @@ import {
   arsivKanal,
   deleteKanal,
   noteStart,
+  unnoteStart,
   ensureKanal,
   linkUrl,
   loadLog,
@@ -65,11 +71,16 @@ import { agendaView } from "@/lib/raceProgram";
 import { addResults, importToast } from "@/features/athletes/resultsImport";
 import { loadRace } from "@/features/athletes/races";
 import { loadAthletes } from "@/features/athletes/data";
-import { YonetWx } from "./YonetWx";
-import { racePlace } from "@/features/athletes/raceWeather";
-import { getPlace } from "@/features/weather/weather";
+import { HavaKutu } from "@/features/weather/HavaKutu";
+import { RegionMap } from "@/features/weather/RegionMap";
+import { usePlace } from "@/features/weather/useWeather";
+import { pointName, setPlace } from "@/features/weather/weather";
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase/clientApp";
+import { todayStr } from "@/lib/utils/format";
 import { hasCamera } from "@/lib/nativeIos";
 import "./bilgi.css";
+import { t as tr } from "@/lib/i18n";
 
 // Bilgi ekranı yönetimi (yalnız ana hesap): mesaj (ekranda görünür ve sesli okunur), bas-konuş, start sayacı (ortak sayaç), parkur.
 // Bütün sporcular için tek ekran (Seyhun 2026-11-15 "genel yönetimden yönetilebiliyor olsun"; antrenmanda da yarışta da).
@@ -89,15 +100,15 @@ function Seg({ value, items, onPick }) {
 // Son gönderinin bu satırdaki durumu: … gidiyor, ✓ iletildi, ✓✓ gördü, görmedi / ulaşmadı
 function rowSt(last, m, now) {
   if (!last || (last.to && !isFor(last.to.dev, m.id))) return null;
-  if (last.ok === false) return { k: "bad", t: "Ulaşmadı" };
-  if (last.ok == null) return { k: "wait", t: "Gidiyor…" };
+  if (last.ok === false) return { k: "bad", t: tr("Ulaşmadı") };
+  if (last.ok == null) return { k: "wait", t: tr("Gidiyor…") };
   if (m.seen === last.id) return { k: "seen", t: `✓✓ ${hhmm(last.at)}` };
-  return now - last.at > SEEN_WAIT ? { k: "bad", t: "Görmedi" } : { k: "ok", t: `✓ ${hhmm(last.at)}` };
+  return now - last.at > SEEN_WAIT ? { k: "bad", t: tr("Görmedi") } : { k: "ok", t: `✓ ${hhmm(last.at)}` };
 }
 function allSt(d, last) {
   if (!d) return null;
-  if (d.state === "wait") return { k: "wait", t: "Gidiyor…" };
-  if (d.state === "fail") return { k: "bad", t: "Ulaşmadı" };
+  if (d.state === "wait") return { k: "wait", t: tr("Gidiyor…") };
+  if (d.state === "fail") return { k: "bad", t: tr("Ulaşmadı") };
   if (d.state === "seen") return { k: "seen", t: `✓✓ ${d.of > 1 ? `${d.seen}/${d.of}` : hhmm(last.at)}` };
   if (d.state === "part") return { k: "bad", t: `${d.seen}/${d.of} gördü` };
   return { k: "ok", t: `✓ ${hhmm(last.at)}` };
@@ -113,21 +124,21 @@ function SentList({ rows }) {
   if (!rows?.length) return null;
   return (
     <section>
-      <h2 className="bzy-h">Gönderilenler</h2>
+      <h2 className="bzy-h">{tr("Gönderilenler")}</h2>
       <div className="bzy-list">
         {rows.map((r, i) => (
           <div key={r.id} className="bzy-li">
             <time className="num">{i === 0 || dayName(rows[i - 1].at) !== dayName(r.at) ? `${dayName(r.at)} ${hhmm(r.at)}` : hhmm(r.at)}</time>
             <div className="min-w-0 flex-1">
               <b>
-                {r.kind === "gelen" ? `${r.from || "Sporcu"} · Gelen ses · ${r.dur || 0} sn` : r.to ? `${r.to} · ` : ""}
-                {r.kind === "gelen" ? "" : r.kind === "ses" ? (r.yazi ? `“${r.yazi}”` : `Ses · ${r.dur || 0} sn`) : r.text}
+                {r.kind === "gelen" ? tr("{n} · Gelen ses · {m} sn", { n: r.from || tr("Sporcu"), m: r.dur || 0 }) : r.to ? `${r.to} · ` : ""}
+                {r.kind === "gelen" ? "" : r.kind === "ses" ? (r.yazi ? `“${r.yazi}”` : tr("Ses · {n} sn", { n: r.dur || 0 })) : r.text}
               </b>
               {(r.label || r.state) && <span>{[r.label, r.state].filter(Boolean).join(" · ")}</span>}
             </div>
             {r.st && (
               <span className={`bzy-st${r.st === "seen" ? " seen" : r.st === "sent" ? "" : " bad"}`}>
-                {r.st === "seen" ? `Görüldü${r.of > 1 ? ` ${r.seen}/${r.of}` : ""}` : r.st === "part" ? `${r.seen}/${r.of}` : r.st === "sent" ? "İletildi" : "Ulaşmadı"}
+                {r.st === "seen" ? `${tr("Görüldü")}${r.of > 1 ? ` ${r.seen}/${r.of}` : ""}` : r.st === "part" ? `${r.seen}/${r.of}` : r.st === "sent" ? tr("İletildi") : tr("Ulaşmadı")}
               </span>
             )}
           </div>
@@ -160,7 +171,7 @@ function CompassList({ rows }) {
   if (!list.length) return null;
   return (
     <section>
-      <h2 className="bzy-h">Pusula kayıtları</h2>
+      <h2 className="bzy-h">{tr("Pusula kayıtları")}</h2>
       <div className="bzy-list">
         {list.map((r) => (
           <div key={`${r.uid}${r.at}`} className="bzy-li">
@@ -192,7 +203,7 @@ function Tekneler({ boats: all, ch, now }) {
   return (
     <section>
       <h2 className="bzy-h">
-        Tekneler <span>{live} açık</span>
+        {tr("Tekneler")} <span>{live} açık</span>
       </h2>
       <div className="bzy-list">
         {list.map((b) => {
@@ -204,7 +215,7 @@ function Tekneler({ boats: all, ch, now }) {
                 <b>{b.name || "—"}</b>
               </div>
               <span className="num shrink-0 text-[0.8125rem] text-mut">
-                {old ? "Offline" : `${ago(b.t, now)}${b.spd != null ? ` · ${String(b.spd).replace(".", ",")} kn` : ""}${b.lat == null ? " · konum yok" : ""}`}
+                {old ? tr("Offline") : `${ago(b.t, now)}${b.spd != null ? ` · ${String(b.spd).replace(".", ",")} kn` : ""}${b.lat == null ? tr(" · konum yok") : ""}`}
               </span>
             </div>
           );
@@ -220,30 +231,69 @@ function Tekneler({ boats: all, ch, now }) {
 // Süre kutusu (Seyhun 2026-11-28 örnek "Yönet yeni düzen 2" "Yap": çok sık kullanılır, büyük): solda büyük süre, sağda büyük BAŞLAT
 // (işlerken DURDUR), altında 1–5 dk tek dokunuşla. Geri sayımda 5·4·1·0, start sonrası start saati.
 const DURS = [60, 120, 180, 240, 300];
+function LiveChip({ on, of }) {
+  const { w } = useWeather();
+  const n = nowOf(w);
+  return (
+    <div className="bzy-live" aria-label={tr("Durum")}>
+      <span className="num">{of ? tr("{a}/{b} bağlı", { a: on, b: of }) : tr("Tekne yok")}</span>
+      {n?.wind != null && (
+        <>
+          <i>·</i>
+          <span className="num">
+            {Math.round(n.wind)} kn {n.dir != null ? windName(n.dir)[0] : ""}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
 function PanelClock({ org, mini = false }) {
-  const { t, now, running, rem, up } = useTimerRun();
+  const { t, now, running, rem, up, pre } = useTimerRun();
   const time = up ? `+${mmss(Math.max(0, Math.floor((now - t.end) / 1000)))}` : mmss(Math.max(0, running ? rem : (t.left ?? t.dur)));
-  const stop = () => writeTimer({ dur: t.dur, end: null, left: null, zero: up ? t.end : t.zero, own: "", where: "" });
-  const go = () => raceStart({ onStart: (end) => noteStart(org, end) }, "start", "Bilgi ekranı", "/bilgi/yonet");
+  const stop = () => {
+    writeTimer({ dur: t.dur, end: null, left: null, zero: up ? t.end : t.zero, own: "", where: "" });
+    if (pre) unnoteStart(org, t.end);
+  };
+  // 3-2-1 (Seyhun 2026-12-22 "Firebase yüzünden sporcuya geç gidiyor"): süre hemen gönderilir, 3 sn sonra herkeste birlikte akar; arada İptal
+  const go = () => raceStart({ onStart: (end) => noteStart(org, end) }, "start", "Bilgi ekranı", "/bilgi/yonet", 3000);
   const flag = rem > 240 ? "5" : rem > 60 ? "4" : "1";
   const left = up || !running ? 0 : Math.max(0, Math.min(100, (rem / (t.dur || 1)) * 100));
+  // 3-2-1 ekranın ortasında büyük (Seyhun 2026-12-22 "ortalayarak yapalım"), altında Vazgeç
+  const say =
+    pre > 0 && typeof document !== "undefined"
+      ? createPortal(
+          <div className="bzk-321" role="status" aria-live="assertive">
+            <b className="num" key={pre}>
+              {pre}
+            </b>
+            <button type="button" onClick={stop} data-press>
+              {tr("Vazgeç")}
+            </button>
+          </div>,
+          document.body,
+        )
+      : null;
   if (mini)
     return (
-      <button type="button" className="bzk-mclk" data-run={running ? "1" : undefined} onClick={running ? stop : go} data-press>
-        <b className="num">{running && !up ? `−${time}` : time}</b>
-        <small>{running ? "Durdur" : "Başlat"}</small>
-      </button>
+      <>
+        <button type="button" className="bzk-mclk" data-run={running ? "1" : undefined} data-pre={pre ? "1" : undefined} onClick={running ? stop : go} data-press>
+          <b className="num">{running && !up ? `−${time}` : time}</b>
+          <small>{pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}</small>
+        </button>
+        {say}
+      </>
     );
   return (
-    <div className="bzk-clk" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} style={{ "--p": `${left}%` }}>
+    <div className="bzk-clk" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined} style={{ "--p": `${pre ? 100 : left}%`, "--pn": (pre ? 100 : left) / 100 }}>
       <div className="bzk-clt">
         <b className="num">{running && !up ? `−${time}` : time}</b>
         <button type="button" className="bzk-go" data-stop={running ? "1" : undefined} onClick={running ? stop : go} data-press>
-          {running ? "Durdur" : "Başlat"}
+          {pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}
         </button>
       </div>
       {!running ? (
-        <div className="bzk-durs" role="group" aria-label="Süre (dakika)">
+        <div className="bzk-durs" role="group" aria-label={tr("Süre (dakika)")}>
           {DURS.map((d) => (
             <button key={d} type="button" aria-pressed={t.dur === d} onClick={() => chooseDur(d)} data-press>
               {d / 60}
@@ -261,6 +311,7 @@ function PanelClock({ org, mini = false }) {
           ))}
         </span>
       ) : null}
+      {say}
     </div>
   );
 }
@@ -359,18 +410,18 @@ function PtWays({ label, pt, onSave, onPick, primary }) {
   return (
     <div className="bzy-pkways">
       <button type="button" className={primary ? "on" : ""} onClick={async () => save(await here())} data-press>
-        Konumum
+        {tr("Konumum")}
       </button>
       <button type="button" onClick={() => onPick(label, pt, save)} data-press>
-        Haritada yerleştir
+        {tr("Haritada yerleştir")}
       </button>
       <button type="button" aria-expanded={typing} onClick={() => (setV(fmtPt(pt)), setTyping((x) => !x))} data-press>
-        Koordinat yaz
+        {tr("Koordinat yaz")}
       </button>
       {typing && (
         <div className="bzy-pkin">
           <input className="bzy-in num" value={v} inputMode="decimal" placeholder="39.07120, 26.88400" onChange={(e) => setV(e.target.value)} aria-label={`${label} koordinatı`} />
-          <Button onClick={() => save(parsePt(v))}>Kaydet</Button>
+          <Button onClick={() => save(parsePt(v))}>{tr("Kaydet")}</Button>
         </div>
       )}
     </div>
@@ -394,9 +445,9 @@ function ParkurEdit({ org, pk, step, setStep, onPick, onDone, extra }) {
   const any = !!(pk && (pk.komite || pk.wind != null || Object.values(pk.marks || {}).some(Boolean)));
   const wipe = () =>
     ask({
-      title: "Parkur silinsin mi?",
-      text: "Hakem botu, rüzgâr ve bütün şamandıra konumları silinir; ekranlarda parkur kaybolur. Yeniden baştan kurabilirsin.",
-      yes: "Parkuru sil",
+      title: tr("Parkur silinsin mi?"),
+      text: tr("Hakem botu, rüzgâr ve bütün şamandıra konumları silinir; ekranlarda parkur kaybolur. Yeniden baştan kurabilirsin."),
+      yes: tr("Parkuru sil"),
       run: () =>
         saveBilgi(org, { parkur: null }).then(
           () => (toast("Parkur silindi"), setStep(0)),
@@ -410,18 +461,18 @@ function ParkurEdit({ org, pk, step, setStep, onPick, onDone, extra }) {
   const last = step === PK_STEPS.length - 1;
   return (
     <div className="bzy-pk">
-      <div className="bzy-pksteps" role="tablist" aria-label="Parkur adımları">
+      <div className="bzy-pksteps" role="tablist" aria-label={tr("Parkur adımları")}>
         {PK_STEPS.map((n, i) => (
-          <button key={n} type="button" role="tab" aria-selected={i === step} aria-label={`${i + 1}. ${n}`} data-st={i < step ? "done" : i === step ? "cur" : ""} onClick={() => setStep(i)} />
+          <button key={n} type="button" role="tab" aria-selected={i === step} aria-label={`${i + 1}. ${tr(n)}`} data-st={i < step ? "done" : i === step ? "cur" : ""} onClick={() => setStep(i)} />
         ))}
       </div>
       <p className="bzy-pksn">
-        {step + 1} / {PK_STEPS.length} · {PK_STEPS[step]}
+        {step + 1} / {PK_STEPS.length} · {tr(PK_STEPS[step])}
       </p>
       {step === 0 && (
         <>
-          <h3 className="bzy-pkq">Rüzgâr nereden esiyor?</h3>
-          <BigNum label="Rüzgâr" unit="°" step={5} value={p.wind} onSave={(v) => put({ wind: v })} />
+          <h3 className="bzy-pkq">{tr("Rüzgâr nereden esiyor?")}</h3>
+          <BigNum label={tr("Rüzgâr")} unit="°" step={5} value={p.wind} onSave={(v) => put({ wind: v })} />
           <div className="bzy-pkch">
             {WIND_CH.map(([d, n]) => (
               <button key={d} type="button" aria-pressed={p.wind === d} onClick={() => put({ wind: d })} data-press>
@@ -433,8 +484,8 @@ function ParkurEdit({ org, pk, step, setStep, onPick, onDone, extra }) {
       )}
       {step === 1 && (
         <>
-          <h3 className="bzy-pkq">Start hattı ne kadar?</h3>
-          <BigNum label="Start hattı" unit="m" step={10} min={20} max={2000} value={p.line} onSave={(v) => put({ line: v })} />
+          <h3 className="bzy-pkq">{tr("Start hattı ne kadar?")}</h3>
+          <BigNum label={tr("Start hattı")} unit="m" step={10} min={20} max={2000} value={p.line} onSave={(v) => put({ line: v })} />
           <div className="bzy-pkch">
             {LINE_CH.map((m) => (
               <button key={m} type="button" aria-pressed={p.line === m} onClick={() => put({ line: m })} data-press>
@@ -446,27 +497,27 @@ function ParkurEdit({ org, pk, step, setStep, onPick, onDone, extra }) {
       )}
       {step === 2 && (
         <>
-          <h3 className="bzy-pkq">Hakem botu nerede?</h3>
-          <PtWays label="Hakem botu" pt={p.komite} primary onSave={(q) => put({ komite: q })} onPick={onPick} />
+          <h3 className="bzy-pkq">{tr("Hakem botu nerede?")}</h3>
+          <PtWays label={tr("Hakem botu")} pt={p.komite} primary onSave={(q) => put({ komite: q })} onPick={onPick} />
           <div className="bzy-pkval">
-            <span>Şu an</span>
+            <span>{tr("Şu an")}</span>
             <b className="num">{p.komite ? fmtPt(p.komite) : "—"}</b>
           </div>
         </>
       )}
       {step === 3 && (
         <>
-          <h3 className="bzy-pkq">Pin</h3>
+          <h3 className="bzy-pkq">{tr("Pin")}</h3>
           <div className="bzy-pkval">
-            <span>{p.marks?.pin ? "Elle" : "Otomatik"}</span>
+            <span>{p.marks?.pin ? tr("Elle") : tr("Otomatik")}</span>
             <b className="num" data-auto={p.marks?.pin ? undefined : "1"}>
-              {pin ? fmtPt(pin) : "Önce rüzgâr ve hakem botu"}
+              {pin ? fmtPt(pin) : tr("Önce rüzgâr ve hakem botu")}
             </b>
           </div>
           <PtWays label="Pin" pt={pin} onSave={(q) => put({ marks: { pin: q } })} onPick={onPick} />
           {p.marks?.pin && (
             <Button variant="secondary" onClick={() => put({ marks: { pin: null } })}>
-              Otomatiğe dön
+              {tr("Otomatiğe dön")}
             </Button>
           )}
         </>
@@ -494,7 +545,7 @@ function ParkurEdit({ org, pk, step, setStep, onPick, onDone, extra }) {
                           <PtWays label={PK_NAMES[k]} pt={q} onSave={(x) => (put({ marks: { [k]: x } }), setMk(""))} onPick={onPick} />
                           {p.marks?.[k] && (
                             <Button variant="secondary" onClick={() => (put({ marks: { [k]: null } }), setMk(""))}>
-                              Otomatiğe dön
+                              {tr("Otomatiğe dön")}
                             </Button>
                           )}
                         </div>
@@ -504,19 +555,19 @@ function ParkurEdit({ org, pk, step, setStep, onPick, onDone, extra }) {
                 })}
             </div>
           ) : (
-            <p className="bzy-pksn">Şamandıralar rüzgâr ve hakem botu girilince yerleşir.</p>
+            <p className="bzy-pksn">{tr("Şamandıralar rüzgâr ve hakem botu girilince yerleşir.")}</p>
           )}
           {extra}
           {(nManual > 0 || any) && (
             <div className="bzy-row bzy-pkact">
               {nManual > 0 && (
                 <Button variant="secondary" onClick={() => put({ marks: null }).then((ok) => ok && toast("Şamandıralar otomatiğe döndü"))}>
-                  Şamandıraları sıfırla
+                  {tr("Şamandıraları sıfırla")}
                 </Button>
               )}
               {any && (
                 <Button variant="danger" onClick={wipe}>
-                  Parkuru sil
+                  {tr("Parkuru sil")}
                 </Button>
               )}
             </div>
@@ -525,9 +576,9 @@ function ParkurEdit({ org, pk, step, setStep, onPick, onDone, extra }) {
       )}
       <div className="bzy-pknav">
         <Button variant="secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>
-          Geri
+          {tr("Geri")}
         </Button>
-        <Button onClick={() => (last ? onDone() : setStep(step + 1))}>{last ? "Bitti" : "İleri"}</Button>
+        <Button onClick={() => (last ? onDone() : setStep(step + 1))}>{last ? tr("Bitti") : tr("İleri")}</Button>
       </div>
     </div>
   );
@@ -606,20 +657,20 @@ function KanalInfo({ kanal, link, count, onList }) {
     <div className="flex flex-col gap-3 pb-2">
       <p className="bzy-kinfo">
         <i className="bzy-dot" aria-hidden="true" />
-        Açık · {count} kişi{kanal?.at ? ` · ${hhmm(kanal.at)}'den beri` : ""}
+        {tr("Açık · {n} kişi", { n: count })}{kanal?.at ? ` · ${tr("{n}'den beri", { n: hhmm(kanal.at) })}` : ""}
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" disabled={!url} onClick={copy}>
           <Ic n="link" />
-          Link
+          {tr("Link")}
         </Button>
         <Link href="/bilgi" className="btn btn-secondary" data-press>
           <Ic n="ekran" />
-          Ekranı aç
+          {tr("Ekranı aç")}
         </Link>
         <Button variant="secondary" className="col-span-2" onClick={onList}>
           <Ic n="kayit" />
-          Eski kanallar ve izler
+          {tr("Eski kanallar ve izler")}
         </Button>
       </div>
     </div>
@@ -629,11 +680,30 @@ function KanalInfo({ kanal, link, count, onList }) {
 // Sporcu kareleri (Seyhun 2026-11-28 "Hangisine basarsam onunla konuşurum", örnek 2 "Yap"): sayıya göre alttan dolar (kareSpans,
 // 6 sütunlu ızgara), en çok 3 satır görünür, fazlası kaydırılır. Kayıttaki kare kırmızı; basılı tutunca sporcu penceresi.
 const sailNo = (m) => String(m?.sail || "").match(/\d+/)?.[0] || (m?.name || "?").slice(0, 3);
-function Kareler({ list, ceza, hot, cd, stOf, hold, onTap }) {
-  const sp = kareSpans(list.length);
+// all: Yönet C (Seyhun 2026-12-06): ilk kare "Hepsi" (koyu, mikrofonlu); dokununca herkese konuşur
+// now: verilirse kopan (LIVE_MS) kare soluk ve "koptu", bağlıysa hızı (Yönet ikinci tur, Seyhun 2026-12-07); cdLeft: cezada karede 3-2-1
+function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = null, now = 0 }) {
+  const n0 = all ? 1 : 0;
+  const sp = kareSpans(list.length + n0);
   return (
-    <div className="bzk-g" data-c={list.length <= 4 ? "2" : "3"}>
-      {list.map((m, i) => {
+    <div className="bzk-g" data-c={list.length + n0 <= 4 ? "2" : "3"}>
+      {all && (
+        <button
+          type="button"
+          className="bzk-k bzk-all2"
+          style={{ gridColumn: `span ${sp[0]}` }}
+          data-hot={hot?.key === "all" ? hot.st : undefined}
+          aria-label={hot?.key === "all" ? tr("Bitir ve gönder · Hepsi") : tr("Konuş · Hepsi")}
+          onClick={(e) => onTap(e, null)}
+          data-press
+        >
+          <Ic n="mic" />
+          <small>{hot?.key === "all" ? (hot.st === "arm" ? tr("Açılıyor") : tr("Gönder")) : tr("Hepsi")}</small>
+          {all.st ? <i data-k={all.st.k} /> : null}
+        </button>
+      )}
+      {list.map((m, i0) => {
+        const i = i0 + n0;
         const st = stOf?.(m);
         return (
           <button
@@ -643,7 +713,8 @@ function Kareler({ list, ceza, hot, cd, stOf, hold, onTap }) {
             style={{ gridColumn: `span ${sp[i]}` }}
             data-hot={hot?.key === m.id ? hot.st : undefined}
             data-cd={cd === m.id ? "1" : undefined}
-            aria-label={`${m.sail || ""} ${m.name || ""}`.trim() || "Sporcu"}
+            data-off={now && now - (m.t || 0) >= LIVE_MS ? "1" : undefined}
+            aria-label={`${m.sail || ""} ${m.name || ""}`.trim() || tr("Sporcu")}
             onPointerDown={hold ? () => hold.on(m.id) : undefined}
             onPointerUp={hold?.off}
             onPointerLeave={hold?.off}
@@ -653,7 +724,11 @@ function Kareler({ list, ceza, hot, cd, stOf, hold, onTap }) {
             data-press
           >
             <b className="num">{sailNo(m)}</b>
-            <small>{m.name || m.sail || "Sporcu"}</small>
+            <small>
+              <span>{m.name || m.sail || tr("Sporcu")}</span>
+              {now ? now - (m.t || 0) >= LIVE_MS ? <span className="bzk-sp">{tr("koptu")}</span> : m.spd != null ? <span className="bzk-sp num">{(Math.round(m.spd * 10) / 10).toFixed(1).replace(".", ",")}</span> : null : null}
+            </small>
+            {cd === m.id && cdLeft ? <span className="bzk-cn num">{cdLeft}</span> : null}
             {st && <i data-k={st.k} aria-label={st.t} />}
             {ceza[m.id] ? <em data-k={ceza[m.id].k}>{PEN[ceza[m.id].k].short}</em> : null}
           </button>
@@ -671,15 +746,16 @@ function RecBar({ ptt, name, now }) {
       <span>
         {rec ? `● ${name} · ${Math.floor(sec / 60)}:${pad(sec % 60)}${ptt.max - sec <= 10 ? ` · ${ptt.max - sec} sn kaldı` : ""}` : `${name} · mikrofon açılıyor…`}
       </span>
+      {rec && !rec.cancel && <Wave />}
       {rec && (
         <button type="button" onClick={ptt.cancel} data-press>
-          Vazgeç
+          {tr("Vazgeç")}
         </button>
       )}
     </div>
   );
 }
-// Sporcu penceresi (Seyhun 2026-11-25 örnek "Yönet Ceza Uyarısı"): adına basılı tutunca açılır. Ceza: 360° / 720° / FD (faux départ);
+// Sporcu penceresi (Seyhun 2026-11-25 örnek "Yönet Ceza Uyarısı"): adına basılı tutunca açılır. Ceza: 1 / 2 ceza dönüşü, sarı bayrak, erken start;
 // sporcunun ekranında 10 sn tam ekran, sonra şerit; buradan "Cezayı kaldır" ile kalkar. Haritada noktası renkli, adının yanında rozet.
 const sailName = (bt) => [bt?.sail, bt?.name].filter(Boolean).join(" · ");
 // Ceza sayfası (Seyhun 2026-11-28 "Ceza ver bastığımda yine aynı kare formatta sporcular çıkar… 3 saniye geri sayımdan sonra gönderilir…
@@ -700,7 +776,7 @@ function PenPage({ org, members, ceza, ctx, onDone }) {
       try {
         await setCeza(org, cd.id, cd.v);
         if (cd.v || cur?.k) logEv(org, cd.v ? { kind: "ceza", k: cd.v, to: sailName(m), dev: cd.id } : { kind: "ceza-off", k: cur.k, to: sailName(m), dev: cd.id }, ctx);
-        toast(cd.v ? `${sailName(m) || "Sporcu"} · ${PEN[cd.v].name} gönderildi` : "Ceza kaldırıldı");
+        toast(cd.v ? tr("{n} · {m} gönderildi", { n: sailName(m) || tr("Sporcu"), m: PEN[cd.v].name }) : tr("Ceza kaldırıldı"));
         onDone();
       } catch {
         toast("Gönderilemedi, tekrar dene.");
@@ -713,28 +789,18 @@ function PenPage({ org, members, ceza, ctx, onDone }) {
   const cm = cd && members.find((x) => x.id === cd.id);
   return (
     <>
-      <div className="bzk-seg" role="radiogroup" aria-label="Ceza türü">
+      <div className="bzk-seg" role="radiogroup" aria-label={tr("Ceza türü")}>
         {Object.entries(PEN).map(([v, p]) => (
           <button key={v} type="button" role="radio" aria-checked={k === v} data-k={v} disabled={!!cd} onClick={() => setK(v)} data-press>
             {v === "fd" || v === "sb" ? p.name : p.short}
           </button>
         ))}
       </div>
-      {cd ? (
-        <div className="bzk-cd" data-k={cd.v || "off"} aria-live="polite">
-          <b className="num">{left}</b>
-          <span>
-            {cm?.name || cm?.sail || "Sporcu"} · {cd.v ? PEN[cd.v].name : "ceza kaldırılıyor"}
-          </span>
-          <button type="button" onClick={() => setCd(null)} data-press>
-            İptal
-          </button>
-        </div>
-      ) : null}
       <Kareler
         list={members}
         ceza={ceza}
         cd={cd?.id}
+        cdLeft={left}
         onTap={(e, m) => {
           if (cd) return;
           const t = Date.now();
@@ -742,6 +808,12 @@ function PenPage({ org, members, ceza, ctx, onDone }) {
           setCd({ id: m.id, v: ceza[m.id]?.k === k ? "" : k, end: t + 3000 });
         }}
       />
+      {/* Yönet ikinci tur (2026-12-07): sayım karede, altta büyük İptal */}
+      {cd ? (
+        <button type="button" className="bzk-cdx" aria-live="polite" onClick={() => setCd(null)} data-press>
+          {tr("İptal")} · {cm?.name || cm?.sail || tr("Sporcu")} · {cd.v ? PEN[cd.v].name : tr("ceza kaldırılıyor")}
+        </button>
+      ) : null}
     </>
   );
 }
@@ -756,7 +828,7 @@ function SporcuSheet({ org, id, boat, cur, ctx, onClose, onVideo, onNot }) {
     try {
       await setCeza(org, id, v);
       if (v || cur?.k) logEv(org, v ? { kind: "ceza", k: v, to: sailName(boat), dev: id } : { kind: "ceza-off", k: cur.k, to: sailName(boat), dev: id }, ctx);
-      toast(v ? `${PEN[v].name} gönderildi` : "Ceza kaldırıldı");
+      toast(v ? tr("{n} gönderildi", { n: PEN[v].name }) : tr("Ceza kaldırıldı"));
       setPick("");
       onClose();
     } catch {
@@ -766,29 +838,29 @@ function SporcuSheet({ org, id, boat, cur, ctx, onClose, onVideo, onNot }) {
   };
   return (
     <Sheet open={!!id} onClose={() => (setPick(""), onClose())} title={name}>
-      <div className="bzy-pens" role="radiogroup" aria-label="Ceza">
+      <div className="bzy-pens" role="radiogroup" aria-label={tr("Ceza")}>
         {Object.entries(PEN).map(([v, p]) => (
           <button key={v} type="button" role="radio" aria-checked={k === v} data-k={v} onClick={() => setPick(v)} data-press>
             <b>{p.name}</b>
-            <small>{p.deg}</small>
+            {p.deg ? <small>{p.deg}</small> : null}
           </button>
         ))}
       </div>
       <div className="mt-3 grid gap-2">
         <div className="grid grid-cols-2 gap-2">
           <RecPick onFile={onVideo(boat)} className="btn btn-secondary w-full" aria-label={`${name}: video çek`}>
-            ● Video
+            {tr("● Video")}
           </RecPick>
           <Button variant="secondary" full onClick={() => onNot(id)}>
-            Sesli not
+            {tr("Sesli not")}
           </Button>
         </div>
         <Button variant="primary" full disabled={busy || !k || k === cur?.k} onClick={() => run(k)}>
-          {cur && k !== cur.k ? "Cezayı değiştir" : "Cezayı gönder"}
+          {cur && k !== cur.k ? tr("Cezayı değiştir") : tr("Cezayı gönder")}
         </Button>
         {cur && (
           <Button variant="danger" full disabled={busy} onClick={() => run("")}>
-            Cezayı kaldır
+            {tr("Cezayı kaldır")}
           </Button>
         )}
       </div>
@@ -798,14 +870,14 @@ function SporcuSheet({ org, id, boat, cur, ctx, onClose, onVideo, onNot }) {
 
 // Kanal satırının sağındaki durum: konuşurken ne olduğu, sonra son gidenin durumu (birkaç saniye)
 function talkSt(ptt, last, d, now, to) {
-  const name = last?.to?.name || "Hepsi";
-  if (ptt.rec) return ["rec", `${to?.name || "Hepsi"} · bitirmek için dokun`];
-  if (ptt.arm) return ["", "Mikrofon açılıyor…"];
+  const name = last?.to?.name || tr("Hepsi");
+  if (ptt.rec) return ["rec", tr("{n} · bitirmek için dokun", { n: to?.name || tr("Hepsi") })];
+  if (ptt.arm) return ["", tr("Mikrofon açılıyor…")];
   if (!last || !d || now - last.at > 8000) return null;
   if (d.state === "wait") return ["", `${name} · gidiyor…`];
   if (d.state === "seen") return ["ok", `✓✓ ${name} gördü`];
   if (d.state === "sent") return ["", `✓ ${name} · iletildi`];
-  return ["bad", d.state === "part" ? `${d.seen}/${d.of} gördü` : "Ulaşmadı"];
+  return ["bad", d.state === "part" ? tr("{n}/{m} gördü", { n: d.seen, m: d.of }) : tr("Ulaşmadı")];
 }
 
 // Son gönderilenin durumu: İletildi (sunucu onayı, tik çizilerek) → Görüldü (ekran gösterdi/çaldı) → 15 sn'de görmeyen Ulaşmadı + Tekrar
@@ -831,7 +903,7 @@ function LastSent({ last, boats, ch, now, onAgain, onDrop }) {
           <svg viewBox="0 0 24 24" className="bzy-ck">
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
-          İletildi
+          {tr("İletildi")}
         </span>
       ) : d.state === "seen" ? (
         <span className="bzy-st seen" key="seen">
@@ -839,16 +911,16 @@ function LastSent({ last, boats, ch, now, onAgain, onDrop }) {
             <path d="M2 12.5l4.5 4.5L16 7.5" />
             <path d="M8 12.5l4.5 4.5L22 7.5" />
           </svg>
-          Görüldü{d.of > 1 ? ` ${d.seen}/${d.of}` : ""}
+          {tr("Görüldü")}{d.of > 1 ? ` ${d.seen}/${d.of}` : ""}
         </span>
       ) : (
         <>
           <span className="bzy-st bad">{d.state === "part" ? `${d.seen}/${d.of} · ${d.missing.join(", ")} görmedi` : "Ulaşmadı"}</span>
           <button type="button" className="bzy-again" onClick={onAgain} data-press>
-            Gönder
+            {tr("Gönder")}
           </button>
-          <button type="button" className="bzy-drop" onClick={onDrop} aria-label="İptal" data-press>
-            İptal
+          <button type="button" className="bzy-drop" onClick={onDrop} aria-label={tr("İptal")} data-press>
+            {tr("İptal")}
           </button>
         </>
       )}
@@ -931,7 +1003,7 @@ function useGelenPlay(org, ctx, onLog) {
       a.onerror = () => showOnly(`${who} sesli mesaj gönderdi ama bu cihazda çalınamadı.`);
       a.src = `data:${g.type || "audio/mp4"};base64,${g.data}`;
       a.play().catch((e) => {
-        if (a.onerror) showOnly(e?.name === "NotAllowedError" ? `${who} sesli mesaj gönderdi; ses için ekrana bir kez dokun.` : `${who} sesli mesaj gönderdi ama çalınamadı.`);
+        if (a.onerror) showOnly(e?.name === "NotAllowedError" ? tr("{n} sesli mesaj gönderdi; ses için ekrana bir kez dokun.", { n: who }) : tr("{n} sesli mesaj gönderdi ama çalınamadı.", { n: who }));
       });
       logGelen(org, g, ctx).then(onLog);
     };
@@ -993,18 +1065,21 @@ export function BilgiAdmin() {
   const endPick = () => (setPick(null), setSheet("parkur"));
   const ask = useConfirm();
   // Canlı'nın Sonuçlar, Gruplar, Program'ı (Seyhun 2026-11-19 örnek onaylandı): o günün yarışı; pencere açıkken 20 sn, kapalıyken 2 dk'da bir
-  const yaris = useCanliRace(club && !!org, ["sonuc", "grup", "prog"].includes(sheet) ? 20e3 : 120e3);
+  // Yarış araçları (Sonuçlar, Gruplar, Program) yalnız Seyhun'da; diğer antrenörlerin Yönet'i yalnız antrenman (Seyhun 2026-12-07)
+  // Antrenmanı yönet yarıştan ayrı (Seyhun 2026-12-07 "antrenman yönette yarışlarla bağlantı kalmasın, ayrı bir uygulama"): yarış
+  // seçilmez, yarış araçları yok; yarış Yarış Yönet'te (/yaris). Kapalı kanca: yaris.data hep boş.
+  const yaris = useCanliRace(false, 120e3, "");
   const [resMsg, setResMsg] = useState("");
   const addRes = (file) => {
-    setResMsg("Okunuyor…");
+    setResMsg(tr("Okunuyor…"));
     (async () => {
       const race = await loadRace(org, yaris.id);
-      if (!race) return setResMsg("Yarış bulunamadı");
+      if (!race) return setResMsg(tr("Yarış bulunamadı"));
       const { athletes } = await loadAthletes();
       const { got } = await addResults({ orgId: org, race, athletes: athletes || [], file });
-      setResMsg(importToast(got) || "Sonuçlar eklendi");
+      setResMsg(importToast(got) || tr("Sonuçlar eklendi"));
       yaris.reload();
-    })().catch((e) => setResMsg(e?.message ? `Okunamadı: ${e.message}` : "Okunamadı. İnterneti kontrol et."));
+    })().catch((e) => setResMsg(e?.message ? tr("Okunamadı: {n}", { n: e.message }) : tr("Okunamadı. İnterneti kontrol et.")));
   };
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -1029,11 +1104,14 @@ export function BilgiAdmin() {
   const [kHide, setKHide] = useState({ u: 0, w: false, c: false });
   const kh = kHide.u === kanal?.until ? kHide : { u: kanal?.until, w: false, c: false };
   const kShut = useRef("");
+  // Gün değişince açık kanal kendiliğinden biter (Seyhun 2026-12-14): dünden açık kalan, "Kapalı" seçilmiş olsa da kapanır
+  const kOld = kanalStale(kanal, now);
   useEffect(() => {
-    if (kLeft == null || kLeft > 0 || !kanal?.id || kShut.current === `${kanal.id}:${kanal.until}`) return;
+    if (!kOld && (kLeft == null || kLeft > 0)) return;
+    if (!kanal?.id || kShut.current === `${kanal.id}:${kanal.until}`) return;
     kShut.current = `${kanal.id}:${kanal.until}`;
     closeKanal(org, kanal.id).catch(() => {});
-  }, [kLeft, kanal?.id, kanal?.until, org]);
+  }, [kLeft, kOld, kanal?.id, kanal?.until, org]);
   const kUzat = () => kanalUntil(org, (kanal.until || Date.now()) + 3600e3).catch(() => {});
   const ch = kanal?.open ? kanal.id : "";
   const ctx = { label: b?.label || "", state: b?.state || "", course: b?.course || "", ch, by: profile?.name || "" };
@@ -1064,6 +1142,7 @@ export function BilgiAdmin() {
   const [antK, setAntK] = useState(null); // kapanınca kaydetme özeti için kapanan kanal
   const [antUsed, setAntUsed] = useState(false);
   // Asistan "antrenmanı kaydet" (isler/antrenmanSes.js): ?kaydet=1 açık kanalı, yoksa son kanalı kaydetme penceresinde açar
+  const [bitirQ, setBitirQ] = useState(() => q.get("bitir") === "1");
   const [kaydetQ, setKaydetQ] = useState(() => q.get("kaydet") === "1" && profile?.role === "owner");
   if (kaydetQ && kanallar && b !== undefined) {
     setKaydetQ(false);
@@ -1087,14 +1166,14 @@ export function BilgiAdmin() {
   };
   const arcK = (k, on = true) =>
     arsivKanal(org, k.id, on).then(
-      () => toast(on ? `"${k.name}" arşive atıldı` : `"${k.name}" arşivden çıktı`, on ? { action: { label: "Geri al", onClick: () => arsivKanal(org, k.id, false).catch(() => {}) } } : {}),
+      () => toast(on ? tr('"{n}" arşive atıldı', { n: k.name }) : tr('"{n}" arşivden çıktı', { n: k.name }), on ? { action: { label: tr("Geri al"), onClick: () => arsivKanal(org, k.id, false).catch(() => {}) } } : {}),
       () => toast("Olmadı, tekrar dene."),
     );
   const delK = (k) => {
     let undone = false;
     const wasOpen = !!kanal?.open && kanal.id === k.id;
     setHidden((h) => [...h, k.id]);
-    toast(`"${k.name}" silindi`, {
+    toast(tr('"{n}" silindi', { n: k.name }), {
       action: {
         label: "Geri al",
         onClick: () => {
@@ -1209,7 +1288,7 @@ export function BilgiAdmin() {
     toast("Video galeriye ekleniyor…");
     saveYonetVideo(org, kday || dayKey(now), job.file, tags).then(
       (m) => (logEv(org, { kind: "video", tags: tags || [], dur: Math.round(m?.dur || 0) }, ctx), toast(`Video galeride · ${dayLabel(kday || dayKey(now))}`)),
-      (e) => toast(e?.message ? `Video galeriye eklenemedi: ${e.message}` : "Video galeriye eklenemedi. Fotoğraflar'da duruyor."),
+      (e) => toast(e?.message ? tr("Video galeriye eklenemedi: {n}", { n: e.message }) : tr("Video galeriye eklenemedi. Fotoğraflar'da duruyor.")),
     );
   };
   const liveBoats = chBoats.filter((x) => now - (x.t || 0) < LIVE_MS).map((x) => (ceza[x.id] ? { ...x, pen: PEN[ceza[x.id].k].short, penK: ceza[x.id].k } : x));
@@ -1226,7 +1305,7 @@ export function BilgiAdmin() {
   const holdOff = () => clearTimeout(holdT.current.t);
   // Kareye dokun: kayıt başlar (kare kırmızı); bir daha dokun: gider. Kayıt sürerken hangi kareye dokunulursa dokunulsun kayıt biter ve gider.
   const hot = ptt.rec ? { key: ptt.rec.key, st: ptt.rec.cancel ? "cancel" : "rec" } : ptt.arm ? { key: ptt.arm.key, st: "arm" } : null;
-  const hotName = !hot || hot.key === "all" ? "Hepsi" : nm(members.find((m) => m.id === hot.key) || {});
+  const hotName = !hot || hot.key === "all" ? tr("Hepsi") : nm(members.find((m) => m.id === hot.key) || {});
   const talkTo = (e, m) => {
     if (holdT.current.fired) return void (holdT.current.fired = false);
     if (ptt.rec || ptt.arm) return ptt.flip(e, m ? m.id : "all", null);
@@ -1242,18 +1321,16 @@ export function BilgiAdmin() {
     setCeza(org, id, null).then(
       () => (
         logEv(org, { kind: "ceza-off", ...ev, ...(auto ? { auto: true } : {}) }, ctx),
-        toast(`${athTag(bt) || "Sporcu"} · ${PEN[c.k].name} kaldırıldı`, {
+        toast(tr("{n} · {m} kaldırıldı", { n: athTag(bt) || tr("Sporcu"), m: PEN[c.k].name }), {
           action: { label: "Geri al", onClick: () => setCeza(org, id, c.k, true).then(() => logEv(org, { kind: "ceza", ...ev, back: true }, ctx), () => {}) },
         })
       ),
       () => toast("Kaldırılamadı, tekrar dene."),
     );
   };
-  // Ceza bildirimi (Seyhun 2026-11-26 "gösterilsin 5 saniye, geri sayım yapılsın, ceza da kaldırılsın"): haritanın sağ üstünde büyük
-  // kare; 5 sn sayar, sonra ceza kendiliğinden kalkar (Geri al ile geri gelir ve artık kendiliğinden kalkmaz). Dokununca hemen kalkar.
+  // Ceza (Seyhun 2026-11-26): 5 sn sonra ceza kendiliğinden kalkar. Haritadaki büyük ceza karesi kaldırıldı (Seyhun 2026-12-05
+  // "kime ceza verildiğini kırmızı yapıyoruz, ekstra büyük kareye gerek yok"); sporcu karesi/teknesi kırmızı kalır (Geri al ile geri gelir ve artık kendiliğinden kalkmaz).
   // Sporcu ekranı 10 sn'lik tam ekranını yine de bitirir.
-  const penNew = Object.entries(ceza).reduce((a, [id, c]) => (PEN[c?.k] && !c.keep && c.at > (a?.c.at || 0) ? { id, c } : a), null);
-  const penLeft = penNew ? Math.max(0, Math.ceil((penNew.c.at + 5e3 - now) / 1000)) : 0;
   const penGone = useRef(new Set());
   useEffect(() => {
     for (const [id, c] of Object.entries(ceza)) {
@@ -1304,7 +1381,7 @@ export function BilgiAdmin() {
     return () => ro.disconnect();
   });
   const swipe = useRef(0);
-  if (!org) return <main className="p-6 text-mut">Bu sayfa ana hesapta ve antrenörde açılır.</main>;
+  if (!org) return <main className="p-6 text-mut">{tr("Bu sayfa ana hesapta ve antrenörde açılır.")}</main>;
 
   // Harita düzeni (Seyhun 2026-11-22 örnekler "Yönet harita düzeni" + "Yönet alt panel" onaylandı "Yap"): harita bütün ekran. Kanal kapalıyken
   // yalnız Kanal aç kartı. Açıkken üstte yalnız geri; solda araçlar (en altta onaylı Kapat), sağda yakınlaştır/uzaklaştır/sığdır/video;
@@ -1314,25 +1391,25 @@ export function BilgiAdmin() {
   const tools = [
     ...(yaris.data
       ? [
-          ["sonuc", "Sonuçlar"],
-          ["grup", "Gruplar"],
-          ["prog", "Program"],
+          ["sonuc", tr("Sonuçlar")],
+          ["grup", tr("Gruplar")],
+          ["prog", tr("Program")],
         ]
       : []),
-    ...(antOnTop ? [["ant", "Antrenman"]] : []),
-    ["parkur", "Parkur"],
-    ["ekran", "Ekran"],
-    ["hava", "Hava"],
-    ["mesaj", "Mesajlar"],
-    ["rota", "Rotalar"],
-    ["kayit", "Kayıtlar"],
+    ...(antOnTop ? [["ant", tr("Antrenman")]] : []),
+    ["parkur", tr("Parkur")],
+    ["ekran", tr("Ekran")],
+    ["hava", tr("Hava")],
+    ["mesaj", tr("Mesajlar")],
+    ["rota", tr("Rotalar")],
+    ["kayit", tr("Kayıtlar")],
   ];
   const closeAsk = () => {
     let err = false;
     return ask({
-      title: "Gün bitsin mi?",
-      text: "Sporcuların ekranı durur. Rotalar ve kayıtlar saklanır.",
-      yes: "Günü bitir",
+      title: tr("Gün bitsin mi?"),
+      text: tr("Sporcuların ekranı durur. Rotalar ve kayıtlar saklanır."),
+      yes: tr("Günü bitir"),
       run: () => closeKanal(org, kanal.id).catch((e) => ((err = true), Promise.reject(e))),
     }).then((ok) => {
       if (err) return toast("Kapatılamadı");
@@ -1347,6 +1424,11 @@ export function BilgiAdmin() {
     setAntUsed(true);
     setSheet("bitir");
   };
+  // Ana sayfadan Bitir (?bitir=1, Seyhun 2026-12-22): açık gün varsa Bitir penceresi bir kez açılır
+  if (bitirQ && b !== undefined) {
+    setBitirQ(false);
+    if (kanal?.open) queueMicrotask(endDay);
+  }
   const endOnly = () =>
     closeKanal(org, kanal.id).then(
       () => true,
@@ -1365,7 +1447,7 @@ export function BilgiAdmin() {
   };
   const names = [...new Set([antAd, yaris.data?.race?.name?.slice(0, 30), "Antrenman"].filter(Boolean))];
   return (
-    <main className="bzy-app" aria-label="Bilgi ekranı yönetimi" data-open={open && !izK ? "1" : undefined} data-mini={mini ? "1" : undefined}>
+    <main className="bzy-app dz dzp" aria-label={tr("Bilgi ekranı yönetimi")} data-open={open && !izK ? "1" : undefined} data-mini={mini ? "1" : undefined}>
       <TekneMap boats={izK ? iz.boats : liveBoats} tracks={izK ? iz.tracks : null} course={course.has ? course : null} talk={izK ? "" : talk?.dev || ""} full api={mapApi} onPen={izK ? null : unPen} me={!izK} pick={!!pick} />
       {izK && <IzPanel k={izK} iz={iz} onClose={() => setIzK(null)} />}
       {!izK && talk && !liveBoats.some((x) => x.id === talk.dev && Number.isFinite(x.lat)) && (
@@ -1377,9 +1459,9 @@ export function BilgiAdmin() {
       {/* Ekran belgesi gelmeden Günü başlat gösterilmez (gün açıkken bir an görünüp kaybolmasın, Seyhun 2026-11-26) */}
       {!izK && !open && b !== undefined && (
         <>
-          <Link href="/" className="btn btn-round bzy-fab bzy-back" aria-label="Geri" data-press>
+          <BackLink href="/" className="btn btn-round bzy-fab bzy-back" aria-label={tr("Geri")} data-press>
             <Ic n="back" />
-          </Link>
+          </BackLink>
           <div className="bzy-veil" />
           <DayStart key={kanal?.id || "yok"} org={org} kanal={kanal} kanallar={kanallar} names={names} onList={() => setSheet("kanallar")} onIz={(k) => setIzK(k)} hidden={hidden} onDel={delK} onArc={arcK} onLog={setGunK} />
         </>
@@ -1387,54 +1469,38 @@ export function BilgiAdmin() {
       {!izK && open && (
         <>
           <div className="bzy-tb">
-            <Link href="/" className="btn btn-round bzy-fab" aria-label="Geri" data-press>
+            <BackLink href="/" className="btn btn-round bzy-fab" aria-label={tr("Geri")} data-press>
               <Ic n="back" />
-            </Link>
+            </BackLink>
             <button type="button" className="bzy-dayb" onClick={() => setSheet("kanal")} data-press>
               <i className="bzy-dot" aria-hidden="true" />
               <b>{kanal.name}</b>
               <span className="num">
-                {dayLabel(kday)} · {members.length} kişi
+                {kday === dayKey(now) ? "" : `${dayLabel(kday)} · `}
+                {tr("{n} kişi", { n: members.length })}
               </span>
             </button>
-            <button type="button" className="bzy-endb" onClick={endDay} data-press>
-              Bitir
-            </button>
-            <button type="button" className="btn btn-round bzy-fab" aria-label="Araçlar" onClick={() => setSheet("araclar")} data-press>
+            <button type="button" className="btn btn-round bzy-fab" aria-label={tr("Araçlar")} onClick={() => setSheet("araclar")} data-press>
               <Ic n="more" />
             </button>
           </div>
-          {penLeft > 0 && (
-            <button type="button" className="bzy-penc" data-k={penNew.c.k} onClick={() => (penGone.current.add(`${penNew.id}:${penNew.c.at}`), unPen(penNew.id))} aria-label="Cezayı kaldır" data-press>
-              <small>Ceza verildi</small>
-              <b className="pn">{PEN[penNew.c.k].name}</b>
-              <span>{athTag(chBoats.find((x) => x.id === penNew.id)) || "Sporcu"}</span>
-              <em className="num">{penLeft}</em>
-            </button>
-          )}
+          {/* Haritada tek satır durum (Yönet ikinci tur, Seyhun 2026-12-07): kaç tekne bağlı · rüzgâr */}
+          <LiveChip on={members.length} of={chBoats.length} />
           <div className="bzy-rr">
-            <div className="bzy-zm">
-              <button type="button" className="btn btn-icon" aria-label="Yakınlaştır" onClick={() => mapApi.current?.zoom(1)} data-press>
-                <Ic n="plus" />
-              </button>
-              <button type="button" className="btn btn-icon" aria-label="Uzaklaştır" onClick={() => mapApi.current?.zoom(-1)} data-press>
-                <Ic n="minus" />
-              </button>
-            </div>
             <button type="button" className="btn btn-round bzy-fab" aria-label={mini ? "Haritayı küçült" : "Haritayı büyüt"} onClick={() => (setMini((x) => !x), setPg(""))} data-press>
               {mini ? "⤡" : "⤢"}
             </button>
-            <button type="button" className="btn btn-round bzy-fab" aria-label="Tekneleri sığdır" onClick={() => mapApi.current?.fit()} data-press>
+            <button type="button" className="btn btn-round bzy-fab" aria-label={tr("Tekneleri sığdır")} onClick={() => mapApi.current?.fit()} data-press>
               <Ic n="fit" />
             </button>
           </div>
           <div className="bzy-bot" ref={pnl}>
             {(dl0?.state === "fail" || dl0?.state === "part") && <LastSent last={last} boats={boats} ch={ch} now={now} onAgain={again} onDrop={() => (last?.logId && dl0 && markLog(org, last.logId, { st: dl0.state, seen: dl0.seen, of: dl0.of, drop: true }), setLast(null))} />}
-            <section className="bzy-pnl" aria-label="Konuşma ve süre">
+            <section className="bzy-pnl" aria-label={tr("Konuşma ve süre")}>
               <button
                 type="button"
                 className="bzy-grab"
-                aria-label={mini ? "Paneli büyüt" : "Haritayı büyüt"}
+                aria-label={mini ? tr("Paneli büyüt") : tr("Haritayı büyüt")}
                 aria-expanded={!mini}
                 onPointerDown={(e) => (swipe.current = e.clientY)}
                 onPointerUp={(e) => {
@@ -1442,28 +1508,38 @@ export function BilgiAdmin() {
                   setMini((m) => (Math.abs(dy) < 12 ? !m : dy > 0));
                 }}
               />
-              {pg && !mini && (
-                <div className="bzy-pgh">
-                  <h3 data-k={pg}>
-                    <small>{pg === "ceza" ? "Sporcuya dokun · 3 sn" : `Hazır · ${to?.name || "Hepsi"}`}</small>
-                    {pg === "ceza" ? "Ceza ver" : "Kalıp"}
-                  </h3>
-                  <button type="button" className="bzy-pgx" onClick={() => setPg("")} aria-label="Kapat" data-press>
-                    ✕
+              {/* Yönet C (Seyhun 2026-12-06 örnek Mgx1pHNZu2TNXBbhh1rDP8): üstte ince süre, altında Konuş · Ceza · Kalıp sekmeleri (+ Yaz, Video) */}
+              {!mini && <PanelClock org={org} />}
+              {!mini && (ptt.rec || ptt.arm) && <RecBar ptt={ptt} name={hotName} now={now} />}
+              {!mini && !(ptt.rec || ptt.arm) && (
+                <div className="bzy-tabs">
+                  <div className="bzy-seg3" role="tablist" aria-label={tr("Panel")}>
+                    {[
+                      ["", tr("Konuş")],
+                      ["ceza", tr("Ceza")],
+                      ["kalip", tr("Kalıp")],
+                    ].map(([k, l]) => (
+                      <button key={k || "konus"} type="button" role="tab" aria-selected={pg === k} data-k={k || undefined} disabled={k === "ceza" && !members.length} onClick={() => (k ? openPg(k) : setPg(""))} data-press>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" className="bzy-tbi" aria-pressed={typing} onClick={() => (setPg(""), setTyping((x) => !x))} aria-label={tr("Yazarak mesaj")} data-press>
+                    <Ic n="kb" />
                   </button>
+                  <VideoTile app={app} onDone={shot(sel.map(athTag))} />
                 </div>
               )}
               {!pg && !mini && last?.kind === "ses" && last.yazi !== undefined && now - (last.at || 0) < 120e3 && (
                 <div className="bzy-yazi" aria-live="polite">
-                  {last.yazi === null ? <span className="bzy-yw">Yazıya çevriliyor…</span> : last.yazi ? <q>{last.yazi}</q> : <span className="bzy-yw">Yazıya çevrilemedi</span>}
+                  {last.yazi === null ? <span className="bzy-yw">{tr("Yazıya çevriliyor…")}</span> : last.yazi ? <q>{last.yazi}</q> : <span className="bzy-yw">{tr("Yazıya çevrilemedi")}</span>}
                   {last.yazi !== null && (
                     <button type="button" className="bzy-ybad" disabled={!!last.hata} onClick={yaziBad} data-press>
-                      {last.hata ? "Bildirildi" : "Yanlış"}
+                      {last.hata ? tr("Bildirildi") : tr("Yanlış")}
                     </button>
                   )}
                 </div>
               )}
-              {!pg && !mini && (ptt.rec || ptt.arm) && <RecBar ptt={ptt} name={hotName} now={now} />}
               {!pg && !(ptt.rec || ptt.arm) && <div className="bzy-kl">
                 {tst ? (
                   <span className="bzy-tst" data-k={tst[0] || undefined} aria-live="polite">
@@ -1474,7 +1550,7 @@ export function BilgiAdmin() {
                 )}
                 {canKalip && (
                   <button type="button" className="bzy-kyap" onClick={() => setSheet("kyap")} data-press>
-                    Kalıp yap
+                    {tr("Kalıp yap")}
                   </button>
                 )}
               </div>}
@@ -1495,11 +1571,11 @@ export function BilgiAdmin() {
                     maxLength={200}
                     onChange={(e) => setText(e.target.value)}
                     onBlur={() => !text.trim() && setTimeout(() => setTyping(false), 150)}
-                    placeholder={`Mesaj · ${to?.name || "Hepsi"}`}
-                    aria-label="Mesaj"
+                    placeholder={tr("Mesaj · {n}", { n: to?.name || tr("Hepsi") })}
+                    aria-label={tr("Mesaj")}
                     enterKeyHint="send"
                   />
-                  <button type="submit" className="btn btn-primary btn-round bzy-snd" disabled={!text.trim()} aria-label="Gönder" data-press>
+                  <button type="submit" className="btn btn-primary btn-round bzy-snd" disabled={!text.trim()} aria-label={tr("Gönder")} data-press>
                     <Ic n="send" />
                   </button>
                 </form>
@@ -1510,64 +1586,26 @@ export function BilgiAdmin() {
                   <PanelClock org={org} mini />
                   <div className="bzk-strip">
                     <button type="button" className="bzk-k bzk-all" data-hot={hot?.key === "all" ? hot.st : undefined} onClick={(e) => talkTo(e, null)} data-press>
-                      <b>Hepsi</b>
+                      <b>{tr("Hepsi")}</b>
                     </button>
                     {members.map((m) => (
                       <button key={m.id} type="button" className="bzk-k" data-hot={hot?.key === m.id ? hot.st : undefined} onClick={(e) => talkTo(e, m)} data-press>
                         <b className="num">{sailNo(m)}</b>
-                        <small>{m.name || m.sail || "Sporcu"}</small>
+                        <small>{m.name || m.sail || tr("Sporcu")}</small>
                       </button>
                     ))}
                   </div>
                 </div>
               ) : (
-                !pg && (
-                  <>
-                    <PanelClock org={org} />
-                    <button
-                      type="button"
-                      className="bzk-hep"
-                      data-hot={hot?.key === "all" ? hot.st : undefined}
-                      aria-label={hot?.key === "all" ? "Bitir ve gönder · Hepsi" : "Konuş · Hepsi"}
-                      onClick={(e) => talkTo(e, null)}
-                      data-press
-                    >
-                      {hot?.key === "all" ? (hot.st === "arm" ? "Mikrofon açılıyor" : "Gönder · Hepsi") : "Hepsi · konuş"}
-                      {allSt(dl0, last) && !last?.to ? <i data-k={allSt(dl0, last).k} /> : null}
-                    </button>
-                    {members.length ? (
-                      <Kareler list={members} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={talkTo} />
-                    ) : null}
-                  </>
-                )
+                !pg && <Kareler list={[...members, ...chBoats.filter((x) => !members.some((m) => m.id === x.id))]} now={now} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={talkTo} all={{ st: allSt(dl0, last) && !last?.to ? allSt(dl0, last) : null }} />
               )}
               {pg === "ceza" && !mini && <PenPage org={org} members={members} ceza={ceza} ctx={ctx} onDone={() => setPg("")} />}
               {pg === "kalip" && !mini && (
                 <KalipRow page list={kaliplar} rep={repeat.rep} now={now} onSend={(k) => (setPg(""), sendK(k))} onHold={(k) => setSheet(`ktek:${k.id}`)} onStop={repeat.stop} onAll={() => setSheet("kkayit")} />
               )}
-              {/* Küçük kareler (Seyhun 2026-11-26 örnek A "konuş butonu tarzında, daha küçük, kare"): Ceza · Kalıp · Video · Yaz;
-                  Kalıp açıkken yerlerini kalıp kareleri alır; konuşurken soluklaşır */}
-              {!mini &&
-                !pg &&
-                (kShow ? (
-                  <KalipRow list={kaliplar} rep={repeat.rep} now={now} onSend={(k) => (setKOpen(0), sendK(k))} onHold={(k) => setSheet(`ktek:${k.id}`)} onStop={repeat.stop} onAll={() => (setKOpen(0), setSheet("kaliplar"))} onClose={() => setKOpen(0)} />
-                ) : (
-                  <div className="bzy-sq" data-n={app ? "4" : "3"} data-dim={ptt.rec ? "1" : undefined}>
-                    <button type="button" className="bzy-sqb pen" disabled={!members.length} onClick={() => openPg("ceza")} data-press>
-                      <small>Sporcu</small>
-                      <b>Ceza</b>
-                    </button>
-                    <button type="button" className="bzy-sqb" aria-expanded={false} onClick={() => openPg("kalip")} data-press>
-                      <small>Hazır</small>
-                      <b>Kalıp</b>
-                    </button>
-                    <VideoTile app={app} onDone={shot(sel.map(athTag))} />
-                    <button type="button" className="bzy-sqb" aria-pressed={typing} onClick={() => setTyping((x) => !x)} aria-label="Yazarak mesaj" data-press>
-                      <Ic n="kb" />
-                      <b>Yaz</b>
-                    </button>
-                  </div>
-                ))}
+              {!mini && !pg && kShow && (
+                <KalipRow list={kaliplar} rep={repeat.rep} now={now} onSend={(k) => (setKOpen(0), sendK(k))} onHold={(k) => setSheet(`ktek:${k.id}`)} onStop={repeat.stop} onAll={() => (setKOpen(0), setSheet("kaliplar"))} onClose={() => setKOpen(0)} />
+              )}
             </section>
           </div>
         </>
@@ -1582,16 +1620,16 @@ export function BilgiAdmin() {
                   1 saat uzat
                 </button>
                 <button type="button" onClick={() => setKHide({ ...kh, w: true })} data-press>
-                  Vazgeç
+                  {tr("Vazgeç")}
                 </button>
               </div>
             </>
           ) : (
             <>
-              <button type="button" className="bzy-kapx" aria-label="Gizle" onClick={() => setKHide({ ...kh, c: true })} data-press>
+              <button type="button" className="bzy-kapx" aria-label={tr("Gizle")} onClick={() => setKHide({ ...kh, c: true })} data-press>
                 ✕
               </button>
-              <small>Gün kapanıyor</small>
+              <small>{tr("Gün kapanıyor")}</small>
               <b className="num">{Math.ceil(kLeft / 1000)}</b>
               <button type="button" className="bzy-kapu" onClick={kUzat} data-press>
                 1 saat uzat
@@ -1616,13 +1654,13 @@ export function BilgiAdmin() {
         <div className="bzy-cezal">
           {members.map((m) => (
             <button key={m.id} type="button" onClick={() => setSheet(`sp:${m.id}`)} data-press>
-              <span>{[m.sail, m.name].filter(Boolean).join(" · ") || "Sporcu"}</span>
+              <span>{[m.sail, m.name].filter(Boolean).join(" · ") || tr("Sporcu")}</span>
               {ceza[m.id] ? <em className="bzy-pen" data-k={ceza[m.id].k}>{PEN[ceza[m.id].k].short}</em> : null}
             </button>
           ))}
         </div>
       </Sheet>
-      <Sheet open={sheet.startsWith("not:")} onClose={() => setSheet("")} title={`Sesli not · ${athTag(chBoats.find((x) => `not:${x.id}` === sheet)) || "Sporcu"}`}>
+      <Sheet open={sheet.startsWith("not:")} onClose={() => setSheet("")} title={`${tr("Sesli not")} · ${athTag(chBoats.find((x) => `not:${x.id}` === sheet)) || tr("Sporcu")}`}>
         {sheet.startsWith("not:") && (
           <KalipKayit
             org={org}
@@ -1657,7 +1695,7 @@ export function BilgiAdmin() {
       {gunK && <PdfViewer title="Gün kaydı" load={loadGun} onClose={() => setGunK(null)} />}
       <YarisSheets yaris={yaris} now={now} sheet={sheet} onClose={() => setSheet("")} onResult={addRes} resMsg={resMsg} />
       <Sheet big open={sheet === "hava"} onClose={() => setSheet("")} title="Hava">
-        {sheet === "hava" && <RaceAtWx org={org} id={yaris.id} />}
+        {sheet === "hava" && <YonetHava />}
       </Sheet>
       <Sheet open={sheet === "parkur"} onClose={() => (setSheet(""), setPkStep(null))} title="Parkur">
         <ParkurEdit
@@ -1672,10 +1710,10 @@ export function BilgiAdmin() {
               className="bzy-in"
               value={state ?? b?.state ?? ""}
               maxLength={80}
-              placeholder="Durum"
+              placeholder={tr("Durum")}
               onChange={(e) => setState(e.target.value)}
               onBlur={() => saveText("state", state)}
-              aria-label="Parkur durumu"
+              aria-label={tr("Parkur durumu")}
             />
           }
         />
@@ -1683,10 +1721,10 @@ export function BilgiAdmin() {
       {pick && (
         <div className="bzy-pickbar glass" role="dialog" aria-label={`${pick.label}: haritada yerleştir`}>
           <b>{pick.label}</b>
-          <span>Haritayı kaydır, nişanı getir</span>
+          <span>{tr("Haritayı kaydır, nişanı getir")}</span>
           <div className="bzy-row">
             <Button variant="secondary" onClick={endPick}>
-              Vazgeç
+              {tr("Vazgeç")}
             </Button>
             <Button
               onClick={() => {
@@ -1695,7 +1733,7 @@ export function BilgiAdmin() {
                 endPick();
               }}
             >
-              Buraya koy
+              {tr("Buraya koy")}
             </Button>
           </div>
         </div>
@@ -1705,12 +1743,12 @@ export function BilgiAdmin() {
           className="bzy-in"
           value={label ?? b?.label ?? ""}
           maxLength={40}
-          placeholder="Grup"
+          placeholder={tr("Grup")}
           onChange={(e) => setLabel(e.target.value)}
           onBlur={() => saveText("label", label)}
-          aria-label="Start yazısı"
+          aria-label={tr("Start yazısı")}
         />
-        <h2 className="bzy-h mt-4">Start sonrası ekranda</h2>
+        <h2 className="bzy-h mt-4">{tr("Start sonrası ekranda")}</h2>
         <div className="bzy-list">
           {SHOW.map(([k, name]) => {
             const v = (b?.show || SHOW_DEF)[k];
@@ -1731,30 +1769,39 @@ export function BilgiAdmin() {
           <Tekneler boats={boats} ch={ch} now={now} />
           <SentList rows={log} />
           <CompassList rows={pus} />
-          {!log?.length && !sessionsOf(pus).length && !chBoats.length && <p className="text-mut">Kayıt yok</p>}
+          {!log?.length && !sessionsOf(pus).length && !chBoats.length && <p className="text-mut">{tr("Kayıt yok")}</p>}
         </div>
       </Sheet>
     </main>
   );
 }
 
-// Hava penceresi (Seyhun 2026-11-20 "yarışın yapıldığı yerdeki hava durumunu göstermeliyiz"): o günün yarışının yeri (yarış sahası,
-// yoksa Çevre'deki alan, yoksa ilçesi; racePlace yarış sayfasıyla aynı). Yarış yoksa seçili hava konumu. Tasarım ana sayfanın Hava kutusu (PlaceWx).
-function RaceAtWx({ org, id }) {
-  const [at, setAt] = useState(null);
-  useEffect(() => {
-    let on = true;
-    (async () => {
-      const race = id ? await loadRace(org, id) : null;
-      const p = race ? await racePlace(race) : null;
-      if (on) setAt(p?.lat != null ? { name: (p.name !== "Seçilen yer" && p.name) || race?.district || "Yarış yeri", lat: +p.lat, lon: +p.lon } : getPlace());
-    })().catch(() => on && setAt(getPlace()));
-    return () => {
-      on = false;
-    };
-  }, [org, id]);
-  if (!at) return <div className="ck-shim h-[22rem] rounded-[1.5rem]" role="status" aria-label="Hava yükleniyor" />;
-  return <YonetWx at={at} />;
+// Hava penceresi (Seyhun 2026-12-12 "Yönet'teki hava neden yanlış yeri gösteriyor? Hava sayfası, ana sayfa gibi olsun; konum, Harita, konum değiştirilebilsin"):
+// eskiden yayındaki herhangi bir yarışın yerini (canlı listenin ilki) ya da eski kayıtlı yeri gösteriyordu. Artık ana sayfa ve Hava sayfasıyla aynı
+// ortak HavaKutu: kullanıcının konumu ya da seçtiği yer, "Değiştir", gün kareleri; altında Hava sayfasındaki "Harita" (dokunulan nokta yeni yer olur).
+function YonetHava() {
+  const today = todayStr();
+  const [sel, setSel] = useState(today);
+  const place = usePlace();
+  const { profile } = useAuth();
+  const days = Array.from({ length: 5 }, (_, i) => {
+    const d = new Date(`${today}T12:00`);
+    d.setDate(d.getDate() + i);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+  const date = days.includes(sel) ? sel : today;
+  const now = new Date();
+  const movePoint = async (at) => {
+    const got = await pointName(at);
+    const saved = setPlace({ ...got, ...at });
+    if (profile?.uid) updateDoc(doc(db, "users", profile.uid), { weatherPlace: saved }).catch(() => {});
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <HavaKutu date={date} today={today} nowH={date === today ? now.getHours() + now.getMinutes() / 60 : null} compact days={days} onSel={setSel} />
+      {place && <RegionMap place={place} day={date} onPick={movePoint} />}
+    </div>
+  );
 }
 
 // Sonuçlar, Gruplar, Program (canlı ekranla aynı bileşenler, liveScreen/sonuclar.jsx); başlık pencerenin kendi başlığı, yarışın adı altında
@@ -1768,18 +1815,18 @@ function YarisSheets({ yaris, now, sheet, onClose, onResult, resMsg }) {
   const prog = dayProgram(data, day);
   return (
     <>
-      <Sheet big open={sheet === "sonuc"} onClose={onClose} title={name ? `Sonuçlar · ${name}` : "Sonuçlar"}>
+      <Sheet big open={sheet === "sonuc"} onClose={onClose} title={name ? tr("Sonuçlar · {n}", { n: name }) : tr("Sonuçlar")}>
         <div className="sc-res bare">
           <ScAthPanel data={data} ath={scAth(data, day)} day={day} onResult={onResult} resMsg={resMsg} />
         </div>
       </Sheet>
-      <Sheet big open={sheet === "grup"} onClose={onClose} title={name ? `Gruplar · ${name}` : "Gruplar"}>
+      <Sheet big open={sheet === "grup"} onClose={onClose} title={name ? tr("Gruplar · {n}", { n: name }) : tr("Gruplar")}>
         <div className="sc-res bare">
           <ScGrpPanel data={data} day={day} />
         </div>
       </Sheet>
-      <Sheet big open={sheet === "prog"} onClose={onClose} title={name ? `Program · ${name}` : "Program"}>
-        <div className="sc-res bare">{prog.length || ag ? <ScProgPanel prog={prog} ag={ag} /> : <p className="sc-vno">Program yok</p>}</div>
+      <Sheet big open={sheet === "prog"} onClose={onClose} title={name ? tr("Program · {n}", { n: name }) : tr("Program")}>
+        <div className="sc-res bare">{prog.length || ag ? <ScProgPanel prog={prog} ag={ag} /> : <p className="sc-vno">{tr("Program yok")}</p>}</div>
       </Sheet>
     </>
   );

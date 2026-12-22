@@ -71,7 +71,9 @@ export function racePlanDates(r) {
 
 // Yarışın adı ya da tarihi değişince planlarına yazılacak değişiklikler: [[plan kimliği, değişiklik]]. Yarışın planı adı ve günleri,
 // son tarih planlarının adının baş kısmı ("Eski ad: Online kayıt" → "Yeni ad: Online kayıt"). raceId yoksa eklenir (sonraki ad değişikliğinde bağ kopmasın).
-export function racePlanSync(r, links) {
+// doneOf(iş adı, tarih): o iş yarışta Yapıldı mı (races.doneFor). Yapıldıysa son tarih planı da bitti sayılır, takvimde ve ana sayfada görünmez
+// (Seyhun 2026-12-01 "işi yapınca plan olarak gösterilmesin"); Yapıldı geri alınırsa yalnız böyle kapanan plan (doneFrom "race") yeniden açılır.
+export function racePlanSync(r, links, doneOf = null, today = "") {
   const out = [];
   if (!r?.id || !String(r.name || "").trim()) return out;
   const name = r.name.trim();
@@ -91,6 +93,11 @@ export function racePlanSync(r, links) {
     const patch = {};
     if (!p.raceId) patch.raceId = r.id;
     if (i > 0 && t !== title) patch.title = title;
+    if (doneOf && i > 0) {
+      const on = !!doneOf(t.slice(i + 1).trim(), p.date || "");
+      if (on && !p.done) Object.assign(patch, { done: true, doneAt: `${today || new Date().toISOString().slice(0, 10)}T12:00:00.000Z`, doneFrom: "race" });
+      else if (!on && p.done && p.doneFrom === "race") Object.assign(patch, { done: false, doneAt: null, doneFrom: null });
+    }
     if (Object.keys(patch).length) out.push([p.id, patch]);
   }
   return out;

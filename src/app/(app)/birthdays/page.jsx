@@ -7,15 +7,16 @@ import { useBirthday } from "@/features/birthdays/BirthdayProvider";
 import { useData } from "@/features/data/DataProvider";
 import { daysBetween, leftLabel, monthYear, nextBirthday, upcomingBirthdays } from "@/lib/agenda";
 import { todayStr } from "@/lib/utils/format";
+import { t as tr, locale } from "@/lib/i18n";
+import { useT } from "@/features/i18n/LangProvider";
 
-const MON = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-const DAY = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
-const wd = (s) => DAY[new Date(`${s}T12:00`).getDay()];
-const shortDay = (s) => `${wd(s)} ${+s.slice(8, 10)} ${MON[+s.slice(5, 7) - 1]}`;
+const wd = (s) => new Date(`${s}T12:00`).toLocaleDateString(locale(), { weekday: "short" }).replace(/\./g, "");
+const shortDay = (s) => new Date(`${s}T12:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
 
 // Doğum günleri (yeni tasarım, 2026-11-03): lacivert üstte sıradaki (ad, gün, kaç gün kaldı), altta aylara göre liste.
 // Satır: solda gün kutusu, ad, altında yaş · not, sağda kalan gün; dokununca düzenleme penceresi.
 export default function BirthdaysPage() {
+  useT();
   const { birthdays } = useData();
   const { openBirthday } = useBirthday();
   const today = todayStr();
@@ -24,15 +25,15 @@ export default function BirthdaysPage() {
   const soon = upcomingBirthdays(birthdays, today, 30).length;
   const left = next ? daysBetween(today, next.date) : 0;
   const months = [...new Set(all.map((b) => b.date.slice(0, 7)))];
-  const sub = birthdays.length ? [`${birthdays.length} kişi`, soon && `30 günde ${soon}`].filter(Boolean).join(" · ") : "Henüz yok";
+  const sub = birthdays.length ? [tr("{n} kişi", { n: birthdays.length }), soon && tr("30 günde {n}", { n: soon })].filter(Boolean).join(" · ") : tr("Henüz yok");
 
   return (
-    <main className="sahne-pg split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label="Doğum günleri">
+    <main className="sahne-pg dz dzp split mx-auto max-w-[30rem] px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+      <section className="ck -mx-5 px-5 pb-9 pt-[calc(0.75rem+env(safe-area-inset-top))]" aria-label={tr("Doğum günleri")}>
         <header className="flex items-center gap-2.5">
           <BackButton href="/" />
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">Doğum günleri</h1>
+            <h1 className="truncate text-[1.375rem] font-bold tracking-[-.02em]">{tr("Doğum günleri")}</h1>
             <p className="truncate text-[0.8125rem] text-white/65">{sub}</p>
           </div>
         </header>
@@ -40,14 +41,14 @@ export default function BirthdaysPage() {
         {next && (
           <button type="button" onClick={() => openBirthday({ edit: next.id })} data-press className="ck-glass mt-4 flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left">
             <span className="min-w-0 flex-1">
-              <small className="block truncate text-[0.8125rem] font-semibold text-white/65">{left === 0 ? "Bugün" : "Sıradaki"}</small>
+              <small className="block truncate text-[0.8125rem] font-semibold text-white/65">{left === 0 ? tr("Bugün") : tr("Sıradaki")}</small>
               <b className="block truncate text-[1.375rem] font-bold leading-tight tracking-[-.02em]">{next.name}</b>
-              <small className="block truncate text-[0.8125rem] text-white/65">{[shortDay(next.date), next.age && `${next.age} yaşına giriyor`].filter(Boolean).join(" · ")}</small>
+              <small className="block truncate text-[0.8125rem] text-white/65">{[shortDay(next.date), next.age && tr("{n} yaşına giriyor", { n: next.age })].filter(Boolean).join(" · ")}</small>
             </span>
             {left > 0 && (
               <span className="shrink-0 text-right leading-none">
                 <b className="block text-[2rem] font-bold tabular-nums tracking-[-.02em]">{left}</b>
-                <small className="text-[0.75rem] text-white/65">gün</small>
+                <small className="text-[0.75rem] text-white/65">{tr("gün")}</small>
               </span>
             )}
           </button>
@@ -77,8 +78,8 @@ export default function BirthdaysPage() {
                         </span>
                       }
                       title={b.name}
-                      sub={[b.age && `${b.age} yaşına giriyor`, b.note].filter(Boolean).join(" · ") || "Doğum günü"}
-                      right={<span className={`text-[0.8125rem] font-semibold ${isToday ? "text-acc" : "text-mut"}`}>{leftLabel(b.date, today)}</span>}
+                      sub={[b.age && tr("{n} yaşına giriyor", { n: b.age }), b.note].filter(Boolean).join(" · ") || tr("Doğum günü")}
+                      right={<span className={`text-[0.8125rem] font-semibold ${isToday ? "text-acc" : "text-mut"}`}>{leftLabel(b.date, today, tr)}</span>}
                     />
                   );
                 })}

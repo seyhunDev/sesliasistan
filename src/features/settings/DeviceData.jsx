@@ -15,6 +15,9 @@ import { listMeetings } from "@/lib/meeting/store";
 import { bytesOf, inCloud, mediaCount, mediaGroups, raceFileInfo, sizeText, storageBytes } from "@/lib/deviceData";
 import { Icon } from "@/components/ui/Icon";
 import { Btn, Group, Row } from "./ui";
+import { t as tr } from "@/lib/i18n";
+import { clearWarm } from "@/lib/warmStart";
+import { dropFirestoreCache, writesSent } from "@/lib/deviceWipe";
 
 // Ayarlar › Telefondaki veriler (Seyhun 2026-10-22: "daha organize, kullanışlı"): telefonda saklananlar iki bölümde.
 // Bulutta da var · silinebilir: 7 gün tutulan yarış/antrenman medyası (raceMedia/pendingStore "kept"), evrak ve talimat kopyaları,
@@ -205,12 +208,19 @@ export function DeviceDataRow({ sheetOpen, onClose } = {}) {
   };
   const mediaMsg = ({ gone, left }) => (left ? `${gone} dosya silindi; ${left} dosyanın bulut kaydı bulunamadı, telefonda kaldı` : `${gone} dosya telefondan silindi, bulutta duruyor`);
   const dropOne = (g) => run(g.raceId, `${nameOf(g.raceId)}: ${mediaCount(g)} bu telefondan silinsin mi? Bulutta kalır, izlerken oradan açılır.`, () => dropMedia([g]).then(mediaMsg));
-  const freeable = d && !d.err ? d.mediaBytes + d.docBytes + d.appBytes : 0;
+  const freeable = d && !d.err ? d.mediaBytes + d.docBytes + d.appBytes + (d.fbBytes || 0) : 0;
+  // Hepsini sil: medya, evrak, uygulama dosyaları (İngilizce sesleri dahil) ve verinin telefondaki kopyası (Firestore önbelleği,
+  // anında açılış kopyası). Kopya silinince sayfa yeniden yüklenir, veri buluttan yeniden iner (Seyhun 2026-12-18).
   const dropAll = () =>
-    run("all", `Bulutta da olan ${sizeText(freeable)} bu telefondan silinsin mi? Videolar ve evrak bulutta kalır, açınca iner; uygulama dosyaları sonraki açılışta yeniden iner.`, async () => {
+    run("all", `Bulutta da olan ${sizeText(freeable)} bu telefondan silinsin mi? Videolar, evrak ve veriler bulutta kalır; uygulama yeniden açılır ve gerekenler yeniden iner.`, async () => {
       const m = await dropMedia(d.media);
       await dropDocs();
       await dropApp();
+      clearWarm();
+      if (await writesSent(5000)) {
+        await dropFirestoreCache();
+        setTimeout(() => window.location.reload(), 900);
+      }
       return m.left ? mediaMsg(m) : "Telefon temizlendi, hepsi bulutta";
     });
   // Eklenen yarış evrakı (yalnız bu telefonda) Firebase Storage'a gider, yarışına bağlanır; Mac'ten de açılır.
@@ -236,13 +246,13 @@ export function DeviceDataRow({ sheetOpen, onClose } = {}) {
       {!ctrl && <Row title="Telefondaki veriler" sub={ok ? sizeText(d.total) : ""} onClick={show} chevron />}
       <Sheet open={ctrl ? sheetOpen : open} onClose={ctrl ? onClose : () => setOpen(false)} title="Telefondaki veriler">
         {!d ? (
-          <p className="py-4 text-[0.875rem] text-mut">Hesaplanıyor…</p>
+          <p className="py-4 text-[0.875rem] text-mut">{tr("Hesaplanıyor…")}</p>
         ) : d.err ? (
-          <p className="py-4 text-[0.875rem] text-mut">Bu tarayıcı saklanan verileri göstermiyor.</p>
+          <p className="py-4 text-[0.875rem] text-mut">{tr("Bu tarayıcı saklanan verileri göstermiyor.")}</p>
         ) : (
           <div className="pb-2">
             <section className="rounded-2xl border border-line bg-card px-4 py-3.5">
-              <p className="text-[0.875rem] text-mut">Bu telefonda</p>
+              <p className="text-[0.875rem] text-mut">{tr("Bu telefonda")}</p>
               <p className="text-[1.625rem] font-semibold tabular-nums">{sizeText(d.total)}</p>
               <div className="mt-2 flex h-2.5 overflow-hidden rounded-full bg-line">
                 {PARTS.map(([k, , c]) => (sums[k] > 0 ? <i key={k} className={`block h-full ${c}`} style={{ width: `${(sums[k] / Math.max(1, d.total)) * 100}%` }} /> : null))}
@@ -303,6 +313,7 @@ export function DeviceDataRow({ sheetOpen, onClose } = {}) {
                 </Item>
               )}
               {d.appBytes > 0 && <Item title="Uygulama dosyaları" sub="Sonraki açılışta yeniden iner" size={sizeText(d.appBytes)} />}
+              {d.fbBytes > 0 && <Item title="Çevrimdışı kayıtlar" sub="İnternetsiz açılsın diye" size={`≈ ${sizeText(d.fbBytes)}`} />}
               {freeable > 0 ? (
                 <div className="px-4 pb-3.5 pt-1">
                   <Btn kind="danger" disabled={!!busy} onClick={dropAll}>
@@ -335,7 +346,6 @@ export function DeviceDataRow({ sheetOpen, onClose } = {}) {
             </Group>
 
             <Group title="Uygulamanın kendisi">
-              <Item title="Çevrimdışı kayıtlar" sub="İnternetsiz açılsın diye" size={d.fbBytes == null ? "?" : `≈ ${sizeText(d.fbBytes)}`} />
               <Item title="Ayarlar" size={sizeText(d.local)} />
             </Group>
           </div>

@@ -13,6 +13,7 @@ export function playbackMark(at = Date.now()) {
 }
 
 // Mikrofonun açılmadan önce beklemesi gereken süre (ms)
-export function settleWait(now = Date.now()) {
-  return last ? Math.max(0, MIC_SETTLE_MS - (now - last)) : 0;
+// ms: beklenecek süre (İngilizce mikrofonu daha kısa bekler; ses gelmezse kendisi bir kez yeniden açar)
+export function settleWait(now = Date.now(), ms = MIC_SETTLE_MS) {
+  return last ? Math.max(0, ms - (now - last)) : 0;
 }
