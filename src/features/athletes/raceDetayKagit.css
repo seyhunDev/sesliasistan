@@ -4,14 +4,6 @@
    iPad ve Mac: üst tam genişlik, bölümler iki sütun (rsh-colA | rsh-colB). Renkler kagit-sayfa.css (main.fs). */
 main.rsk .rsk-top { padding-bottom: .5rem; }
 main.rsk .rsh-bar { gap: .5rem; }
-main.rsk .rsk-ttl { margin-top: .75rem; }
-main.rsk .rsk-when { display: block; font-size: .875rem; color: var(--mut); }
-main.rsk .rsk-on { display: block; font-size: .8125rem; font-weight: 600; color: var(--fg); }
-main.rsk .rsk-on::before { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-right: .4rem; border-radius: 50%; background: var(--rec); vertical-align: .08rem; }
-main.rsk .rsk-name { margin: .2rem 0 .3rem; font-size: 2rem; font-weight: 300; letter-spacing: -.02em; line-height: 1.12; overflow-wrap: anywhere; color: var(--fg); }
-main.rsk .rsk-left { font-size: .9375rem; color: var(--mut); }
-main.rsk .rsk-left b { font-weight: 600; color: var(--acc); }
-main.rsk .rsk-left b.rsk-over { color: var(--fg); }
 main.rsk .rzc-body { margin-top: 0; padding-top: 0; border-radius: 0; background: transparent; }
 
 /* Bölüm başlıkları sade (Label: büyük harf ve aralık yok) */
@@ -34,7 +26,6 @@ main.rsk .race-body :is(ul, div).bg-card { border-radius: 0; background: transpa
 /* iPad ve Mac: üst tam genişlik, bölümler iki sütun */
 @media (min-width: 48rem) {
   main.rsk.max-w-\[30rem\] { max-width: 64rem; padding-left: 2rem; padding-right: 2rem; }
-  main.rsk .rsk-name { font-size: 2.6rem; }
   main.rsk .race-body:has(> .rsh-colA) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.25rem; align-items: start; }
   main.rsk .race-body:has(> .rsh-colA) > * { grid-column: 1 / -1; }
   main.rsk .race-body > .rsh-colA { grid-column: 1; }

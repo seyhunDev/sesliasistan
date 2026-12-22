@@ -15,7 +15,6 @@
 .hk-where i[data-auto] { background: var(--k-acc, #2f6f5e); box-shadow: 0 0 0 3px rgba(47, 111, 94, .16); }
 .hk-chg { flex: none; padding: .35rem 0 .35rem .8rem; font-size: .82rem; font-weight: 500; color: var(--k-acc, #2f6f5e); }
 .hk-now { display: flex; flex-direction: column; gap: .1rem; width: 100%; margin-top: .5rem; text-align: left; color: var(--k-ink, #26262a); }
-.hk-live { font-size: .78rem; color: var(--k-mut, #8a877e); }
 .hk-row { display: flex; align-items: flex-end; gap: .9rem; }
 .hk-big { font-size: 4.4rem; font-weight: 200; line-height: .95; letter-spacing: -.04em; }
 .hk-big small { margin-left: .25rem; font-size: 1rem; font-weight: 300; letter-spacing: 0; color: var(--k-mut, #8a877e); }
@@ -59,8 +58,6 @@ html .rsh-wx .sh-day-on b { color: var(--k-acc, #2f6f5e); }
 /* Hava sayfası: MGM / Windy düz bağlantılar */
 .hv-links { display: flex; gap: 1.4rem; padding-top: .8rem; border-top: 1px solid var(--k-line, #e3e0d8); font-size: .86rem; }
 .hv-links a { color: var(--k-acc, #2f6f5e); }
-/* Ana sayfadaki saatlik tablo (HourTable tone=acik, Windguru tarzı renkli hücreler) kâğıt renklerini bu kutudan alır. */
-.hk-tbl { --fg: var(--k-ink, #26262a); --mut: var(--k-mut, #8a877e); --mut2: var(--k-mut, #8a877e); --line: var(--k-line, #e3e0d8); --card: transparent; --acc: var(--k-acc, #2f6f5e); --rec: var(--k-red, #c2473f); margin-top: .6rem; }
 
 /* Kapalı kompakt hâl (ana sayfa): küçük rakam, 7 günlük renkli şerit */
 .hk[data-c] .hk-big { font-size: 2.8rem; }

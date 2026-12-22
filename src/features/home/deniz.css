@@ -52,8 +52,6 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
 .dz-sk i { display: block; border-radius: .6rem; background: rgba(255, 255, 255, .16); }
 .dz-sk-big { width: 9rem; height: 6rem; margin-top: 1.2rem; }
 .dz-sk-l { width: 12rem; height: 1rem; margin-top: .6rem; }
-
-.dz-glass { background: rgba(255, 255, 255, .15); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .2); border-radius: 1.5rem; }
 .dz-focus { display: flex; flex-direction: column; color: #fff; }
 /* Günün işi + diğer planlar: kutusuz, üstteki geçişle bütün; iPad'de sağ sütun */
 .dz-day { display: flex; flex-direction: column; gap: 1.2rem; margin-top: .6rem; text-shadow: 0 1px 10px rgba(0, 20, 40, .3); }
@@ -66,7 +64,6 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
 .dz-fs { font-size: .95rem; opacity: .85; margin-top: .2rem; }
 .dz-btn { text-shadow: none; margin-top: .9rem; border: 0; border-radius: 1rem; padding: .95rem 1rem; font-size: 1rem; font-weight: 600; color: #fff; background: var(--dz-or, #ff6b4a); box-shadow: 0 8px 22px rgba(255, 107, 74, .35); transition: transform .15s; }
 .dz-btn:active { transform: scale(.96); }
-.dz-btn-g { background: rgba(255, 255, 255, .2); box-shadow: none; }
 .dz-steps { display: flex; flex-direction: column; margin-top: .6rem; border-top: 1px solid rgba(255, 255, 255, .15); }
 .dz-steps button { display: flex; gap: .8rem; padding: .55rem 0; text-align: left; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .1); font-size: .92rem; }
 .dz-steps span { opacity: .7; width: 4.2rem; flex: none; }
@@ -109,7 +106,6 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
 .dz-apps { grid-column: 1 / -1; }
 .dz-bugun { display: flex; flex-direction: column; }
 @media (min-width: 48rem) { .dz-apps { grid-column: span 2; } }
-.dz-add { width: 1.9rem; height: 1.9rem; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; font-size: 1.15rem; line-height: 1; display: grid; place-items: center; }
 .dz-pl { display: flex; flex-direction: column; margin-top: .4rem; }
 .dz-pl button { position: relative; display: flex; align-items: baseline; gap: .8rem; padding: .6rem 0; text-align: left; color: #fff; border-top: 1px solid rgba(255, 255, 255, .12); min-width: 0; }
 .dz-pl button:first-child { border-top: 0; }
@@ -120,7 +116,6 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
 .dz-pl .on span { color: #ffb38a; }
 .dz-pl .on b::after { content: ""; display: inline-block; width: .4rem; height: .4rem; margin-left: .45rem; vertical-align: .15em; border-radius: 50%; background: #ff8a6a; animation: dzP 2s infinite; }
 .dz-more { font-size: .85rem; color: var(--dz-mut); padding-top: .4rem; }
-.dz-empty { margin: auto 0 0; font-size: 1rem; color: var(--dz-mut); }
 
 .dz-apps { min-height: 0; }
 .dz-apps .kg-apps { margin-top: .8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
