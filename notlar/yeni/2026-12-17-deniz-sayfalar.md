@@ -88,3 +88,4 @@
 - Sporcu ana sayfası büyük Katıl artık /bilgi?oto=1 açar: yelken no hesapta/telefonda varsa StartCard ("Katıl ve başlat") görünmeden doğrudan katılır; yoksa form kalır.
 - Yatay Yönet: "✓✓ … gördü / iletildi" satırı (.bzy-kl) kareler satırına (grid-row 4) biniyordu; artık kendi ince satırında (row 3), karelerin üstünde.
 - Katıl ?oto=1 ile gelince StartCard kimlik hazırsa hiç çizilmez (otoQ, ilk açılıştaki adresten); önceden kart bir an görünüyordu.
+- Sporcu ana sayfası: bugün antrenman var ama kanal kapalıysa büyük Katıl yok, sade satır "Bugün antrenman · 10:30" + yer (tıklanmaz). Katıl yalnız kanal açıkken.
