@@ -146,6 +146,8 @@ const EN = {
   "Canlı": "Live",
   "yeni": "new",
   "{n} kişi": "{n} people",
+  "Tekne yok": "No boats",
+  "{a}/{b} bağlı": "{a}/{b} connected",
   "{n} gün sonra": "in {n} days",
   "{n} sa": "{n} h",
   "{n} dk": "{n} min",
