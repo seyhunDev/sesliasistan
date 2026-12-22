@@ -1095,9 +1095,25 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 }
 /* Sporcu ekranı yan: küçük harita sol altta kalır (grid alanına bağlanınca sayacın üstüne biniyordu, Seyhun 2026-12-21) */
 @media (orientation: landscape) { .bz > .bz-rt.bz-rt { grid-column: auto; grid-row: auto; } }
-/* 3-2-1 (Seyhun 2026-12-22): Başlat'tan sonra 3 sn büyük sayı, her saniye yumuşak büyüyüp oturur; düğme Vazgeç */
-.bzk-clk[data-pre] .bzk-clt b.bzk-pre { color: var(--k-ink, #fff); animation: bzk-pre 1s cubic-bezier(.2,.8,.3,1) both; }
-.bzk-clk[data-pre] .bzk-go, .bzk-mclk[data-pre] small { background: rgba(255, 255, 255, .12); color: var(--k-ink, #fff); box-shadow: none; }
-.bzk-clk[data-pre] .bzk-durs, .bzk-clk[data-pre] .bzk-lad { visibility: hidden; }
-@keyframes bzk-pre { 0% { opacity: 0; transform: scale(1.6); } 30% { opacity: 1; transform: scale(1); } 85% { opacity: 1; } 100% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .bzk-clk[data-pre] .bzk-clt b.bzk-pre { animation: none; } }
+/* Süre kutusu tek dil (Seyhun 2026-12-22 "alt kenarlıklar oval değil, düğmeler niye farklı"): dikeyde de yuvarlak cam kutu,
+   ilerleme çizgisi kutunun içinde altta; Başlat/Durdur/Vazgeç aynı biçim (yalnız renk değişir), süre seçimleri aynı köşe dilinde */
+.bzy-app .bzk-clk { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.625rem; padding: 0.625rem 0.625rem 0.875rem 0.875rem; border: 1px solid var(--k-line, #e3e0d8); border-radius: 1.25rem; background: rgba(var(--k-card-rgb, 251, 250, 247), .55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); overflow: hidden; }
+.bzy-app .bzk-clk::before { left: 0.875rem; right: 0.875rem; bottom: 0.375rem; width: auto; height: 3px; border-radius: 2px; background: var(--k-acc, #2f6f5e); transform-origin: left center; transform: scaleX(var(--pn, 0)); transition: transform 1s linear; }
+.bzy-app .bzk-clt b { grid-column: 1; grid-row: 1; font-size: 2.5rem; }
+.bzy-app .bzk-go { grid-column: 2; grid-row: 1; }
+.bzy-app :is(.bzk-durs, .bzk-lad, .bzk-cls) { grid-column: 1 / -1; grid-row: 2; }
+.bzy-app .bzk-durs { display: flex; gap: 0.375rem; }
+.bzy-app .bzk-clk[data-pre]::before { opacity: 0; }
+.bzy-app .bzk-go { height: 2.75rem; padding: 0 1.25rem; border-radius: 0.875rem; font-size: 1rem; font-weight: 500; }
+.bzy-app .bzk-clk[data-pre] .bzk-go { background: rgba(255, 255, 255, .14); color: var(--k-ink, #fff); }
+@media not ((orientation: landscape) and (max-height: 32rem)) { .bzy-app .bzk-durs button { flex: 1; width: auto; height: 2.25rem; border-radius: 0.625rem; font-size: 0.9375rem; } }
+.bzy-app .bzk-lad i { border-radius: 0.5rem; }
+.bzk-mclk[data-pre] small { color: var(--k-ink, #fff); }
+/* 3-2-1: ekranın ortasında büyük sayı, arkası bulanık; her saniye büyükten oturur. Altında Vazgeç */
+.bzk-321 { position: fixed; inset: 0; z-index: 80; display: grid; place-content: center; justify-items: center; gap: 2rem; background: rgba(5, 10, 20, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; animation: bzk-321-in .25s ease both; }
+.bzk-321 b { font: 200 clamp(8rem, 38vmin, 16rem)/1 var(--font-num, system-ui), system-ui, sans-serif; letter-spacing: -.04em; animation: bzk-say 1s cubic-bezier(.2, .8, .3, 1) both; }
+.bzk-321 button { height: 3.25rem; min-width: 10rem; padding: 0 1.5rem; border: 1px solid rgba(255, 255, 255, .22); border-radius: 0.875rem; background: rgba(255, 255, 255, .12); color: #fff; font-size: 1.0625rem; font-weight: 500; }
+.bzk-321 button:active { transform: scale(.97); }
+@keyframes bzk-321-in { from { opacity: 0; } }
+@keyframes bzk-say { 0% { opacity: 0; transform: scale(1.5); } 25% { opacity: 1; transform: scale(1); } 85% { opacity: 1; } 100% { opacity: .2; transform: scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .bzk-321, .bzk-321 b { animation: none; } }

@@ -71,3 +71,7 @@
 - Neden: sporcu ekranı Yönet'in yazdığı bitiş anını kendi telefon saatiyle sayıyordu; iki telefonun saat farkı süreye doğrudan yansıyordu, ilk saniyelerde belge de geç ulaşıyordu.
 - Çözüm 1: BilgiSync süreyi sunucu saatiyle yazar (timer.srv), BilgiScreen kendi sunucu farkını ekleyerek sayar; serverClock üç ölçümün en kısa gidiş-dönüşlüsünü alır.
 - Çözüm 2: Yönet Başlat → 3-2-1 (raceStart delay 3000, timer.pre): süre hemen gider, herkeste 3 sn sonra birlikte akar; arada Vazgeç (yazılan start geri alınır, unnoteStart). 3-2-1'de kısa bip, akarken orta bip (TimerSound). startView kalan süreyi seçilen süreyle sınırlar. Telefonda denenmedi.
+
+## Nerede kaldım (2026-12-22, süre kutusu tek dil + 3-2-1 ortada)
+- Dikey Yönet süre kutusu: yuvarlak cam kutu (yataydaki gibi), üstte süre + Başlat/Durdur, altta tam genişlik 1-5 dk; ilerleme çizgisi kutunun içinde yuvarlak (--pn scaleX). Başlat/Durdur/Vazgeç aynı biçim (köşe 0.875rem), yalnız renk değişir.
+- 3-2-1 artık ekranın ortasında büyük sayı (portal .bzk-321, bulanık arka), altında Vazgeç.
