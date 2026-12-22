@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071019">
+<title>Velora · Yarış yönetimi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap">
+<style>
+:root{--ink:#f2f4f6;--mut:rgba(242,244,246,.58);--dim:rgba(242,244,246,.14);--ln:rgba(242,244,246,.1);--sea:#071019;--pn:#0d1823;--pn2:#122130;--ac:#43d1a3;--org:#f08a24;--red:#e5484d;--yel:#f5c518;--blu:#2d6cdf;color-scheme:dark}
+html,body{height:100%;margin:0;background:var(--sea);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text',Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.bg{position:fixed;inset:0;background:radial-gradient(120% 90% at 30% 10%,#12324a 0%,#0a1c2b 45%,#050b11 100%)}
+.bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,11,17,.35),rgba(5,11,17,.75))}
+.slot{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:6;font-size:10px;letter-spacing:.06em;color:var(--mut);border:1px dashed var(--dim);border-radius:6px;padding:4px 8px;text-transform:uppercase;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.clean .slot{display:none}
+/* sahne düzeni */
+#stage{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:2.4vh;padding:calc(44px + env(safe-area-inset-top,0px)) max(4vw,env(safe-area-inset-right,0px)) calc(62px + env(safe-area-inset-bottom,0px)) max(4vw,env(safe-area-inset-left,0px));box-sizing:border-box;z-index:2}
+#nav{position:relative;justify-self:center;display:flex;gap:2px;padding:4px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(20px)}
+#nav span{position:relative;z-index:1;display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;letter-spacing:-.01em;padding:8px 16px;border-radius:99px;color:rgba(255,255,255,.55);transition:color .5s}
+#nav span svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nav span em{font-style:normal}
+#nav span.on{color:#0b1424}
+#nav .ind{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:99px;background:#f5f5f7;transition:left .6s cubic-bezier(.65,0,.25,1),width .6s cubic-bezier(.65,0,.25,1),opacity .4s;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+#nav.all .ind{opacity:0}#nav.all span{color:#f5f5f7}
+#track{position:relative;min-height:0}
+.vw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;container-type:size;transition:transform .8s cubic-bezier(.65,0,.25,1),opacity .8s;opacity:0}
+.vw.on{opacity:1}
+#capw{min-width:0;max-width:1100px;width:100%;margin:0 auto;text-align:center;min-height:clamp(130px,21vh,220px);display:flex;align-items:center;justify-content:center}
+#capw .cap p{margin:0 auto}
+/* iPad */
+.pad{aspect-ratio:4/3;width:min(100cqw,100cqh*4/3);height:auto;border-radius:22px;border:9px solid #1a222b;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 1px #2a3340;background:var(--pn);overflow:hidden;position:relative;container-type:size}
+.pad .in{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) 25cqh auto;font-size:2.4cqh}
+.tb{display:flex;align-items:center;gap:1.6cqw;padding:2.4cqh 2.6cqw;border-bottom:1px solid var(--ln)}
+.tb .bk{width:4.6cqh;height:4.6cqh;border-radius:50%;background:var(--pn2);display:grid;place-items:center;color:var(--mut);font-size:2.6cqh}
+.tb b{font-weight:500;font-size:2.7cqh}.tb small{color:var(--mut);font-size:2.1cqh}
+.tb .on{margin-left:auto;font-size:2.1cqh;color:var(--ac);display:flex;align-items:center;gap:.8cqw}
+.tb .on::before{content:"";width:1.4cqh;height:1.4cqh;border-radius:50%;background:var(--ac)}
+.bd{display:grid;grid-template-columns:44% 1fr;min-height:0}
+.lf{padding:2.6cqh 2.6cqw;display:flex;flex-direction:column;gap:2cqh;border-right:1px solid var(--ln);min-height:0;overflow:hidden}
+.rt{position:relative;min-height:0;overflow:hidden}
+.tabs{display:flex;gap:1cqw;padding:1.8cqh 2.6cqw;border-top:1px solid var(--ln)}
+.tabs span{flex:1;text-align:center;padding:1.3cqh 0;border-radius:99px;color:var(--mut);font-size:2.2cqh}.tabs .a{background:var(--pn2);color:var(--ink)}
+.card{background:var(--pn2);border-radius:2cqh;padding:2.2cqh 2.2cqw;display:flex;flex-direction:column;gap:1.2cqh;position:relative;transition:box-shadow .4s}
+.card .g{font-size:2.1cqh;color:var(--mut);display:flex;align-items:center;gap:.8cqw}
+.card .g i{width:1.6cqh;height:1.6cqh;border-radius:50%;background:var(--org)}
+.card .t{font-weight:200;font-size:11cqh;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.card.teh{box-shadow:inset 0 0 0 2px var(--red)}
+.card.teh .t{color:var(--red)}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw}
+.b{background:#17293a;border-radius:1.4cqh;padding:1.5cqh .5cqw;text-align:center;font-size:2.1cqh;display:flex;align-items:center;justify-content:center;gap:.6cqw;position:relative;transition:background .3s,transform .15s}
+.b.pr{background:var(--ac);color:#04140e;font-weight:500}
+.b.dn{background:#24384b;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.b .m{width:2.6cqh;aspect-ratio:3/2;border-radius:2px;flex:none}
+.rows{display:flex;flex-direction:column}
+.rows div{display:flex;align-items:center;gap:1cqw;padding:1.3cqh 0;border-bottom:1px solid var(--ln);font-size:2.2cqh}
+.rows i{width:1.4cqh;height:1.4cqh;border-radius:50%}
+.rows span:last-child{margin-left:auto;color:var(--mut)}
+.banner{background:var(--red);color:#fff;border-radius:1.4cqh;padding:1.4cqh 1.6cqw;font-size:2.2cqh;display:flex;align-items:center;gap:1cqw}
+.banner .m{width:3cqh;aspect-ratio:3/2}
+/* harita */
+.map{position:absolute;inset:0;background:radial-gradient(90% 90% at 50% 40%,#0f2a3d,#0a1d2b)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.mapl{position:absolute;left:2cqw;top:1.8cqh;font-size:2cqh;color:var(--mut);background:rgba(7,16,25,.6);padding:.6cqh 1.2cqw;border-radius:99px}
+/* sporcu listesi / panel */
+.sp{position:absolute;inset:0;padding:2.4cqh 2.4cqw;display:flex;flex-direction:column;gap:1.4cqh;background:var(--pn)}
+.sp .hd{font-size:2.1cqh;color:var(--mut)}
+.sp .ath{font-size:3.6cqh;font-weight:300}
+.sp .big{display:grid;grid-template-columns:repeat(2,1fr);gap:1.2cqw}
+.sp .big .b{padding:3.4cqh .5cqw;font-size:2.4cqh;flex-direction:column}
+.sp .codes{display:grid;grid-template-columns:repeat(4,1fr);gap:1cqw}
+.sp .codes .b{padding:2.2cqh 0}
+.msel{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw}.msel .b{padding:1.8cqh .5cqw;font-size:2.2cqh}
+.msel .b.on{background:var(--red);border-color:var(--red);color:#fff}
+.sp .codes.off{opacity:.35}
+.vw.all{opacity:1}
+.big321{background:var(--red);border-radius:2cqh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3cqh;gap:1cqh}
+.big321 b{font-size:14cqh;font-weight:300;line-height:1}.big321.y{background:var(--yel);color:#14110a}
+/* dokunuş */
+.tap{position:absolute;width:7cqh;height:7cqh;margin:-3.5cqh 0 0 -3.5cqh;border-radius:50%;background:rgba(255,255,255,.35);box-shadow:0 0 0 3px rgba(67,209,163,.9);pointer-events:none;z-index:9;animation:tp .7s ease-out forwards}
+@keyframes tp{0%{transform:scale(.5);opacity:0}30%{transform:scale(1);opacity:1}100%{transform:scale(1.6);opacity:0}}
+/* telefonlar */
+.dev{display:flex;flex-direction:column;align-items:center;gap:1.2vh}
+.dev>i{font-style:normal;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.ph{height:min(40vh,400px);aspect-ratio:9/19.3;border-radius:7cqh;border:6px solid #1a222b;box-shadow:0 24px 60px rgba(0,0,0,.55);background:var(--pn);overflow:hidden;position:relative;container-type:size}
+.ph .in{position:absolute;inset:0;padding:6cqh 6cqw 3cqh;display:flex;flex-direction:column;gap:2cqh;font-size:5cqw}
+.ph .ttl{font-size:5.4cqw;color:var(--mut);display:flex;justify-content:space-between}
+.strip{display:flex;gap:2cqw;align-items:center;background:var(--pn2);border-radius:2cqh;padding:1.6cqh 3.4cqw;font-size:5.6cqw;min-height:4cqh;transition:background .4s}
+.strip .m{width:9cqw;aspect-ratio:3/2;border-radius:2px;flex:none}
+.strip.e{color:var(--mut)}
+.ptm{font-weight:200;font-size:26cqw;letter-spacing:-.04em;line-height:.9;font-variant-numeric:tabular-nums;text-align:center;margin-top:2cqh}
+.ptm.red{color:var(--red)}
+.psub{text-align:center;color:var(--mut);font-size:5.4cqw}
+.oth{margin-top:auto;display:flex;flex-direction:column;gap:1cqh;font-size:5cqw;color:var(--mut)}
+.oth div{display:flex;justify-content:space-between;border-top:1px solid var(--ln);padding-top:1cqh}
+.full{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4cqh;text-align:center;padding:6cqw;z-index:3}
+.full.r{background:var(--red)}.full.y{background:var(--yel);color:#14110a}
+.full b{font-size:10cqw;font-weight:600;line-height:1.1}.full small{font-size:5.6cqw;opacity:.8}
+.full .m{width:32cqw;aspect-ratio:3/2;border-radius:3px;background:#fff8;box-shadow:0 0 0 2px rgba(0,0,0,.15)}
+@keyframes fin{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+.sq{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw}
+.sq div{background:var(--pn2);border-radius:2cqh;padding:1.6cqh 2.6cqw;position:relative;border:1.5px solid transparent;transition:border-color .4s}
+.sq b{display:block;font-weight:300;font-size:7.6cqw}.sq small{color:var(--mut);font-size:4.6cqw}
+.sq .pen{border-color:var(--red)}.sq .pen::after{content:attr(data-c);position:absolute;top:1cqh;right:1.6cqw;font-size:2.8cqw;font-weight:600;color:#fff;background:var(--red);border-radius:4px;padding:0 1.4cqw}
+.sq .sb{border-color:var(--yel)}.sq .sb::after{content:"1";position:absolute;top:1cqh;right:1.6cqw;font-size:2.8cqw;font-weight:600;color:#14110a;background:var(--yel);border-radius:4px;padding:0 1.8cqw}
+.ctabs{display:flex;gap:1cqw;font-size:4.6cqw;flex-wrap:nowrap;overflow:hidden}.ctabs span{padding:1cqh 2.4cqw;border-radius:99px;color:var(--mut)}.ctabs .a{background:var(--pn2);color:var(--ink)}
+.res div{display:flex;gap:3cqw;padding:1.3cqh 0;border-bottom:1px solid var(--ln);font-size:5.6cqw}.res b{font-weight:500;color:var(--mut);width:5cqw}.res .me{color:var(--ac)}
+.wvb{display:flex;align-items:center;gap:3cqw;background:var(--pn2);border-radius:3cqh;padding:1.6cqh 3cqw;font-size:5cqw}
+.wv{display:flex;gap:1cqw;align-items:center;height:5cqh}.wv span{width:1.2cqw;border-radius:2px;background:var(--ac);height:30%;animation:wvv 1s ease-in-out infinite}
+.wv span:nth-child(2n){animation-delay:.15s}.wv span:nth-child(3n){animation-delay:.3s}
+@keyframes wvv{50%{height:100%}}
+.ping{animation:pg .8s ease}@keyframes pg{0%{box-shadow:0 0 0 0 rgba(67,209,163,.7)}100%{box-shadow:0 0 0 16px rgba(67,209,163,0)}}
+/* canlı görüntü yerleri */
+.cam,.tvbg{container-type:size}
+.yt{position:absolute;left:50%;top:50%;width:max(100cqw,177.78cqh);height:max(100cqh,56.25cqw);transform:translate(-50%,-50%);border:0;pointer-events:none}
+.tvbg:has(.yt) .tvslot{display:none}
+.camsp{min-height:0}.ph .camsp{width:100%;aspect-ratio:16/9;border-radius:3cqh}
+.cam{position:absolute;z-index:2;overflow:hidden;background:linear-gradient(160deg,#1d4a66,#0c2232 60%,#081722);border-radius:8px}
+.pad .cam{border-radius:0;border-top:1px solid var(--ln)}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .lv{position:absolute;left:8px;top:7px;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#fff;background:rgba(0,0,0,.35);padding:2px 7px;border-radius:99px;z-index:1}
+.cam .lv::before{content:"";width:6px;height:6px;border-radius:50%;background:#ff453a}
+.cam .ph0{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+body.clean .cam .ph0{display:none}
+#co .cam .lv{font-size:9px;padding:1px 5px;left:5px;top:4px}#co .cam .ph0{font-size:8px}
+/* yatay cihazlar */
+.dev{width:100%}
+.lnd{position:relative;overflow:hidden;container-type:size;background:var(--pn);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.ph.lnd{height:auto;aspect-ratio:2.1/1;width:min(100cqw,100cqh*2.1);border:5px solid #1a222b;border-left-width:12px;border-radius:7%/15%}
+.ph.lnd::before{content:"";position:absolute;left:1.2cqw;top:35%;height:30%;width:2.4cqh;border-radius:9px;background:#1a222b;z-index:4}
+.scr.lnd{aspect-ratio:16/10;width:min(100cqw,100cqh*1.6);border:3px solid #2c3844;border-width:6px 6px 14px;border-radius:1.6%/2.6%}
+.lnd .in{position:absolute;inset:0;padding:6cqh 5cqw 6cqh 6cqw;display:grid;grid-template-rows:auto minmax(0,1fr);gap:3cqh;font-size:7cqh}
+.lnd .ttl{font-size:6.5cqh;color:var(--mut);display:flex;justify-content:space-between}
+.lnd .bod{display:grid;grid-template-columns:1fr 1fr;gap:4cqw;min-height:0}
+.lnd .col{display:flex;flex-direction:column;gap:3cqh;min-width:0;justify-content:center}
+.lnd .strip{font-size:6cqh;padding:2.4cqh 3cqw;border-radius:3cqh;gap:2cqw;white-space:nowrap;overflow:hidden;min-height:0}
+.lnd .strip .m{width:auto;height:6.5cqh}
+.lnd .ptm{font-size:28cqh;margin:0;text-align:left}
+.scr .ptm{font-size:26cqh}.scr .cmp{height:72cqh;width:auto;max-width:100%}.scr .bod{grid-template-columns:1.15fr 1fr}
+.lnd .psub{font-size:6cqh;text-align:left}
+.lnd .oth{font-size:6cqh;gap:1.4cqh;margin:0}.lnd .oth div{padding-top:1.4cqh}
+.lnd .sq{gap:2cqh}.lnd .sq div{padding:1.6cqh 2cqw;border-radius:2.5cqh}.lnd .sq b{font-size:8cqh}.lnd .sq small{font-size:5.4cqh}
+.lnd .sq .pen::after,.lnd .sq .sb::after{font-size:4.2cqh;top:1cqh;right:1cqw;padding:0 1cqw}
+.lnd .ctabs{font-size:5.4cqh}.lnd .ctabs span{padding:1cqh 2cqw}
+.lnd .res div{font-size:6cqh;padding:1cqh 0;gap:2cqw}.lnd .res b{width:auto;min-width:4cqh}
+.lnd .wvb{position:absolute;left:6cqw;right:5cqw;bottom:5cqh;font-size:6.5cqh;padding:2.4cqh 3cqw;border-radius:4cqh;gap:2cqw;z-index:3;background:#1d2a36}
+.lnd .wv{height:7cqh;gap:.6cqw}.lnd .wv span{width:.8cqw}
+.lnd .full{padding:5cqh;gap:3cqh}.lnd .full b{font-size:13cqh}.lnd .full small{font-size:7cqh}.lnd .full .m{width:auto;height:16cqh}
+/* TV */
+.tv{width:min(100cqw,100cqh*16/9);aspect-ratio:16/9;border-radius:10px;border:7px solid #11171e;border-bottom-width:11px;box-shadow:0 24px 60px rgba(0,0,0,.55);position:relative;overflow:hidden;container-type:size;background:#06111b}
+.tvbg{position:absolute;inset:0;background:linear-gradient(160deg,#173a52,#0a1d2b 60%,#06111b)}
+.tvbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tvslot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:3.4cqh;color:var(--mut);border:1px dashed var(--dim);border-radius:6px;padding:1cqh 2cqw;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
+body.clean .tvslot{display:none}
+.tv .in{position:absolute;inset:0;font-size:4.6cqh}
+.lv{position:absolute;left:3cqw;top:4cqh;display:flex;align-items:center;gap:1.6cqw;font-size:4.2cqh}
+.lv b{background:var(--red);color:#fff;font-weight:600;border-radius:4px;padding:.4cqh 1.4cqw;font-size:3.6cqh;letter-spacing:.06em}
+.lvf{position:absolute;right:3cqw;top:4cqh;display:flex;gap:1.2cqw;align-items:center;background:rgba(5,11,17,.7);border-radius:99px;padding:1cqh 2cqw;font-size:4cqh}
+.lvf .m{width:6cqh;aspect-ratio:3/2;border-radius:2px}
+.lvt{position:absolute;left:3cqw;bottom:5cqh;background:rgba(5,11,17,.72);backdrop-filter:blur(6px);border-radius:2cqh;padding:1.6cqh 2.4cqw;display:flex;flex-direction:column;gap:.4cqh}
+.lvt small{color:var(--mut);font-size:3.6cqh}.lvt span{font-size:13cqh;font-weight:200;letter-spacing:-.04em;line-height:.9;font-variant-numeric:tabular-nums}
+.lvt.teh span{color:var(--red);font-size:9cqh;font-weight:300;letter-spacing:-.02em}
+.lvm{position:absolute;right:3cqw;bottom:5cqh;width:34cqw;aspect-ratio:4/3;border-radius:2cqh;overflow:hidden;background:#0a1d2b;border:1px solid var(--dim)}
+.lvm svg{width:100%;height:100%;display:block}
+.lvr{position:absolute;right:3cqw;bottom:5cqh;top:16cqh;width:40cqw;background:rgba(5,11,17,.8);backdrop-filter:blur(6px);border-radius:2cqh;padding:2cqh 2cqw;display:flex;flex-direction:column}
+.lvr div{display:flex;gap:2cqw;padding:1cqh 0;border-bottom:1px solid var(--ln);font-size:4cqh}.lvr b{color:var(--mut);font-weight:500;width:3cqw}
+.lvn{position:absolute;left:0;right:0;bottom:0;background:var(--red);color:#fff;font-size:4cqh;padding:1cqh 3cqw}
+.lvn.y{background:var(--yel);color:#14110a}
+/* bayrak renkleri */
+.or{background:var(--org)}.ye{background:var(--yel)}.ap{background:repeating-linear-gradient(90deg,var(--red) 0 20%,#fff 20% 40%)}.hh{background:linear-gradient(90deg,#fff 50%,var(--red) 50%)}
+.uy{background:linear-gradient(#0d3552,#0d3552) center/34% 56% no-repeat,#fff}.p{background:linear-gradient(#fff,#fff) center/40% 40% no-repeat,var(--blu)}.uu{background:conic-gradient(#fff 0 25%,var(--red) 0 50%,#fff 0 75%,var(--red) 0)}.xx{background:#fff;position:relative}.xx::before,.xx::after{content:"";position:absolute;background:var(--blu);left:50%;top:50%;transform:translate(-50%,-50%)}.xx::before{width:22%;height:100%}.xx::after{width:100%;height:30%}
+/* açıklama */
+.cap .k{font-size:clamp(14px,1.3vw,19px);font-weight:600;letter-spacing:-.01em;margin-bottom:1vh;background:linear-gradient(90deg,#ff8a5c,#ff5e8a);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.cap h2{font-weight:600;font-size:clamp(30px,4.3vw,66px);letter-spacing:-.035em;line-height:1.04;margin:0 0 1.2vh;color:#86868b;text-wrap:balance}
+.cap h2 b{font-weight:600;color:#f5f5f7}
+.cap p{margin:0;color:#a1a1a6;font-size:clamp(16px,1.55vw,22px);font-weight:400;max-width:46ch;line-height:1.38;letter-spacing:-.01em}
+.cap>*{animation:up .8s cubic-bezier(.2,.8,.2,1) both}.cap>*:nth-child(2){animation-delay:.12s}.cap>*:nth-child(3){animation-delay:.24s}
+@keyframes up{from{opacity:0;transform:translateY(18px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+/* tam sahne (açılış, kapanış, bölüm) */
+#full{position:fixed;inset:0;z-index:4;display:none;flex-direction:column;justify-content:flex-end;gap:2vh;padding:calc(60px + env(safe-area-inset-top,0px)) max(6vw,env(safe-area-inset-right,0px)) calc(100px + env(safe-area-inset-bottom,0px)) max(6vw,env(safe-area-inset-left,0px))}
+body.fs #full{display:flex}body.fs #stage{opacity:0}
+#stage{transition:opacity .5s}
+#full .h{font-weight:600;color:#86868b;font-size:clamp(40px,8vw,112px);line-height:.98;letter-spacing:-.035em;margin:0}
+#full .h b{font-weight:600;color:#f5f5f7}#full .n{font-size:clamp(80px,15vw,200px);font-weight:200;letter-spacing:-.06em;line-height:.8;color:var(--dim)}
+#full .k{font-size:clamp(15px,1.5vw,21px);font-weight:600;background:linear-gradient(90deg,#ff8a5c,#ff5e8a);-webkit-background-clip:text;background-clip:text;color:transparent;align-self:flex-start}
+#full .p{font-weight:400;color:#a1a1a6;font-size:clamp(17px,2vw,26px);color:var(--mut);max-width:40ch;margin:0}
+#full>*{animation:up .9s cubic-bezier(.2,.8,.2,1) both}#full>*:nth-child(2){animation-delay:.25s}#full>*:nth-child(3){animation-delay:.5s}#full>*:nth-child(4){animation-delay:.8s}
+.lg{width:clamp(52px,6vw,72px)}.lg svg{width:100%;display:block}
+.cta{display:flex;gap:12px;flex-wrap:wrap}.cta a{text-decoration:none;color:inherit}.cta span,.cta a{border-radius:99px;padding:14px 26px;font-size:17px;font-weight:500}.cta .a{background:var(--ac);color:#04140e}.cta .bb{border:1px solid var(--dim)}
+/* alt çubuk */
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;align-items:center;gap:14px;padding:12px max(18px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+#bar button{background:none;border:1px solid var(--dim);color:var(--ink);border-radius:99px;height:34px;min-width:34px;padding:0 12px;font:500 13px Inter,sans-serif;cursor:pointer}
+#seg{flex:1;display:flex;gap:4px;min-width:0}#seg i{flex:1;height:3px;border-radius:2px;background:var(--dim);overflow:hidden;position:relative;cursor:pointer}
+#seg i b{position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(0)}
+/* dikey */
+@media (orientation:portrait){
+  #stage{gap:2vh}#nav span{font-size:11px;padding:5px 9px}
+ .cap p{font-size:15px}.cap h2{font-size:clamp(30px,8.6vw,46px)}#capw{min-height:200px}
+ #nav span{padding:7px 9px;gap:4px;font-size:12px;white-space:nowrap}#nav span svg{width:14px;height:14px}
+}
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<div class="slot" id="slot"></div>
+<div id="stage">
+ <div id="capw"><div class="cap" id="cap"></div></div>
+ <div id="nav"><i class="ind"></i><span data-v="pad"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M11 16h2"/></svg><em>Hakem</em></span><span data-v="ath"><svg viewBox="0 0 24 24"><path d="M12 3v14M12 4l6 11h-6"/><path d="M4 19c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 1.5"/></svg><em>Sporcu</em></span><span data-v="co"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="3"/><path d="M5 12h.01"/></svg><em>Antrenör</em></span><span data-v="tv"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="7" cy="7.5" r="1" fill="currentColor"/></svg><em>Canlı yayın</em></span></div>
+ <div id="track">
+  <div class="vw" data-v="pad"><div class="pad" id="pad"><div class="in" id="padin"></div><div class="cam" id="padcam"></div></div></div>
+  <div class="vw" data-v="ath"><div class="scr lnd" id="ath"><div class="in" id="athin"></div></div></div>
+  <div class="vw" data-v="co"><div class="ph lnd" id="co"><div class="in" id="coin"></div><div class="cam" id="cocam"></div></div></div>
+  <div class="vw" data-v="tv"><div class="tv" id="tv"><div class="tvbg" id="tvbg"><span class="tvslot" id="tvslot"></span></div><div class="in" id="tvin"></div></div></div>
+ </div>
+</div>
+<div id="full"></div>
+<div id="bar"><button id="pp" aria-label="Duraklat">❚❚</button><div id="seg"></div><button id="sl" title="Video yerlerini gizle/göster">Yerler</button></div>
+<script>
+/* Seyhun'un videoları: sahne numarası → dosya, örn. 3:'v03.mp4' */
+const VIDEOS={}; /* TV ekranı videoları ayrıca: TV={n:"dosya.mp4"} aşağıda */
+const LOGO='<div class="lg"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#26262a"/><path d="M28 27 L37.6 27 C 43 41, 46.5 52, 50 59 L58.6 27 L72 27 L56 71 L44 71 Z" fill="#d4ff3a"/></svg></div>';
+const FL={or:'Turuncu',ap:'Tehir',hh:'Kıyıda',xx:'X',ye:'Sarı bayrak',uy:'Uyarı',p:'Hazırlık',uu:'U bayrağı'};
+const fmt=s=>(s<0?'-':'')+Math.floor(Math.abs(s)/60)+':'+String(Math.floor(Math.abs(s)%60)).padStart(2,'0');
+/* --- durum --- */
+let st;
+function base(){return{view:'yonet',map:false,flags:[],grp:'Optimist',t:300,run:false,phase:'pre',ap:false,rows:[['var(--org)','Optimist','sırada'],['#5aa7ff','Junior','sırada'],['#c58cff','Bambino','sırada']],
+ sp:null,ath:{flags:[],t:300,sub:'Optimist · 1. yarış',full:null,voice:null},co:{tab:'Sporcularım',flags:[],t:300,sq:{},voice:null,res:false}}}
+/* --- iPad --- */
+const mapSVG=id=>`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+  <defs><radialGradient id="gw" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#43d1a3" stop-opacity=".35"/><stop offset="1" stop-color="#43d1a3" stop-opacity="0"/></radialGradient></defs>
+  <g stroke="rgba(255,255,255,.05)">${[...Array(9)].map((_,i)=>`<line x1="${i*50}" y1="0" x2="${i*50}" y2="300"/>`).join('')}${[...Array(7)].map((_,i)=>`<line x1="0" y1="${i*50}" x2="400" y2="${i*50}"/>`).join('')}</g>
+  <path d="M215 245 L219 38 L106 101 L215 212" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.2" stroke-dasharray="3 4"/>
+  <line x1="175" y1="245" x2="255" y2="245" stroke="#f08a24" stroke-dasharray="5 5" stroke-width="1.5"/>
+  <rect x="255" y="240" width="16" height="10" rx="2" fill="#fff"/><circle cx="175" cy="245" r="4" fill="#f08a24"/>
+  <circle cx="215" cy="38" r="6" fill="#f08a24"/><text x="224" y="42" fill="rgba(255,255,255,.65)" font-size="10">1</text>
+  <circle cx="106" cy="101" r="5" fill="#f08a24"/><text x="92" y="98" fill="rgba(255,255,255,.65)" font-size="10">2</text>
+  <circle cx="205" cy="212" r="4.5" fill="#f08a24"/><circle cx="225" cy="212" r="4.5" fill="#f08a24"/><text x="231" y="216" fill="rgba(255,255,255,.65)" font-size="10">3</text>
+  <g transform="translate(355,40)"><circle r="16" fill="rgba(7,16,25,.6)"/><path d="M0 -10 L5 6 L0 2 L-5 6Z" fill="#fff" transform="rotate(180)"/></g>
+  <g id="${id}"></g></svg>`;
+function padHTML(){const s=st;let L='';
+ if(s.ap)L+=`<div class="banner"><span class="m ap"></span>Hepsi tehirde · 11:24<span style="margin-left:auto">İndir</span></div>`;
+ if(s.phase==='pre'){L+=`<div class="card"><div class="g">${s.pre||'İlk start 11:00'}</div><div class="t">${fmt(s.t)}</div></div>
+  <div class="btns"><div class="b" data-k="or"><span class="m or"></span>Turuncu</div><div class="b" data-k="d">D</div><div class="b" data-k="ap"><span class="m ap"></span>Tehir</div><div class="b" data-k="hh"><span class="m hh"></span>Kıyıda</div><div class="b">Yarış yok</div><div class="b">Can yeleği</div></div>`}
+ else{L+=`<div class="card ${s.ap?'teh':''}"><div class="g"><i></i>${s.grp} · 1. yarış ${s.run?'· sayıyor':''}</div><div class="t">${s.phase==='race'?'+'+fmt(s.t).replace('-',''):fmt(s.t)}</div>
+  <div class="btns">${s.phase==='race'?`<div class="b" data-k="xx"><span class="m xx"></span>X</div><div class="b" data-k="cz">Ceza</div><div class="b" data-k="gen">Genel</div><div class="b" data-k="fin">Bitiş</div>`:`${s.run?'<div class="b">Ayarlar</div>':'<div class="b pr" data-k="go">Başlat</div>'}<div class="b" data-k="ap"><span class="m ap"></span>Tehir</div><div class="b">Bitir</div>`}</div></div>`}
+ L+=`<div class="rows">${s.rows.map(r=>`<div><i style="background:${r[0]}"></i>${r[1]}<span>${r[2]}</span></div>`).join('')}</div>`;
+ let R='';
+ if(s.sp)R=spHTML(s.sp);
+ else R=`<div class="map">${mapSVG('boats')}<div class="mapl">Canlı · GPS · 12 tekne</div></div>`;
+ return `<div class="tb"><div class="bk">‹</div><div><b>Optimist Yıldızlar Kupası</b><br><small>1. gün</small></div><div class="on">12 online</div></div>
+  <div class="bd"><div class="lf">${L}</div><div class="rt">${R}</div></div>
+  <div class="camsp"></div>
+  <div class="tabs"><span class="a">Yönet</span><span>Gruplar</span><span>Cezalar</span><span>Sporcular · 12</span></div>`}
+const MS=['1287 Ece','44','512','305 Ada','918 Elif','77 Lina','1302 Deniz','63','210'];
+function spHTML(p){if(p.multi){if(p.c321)return `<div class="sp"><div class="hd">${p.sel.length} sporcu · ${p.lbl}</div><div class="big321"><b>${p.c321}</b>${p.sel.join(' · ')}</div><div class="b" style="padding:2cqh">İptal</div></div>`;
+ return `<div class="sp"><div class="hd">Ceza · ${p.sel.length?p.sel.length+' sporcu seçili':'sporcuları seç'}</div><div class="msel">${MS.map(n=>`<div class="b ${p.sel.includes(n)?'on':''}" data-k="m${n.split(' ')[0]}">${n}</div>`).join('')}</div><div class="hd">Kod · hepsine birden</div><div class="codes ${p.sel.length?'':'off'}">${['DNS','OCS','UFD','BFD','DSQ','DNF','RET','DNE'].map(c=>`<div class="b" data-k="${c}">${c}</div>`).join('')}</div></div>`}
+if(p.c321)return `<div class="sp"><div class="hd">${p.who}</div><div class="big321 ${p.y?'y':''}"><b>${p.c321}</b>${p.lbl}</div><div class="b" style="padding:2cqh">İptal</div></div>`;
+ if(p.codes)return `<div class="sp"><div class="hd">${p.who} · Ceza</div><div class="codes">${['DNS','OCS','UFD','BFD','DSQ','DNF','RET','DNE'].map(c=>`<div class="b" data-k="${c}">${c}</div>`).join('')}</div></div>`;
+ return `<div class="sp"><div class="hd">Sporcu</div><div class="ath">${p.who}</div><div class="big"><div class="b" data-k="konus">🎙<span>Konuş</span></div><div class="b" data-k="ceza"><span class="m" style="background:var(--red);width:2.6cqh;aspect-ratio:1;border-radius:4px"></span><span>Ceza</span></div><div class="b" data-k="sb"><span class="m ye"></span><span>Sarı bayrak</span></div><div class="b">↻<span>Dönüş</span></div></div></div>`}
+/* --- sporcu --- */
+function hdg(){const a=ang[3];return a==null?212:Math.round(((a*180/Math.PI+90)%360+360)%360)}
+function compass(h){let t='';for(let d=0;d<360;d+=10){const L=d%30?4:8,r=46;const x1=50+r*Math.sin(d*Math.PI/180),y1=50-r*Math.cos(d*Math.PI/180),x2=50+(r-L)*Math.sin(d*Math.PI/180),y2=50-(r-L)*Math.cos(d*Math.PI/180);t+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,${d%90?.35:.8})" stroke-width="${d%30?.8:1.4}"/>`}
+ const lb=[['K',0],['D',90],['G',180],['B',270]].map(([n,d])=>`<text x="${(50+33*Math.sin(d*Math.PI/180)).toFixed(1)}" y="${(52.5-33*Math.cos(d*Math.PI/180)).toFixed(1)}" text-anchor="middle" font-size="7" fill="${d?'rgba(255,255,255,.6)':'#ff6b4a'}" font-weight="600">${n}</text>`).join('');
+ return `<svg class="cmp" viewBox="0 0 100 100"><g transform="rotate(${-h} 50 50)">${t}${lb}</g><path d="M50 1 L53 8 L47 8Z" fill="#ff6b4a"/><text x="50" y="57" text-anchor="middle" font-size="17" font-weight="300" fill="#f5f5f7">${h}°</text></svg>`}
+function athHTML(){const a=st.ath;const fl=a.flags.length?`<div class="strip">${a.flags.map(f=>`<span class="m ${f}"></span>`).join('')}<span>${FL[a.flags[a.flags.length-1]]}</span></div>`:'';
+ return `<div class="ttl"><span>305 Ada · ${a.sub}</span><span>11:05</span></div><div class="bod"><div class="col">${fl}<div class="ptm ${a.t<=60&&a.t>0&&!a.race?'red':''}">${a.race?'+'+fmt(a.t).replace('-',''):fmt(a.t)}</div></div>
+ <div class="col" style="align-items:center">${compass(hdg())}</div></div>
+ ${a.voice?`<div class="wvb"><div class="wv"><span></span><span></span><span></span><span></span><span></span><span></span></div>${a.voice}</div>`:''}
+ ${a.full?`<div class="full ${a.full.c}">${a.full.c==='y'?'<div class="m"></div>':''}<b>${a.full.b}</b><small>${a.full.s}</small></div>`:''}`}
+/* --- antrenör --- */
+function coHTML(){const c=st.co;const fl=c.flags.length?c.flags.map(f=>`<span class="m ${f}"></span>`).join('')+`<span>${c.flags.map(f=>FL[f]).join(' · ')}</span>`:'<span>Bayrak yok</span>';
+ const sq=[['305','Ada'],['1287','Ece'],['918','Elif'],['77','Lina'],['1302','Deniz']];
+ const body=c.res?`<div class="res">${RES.map(r=>`<div class="${['1302 Deniz','918 Elif'].includes(r[1])?'me':''}"><b>${r[0]}</b>${r[1]}</div>`).join('')}</div>`
+  :`<div class="sq">${sq.map(([n,a])=>{const v=c.sq[n];return `<div class="${v==='sb'?'sb':v?'pen':''}" data-c="${v||''}"><b>${n}</b><small>${a}</small></div>`}).join('')}</div>`;
+ return `<div class="ttl"><span>Yarış İzle · Kulübüm</span><span>11:05</span></div><div class="bod"><div class="col" style="justify-content:flex-start;gap:2cqh"><div class="camsp"></div>
+ <div class="ptm" style="font-size:17cqh">${st.ath.race?'+'+fmt(st.ath.t).replace('-',''):fmt(st.ath.t)}</div></div>
+ <div class="col" style="justify-content:flex-start"><div class="strip ${c.flags.length?'':'e'}">${fl}</div><div class="ctabs"><span class="${c.res?'':'a'}">Sporcularım</span><span class="${c.res?'a':''}">Sonuçlar</span></div>${body}</div></div>
+ ${c.voice?`<div class="wvb"><div class="wv"><span></span><span></span><span></span><span></span><span></span><span></span></div>${c.voice}</div>`:''}`}
+const RES=[['1','1302 Deniz'],['2','918 Elif'],['3','77 Lina'],['4','305 Ada'],['–','1287 Ece · UFD']];
+function tvHTML(){const s=st;const fl=[...new Set(s.co.flags)];
+ const flags=fl.length?`<div class="lvf">${fl.map(f=>`<span class="m ${f}"></span>`).join('')}<span>${fl.map(f=>FL[f]).join(' · ')}</span></div>`:'';
+ const tm=s.ap?`<div class="lvt teh"><small>${s.grp} · 1. yarış</small><span>Tehir</span></div>`:`<div class="lvt"><small>${s.tvg||s.grp+' · 1. yarış'}</small><span>${s.ath.race?'+'+fmt(s.ath.t).replace('-',''):fmt(s.ath.t)}</span></div>`;
+ const right=s.co.res?`<div class="lvr"><div style="color:var(--mut);font-size:3.6cqh">Optimist · 1. yarış sonucu</div>${RES.map(r=>`<div><b>${r[0]}</b>${r[1]}</div>`).join('')}</div>`
+  :`<div class="lvm">${mapSVG('tvboats')}</div>`;
+ return `<div class="lv"><b>CANLI</b>Optimist Yıldızlar Kupası</div>${flags}${tm}${right}${s.tvn?`<div class="lvn ${s.tvn.y?'y':''}">${s.tvn.t}</div>`:''}`}
+function draw(which){const P=document.getElementById('padin'),A=document.getElementById('athin'),C=document.getElementById('coin'),T=document.getElementById('tvin');
+ if(!which||which.includes('t')){T.innerHTML=tvHTML();drawBoats()}
+ if(!which||which.includes('p')){P.innerHTML=padHTML();drawBoats()}
+ if(!which||which.includes('a'))A.innerHTML=athHTML();
+ if(!which||which.includes('c'))C.innerHTML=coHTML();placeCams()}
+function placeCams(){for(const[d,c]of[['pad','padcam'],['co','cocam']]){const sp=document.querySelector('#'+d+' .camsp'),o=document.getElementById(c);if(!sp||!o)continue;o.style.left=sp.offsetLeft+'px';o.style.top=sp.offsetTop+'px';o.style.width=sp.offsetWidth+'px';o.style.height=sp.offsetHeight+'px'}}
+addEventListener('resize',()=>setTimeout(placeCams,50));
+function ping(id){const e=document.getElementById(id);e.classList.remove('ping');void e.offsetWidth;e.classList.add('ping')}
+function tap(k){const pad=document.getElementById('pad');const b=pad.querySelector(`[data-k="${k}"]`);if(!b)return;const r=b.getBoundingClientRect(),R=pad.getBoundingClientRect();
+ const d=document.createElement('div');d.className='tap';d.style.left=(r.left-R.left+r.width/2)+'px';d.style.top=(r.top-R.top+r.height/2)+'px';pad.appendChild(d);b.classList.add('dn');setTimeout(()=>d.remove(),800)}
+/* tekneler (GPS): süreye bağlı hareket */
+const BO=[['1302','#43d1a3'],['918','#5aa7ff'],['77','#c58cff'],['305','#ff7a59'],['1287','#f5c518'],['44','#ddd'],['512','#ddd'],['63','#ddd'],['210','#ddd']];
+const LY=245,lineX=i=>179+i*9;
+/* trapez: Start → 1 → 2 → 3 (kapı) → 1 → 2 → 3 → bitiş */
+const RP=[null,[222,120],[219,34],[104,96],[150,160],[214,212],[222,120],[219,34],[104,96],[150,160],[214,212],[215,LY]];
+let brt=42000,bm='mill',bt=0,wt=0,wsp=1,shore=0,ocs=false;const prv=[],ang=[],trl=[];
+function rpAt(u,i){u=Math.max(0,Math.min(1,u));const P=RP.slice();P[0]=[lineX(i),LY-2];const n=P.length-1,f=u*n,k=Math.min(n-1,Math.floor(f)),r=f-k,a=P[k],b=P[k+1];return[a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r]}
+function wander(i){const cx=135+((i*47)%170),cy=222+((i*29)%62),w=.16+(i%4)*.035,ph=i*1.3;return[cx+30*Math.sin(w*wt+ph),cy+15*Math.sin(2*w*wt+ph*1.7)]}
+function gath(){if(st.phase==='race'||st.phase==='pre'||st.ap)return st.ap?.15:0;const t=st.t;if(t>240)return 0;if(t>60)return (240-t)/180*.62;return .62+.38*(60-Math.max(0,t))/60}
+function boatPos(i){
+ if(bm==='race'){const u=bt-i*.013;const[x,y]=rpAt(u,i);const j=Math.min(1,Math.max(0,u)*12);const oc=ocs&&['1287','44','512'].includes(BO[i][0])?14*Math.max(0,1-Math.max(0,u)*15):0;return[x+(((i*37)%11)-5)*j,y+(((i*53)%9)-4)*j-oc]}
+ let[x,y]=wander(i);const g=gath();
+ if(g>0){let ty=LY+7+(g<1?(1-g)*6:0);if(ocs&&['1287','44','512'].includes(BO[i][0]))ty=LY-10;x+=(lineX(i)-x)*g;y+=(ty-y)*g}
+ if(bm==='shore'){const s=Math.min(1,shore);x+=(70+i*9-x)*s;y+=(335-y)*s}
+ return[x,y]}
+function boatTick(dt){wt+=dt/1000*wsp;if(bm==='race')bt=Math.min(1.2,bt+dt/brt);if(bm==='shore')shore+=dt/9000}
+function drawBoats(){const h=boatsSVG();for(const id of ['boats','tvboats']){const g=document.getElementById(id);if(g)g.innerHTML=h}}
+function boatsSVG(){return BO.map(([n,c],i)=>{const[x,y]=boatPos(i);const p=prv[i];
+ if(p){const dx=x-p[0],dy=y-p[1];if(dx*dx+dy*dy>.0004){const a=Math.atan2(dy,dx);ang[i]=ang[i]==null?a:ang[i]+Math.atan2(Math.sin(a-ang[i]),Math.cos(a-ang[i]))*.15}}
+ prv[i]=[x,y];let a=ang[i]==null?-Math.PI/2:ang[i];if(bm!=='race'&&gath()>.85){const up=-Math.PI/2;a=a+Math.atan2(Math.sin(up-a),Math.cos(up-a))*Math.min(1,(gath()-.85)/.1)}
+ const T=trl[i]||(trl[i]=[]);const L=T[T.length-1];if(!L||Math.hypot(L[0]-x,L[1]-y)>3){T.push([x,y]);if(T.length>9)T.shift()}
+ const tr=T.length>1?T.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '):'';
+ return `${tr?`<polyline points="${tr}" fill="none" stroke="${c}" stroke-opacity=".3" stroke-width="1.3"/>`:''}<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(a*180/Math.PI+90).toFixed(1)})"><path d="M0 -6 L4 5 L-4 5Z" fill="${c}"/></g>${i<5?`<text x="${(x+7).toFixed(1)}" y="${(y-5).toFixed(1)}" font-size="8" fill="rgba(255,255,255,.75)">${n}</text>`:''}`}).join('')}
+function resetBoats(){prv.length=0;ang.length=0;trl.length=0}
+/* --- sahneler: her an tek ekran --- */
+const set=(f,w)=>()=>{f(st);draw(w)};
+const VS=['pad','ath','co','tv'];
+function cap(k,h,p){return()=>{const c=document.getElementById('cap');c.innerHTML=`<div class="k">${k}</div><h2>${h}</h2>${p?`<p>${p}</p>`:''}`}}
+const QD=[[-26,-26],[26,-26],[-26,26],[26,26]];
+function view(v){const k=VS.indexOf(v);document.querySelectorAll('.vw').forEach((e,i)=>{e.style.transform=v==='all'?`translate(${QD[i][0]}%,${QD[i][1]}%) scale(.47)`:`translateX(${(i-k)*104}%)`;e.classList.toggle('on',v==='all'||i===k)});const N=document.getElementById('nav');N.classList.toggle('all',v==='all');N.querySelectorAll('span').forEach(e=>e.classList.toggle('on',v!=='all'&&e.dataset.v===v));const a=N.querySelector(`span[data-v="${v}"]`),I=N.querySelector('.ind');if(a){I.style.left=a.offsetLeft+'px';I.style.width=a.offsetWidth+'px'}}
+const V=(v,k,h,p)=>()=>{view(v);cap(k,h,p)()};
+const SC=[
+ {d:8,slot:'Drone · marina, tekneler suya iniyor',
+  init:s=>{s.t=780;s.ath.t=780;s.ath.sub='İlk start 11:00'},clock:{from:780,step:1,every:1,start:0},
+  beats:[[0,()=>{view('all');cap('Velora · Yarış yönetimi','Hakem yönetir. <b>Herkes aynı anda bilir.</b>','Hakemin iPad\'i, sporcunun ekranı, antrenörün telefonu ve canlı yayın. Hepsi bağlı.')()}],
+   [2.5,()=>ping('pad')],[3.3,()=>ping('ath')],[4.1,()=>ping('co')],[4.9,()=>ping('tv')]]},
+ {d:11,slot:'Drone · start bölgesi, tekneler dolaşıyor',
+  init:s=>{s.t=760;s.ath.t=760;s.ath.sub='İlk start 11:00'},clock:{from:760,step:1,every:1,start:0},
+  beats:[[0,V('pad','Yarış öncesi · Hakem','İlk start 11:00.','Tekneler start bölgesinde dolaşıyor. Hakem bütün filoyu GPS ile haritada görür.')],
+   [5.5,V('tv','Yarış öncesi · Canlı yayın','Kıyıdaki ekranda <b>aynı geri sayım.</b>','Aileler ve kulüp, parkuru ve tekneleri canlı izler.')]]},
+ {d:12,slot:'Hakem botu · turuncu bayrak çekiliyor',
+  init:s=>{s.t=705;s.ath.t=705;s.ath.sub='İlk start 11:00'},clock:{from:705,step:1,every:1,start:0},
+  beats:[[0,V('pad','Start hattı · Hakem','Hakem <b>turuncu bayrağı</b> çeker.','Tek dokunuş. 5 dakika sonra ilk uyarı.')],[1.8,()=>tap('or')],
+   [2.3,set(s=>{s.flags=['or'];s.ath.flags=['or'];s.co.flags=['or'];s.pre='İlk uyarı';s.t=300;s.ath.t=300;s.ath.sub='İlk uyarıya'})],
+   [4.5,V('ath','Start hattı · Sporcu','Sporcunun ekranında <b>o anda.</b>','Yalnız gerekenler: bayrak, süre ve pusula.')],
+   [8.3,V('co','Start hattı · Antrenör','Antrenör de <b>aynı anda</b> görür.','')]]},
+ {d:30,slot:'Drone · 5 dakika: tekneler dolaşır, U bayrağı, hatta toplanır, start',
+  init:s=>{s.phase='cd';s.flags=['or'];s.ath.flags=['or'];s.co.flags=['or'];s.rows[0][2]='5 dk';s.ath.sub='Optimist · 1. yarış'},
+  tl:[[0,300],[2,300],[13,60],[21,10],[25,0],[30,-5]],
+  beats:[[0,V('pad','Start dizisi · Hakem','Hakem <b>Başlat</b>\'a basar.','Optimist\'in 5 dakikası başlar. Uyarı bayrağı çekilir.')],[1.2,()=>tap('go')],
+   [1.7,set(s=>{s.run=true;s.rows[0][2]='sayıyor';s.flags=s.ath.flags=s.co.flags=['or','uy']})]],
+  at:[[240,s=>{s.flags=s.ath.flags=s.co.flags=['or','uy','uu'];s.ath.sub='U bayrağı';V('ath','Start dizisi · Sporcu','4 dakika. <b>U bayrağı.</b>','Son dakikada hattı geçen geri çağrılmaz, direkt diskalifiye olur (UFD).')()}],
+   [150,s=>{V('pad','Start dizisi · Hakem','Tekneler <b>start bölgesinde</b> dolaşır.','Hakem haritada kimin nerede olduğunu görür.')()}],
+   [60,s=>{s.flags=s.ath.flags=s.co.flags=['or','uy'];s.ath.sub='Son dakika';ocs=true;V('tv','Start dizisi · Canlı yayın','Son dakika. <b>U bayrağı iner.</b>','Tekneler hatta toplanır. Ekranda süre ve harita.')()}],
+   [12,s=>{V('pad','Start dizisi · Hakem','Son saniyeler.','')()}],
+   [0,s=>{s.phase='race';s.run=true;s.flags=s.ath.flags=s.co.flags=['or'];s.ath.race=true;s.ath.sub='Optimist · yarışta';s.rows[0][2]='yarışta';s.rows[1][2]='5:00';s.jr='5:00';bm='race';bt=0;brt=150000;cap('Start · Hakem','Start. <b>Junior kendiliğinden sayar.</b>','')()}],
+   [-3,s=>{cap('Erken start · Hakem','1287, 44 ve 512 <b>hattın üstündeydi.</b>','U bayrağı altında geri çağırma yok.')()}]]},
+ {d:16,slot:'Hakem botu · not alan hakem',
+  init:s=>{s.phase='race';s.t=-60;s.ath.t=-60;s.ath.race=true;s.ath.sub='Optimist · yarışta';s.rows[0][2]='yarışta';s.rows[1][2]='yarışta';s.jr='yarışta';bm='race';bt=.06},clock:{step:1,every:1,start:0,race:true},
+  beats:[[0,V('pad','Ceza · Hakem','Erken çıkanları seç, <b>hepsine birden UFD.</b>','Tek tek değil, toplu. Sarı bayrak hariç bütün cezalar böyle.')],[1.2,()=>tap('cz')],[1.7,set(s=>{s.sp={multi:1,sel:[]}},'p')],
+   [2.6,()=>tap('m1287')],[2.8,set(s=>{s.sp.sel=['1287 Ece']},'p')],[3.4,()=>tap('m44')],[3.6,set(s=>{s.sp.sel=['1287 Ece','44']},'p')],[4.2,()=>tap('m512')],[4.4,set(s=>{s.sp.sel=['1287 Ece','44','512']},'p')],
+   [5.3,()=>tap('UFD')],[5.8,set(s=>{s.sp={multi:1,sel:['1287','44','512'],c321:3,lbl:'UFD'}},'p')],[6.8,set(s=>{s.sp.c321=2},'p')],[7.8,set(s=>{s.sp.c321=1},'p')],
+   [8.8,set(s=>{s.sp=null;s.co.sq={'1287':'UFD'};s.tvn={t:'UFD · 1287 Ece · 44 · 512'}})],
+   [10,V('co','Ceza · Antrenör','Ece\'nin karesi <b>kırmızı.</b>','Antrenör kendi sporcusunun cezasını hemen görür.')],
+   [13,V('tv','Ceza · Canlı yayın','Ekranda <b>üç UFD</b> tek satırda.','')]]},
+ {d:14,slot:'Hakem botu · sarı bayrak gösteriliyor',
+  init:s=>{s.phase='race';s.t=-540;s.ath.t=-540;s.ath.race=true;s.ath.sub='Optimist · yarışta';s.rows[0][2]='yarışta';s.rows[1][2]='yarışta';s.jr='yarışta';s.co.sq={'1287':'UFD'};s.sp={who:'305 Ada'};bm='race';bt=.3},clock:{step:1,every:1,start:0,race:true},
+  beats:[[0,V('pad','Sarı bayrak · Hakem','305\'e <b>sarı bayrak.</b>','Hakem kural ihlalini görür, tek dokunuşla verir.')],[1.6,()=>tap('sb')],[2.1,set(s=>{s.sp={who:'305 Ada',c321:3,lbl:'Sarı bayrak',y:1}},'p')],[3.1,set(s=>{s.sp.c321=2},'p')],[4.1,set(s=>{s.sp.c321=1},'p')],
+   [5.1,set(s=>{s.sp={who:'305 Ada'};s.ath.full={c:'y',b:'2 ceza dönüşü yap',s:'305 Ada · Sarı bayrak'};s.co.sq={'1287':'UFD','305':'sb'};s.tvn={t:'305 Ada · Sarı bayrak',y:1}})],
+   [5.6,V('ath','Sarı bayrak · Sporcu','Sporcunun ekranında <b>tam ekran.</b>','Ada ne yapacağını hemen bilir: 2 ceza dönüşü.')],
+   [10.5,V('co','Sarı bayrak · Antrenör','Antrenör de görür.','')],[12,set(s=>{s.ath.full=null},'a')]]},
+ {d:10,slot:'Drone · tekne iki dönüş atıyor',
+  init:s=>{s.phase='race';s.t=-780;s.ath.t=-780;s.ath.race=true;s.ath.sub='Optimist · yarışta';s.rows[0][2]='yarışta';s.rows[1][2]='yarışta';s.jr='yarışta';s.co.sq={'1287':'UFD','305':'sb'};bm='race';bt=.5},clock:{step:1,every:1,start:0,race:true},
+  beats:[[0,V('co','Antrenör','Yalnız <b>kendi sporcusuyla</b> konuşur.','Bas, konuş, bırak.')],[1.4,set(s=>{s.co.voice='305 Ada: “Dönüşünü yap, sola geç.”'},'c')],
+   [5,V('ath','Antrenör · Sporcu','Ses <b>sporcunun ekranında</b> çalar.','')],[5.6,set(s=>{s.ath.voice='Antrenör · 0:03'},'a')]]},
+ {d:12,slot:'Bot kamerası · bitiş hattı',
+  init:s=>{s.phase='race';s.t=-1500;s.ath.t=-1500;s.ath.race=true;s.ath.sub='Optimist · yarışta';s.rows[0][2]='yarışta';s.rows[1][2]='yarışta';s.jr='yarışta';s.co.sq={'1287':'UFD','305':'sb'};bm='race';bt=.9},clock:{step:1,every:1,start:0,race:true},
+  beats:[[0,V('pad','Bitiş · Hakem','Hakem <b>Bitiş</b>\'e basar.','')],[1.6,()=>tap('fin')],[2.2,set(s=>{s.rows[0][2]='bitti';s.co.res=true;s.ath.sub='Bitti · 4. sıra';s.fin=true})],
+   [4,V('tv','Bitiş · Canlı yayın','Sonuç <b>yarış biter bitmez.</b>','')],[8,V('co','Bitiş · Antrenör','Antrenör sıralamayı <b>hemen</b> görür.','')]]},
+ {d:12,slot:'Drone · düz deniz, sarkık yelkenler',
+  init:s=>{s.phase='cd';s.run=true;s.grp='Junior';s.t=212;s.ath.t=212;s.ath.sub='Junior · 1. yarış';s.flags=['or','uy'];s.ath.flags=['or','uy'];s.co.flags=['or','uy'];s.rows=[['var(--org)','Optimist','bitti'],['#5aa7ff','Junior','3:32'],['#c58cff','Bambino','sırada']];wsp=.3},
+  beats:[[0,V('pad','Rüzgâr düştü · Hakem','Tehir. <b>Tek dokunuş.</b>','Junior\'ın süresi durur.')],[1.8,()=>tap('ap')],[2.3,set(s=>{s.ap=true;s.flags=s.ath.flags=s.co.flags=['ap'];s.ath.sub='Tehir · süre durdu';s.rows[1][2]='tehir · 11:42'})],
+   [4.5,V('tv','Rüzgâr düştü · Canlı yayın','Ekranda <b>tehir.</b>','Çekildiği saat kaydedilir.')],[8.3,V('ath','Rüzgâr düştü · Sporcu','Sporcu bekler.','Süre durdu, tehir bayrağı ekranında.')]]},
+ {d:12,slot:'Marina · tekneler kıyıya dönüyor',
+  init:s=>{s.phase='pre';s.ap=true;s.grp='Junior';s.pre='Junior · tehirde';s.t=212;s.ath.t=212;s.ath.flags=['ap'];s.co.flags=['ap'];s.ath.sub='Tehir · süre durdu';s.rows=[['var(--org)','Optimist','bitti'],['#5aa7ff','Junior','tehir'],['#c58cff','Bambino','tehir']];wsp=.3},
+  beats:[[0,V('pad','Kıyıda bekle · Hakem','Hakem tehiri <b>kıyıya</b> alır.','')],[1.4,()=>tap('hh')],[1.9,set(s=>{s.ath.flags=['ap','hh'];s.co.flags=['ap','hh'];s.ath.sub='Kıyıda bekle';bm='shore';shore=0})],
+   [4,V('co','Kıyıda bekle · Antrenör','Antrenör sporcularına söyler.','')],[4.6,set(s=>{s.co.voice='Hepsine: “Kıyıya dönüyoruz.”'},'c')],
+   [8,V('pad','Kıyıda bekle · Hakem','Tekneler <b>kıyıya döner.</b>','Haritada hepsi görünür.')]]},
+ {d:8,slot:'Drone · yukarı çıkış, bütün filo',full:`${LOGO}<h2 class="h">Yarışı denizden yönet.</h2><p class="p">Hakem, sporcu, antrenör, canlı yayın. Aynı anda.</p><div class="cta"><a class="a" href="/register?k=yaris" target="_top">Hemen katıl</a><a class="bb" href="/login" target="_top">Giriş yap</a></div>`}
+];
+/* --- oynatıcı --- */
+const seg=document.getElementById('seg');SC.forEach((s,i)=>{const e=document.createElement('i');e.innerHTML='<b></b>';e.onclick=ev=>{ev.stopPropagation();go(i)};seg.appendChild(e)});
+const bars=[...seg.children].map(e=>e.firstChild),slot=document.getElementById('slot'),bgEl=document.getElementById('bg');
+let cur=0,el=0,t0=0,run=true,done=0,clk=0,fired=0;
+function setBg(src){const o=bgEl.querySelector('video');if(o&&o.dataset.src===src)return;if(o)o.remove();if(!src)return;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.loop=true;v.autoplay=true;v.src=src;v.dataset.src=src;bgEl.prepend(v);v.play().catch(()=>{})}
+const TV={};
+/* Canlı görüntü (drone vb.): aynı video iPad'in altında, antrenörün telefonunda ve TV'de. CAM={2:"drone-start.mp4"} */
+const SITE=/netlify\.app$|^localhost$/.test(location.hostname);
+const DRONE={yt:'uapbv0UL-G4'};
+const CAM=SITE?{1:DRONE,2:DRONE,3:DRONE,4:DRONE}:{};
+const ytFrame=id=>`<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&modestbranding=1&rel=0" allow="autoplay; encrypted-media" tabindex="-1"></iframe>`;
+const key=v=>v?(v.yt||v):'';
+function setCam(n){const src=CAM[n],k=key(src),lbl='Canlı görüntü '+String(n).padStart(2,'0');for(const id of['padcam','cocam']){const b=document.getElementById(id);if(!b)continue;if(b.dataset.k===k&&k)continue;b.dataset.k=k;
+ b.innerHTML=`<span class="lv">CANLI · Drone</span>`+(src?'':`<span class="ph0">${lbl}</span>`);if(src&&src.yt)b.insertAdjacentHTML('afterbegin',ytFrame(src.yt));else if(src){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.loop=true;v.autoplay=true;v.src=src;b.prepend(v);v.play().catch(()=>{})}}}
+function setTv(src){const b=document.getElementById('tvbg');const k=key(src);if(b.dataset.k===k)return;b.dataset.k=k;b.querySelectorAll('video,iframe').forEach(x=>x.remove());if(!src)return;if(src.yt){b.insertAdjacentHTML('afterbegin',ytFrame(src.yt));return}const v=document.createElement('video');v.muted=true;v.playsInline=true;v.loop=true;v.autoplay=true;v.src=src;v.dataset.src=src;b.prepend(v);v.play().catch(()=>{})}
+function go(i){cur=(i+SC.length)%SC.length;const s=SC[cur];el=0;done=0;clk=0;
+ bars.forEach((b,j)=>b.style.transform=`scaleX(${j<cur?1:0})`);
+ slot.textContent='Video '+String(cur+1).padStart(2,'0')+' · '+s.slot;setBg(VIDEOS[cur+1]);
+ const tvs=document.getElementById('tvslot');if(tvs)tvs.textContent='TV videosu '+String(cur+1).padStart(2,'0')+(s.tv?' · '+s.tv:'');setTv(TV[cur+1]||CAM[cur+1]);setCam(cur+1);
+ const F=document.getElementById('full');
+ if(s.full){document.body.classList.add('fs');F.innerHTML=s.full;return}
+ document.body.classList.remove('fs');F.innerHTML='';
+ st=base();brt=42000;bm='mill';bt=0;wsp=1;shore=0;ocs=false;resetBoats();fired=0;if(s.init)s.init(st);
+ if(s.clock&&s.clock.from!=null){st.t=s.clock.from;st.ath.t=s.clock.from}
+ draw();const bb=s.beats||[];while(done<bb.length&&bb[done][0]<=0){bb[done][1]();done++}}
+function loop(now){const dt=run?now-t0:0;t0=now;el+=dt;const s=SC[cur],d=s.d*1000;
+ if(!s.full){const b=s.beats||[];while(done<b.length&&el>=b[done][0]*1000){b[done][1]();done++}
+  if(s.clock&&!st.fin&&el>=s.clock.start*1000){clk+=dt;const ev=s.clock.every*1000;if(clk>=ev){clk-=ev;const step=s.clock.step;st.t=Math.max(s.clock.race?-9999:0,st.t-step);st.ath.t=st.t;draw('pact');}}
+  if(s.tl&&run){const e=el/1000,L=s.tl;let k=0;while(k<L.length-2&&e>=L[k+1][0])k++;const A=L[k],B=L[k+1];const f=Math.max(0,Math.min(1,(e-A[0])/(B[0]-A[0]||1)));const nt=Math.ceil(A[1]+(B[1]-A[1])*f);if(nt!==st.t){st.t=nt;st.ath.t=nt;const at=s.at||[];while(fired<at.length&&st.t<=at[fired][0]){at[fired][1](st);fired++}draw('pact')}}
+  if(run){boatTick(dt);drawBoats()}}
+ bars[cur].style.transform=`scaleX(${Math.min(1,el/d)})`;if(el>=d)go(cur+1);requestAnimationFrame(loop)}
+function setRun(v){run=v;document.getElementById('pp').textContent=v?'❚❚':'▶';document.querySelectorAll('*').forEach(x=>{if(x.getAnimations)x.getAnimations().forEach(a=>v?a.play():a.pause())})}
+document.getElementById('pp').onclick=e=>{e.stopPropagation();setRun(!run)};
+document.getElementById('sl').onclick=e=>{e.stopPropagation();document.body.classList.toggle('clean')};
+document.body.addEventListener('click',e=>{if(!e.target.closest('#bar'))setRun(!run)});
+addEventListener('keydown',e=>{if(e.key===' ')setRun(!run);if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+go(0);t0=performance.now();requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>

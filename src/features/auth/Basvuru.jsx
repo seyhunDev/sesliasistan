@@ -16,7 +16,7 @@ const CARD = "text-fg";
 const metin = (h) => (h && typeof h === "object" ? h.t : h);
 
 // Tanıtımdan gelen (Seyhun 2026-12-09: tanıtımın eski siyah Katıl formu yerine bu kâğıt form): /register?k=kisa|simulator|tanitim
-const KAYNAK = { kisa: "Kısa tanıtım", simulator: "Simülatör tanıtımı", tanitim: "Tanıtım" };
+const KAYNAK = { kisa: "Kısa tanıtım", simulator: "Simülatör tanıtımı", tanitim: "Tanıtım", yaris: "Yarış yönetimi tanıtımı" };
 const kaynakOf = () => (typeof window === "undefined" ? "Uygulama" : KAYNAK[new URLSearchParams(window.location.search).get("k")] || "Uygulama");
 
 export function Basvuru() {

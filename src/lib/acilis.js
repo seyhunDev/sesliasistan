@@ -9,6 +9,7 @@ export const BAGLANTILAR = [
   ["Kısa tanıtım", "/tanitim/kisa", "Paylaşılacak kısa video"],
   ["Tanıtım", "/tanitim", "Sonda Velora'ya katıl formu"],
   ["Simülatör tanıtımı", "/tanitim/simulator", ""],
+  ["Yarış yönetimi tanıtımı", "/tanitim/yaris", "Drone görüntüsü YouTube'dan"],
   ["Giriş ekranı", "/login", `${APP.replace("https://", "")}/login`],
   ["Kayıt ekranı", "/register", "Kayıt kapalıyken başvuru formu"],
   ["Paketler", "/settings/admin/paketler", "IBAN, onay bekleyen ödemeler"],

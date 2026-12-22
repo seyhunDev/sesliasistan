@@ -33,6 +33,7 @@ const nextConfig = {
       { source: "/tanitim", destination: "/tanitim/index.html" },
       { source: "/tanitim/simulator", destination: "/tanitim/simulator/index.html" },
       { source: "/tanitim/kisa", destination: "/tanitim/kisa/index.html" },
+      { source: "/tanitim/yaris", destination: "/tanitim/yaris/index.html" },
     ];
   },
   async headers() {
