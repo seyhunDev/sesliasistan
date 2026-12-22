@@ -75,3 +75,6 @@
 ## Nerede kaldım (2026-12-22, süre kutusu tek dil + 3-2-1 ortada)
 - Dikey Yönet süre kutusu: yuvarlak cam kutu (yataydaki gibi), üstte süre + Başlat/Durdur, altta tam genişlik 1-5 dk; ilerleme çizgisi kutunun içinde yuvarlak (--pn scaleX). Başlat/Durdur/Vazgeç aynı biçim (köşe 0.875rem), yalnız renk değişir.
 - 3-2-1 artık ekranın ortasında büyük sayı (portal .bzk-321, bulanık arka), altında Vazgeç.
+
+## Nerede kaldım (2026-12-22, yatay Günü başlat)
+- Telefon yan: Günü başlat penceresi sığmıyor, Devam et/İzle eziliyordu. Şimdi geniş pencere, iki sütun (.bzy-dsc): solda başlık/gün/ad/kendiliğinden kapanma, sağda otomatik katılım, Başlat/Devam et, İzle, geçmiş günler (sütun kendi içinde kayar). Dikeyde değişmedi (display: contents); öğeler artık hiç ezilmez (flex-shrink 0).
