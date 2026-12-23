@@ -133,7 +133,7 @@ export function TekneMap({ boats, course = null, full = false, talk = "", tracks
   }, [ready]);
   useEffect(() => {
     if (!me || !full || typeof window === "undefined" || !window.matchMedia) return undefined;
-    const q = window.matchMedia("(orientation: landscape) and (max-height: 32rem)");
+    const q = window.matchMedia("(orientation: landscape) and (max-height: 32rem), (orientation: portrait) and (max-width: 47.99rem)");
     const on = () => setFollow(q.matches);
     on();
     q.addEventListener?.("change", on);
