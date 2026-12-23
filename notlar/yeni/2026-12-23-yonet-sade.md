@@ -10,3 +10,4 @@
 ## Sıradaki işler
 
 - Seyhun denedikten sonra boyut ayarı; tanıtım güncellemesi sorusu.
+- Düzeltme: #1961'de `Satirlar` bileşeni ve `sailNo` eksik kalmıştı (Yönet sporcu listesi çizilince ReferenceError); BilgiAdmin.jsx'e eklendi (CSS .bzl hazırdı). Liste boşsa çizilmez.
