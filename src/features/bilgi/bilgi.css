@@ -1216,7 +1216,7 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 @media (orientation: portrait) and (max-width: 47.99rem) {
   .bzy-app .bzy-rr > :not(:first-child) { display: none; }
   /* Panel alttan büyür (Seyhun 2026-12-23 "sporcu azsa aşağıdan başlasın"): harita panelin üstüne kadar; ⤢ haritanın alt sağında */
-  .bzy-app[data-open]:not([data-mini]) .bzy-rr { top: auto; bottom: calc(var(--pnl, 22rem) - 0.75rem); }
+  .bzy-app[data-open]:not([data-mini]) .bzy-rr { top: auto; bottom: calc(var(--pnl, 22rem) + 0.75rem); z-index: 3; }
   .bzy-app:not([data-mini]) .bzy-pnl { gap: 0.5rem; }
   .bzy-app:not([data-mini]) .bzy-grab { display: none; }
   .bzy-app:not([data-mini]) .bzy-kl:has(.bzy-tst:empty):not(:has(.bzy-kyap)) { display: none; }
