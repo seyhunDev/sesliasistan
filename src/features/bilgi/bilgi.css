@@ -1209,3 +1209,34 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 .bz-penb[data-k="sb"] i { color: rgba(11, 20, 36, .8); }
 .bz-penb[data-k="sb"] em { border-color: rgba(11, 20, 36, .3); }
 .bz-pfl { width: clamp(4.5rem, 20vw, 7rem); height: auto; color: #0b1424; }
+
+/* TELEFON DİK · Antrenmanı yönet (Seyhun 2026-12-23, örnek Uco1mjh4pLorooJLjt2NB7 "Yap"): yan düzene benzer. Harita üstte ince şerit
+   (hep seni ortalar, TekneMap follow), altında büyük sayaç + büyük dakika düğmeleri, yanında büyük Başlat/Durdur; altta sporcular büyük
+   kare, kalan yeri doldurur ve kayar. ⤢ (mini) eskisi gibi: harita büyür, altta süre + tek sıra. */
+@media (orientation: portrait) and (max-width: 47.99rem) {
+  .bzy-app { --mh: 30dvh; }
+  .bzy-app .bzy-rr > :not(:first-child) { display: none; }
+  .bzy-app[data-open]:not([data-mini]) .tkm-map.tkm-full { top: 0; bottom: auto; height: var(--mh); }
+  .bzy-app[data-open]:not([data-mini]) .bzy-rr { top: calc(var(--mh) - 4.5rem); }
+  .bzy-app:not([data-mini]) .bzy-bot { top: calc(var(--mh) - 1.5rem); }
+  .bzy-app:not([data-mini]) .bzy-pnl { flex: 1; min-height: 0; gap: 0.5rem; }
+  .bzy-app:not([data-mini]) .bzy-grab { display: none; }
+  .bzy-app:not([data-mini]) .bzy-kl:has(.bzy-tst:empty):not(:has(.bzy-kyap)) { display: none; }
+  /* Sayaç: solda süre + dakikalar tek kutu, sağda boydan Başlat */
+  .bzy-app:not([data-mini]) .bzk-clk { flex: none; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 0.5rem; height: clamp(10rem, 24dvh, 12.5rem); padding: 0; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
+  .bzy-app:not([data-mini]) .bzk-clk::before { display: none; }
+  .bzy-app:not([data-mini]) .bzk-clt { display: contents; }
+  .bzy-app:not([data-mini]) .bzk-clt b { grid-column: 1; grid-row: 1; align-self: stretch; display: flex; align-items: center; padding: 0 0.875rem; border: 1px solid var(--k-line, #e3e0d8); border-bottom: 0; border-radius: 1.25rem 1.25rem 0 0; background: var(--k-card, #fbfaf7); font-size: clamp(2.75rem, 15vw, 4.25rem); }
+  .bzy-app:not([data-mini]) .bzk-clk[data-run] .bzk-clt b { font-size: clamp(2.25rem, 12vw, 3.5rem); }
+  .bzy-app:not([data-mini]) .bzk-clk > :is(.bzk-durs, .bzk-lad, .bzk-cls) { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 0.375rem; padding: 0 0.625rem 0.75rem; border: 1px solid var(--k-line, #e3e0d8); border-top: 0; border-radius: 0 0 1.25rem 1.25rem; background: var(--k-card, #fbfaf7); }
+  .bzy-app:not([data-mini]) .bzk-durs button { flex: 1; width: auto; height: 2.875rem; border-radius: 0.875rem; font-size: 1.25rem; font-weight: 300; }
+  .bzy-app:not([data-mini]) .bzk-lad i { width: 2rem; height: 2rem; font-size: 0.875rem; }
+  .bzy-app:not([data-mini]) .bzk-cls { font-size: 1rem; }
+  .bzy-app:not([data-mini]) .bzk-clk:not(:has(> .bzk-durs, > .bzk-lad, > .bzk-cls)) .bzk-clt b { grid-row: 1 / span 2; border-bottom: 1px solid var(--k-line, #e3e0d8); border-radius: 1.25rem; }
+  .bzy-app:not([data-mini]) .bzk-go { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; height: auto; min-width: 0; border-radius: 1.25rem; font-size: 1.625rem; font-weight: 500; }
+  .bzy-app:not([data-mini]) .bzy-tabs { margin: 0; }
+  .bzy-app:not([data-mini]) .bzk-rec { margin: 0; }
+  /* Sporcular: kalan yer, üç sütun büyük kare, kendi içinde kayar */
+  .bzy-app:not([data-mini]) .bzy-pnl > .bzk-g { flex: 1 1 auto; min-height: 0; max-height: none; --rh: 4.875rem; }
+  .bzy-app:not([data-mini]) .bzy-pnl > .bzk-g .bzk-k b { font-size: 1.875rem; }
+}
