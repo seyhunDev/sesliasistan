@@ -33,7 +33,7 @@ import { t as tr } from "@/lib/i18n";
 import { ParkurEdit } from "./YonetParkur";
 import { useGelenPlay } from "./useGelenPlay";
 import { Ic, clock } from "./yonetOrtak";
-import { sailName, talkSt, LastSent, RecBar, sailNo, Kareler, AthSheet, SporcuSheet } from "./YonetKareler";
+import { sailName, talkSt, LastSent, RecBar, AthSheet, SporcuSheet } from "./YonetKareler";
 import { rowSt, allSt, Tekneler, SentList, CompassList, sessionsOf } from "./YonetListeler";
 import { KanalInfo, YarisSheets, YonetHava } from "./YonetPencereler";
 import { noSub, LiveSub, PanelClock } from "./YonetSaat";
@@ -405,6 +405,17 @@ export function BilgiAdmin() {
   // yalnız Kanal aç kartı. Açıkken üstte yalnız geri; solda araçlar (en altta onaylı Kapat), sağda yakınlaştır/uzaklaştır/sığdır/video;
   // altta süre paneli (küçük kanal adı → Link, Ekranı aç, Eski kanallar; süre; boydan boya Başlat), üstünde sağda ayrı konuşma (örnek "Yönet alt kısım 2").
   const open = !!kanal?.open;
+  // Ad + "9/10 bağlı · rüzgâr": Sade'de haritanın altında büyük başlık, büyütülmüş haritada üst şeritte
+  const dayb = open ? (
+    <button type="button" className="bzy-dayb" onClick={() => setSheet("kanal")} data-press>
+      <i className="bzy-dot" aria-hidden="true" />
+      <b>{kanal.name}</b>
+      <small>
+        {kday === dayKey(now) ? "" : `${dayLabel(kday)} · `}
+        <LiveSub on={members.length} of={chBoats.length} />
+      </small>
+    </button>
+  ) : null;
   const antOnTop = club && (!!ant || !yaris.data);
   const tools = [
     ...(yaris.data
@@ -490,19 +501,11 @@ export function BilgiAdmin() {
             <BackLink href="/" className="btn btn-round bzy-fab" aria-label={tr("Geri")} data-press>
               <Ic n="back" />
             </BackLink>
-            <button type="button" className="bzy-dayb" onClick={() => setSheet("kanal")} data-press>
-              <i className="bzy-dot" aria-hidden="true" />
-              <b>{kanal.name}</b>
-              <small>
-                {kday === dayKey(now) ? "" : `${dayLabel(kday)} · `}
-                <LiveSub on={members.length} of={chBoats.length} />
-              </small>
-            </button>
+            {mini ? dayb : <i className="bzy-sp" />}
             <button type="button" className="btn btn-round bzy-fab" aria-label={tr("Araçlar")} onClick={() => setSheet("araclar")} data-press>
               <Ic n="more" />
             </button>
           </div>
-          <div className="bzy-fade" aria-hidden="true" />
           <div className="bzy-rr">
             <button type="button" className="btn btn-round bzy-fab" aria-label={mini ? "Haritayı küçült" : "Haritayı büyüt"} onClick={() => setMini((x) => !x)} data-press>
               {mini ? "⤡" : "⤢"}
@@ -534,6 +537,7 @@ export function BilgiAdmin() {
                   </button>
                 </div>
               )}
+              {!mini && dayb}
               {!mini && <PanelClock org={org} />}
               {!mini && (ptt.rec || ptt.arm) && <RecBar ptt={ptt} name={hotName} now={now} />}
               {!mini && last?.kind === "ses" && last.yazi !== undefined && now - (last.at || 0) < 120e3 && (
@@ -594,7 +598,7 @@ export function BilgiAdmin() {
                   </div>
                 </div>
               ) : (
-                <Kareler list={[...members, ...chBoats.filter((x) => !members.some((m) => m.id === x.id))]} now={now} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={tapAth} fixed pick={athId} />
+                <Satirlar list={[...members, ...chBoats.filter((x) => !members.some((m) => m.id === x.id))]} now={now} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={tapAth} pick={athId} />
               )}
               {/* Alt çubuk: Yaz · Hepsi · Video (Seyhun 2026-12-23 "bütün tasarım"); Hepsi'ye dokun konuş, bir daha dokun gönder */}
               {!mini && (
@@ -611,7 +615,7 @@ export function BilgiAdmin() {
                     data-press
                   >
                     {hot?.key === "all" && hot.st !== "arm" ? <Wave /> : <Ic n="mic" />}
-                    <b>{hot?.key === "all" ? (hot.st === "arm" ? tr("Açılıyor") : tr("Gönder")) : tr("Hepsi")}</b>
+                    <b>{hot?.key === "all" ? (hot.st === "arm" ? tr("Açılıyor") : tr("Bitir ve gönder")) : tr("Hepsiyle konuş")}</b>
                     {allSt(dl0, last) && !last?.to ? <i data-k={allSt(dl0, last).k} /> : null}
                   </button>
                   <VideoTile app={app} onDone={shot(sel.map(athTag))} />

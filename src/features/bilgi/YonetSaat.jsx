@@ -4,7 +4,7 @@ import { useWeather } from "@/features/weather/useWeather";
 import { nowOf, windName } from "@/features/weather/weather";
 import { t as tr } from "@/lib/i18n";
 import { useTimerRun, writeTimer, raceStart, chooseDur } from "@/features/training/Countdown";
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { mmss } from "@/lib/raceScore";
 import { unnoteStart, noteStart } from "./bilgiStore";
 import { createPortal } from "react-dom";
@@ -32,7 +32,6 @@ export function LiveSub({ on, of }) {
 export function PanelClock({ org, mini = false }) {
   const { t, now, running, rem, up, pre } = useTimerRun();
   const [pick, setPick] = useState(false);
-  const hold = useRef({ t: 0, on: false });
   const time = up ? `+${mmss(Math.max(0, Math.floor((now - t.end) / 1000)))}` : mmss(Math.max(0, running ? rem : (t.left ?? t.dur)));
   const stop = () => {
     writeTimer({ dur: t.dur, end: null, left: null, zero: up ? t.end : t.zero, own: "", where: "" });
@@ -67,65 +66,24 @@ export function PanelClock({ org, mini = false }) {
         {say}
       </>
     );
-  // Halka (Seyhun 2026-12-23 "bütün tasarım" 6iz2t3xrGKyT7jc6PA8zkv "Yap"): ortada büyük turuncu daire, dokun = Başlat (3-2-1) / Durdur.
-  // Halka işlerken kalan süreyle boşalır. Dakika: halkanın altındaki "2 dk" hapı ya da halkaya basılı tutmak 1–5'i açar; seçilen varsayılan kalır.
-  const pct = pre ? 100 : up ? 100 : left;
+  // Sade (Seyhun 2026-12-23 "Apple'ın tasarım anlayışı", örnek TZ8tQgEhq9DDAzhraZTtYA "Yap"): iPhone Zamanlayıcı gibi. Kocaman ince süre,
+  // altında ince ilerleme çizgisi; iki yuvarlak düğme: solda "2 dk" (1–5 dk seçiciyi açar, seçilen varsayılan kalır), sağda Başlat / Durdur.
+  const min = Math.round((t.dur || 120) / 60);
   return (
-    <div className="bzr" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined}>
-      <div className="bzr-o">
-        <svg className="bzr-svg" viewBox="0 0 100 100" aria-hidden="true">
-          <circle className="bzr-tr" cx="50" cy="50" r="46" />
-          {running && <circle className="bzr-arc" cx="50" cy="50" r="46" pathLength="100" style={{ strokeDasharray: `${pct} 100` }} />}
-        </svg>
-        {!running && (
-          <span className="bzr-dots" aria-hidden="true">
-            {DURS.map((d, i) => (
-              <i key={d} style={{ "--a": `${(i - 2) * 16}deg` }} data-on={t.dur === d ? "1" : undefined} />
-            ))}
-          </span>
-        )}
-        <button
-          type="button"
-          className="bzr-go"
-          onPointerDown={() => {
-            clearTimeout(hold.current.t);
-            hold.current.on = false;
-            if (!running) hold.current.t = setTimeout(() => ((hold.current.on = true), setPick(true)), 450);
-          }}
-          onPointerUp={() => clearTimeout(hold.current.t)}
-          onPointerLeave={() => clearTimeout(hold.current.t)}
-          onPointerCancel={() => clearTimeout(hold.current.t)}
-          onContextMenu={(e) => e.preventDefault()}
-          onClick={() => {
-            if (hold.current.on) return void (hold.current.on = false);
-            if (pick) return setPick(false);
-            running ? stop() : go();
-          }}
-          aria-label={pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}
-          data-press
-        >
-          <b className="num">{running && !up ? `−${time}` : time}</b>
-          <small>{pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}</small>
-        </button>
-      </div>
-      {!running ? (
-        pick ? (
-          <div className="bzr-durs" role="group" aria-label={tr("Süre (dakika)")}>
-            {DURS.map((d) => (
-              <button key={d} type="button" aria-pressed={t.dur === d} onClick={() => (chooseDur(d), setPick(false))} data-press>
-                {d / 60}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <button type="button" className="bzr-pill num" aria-expanded="false" onClick={() => setPick(true)} data-press>
-            {tr("{n} dk", { n: Math.round((t.dur || 120) / 60) })}
-          </button>
-        )
-      ) : up ? (
-        <small className="bzr-st num">Start {hhmm(t.end)}</small>
-      ) : t.dur === 300 ? (
-        <span className="bzr-lad" aria-hidden="true">
+    <div className="bzs" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined}>
+      <b className="bzs-t num">{time}</b>
+      {pick && !running ? (
+        <div className="bzs-seg" role="group" aria-label={tr("Süre (dakika)")}>
+          {DURS.map((d) => (
+            <button key={d} type="button" aria-pressed={t.dur === d} onClick={() => (chooseDur(d), setPick(false))} data-press>
+              {tr("{n} dk", { n: d / 60 })}
+            </button>
+          ))}
+        </div>
+      ) : running && up ? (
+        <small className="bzs-st num">Start {hhmm(t.end)}</small>
+      ) : running && !pre && t.dur === 300 ? (
+        <span className="bzs-lad num" aria-hidden="true">
           {["5", "4", "1", "0"].map((x) => (
             <i key={x} data-on={x === flag ? "1" : undefined}>
               {x}
@@ -133,8 +91,18 @@ export function PanelClock({ org, mini = false }) {
           ))}
         </span>
       ) : (
-        <span className="bzr-lad" aria-hidden="true" />
+        <span className="bzs-pb" aria-hidden="true">
+          <i style={{ transform: `scaleX(${pre ? 1 : running ? left / 100 : 0})` }} />
+        </span>
       )}
+      <div className="bzs-bt">
+        <button type="button" className="bzs-cb" disabled={running && !pre} aria-expanded={pick} onClick={() => (pre ? stop() : setPick((x) => !x))} data-press>
+          {pre ? tr("Vazgeç") : tr("{n} dk", { n: min })}
+        </button>
+        <button type="button" className="bzs-cb bzs-go" onClick={running ? stop : go} data-press>
+          {running ? tr("Durdur") : tr("Başlat")}
+        </button>
+      </div>
       {say}
     </div>
   );

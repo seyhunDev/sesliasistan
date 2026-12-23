@@ -1,81 +1,15 @@
 "use client";
 
-import { kareSpans, LIVE_MS, PEN, deliveryOf } from "@/lib/bilgi";
-import { t as tr } from "@/lib/i18n";
-import { Ic, pad } from "./yonetOrtak";
+import { pad, Ic } from "./yonetOrtak";
 import { Wave } from "./Wave";
+import { t as tr } from "@/lib/i18n";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useState, useEffect } from "react";
 import { setCeza, logEv } from "./bilgiStore";
 import { Sheet } from "@/components/ui/Sheet";
+import { PEN, deliveryOf } from "@/lib/bilgi";
 import { RecPick } from "@/features/raceMedia/RecPick";
 import { Button } from "@/components/ui/Button";
-
-// Sporcu kareleri (Seyhun 2026-11-28 "Hangisine basarsam onunla konuşurum", örnek 2 "Yap"): sayıya göre alttan dolar (kareSpans,
-// 6 sütunlu ızgara), en çok 3 satır görünür, fazlası kaydırılır. Kayıttaki kare kırmızı; basılı tutunca sporcu penceresi.
-export const sailNo = (m) => String(m?.sail || "").match(/\d+/)?.[0] || (m?.name || "?").slice(0, 3);
-
-// all: Yönet C (Seyhun 2026-12-06): ilk kare "Hepsi" (koyu, mikrofonlu); dokununca herkese konuşur
-// now: verilirse kopan (LIVE_MS) kare soluk ve "koptu", bağlıysa hızı (Yönet ikinci tur, Seyhun 2026-12-07); cdLeft: cezada karede 3-2-1
-// fixed: sade kutular (Seyhun 2026-12-22 örnek "Sarı bayrak" 5 "Yap"): dikeyde yan yana 3, yatayda 4; yayılma yok
-export function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = null, now = 0, fixed = false, pick = "" }) {
-  const n0 = all ? 1 : 0;
-  const sp = fixed ? [] : kareSpans(list.length + n0);
-  return (
-    <div className="bzk-g" data-c={fixed ? "f" : list.length + n0 <= 4 ? "2" : "3"}>
-      {all && (
-        <button
-          type="button"
-          className="bzk-k bzk-all2"
-          style={fixed ? undefined : { gridColumn: `span ${sp[0]}` }}
-          data-hot={hot?.key === "all" ? hot.st : undefined}
-          aria-label={hot?.key === "all" ? tr("Bitir ve gönder · Hepsi") : tr("Konuş · Hepsi")}
-          onClick={(e) => onTap(e, null)}
-          data-press
-        >
-          <Ic n="mic" />
-          <small>{hot?.key === "all" ? (hot.st === "arm" ? tr("Açılıyor") : tr("Gönder")) : tr("Hepsi")}</small>
-          {all.st ? <i data-k={all.st.k} /> : null}
-        </button>
-      )}
-      {list.map((m, i0) => {
-        const i = i0 + n0;
-        const st = stOf?.(m);
-        return (
-          <button
-            key={m.id}
-            type="button"
-            className="bzk-k"
-            style={fixed ? { "--i": i0 } : { gridColumn: `span ${sp[i]}` }}
-            data-hot={hot?.key === m.id ? hot.st : undefined}
-            data-on={pick === m.id ? "1" : undefined}
-            data-cd={cd === m.id ? "1" : undefined}
-            data-off={now && now - (m.t || 0) >= LIVE_MS ? "1" : undefined}
-            data-pen={ceza[m.id] ? "1" : undefined}
-            aria-label={`${m.sail || ""} ${m.name || ""}`.trim() || tr("Sporcu")}
-            onPointerDown={hold ? () => hold.on(m.id) : undefined}
-            onPointerUp={hold?.off}
-            onPointerLeave={hold?.off}
-            onPointerCancel={hold?.off}
-            onContextMenu={(e) => e.preventDefault()}
-            onClick={(e) => onTap(e, m)}
-            data-press
-          >
-            <b className="num">{sailNo(m)}</b>
-            <small>
-              <span>{m.name || m.sail || tr("Sporcu")}</span>
-              {now ? now - (m.t || 0) >= LIVE_MS ? <span className="bzk-sp">{tr("koptu")}</span> : m.spd != null ? <span className="bzk-sp num">{(Math.round(m.spd * 10) / 10).toFixed(1).replace(".", ",")}</span> : null : null}
-            </small>
-            {cd === m.id && cdLeft ? <span className="bzk-cn num">{cdLeft}</span> : null}
-            {st && <i data-k={st.k} aria-label={st.t} />}
-            {ceza[m.id] ? <em data-k={ceza[m.id].k}>{PEN[ceza[m.id].k].short}</em> : null}
-            {fixed && m.spd != null && now - (m.t || 0) < LIVE_MS ? <span className="bzk-bar" style={{ "--v": Math.min(1, m.spd / 6) }} aria-hidden="true" /> : null}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 // Konuşurken üstte kırmızı şerit: kime, süre, Vazgeç (gönderilmeden kapanır). Göndermek için aynı kareye bir daha dokunulur.
 export function RecBar({ ptt, name, now }) {
