@@ -38,7 +38,6 @@ import {
   openKanal,
   reopenKanal,
   saveBilgi,
-  sendKalip,
   sendMsg,
   sendSes,
   sendSesPart,
@@ -47,7 +46,6 @@ import {
   syncLink,
   useBilgi,
   useGelen,
-  useKaliplar,
   useKanallar,
   useTekneler,
   setCeza,
@@ -57,7 +55,7 @@ import {
   yaziHata,
   loadGunKaydi,
 } from "./bilgiStore";
-import { DayStart, KalipKayit, KalipRow, KalipSheets, kalipEntry, ToolsSheet, VideoTags, VideoTile, dayKey, dayLabel, kanalDay, useRepeat } from "./YonetParts";
+import { DayStart, KalipKayit, ToolsSheet, VideoTags, VideoTile, dayKey, dayLabel, kanalDay } from "./YonetParts";
 import { saveYonetVideo } from "./yonetVideo";
 import { setShooting } from "@/features/raceMedia/shooting";
 import { TekneMap } from "./TekneMap";
@@ -231,25 +229,21 @@ function Tekneler({ boats: all, ch, now }) {
 // Süre kutusu (Seyhun 2026-11-28 örnek "Yönet yeni düzen 2" "Yap": çok sık kullanılır, büyük): solda büyük süre, sağda büyük BAŞLAT
 // (işlerken DURDUR), altında 1–5 dk tek dokunuşla. Geri sayımda 5·4·1·0, start sonrası start saati.
 const DURS = [60, 120, 180, 240, 300];
-function LiveChip({ on, of }) {
+// Üst cam kapsülün alt satırı (Seyhun 2026-12-23 "bütün tasarım" 6iz2t3xrGKyT7jc6PA8zkv): kaç tekne bağlı · rüzgâr
+function LiveSub({ on, of }) {
   const { w } = useWeather();
   const n = nowOf(w);
   return (
-    <div className="bzy-live" aria-label={tr("Durum")}>
-      <span className="num">{of ? tr("{a}/{b} bağlı", { a: on, b: of }) : tr("Tekne yok")}</span>
-      {n?.wind != null && (
-        <>
-          <i>·</i>
-          <span className="num">
-            {Math.round(n.wind)} kn {n.dir != null ? windName(n.dir)[0] : ""}
-          </span>
-        </>
-      )}
-    </div>
+    <span className="num">
+      {of ? tr("{a}/{b} bağlı", { a: on, b: of }) : tr("Tekne yok")}
+      {n?.wind != null ? ` · ${Math.round(n.wind)} kn ${n.dir != null ? windName(n.dir)[0] : ""}` : ""}
+    </span>
   );
 }
 function PanelClock({ org, mini = false }) {
   const { t, now, running, rem, up, pre } = useTimerRun();
+  const [pick, setPick] = useState(false);
+  const hold = useRef({ t: 0, on: false });
   const time = up ? `+${mmss(Math.max(0, Math.floor((now - t.end) / 1000)))}` : mmss(Math.max(0, running ? rem : (t.left ?? t.dur)));
   const stop = () => {
     writeTimer({ dur: t.dur, end: null, left: null, zero: up ? t.end : t.zero, own: "", where: "" });
@@ -284,35 +278,74 @@ function PanelClock({ org, mini = false }) {
         {say}
       </>
     );
-  // Dev kart (Seyhun 2026-12-23, örnek RATgo4789wizCaA8Erii4Q "A"): kocaman süre + kocaman ▶/■; üst alanın tamamı Başlat/Durdur.
-  // Süre işlerken kart turuncu dolar, kalan süre azaldıkça boşalır; altta dakikalar ya da bayrak sırası
+  // Halka (Seyhun 2026-12-23 "bütün tasarım" 6iz2t3xrGKyT7jc6PA8zkv "Yap"): ortada büyük turuncu daire, dokun = Başlat (3-2-1) / Durdur.
+  // Halka işlerken kalan süreyle boşalır. Dakika: halkanın altındaki "2 dk" hapı ya da halkaya basılı tutmak 1–5'i açar; seçilen varsayılan kalır.
+  const pct = pre ? 100 : up ? 100 : left;
   return (
-    <div className="bzt" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined} style={{ "--p": `${pre ? 100 : left}%` }}>
-      <button type="button" className="bzt-go" onClick={running ? stop : go} aria-label={pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")} data-press>
-        <b className="num">{running && !up ? `−${time}` : time}</b>
-        <span className="bzt-pb" aria-hidden="true">
-          <i data-k={running ? "stop" : "play"} />
-        </span>
-      </button>
+    <div className="bzr" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined}>
+      <div className="bzr-o">
+        <svg className="bzr-svg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle className="bzr-tr" cx="50" cy="50" r="46" />
+          {running && <circle className="bzr-arc" cx="50" cy="50" r="46" pathLength="100" style={{ strokeDasharray: `${pct} 100` }} />}
+        </svg>
+        {!running && (
+          <span className="bzr-dots" aria-hidden="true">
+            {DURS.map((d, i) => (
+              <i key={d} style={{ "--a": `${(i - 2) * 16}deg` }} data-on={t.dur === d ? "1" : undefined} />
+            ))}
+          </span>
+        )}
+        <button
+          type="button"
+          className="bzr-go"
+          onPointerDown={() => {
+            clearTimeout(hold.current.t);
+            hold.current.on = false;
+            if (!running) hold.current.t = setTimeout(() => ((hold.current.on = true), setPick(true)), 450);
+          }}
+          onPointerUp={() => clearTimeout(hold.current.t)}
+          onPointerLeave={() => clearTimeout(hold.current.t)}
+          onPointerCancel={() => clearTimeout(hold.current.t)}
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={() => {
+            if (hold.current.on) return void (hold.current.on = false);
+            if (pick) return setPick(false);
+            running ? stop() : go();
+          }}
+          aria-label={pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}
+          data-press
+        >
+          <b className="num">{running && !up ? `−${time}` : time}</b>
+          <small>{pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}</small>
+        </button>
+      </div>
       {!running ? (
-        <div className="bzt-durs" role="group" aria-label={tr("Süre (dakika)")}>
-          {DURS.map((d) => (
-            <button key={d} type="button" aria-pressed={t.dur === d} onClick={() => chooseDur(d)} data-press>
-              {d / 60}
-            </button>
-          ))}
-        </div>
+        pick ? (
+          <div className="bzr-durs" role="group" aria-label={tr("Süre (dakika)")}>
+            {DURS.map((d) => (
+              <button key={d} type="button" aria-pressed={t.dur === d} onClick={() => (chooseDur(d), setPick(false))} data-press>
+                {d / 60}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button type="button" className="bzr-pill num" aria-expanded="false" onClick={() => setPick(true)} data-press>
+            {tr("{n} dk", { n: Math.round((t.dur || 120) / 60) })}
+          </button>
+        )
       ) : up ? (
-        <small className="bzt-st num">Start {hhmm(t.end)}</small>
+        <small className="bzr-st num">Start {hhmm(t.end)}</small>
       ) : t.dur === 300 ? (
-        <span className="bzt-lad" aria-hidden="true">
+        <span className="bzr-lad" aria-hidden="true">
           {["5", "4", "1", "0"].map((x) => (
             <i key={x} data-on={x === flag ? "1" : undefined}>
               {x}
             </i>
           ))}
         </span>
-      ) : null}
+      ) : (
+        <span className="bzr-lad" aria-hidden="true" />
+      )}
       {say}
     </div>
   );
@@ -713,11 +746,12 @@ function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = null, n
             key={m.id}
             type="button"
             className="bzk-k"
-            style={fixed ? undefined : { gridColumn: `span ${sp[i]}` }}
+            style={fixed ? { "--i": i0 } : { gridColumn: `span ${sp[i]}` }}
             data-hot={hot?.key === m.id ? hot.st : undefined}
             data-on={pick === m.id ? "1" : undefined}
             data-cd={cd === m.id ? "1" : undefined}
             data-off={now && now - (m.t || 0) >= LIVE_MS ? "1" : undefined}
+            data-pen={ceza[m.id] ? "1" : undefined}
             aria-label={`${m.sail || ""} ${m.name || ""}`.trim() || tr("Sporcu")}
             onPointerDown={hold ? () => hold.on(m.id) : undefined}
             onPointerUp={hold?.off}
@@ -735,6 +769,7 @@ function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = null, n
             {cd === m.id && cdLeft ? <span className="bzk-cn num">{cdLeft}</span> : null}
             {st && <i data-k={st.k} aria-label={st.t} />}
             {ceza[m.id] ? <em data-k={ceza[m.id].k}>{PEN[ceza[m.id].k].short}</em> : null}
+            {fixed && m.spd != null && now - (m.t || 0) < LIVE_MS ? <span className="bzk-bar" style={{ "--v": Math.min(1, m.spd / 6) }} aria-hidden="true" /> : null}
           </button>
         );
       })}
@@ -1223,7 +1258,6 @@ export function BilgiAdmin() {
     }
   }
   const iz = useIz(org, izK?.id || "", !!izK && !(kanal?.open && kanal.id === izK.id));
-  const kaliplar = useKaliplar(org);
   const [mini, setMini] = useState(false);
   const app = useSyncExternalStore(noSub, hasCamera, () => false);
   useEffect(() => {
@@ -1432,23 +1466,6 @@ export function BilgiAdmin() {
       unPen(id, true);
     }
   }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Hazır kalıplar kapalı durur (Seyhun 2026-11-26 "el dokunabiliyor, bir anda gidilebiliyor"): "Kalıplar" ile açılır,
-  // birini gönderince ya da 10 sn dokunulmazsa kapanır (tekrar sürüyorsa açık kalır)
-  const [kOpen, setKOpen] = useState(0);
-  // Alt panel sayfası: "" | "ceza" | "kalip" (Seyhun 2026-11-26 "o an zaten sadece ceza vereceğiz")
-  const [pg, setPg] = useState("");
-  const openPg = (p) => (setMini(false), setTyping(false), setKOpen(0), setPg(p));
-
-  const repeat = useRepeat(org, kaliplar, ctx, got);
-  const kShow = !!repeat.rep;
-  const sendK = async (k) => {
-    const at = clock();
-    got({ ...kalipEntry(k), to, at, ok: null });
-    const r = await sendKalip(org, kaliplar, k, ctx, to).catch(() => ({ ok: false }));
-    got({ ...kalipEntry(k), to, at, ...r, ok: !!r.ok });
-  };
-  // "Kalıp yap": bas-konuşla giden son ses 30 sn boyunca kalıp olarak saklanabilir
-  const canKalip = last?.kind === "ses" && !!last.blob && !last.kalip && last.ok === true && now - last.at < 30e3;
   const kday = kanal?.open ? kanalDay((kanallar || []).find((x) => x.id === kanal.id) || kanal) : "";
   const pnl = useRef(null);
   // Yönet videosu (Seyhun 2026-11-25): çekilince etiket penceresi; seçili sporcular hazır etiket; kaydedince o günün galerisine yüklenir
@@ -1567,19 +1584,18 @@ export function BilgiAdmin() {
             <button type="button" className="bzy-dayb" onClick={() => setSheet("kanal")} data-press>
               <i className="bzy-dot" aria-hidden="true" />
               <b>{kanal.name}</b>
-              <span className="num">
+              <small>
                 {kday === dayKey(now) ? "" : `${dayLabel(kday)} · `}
-                {tr("{n} kişi", { n: members.length })}
-              </span>
+                <LiveSub on={members.length} of={chBoats.length} />
+              </small>
             </button>
             <button type="button" className="btn btn-round bzy-fab" aria-label={tr("Araçlar")} onClick={() => setSheet("araclar")} data-press>
               <Ic n="more" />
             </button>
           </div>
-          {/* Haritada tek satır durum (Yönet ikinci tur, Seyhun 2026-12-07): kaç tekne bağlı · rüzgâr */}
-          <LiveChip on={members.length} of={chBoats.length} />
+          <div className="bzy-fade" aria-hidden="true" />
           <div className="bzy-rr">
-            <button type="button" className="btn btn-round bzy-fab" aria-label={mini ? "Haritayı küçült" : "Haritayı büyüt"} onClick={() => (setMini((x) => !x), setPg(""))} data-press>
+            <button type="button" className="btn btn-round bzy-fab" aria-label={mini ? "Haritayı küçült" : "Haritayı büyüt"} onClick={() => setMini((x) => !x)} data-press>
               {mini ? "⤡" : "⤢"}
             </button>
             <button type="button" className="btn btn-round bzy-fab" aria-label={tr("Tekneleri sığdır")} onClick={() => mapApi.current?.fit()} data-press>
@@ -1600,7 +1616,6 @@ export function BilgiAdmin() {
                   setMini((m) => (Math.abs(dy) < 12 ? !m : dy > 0));
                 }}
               />
-              {/* Yönet C (Seyhun 2026-12-06 örnek Mgx1pHNZu2TNXBbhh1rDP8): üstte ince süre, altında Konuş · Ceza · Kalıp sekmeleri (+ Yaz, Video) */}
               {!mini && penDone && now - penDone.at < 5e3 && (
                 <div className="bzk-undo" data-k={penDone.v || "off"} role="status">
                   <i />
@@ -1612,25 +1627,7 @@ export function BilgiAdmin() {
               )}
               {!mini && <PanelClock org={org} />}
               {!mini && (ptt.rec || ptt.arm) && <RecBar ptt={ptt} name={hotName} now={now} />}
-              {!mini && !(ptt.rec || ptt.arm) && (
-                <div className="bzy-tabs">
-                  <div className="bzy-seg3" role="tablist" aria-label={tr("Panel")}>
-                    {[
-                      ["", tr("Konuş")],
-                      ["kalip", tr("Kalıp")],
-                    ].map(([k, l]) => (
-                      <button key={k || "konus"} type="button" role="tab" aria-selected={pg === k} data-k={k || undefined} disabled={k === "ceza" && !members.length} onClick={() => (k ? openPg(k) : setPg(""))} data-press>
-                        {l}
-                      </button>
-                    ))}
-                  </div>
-                  <button type="button" className="bzy-tbi" aria-pressed={typing} onClick={() => (setPg(""), setTyping((x) => !x))} aria-label={tr("Yazarak mesaj")} data-press>
-                    <Ic n="kb" />
-                  </button>
-                  <VideoTile app={app} onDone={shot(sel.map(athTag))} />
-                </div>
-              )}
-              {!pg && !mini && last?.kind === "ses" && last.yazi !== undefined && now - (last.at || 0) < 120e3 && (
+              {!mini && last?.kind === "ses" && last.yazi !== undefined && now - (last.at || 0) < 120e3 && (
                 <div className="bzy-yazi" aria-live="polite">
                   {last.yazi === null ? <span className="bzy-yw">{tr("Yazıya çevriliyor…")}</span> : last.yazi ? <q>{last.yazi}</q> : <span className="bzy-yw">{tr("Yazıya çevrilemedi")}</span>}
                   {last.yazi !== null && (
@@ -1640,21 +1637,12 @@ export function BilgiAdmin() {
                   )}
                 </div>
               )}
-              {!pg && !(ptt.rec || ptt.arm) && <div className="bzy-kl">
-                {tst ? (
-                  <span className="bzy-tst" data-k={tst[0] || undefined} aria-live="polite">
-                    {tst[1]}
-                  </span>
-                ) : (
-                  <span className="bzy-tst" />
-                )}
-                {canKalip && (
-                  <button type="button" className="bzy-kyap" onClick={() => setSheet("kyap")} data-press>
-                    {tr("Kalıp yap")}
-                  </button>
-                )}
+              {!mini && !(ptt.rec || ptt.arm) && tst && <div className="bzy-kl">
+                <span className="bzy-tst" data-k={tst[0] || undefined} aria-live="polite">
+                  {tst[1]}
+                </span>
               </div>}
-              {!mini && !pg && typing && (
+              {!mini && typing && (
                 <form
                   className="bzy-typ"
                   onSubmit={async (e) => {
@@ -1697,13 +1685,28 @@ export function BilgiAdmin() {
                   </div>
                 </div>
               ) : (
-                !pg && <Kareler list={[...members, ...chBoats.filter((x) => !members.some((m) => m.id === x.id))]} now={now} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={tapAth} fixed pick={athId} all={{ st: allSt(dl0, last) && !last?.to ? allSt(dl0, last) : null }} />
+                <Kareler list={[...members, ...chBoats.filter((x) => !members.some((m) => m.id === x.id))]} now={now} ceza={ceza} hot={hot} stOf={(m) => rowSt(last, m, now)} hold={{ on: holdOn, off: holdOff }} onTap={tapAth} fixed pick={athId} />
               )}
-              {pg === "kalip" && !mini && (
-                <KalipRow page list={kaliplar} rep={repeat.rep} now={now} onSend={(k) => (setPg(""), sendK(k))} onHold={(k) => setSheet(`ktek:${k.id}`)} onStop={repeat.stop} onAll={() => setSheet("kkayit")} />
-              )}
-              {!mini && !pg && kShow && (
-                <KalipRow list={kaliplar} rep={repeat.rep} now={now} onSend={(k) => (setKOpen(0), sendK(k))} onHold={(k) => setSheet(`ktek:${k.id}`)} onStop={repeat.stop} onAll={() => (setKOpen(0), setSheet("kaliplar"))} onClose={() => setKOpen(0)} />
+              {/* Alt çubuk: Yaz · Hepsi · Video (Seyhun 2026-12-23 "bütün tasarım"); Hepsi'ye dokun konuş, bir daha dokun gönder */}
+              {!mini && (
+                <div className="bzy-bb">
+                  <button type="button" className="bzy-bbi" aria-pressed={typing} onClick={() => setTyping((x) => !x)} aria-label={tr("Yazarak mesaj")} data-press>
+                    <Ic n="kb" />
+                  </button>
+                  <button
+                    type="button"
+                    className="bzy-all"
+                    data-hot={hot?.key === "all" ? hot.st : undefined}
+                    aria-label={hot?.key === "all" ? tr("Bitir ve gönder · Hepsi") : tr("Konuş · Hepsi")}
+                    onClick={(e) => tapAth(e, null)}
+                    data-press
+                  >
+                    {hot?.key === "all" && hot.st !== "arm" ? <Wave /> : <Ic n="mic" />}
+                    <b>{hot?.key === "all" ? (hot.st === "arm" ? tr("Açılıyor") : tr("Gönder")) : tr("Hepsi")}</b>
+                    {allSt(dl0, last) && !last?.to ? <i data-k={allSt(dl0, last).k} /> : null}
+                  </button>
+                  <VideoTile app={app} onDone={shot(sel.map(athTag))} />
+                </div>
               )}
             </section>
           </div>
@@ -1745,7 +1748,6 @@ export function BilgiAdmin() {
         onPick={pickTool}
         onEnd={() => (setSheet(""), endDay())}
       />
-      <KalipSheets org={org} list={kaliplar} view={sheet} onView={setSheet} src={canKalip || sheet === "kyap" ? last : null} to={to} members={members.length} onSend={sendK} repeat={repeat} onSaved={() => setLast((o) => (o ? { ...o, kalip: "saved" } : o))} />
       {antUsed && club && <AntrenmanSheets org={org} view={sheet} onView={setSheet} k={antDoc} boats={boats} ant={ant} onEnd={endOnly} />}
       <AthSheet key={athId || "yok"} org={org} m={athId ? chBoats.find((x) => x.id === athId) || members.find((x) => x.id === athId) || null : null} cur={ceza[athId]} ctx={ctx} ptt={ptt} now={now} onClose={() => setAthId("")} onSent={setPenDone} />
       <SporcuSheet org={org} id={sheet.startsWith("sp:") ? sheet.slice(3) : ""} boat={chBoats.find((x) => `sp:${x.id}` === sheet)} cur={ceza[sheet.slice(3)]} ctx={ctx} onClose={() => setSheet("")} onVideo={(bt) => shot([athTag(bt)])} onNot={(i) => setSheet(`not:${i}`)} />
