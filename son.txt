@@ -1,8 +1,8 @@
-Commit: 7fd3ab9 · Yönet süre: Dev kart (kocaman süre ve ▶, karta dokun başlat/durdur, işlerken kart turuncu dolar) (#1959)
-Zaman: 2026-12-23-2216 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/51411546125
+Commit: b690992 · Antrenmanı yönet: Halka sayaç, üst cam kapsül, alt Yaz · Hepsi · Video; kalıplar kaldırıldı (#1960)
+Zaman: 2026-12-23-2310 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/51422376513
 
-TAM TEST · 23.12.2026 21:51:47
+TAM TEST · 23.12.2026 22:45:35
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -21,7 +21,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1286/1319 geçti · 33 kalan · 1495 sn
+SONUÇ: 1286/1319 geçti · 33 kalan · 1521 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
@@ -204,10 +204,10 @@ SONUÇ: 1286/1319 geçti · 33 kalan · 1495 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 90/sn · yerleşim 90/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×20250, polyline×3000, text×1575, path×75
+          olan:     stil 86.4/sn · yerleşim 86.4/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×20520, polyline×3040, text×1596, path×76
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 90.4/sn · yerleşim 90.4/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×20250, polyline×3000, text×1575, path×75
+          olan:     stil 89.6/sn · yerleşim 89.6/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×20250, polyline×3000, text×1575, path×75
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
