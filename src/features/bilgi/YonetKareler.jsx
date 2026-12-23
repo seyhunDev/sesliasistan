@@ -46,11 +46,12 @@ export function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = 
             key={m.id}
             type="button"
             className="bzk-k"
-            style={fixed ? undefined : { gridColumn: `span ${sp[i]}` }}
+            style={fixed ? { "--i": i0 } : { gridColumn: `span ${sp[i]}` }}
             data-hot={hot?.key === m.id ? hot.st : undefined}
             data-on={pick === m.id ? "1" : undefined}
             data-cd={cd === m.id ? "1" : undefined}
             data-off={now && now - (m.t || 0) >= LIVE_MS ? "1" : undefined}
+            data-pen={ceza[m.id] ? "1" : undefined}
             aria-label={`${m.sail || ""} ${m.name || ""}`.trim() || tr("Sporcu")}
             onPointerDown={hold ? () => hold.on(m.id) : undefined}
             onPointerUp={hold?.off}
@@ -68,6 +69,7 @@ export function Kareler({ list, ceza, hot, cd, cdLeft, stOf, hold, onTap, all = 
             {cd === m.id && cdLeft ? <span className="bzk-cn num">{cdLeft}</span> : null}
             {st && <i data-k={st.k} aria-label={st.t} />}
             {ceza[m.id] ? <em data-k={ceza[m.id].k}>{PEN[ceza[m.id].k].short}</em> : null}
+            {fixed && m.spd != null && now - (m.t || 0) < LIVE_MS ? <span className="bzk-bar" style={{ "--v": Math.min(1, m.spd / 6) }} aria-hidden="true" /> : null}
           </button>
         );
       })}

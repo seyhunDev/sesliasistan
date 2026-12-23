@@ -4,6 +4,7 @@ import { useWeather } from "@/features/weather/useWeather";
 import { nowOf, windName } from "@/features/weather/weather";
 import { t as tr } from "@/lib/i18n";
 import { useTimerRun, writeTimer, raceStart, chooseDur } from "@/features/training/Countdown";
+import { useState, useRef } from "react";
 import { mmss } from "@/lib/raceScore";
 import { unnoteStart, noteStart } from "./bilgiStore";
 import { createPortal } from "react-dom";
@@ -16,26 +17,22 @@ import { hhmm } from "./yonetOrtak";
 // (işlerken DURDUR), altında 1–5 dk tek dokunuşla. Geri sayımda 5·4·1·0, start sonrası start saati.
 const DURS = [60, 120, 180, 240, 300];
 
-export function LiveChip({ on, of }) {
+// Üst cam kapsülün alt satırı (Seyhun 2026-12-23 "bütün tasarım" 6iz2t3xrGKyT7jc6PA8zkv): kaç tekne bağlı · rüzgâr
+export function LiveSub({ on, of }) {
   const { w } = useWeather();
   const n = nowOf(w);
   return (
-    <div className="bzy-live" aria-label={tr("Durum")}>
-      <span className="num">{of ? tr("{a}/{b} bağlı", { a: on, b: of }) : tr("Tekne yok")}</span>
-      {n?.wind != null && (
-        <>
-          <i>·</i>
-          <span className="num">
-            {Math.round(n.wind)} kn {n.dir != null ? windName(n.dir)[0] : ""}
-          </span>
-        </>
-      )}
-    </div>
+    <span className="num">
+      {of ? tr("{a}/{b} bağlı", { a: on, b: of }) : tr("Tekne yok")}
+      {n?.wind != null ? ` · ${Math.round(n.wind)} kn ${n.dir != null ? windName(n.dir)[0] : ""}` : ""}
+    </span>
   );
 }
 
 export function PanelClock({ org, mini = false }) {
   const { t, now, running, rem, up, pre } = useTimerRun();
+  const [pick, setPick] = useState(false);
+  const hold = useRef({ t: 0, on: false });
   const time = up ? `+${mmss(Math.max(0, Math.floor((now - t.end) / 1000)))}` : mmss(Math.max(0, running ? rem : (t.left ?? t.dur)));
   const stop = () => {
     writeTimer({ dur: t.dur, end: null, left: null, zero: up ? t.end : t.zero, own: "", where: "" });
@@ -70,35 +67,74 @@ export function PanelClock({ org, mini = false }) {
         {say}
       </>
     );
-  // Dev kart (Seyhun 2026-12-23, örnek RATgo4789wizCaA8Erii4Q "A"): kocaman süre + kocaman ▶/■; üst alanın tamamı Başlat/Durdur.
-  // Süre işlerken kart turuncu dolar, kalan süre azaldıkça boşalır; altta dakikalar ya da bayrak sırası
+  // Halka (Seyhun 2026-12-23 "bütün tasarım" 6iz2t3xrGKyT7jc6PA8zkv "Yap"): ortada büyük turuncu daire, dokun = Başlat (3-2-1) / Durdur.
+  // Halka işlerken kalan süreyle boşalır. Dakika: halkanın altındaki "2 dk" hapı ya da halkaya basılı tutmak 1–5'i açar; seçilen varsayılan kalır.
+  const pct = pre ? 100 : up ? 100 : left;
   return (
-    <div className="bzt" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined} style={{ "--p": `${pre ? 100 : left}%` }}>
-      <button type="button" className="bzt-go" onClick={running ? stop : go} aria-label={pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")} data-press>
-        <b className="num">{running && !up ? `−${time}` : time}</b>
-        <span className="bzt-pb" aria-hidden="true">
-          <i data-k={running ? "stop" : "play"} />
-        </span>
-      </button>
+    <div className="bzr" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined}>
+      <div className="bzr-o">
+        <svg className="bzr-svg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle className="bzr-tr" cx="50" cy="50" r="46" />
+          {running && <circle className="bzr-arc" cx="50" cy="50" r="46" pathLength="100" style={{ strokeDasharray: `${pct} 100` }} />}
+        </svg>
+        {!running && (
+          <span className="bzr-dots" aria-hidden="true">
+            {DURS.map((d, i) => (
+              <i key={d} style={{ "--a": `${(i - 2) * 16}deg` }} data-on={t.dur === d ? "1" : undefined} />
+            ))}
+          </span>
+        )}
+        <button
+          type="button"
+          className="bzr-go"
+          onPointerDown={() => {
+            clearTimeout(hold.current.t);
+            hold.current.on = false;
+            if (!running) hold.current.t = setTimeout(() => ((hold.current.on = true), setPick(true)), 450);
+          }}
+          onPointerUp={() => clearTimeout(hold.current.t)}
+          onPointerLeave={() => clearTimeout(hold.current.t)}
+          onPointerCancel={() => clearTimeout(hold.current.t)}
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={() => {
+            if (hold.current.on) return void (hold.current.on = false);
+            if (pick) return setPick(false);
+            running ? stop() : go();
+          }}
+          aria-label={pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}
+          data-press
+        >
+          <b className="num">{running && !up ? `−${time}` : time}</b>
+          <small>{pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}</small>
+        </button>
+      </div>
       {!running ? (
-        <div className="bzt-durs" role="group" aria-label={tr("Süre (dakika)")}>
-          {DURS.map((d) => (
-            <button key={d} type="button" aria-pressed={t.dur === d} onClick={() => chooseDur(d)} data-press>
-              {d / 60}
-            </button>
-          ))}
-        </div>
+        pick ? (
+          <div className="bzr-durs" role="group" aria-label={tr("Süre (dakika)")}>
+            {DURS.map((d) => (
+              <button key={d} type="button" aria-pressed={t.dur === d} onClick={() => (chooseDur(d), setPick(false))} data-press>
+                {d / 60}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button type="button" className="bzr-pill num" aria-expanded="false" onClick={() => setPick(true)} data-press>
+            {tr("{n} dk", { n: Math.round((t.dur || 120) / 60) })}
+          </button>
+        )
       ) : up ? (
-        <small className="bzt-st num">Start {hhmm(t.end)}</small>
+        <small className="bzr-st num">Start {hhmm(t.end)}</small>
       ) : t.dur === 300 ? (
-        <span className="bzt-lad" aria-hidden="true">
+        <span className="bzr-lad" aria-hidden="true">
           {["5", "4", "1", "0"].map((x) => (
             <i key={x} data-on={x === flag ? "1" : undefined}>
               {x}
             </i>
           ))}
         </span>
-      ) : null}
+      ) : (
+        <span className="bzr-lad" aria-hidden="true" />
+      )}
       {say}
     </div>
   );
