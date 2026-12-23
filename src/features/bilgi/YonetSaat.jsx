@@ -70,16 +70,18 @@ export function PanelClock({ org, mini = false }) {
         {say}
       </>
     );
+  // Dev kart (Seyhun 2026-12-23, örnek RATgo4789wizCaA8Erii4Q "A"): kocaman süre + kocaman ▶/■; üst alanın tamamı Başlat/Durdur.
+  // Süre işlerken kart turuncu dolar, kalan süre azaldıkça boşalır; altta dakikalar ya da bayrak sırası
   return (
-    <div className="bzk-clk" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined} style={{ "--p": `${pre ? 100 : left}%`, "--pn": (pre ? 100 : left) / 100 }}>
-      <div className="bzk-clt">
+    <div className="bzt" data-run={running ? "1" : undefined} data-up={up ? "1" : undefined} data-pre={pre ? "1" : undefined} style={{ "--p": `${pre ? 100 : left}%` }}>
+      <button type="button" className="bzt-go" onClick={running ? stop : go} aria-label={pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")} data-press>
         <b className="num">{running && !up ? `−${time}` : time}</b>
-        <button type="button" className="bzk-go" data-stop={running ? "1" : undefined} onClick={running ? stop : go} data-press>
-          {pre ? tr("Vazgeç") : running ? tr("Durdur") : tr("Başlat")}
-        </button>
-      </div>
+        <span className="bzt-pb" aria-hidden="true">
+          <i data-k={running ? "stop" : "play"} />
+        </span>
+      </button>
       {!running ? (
-        <div className="bzk-durs" role="group" aria-label={tr("Süre (dakika)")}>
+        <div className="bzt-durs" role="group" aria-label={tr("Süre (dakika)")}>
           {DURS.map((d) => (
             <button key={d} type="button" aria-pressed={t.dur === d} onClick={() => chooseDur(d)} data-press>
               {d / 60}
@@ -87,9 +89,9 @@ export function PanelClock({ org, mini = false }) {
           ))}
         </div>
       ) : up ? (
-        <small className="bzk-cls num">Start {hhmm(t.end)}</small>
+        <small className="bzt-st num">Start {hhmm(t.end)}</small>
       ) : t.dur === 300 ? (
-        <span className="bzy-lad bzk-lad" aria-hidden="true">
+        <span className="bzt-lad" aria-hidden="true">
           {["5", "4", "1", "0"].map((x) => (
             <i key={x} data-on={x === flag ? "1" : undefined}>
               {x}
