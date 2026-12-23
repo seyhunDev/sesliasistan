@@ -219,6 +219,7 @@ const EN = {
   "Sus": "Quiet",
   "Asistan: dokun konuş, basılı tut yaz": "Assistant: tap to talk, hold to type",
   "Bitir ve gönder": "Finish and send",
+  "Hepsiyle konuş": "Talk to all",
   "Sözünü kes ve konuş": "Interrupt and talk",
   "Okumayı kes": "Stop reading",
 
