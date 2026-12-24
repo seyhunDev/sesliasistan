@@ -4271,6 +4271,28 @@ const EN = {
   "İniş çıkış": "Windward-leeward",
   "Üçgen": "Triangle",
   "Koordinat okunamadı": "Could not read coordinates",
+  // Rüzgâr pusulası (2026-12-24)
+  "Rüzgâr yönü": "Wind direction",
+  "Kuzey": "North",
+  "Kuzeydoğu": "Northeast",
+  "Doğu": "East",
+  "Güneydoğu": "Southeast",
+  "Güney": "South",
+  "Güneybatı": "Southwest",
+  "Batı": "West",
+  "Kuzeybatı": "Northwest",
+  "K": "N",
+  "KD": "NE",
+  "D": "E",
+  "GD": "SE",
+  "G": "S",
+  "GB": "SW",
+  "B": "W",
+  "KB": "NW",
+  "Telefonun ucunu rüzgârın geldiği yöne tut": "Point the phone where the wind comes from",
+  "Pusulaya izin verilmedi": "Compass permission denied",
+  "Elle çevir": "Turn by hand",
+  "Telefonla göster": "Point with phone",
 };
 
 export default EN;
