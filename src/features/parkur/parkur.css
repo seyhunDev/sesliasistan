@@ -61,3 +61,20 @@
 .pkm-sam { width: 1.5rem; height: 1.5rem; padding: 0; border-radius: 999px; background: #ff6b4a; border: 2px solid #fff; color: #fff; font: 700 0.625rem/1 var(--font-num, ui-monospace), ui-monospace, monospace; display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); cursor: pointer; }
 .pkm-sam[data-st="botta"] { background: #c2513a; }
 .pkm-sam[data-sel="1"] { outline: 3px solid rgba(255, 138, 106, .55); outline-offset: 2px; }
+
+/* Rüzgâr: satırda küçük pusula, dokununca büyük pusula (WindDial) */
+.pk-wbtn { display: grid; grid-template-rows: auto auto; align-content: start; gap: 0.25rem; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pk-wbtn b { font-weight: 600; font-size: 0.9375rem; }
+.pk-wbtn > span { display: flex; align-items: center; gap: 0.625rem; min-height: 2.5rem; padding: 0 0.625rem; border-radius: 0.875rem; background: rgba(255, 255, 255, .08); }
+.pk-wbtn .num { font-size: 1.375rem; font-weight: 300; }
+.pkw-mini { width: 1.75rem; height: 1.75rem; flex: none; }
+.pkw { display: grid; justify-items: center; gap: 0.75rem; padding-bottom: 0.5rem; }
+.pkw-read { display: flex; align-items: baseline; gap: 0.625rem; }
+.pkw-read b { font-size: 3.5rem; font-weight: 200; line-height: 1; font-variant-numeric: tabular-nums; }
+.pkw-read span { font-size: 1.125rem; color: var(--mut, rgba(235, 242, 250, .62)); }
+.pkw-dial { width: 100%; max-width: 19rem; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.pkw-dial:focus { outline: none; }
+.pkw-dial:focus-visible { outline: 2px solid #ff6b4a; border-radius: 50%; }
+.pkw-l { cursor: pointer; }
+.pkw-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
+.pkw-note { margin: 0; min-height: 1.25rem; font-size: 0.8125rem; color: var(--mut, rgba(235, 242, 250, .62)); text-align: center; }
