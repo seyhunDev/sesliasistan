@@ -6,13 +6,11 @@ import { syncClock } from "@/lib/serverClock";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { bilgiOrg } from "@/lib/kinds";
-import { Button } from "@/components/ui/Button";
-import { akisSteps } from "@/features/parkur/KurAkis";
 import { BackLink } from "@/components/ui/BackLink";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { Sheet } from "@/components/ui/Sheet";
-import { LIVE_MS, PEN, SEEN_WAIT, SHOW, SHOW_DEF, buildCourse, cleanParkur, deliveryOf, KAPAN_UYARI, kanalLeft, kanalStale, membersOf } from "@/lib/bilgi";
+import { LIVE_MS, PEN, SEEN_WAIT, SHOW, SHOW_DEF, buildCourse, deliveryOf, KAPAN_UYARI, kanalLeft, kanalStale, membersOf } from "@/lib/bilgi";
 import { Switch } from "@/features/settings/ui";
 import { MsgList } from "./BilgiMesaj";
 import { closeKanal, kanalUntil, arsivKanal, deleteKanal, ensureKanal, loadLog, loadPusula, markLog, reopenKanal, saveBilgi, sendMsg, sendSes, sendSesPart, finishSes, cancelSes, syncLink, useBilgi, useKanallar, useTekneler, setCeza, sendNot, logEv, sesYazi, yaziHata, loadGunKaydi } from "./bilgiStore";
@@ -31,7 +29,6 @@ import { loadAthletes } from "@/features/athletes/data";
 import { hasCamera } from "@/lib/nativeIos";
 import "./bilgi.css";
 import { t as tr } from "@/lib/i18n";
-import { ParkurEdit } from "./YonetParkur";
 import { useGelenPlay } from "./useGelenPlay";
 import { Ic, clock } from "./yonetOrtak";
 import { sailName, talkSt, LastSent, RecBar, sailNo, Satirlar, AthSheet, SporcuSheet } from "./YonetKareler";
@@ -68,15 +65,6 @@ export function BilgiAdmin() {
   const [sheet, setSheet] = useState("");
   const [typing, setTyping] = useState(false);
   const mapApi = useRef(null);
-  // Parkur adımı (pencere kapanıp haritada yerleştirince aynı adıma dönülür) ve haritada yerleştirme (nişan haritanın ortasında)
-  const [pkStep, setPkStep] = useState(null);
-  const [pick, setPick] = useState(null);
-  const startPick = (label, pt, save) => {
-    setPick({ label, save });
-    setSheet("");
-    if (pt) mapApi.current?.go(pt);
-  };
-  const endPick = () => (setPick(null), setSheet("parkur"));
   const ask = useConfirm();
   // Canlı'nın Sonuçlar, Gruplar, Program'ı (Seyhun 2026-11-19 örnek onaylandı): o günün yarışı; pencere açıkken 20 sn, kapalıyken 2 dk'da bir
   // Yarış araçları (Sonuçlar, Gruplar, Program) yalnız Seyhun'da; diğer antrenörlerin Yönet'i yalnız antrenman (Seyhun 2026-12-07)
@@ -426,7 +414,6 @@ export function BilgiAdmin() {
         ]
       : []),
     ...(antOnTop ? [["ant", tr("Antrenman")]] : []),
-    ["parkur", tr("Parkur")],
     ["ekran", tr("Ekran")],
     ["hava", tr("Hava")],
     ["mesaj", tr("Mesajlar")],
@@ -477,7 +464,7 @@ export function BilgiAdmin() {
   const names = [...new Set([antAd, yaris.data?.race?.name?.slice(0, 30), "Antrenman"].filter(Boolean))];
   return (
     <main className="bzy-app dz dzp" aria-label={tr("Bilgi ekranı yönetimi")} data-open={open && !izK ? "1" : undefined} data-mini={mini ? "1" : undefined}>
-      <TekneMap boats={izK ? iz.boats : liveBoats} tracks={izK ? iz.tracks : null} course={course.has ? course : null} talk={izK ? "" : talk?.dev || ""} full api={mapApi} onPen={izK ? null : unPen} me={!izK} pick={!!pick} />
+      <TekneMap boats={izK ? iz.boats : liveBoats} tracks={izK ? iz.tracks : null} course={course.has ? course : null} talk={izK ? "" : talk?.dev || ""} full api={mapApi} onPen={izK ? null : unPen} me={!izK} />
       {izK && <IzPanel k={izK} iz={iz} onClose={() => setIzK(null)} />}
       {!izK && talk && !liveBoats.some((x) => x.id === talk.dev && Number.isFinite(x.lat)) && (
         <div className="bzy-talk" role="status">
@@ -712,47 +699,6 @@ export function BilgiAdmin() {
       <Sheet big open={sheet === "hava"} onClose={() => setSheet("")} title="Hava">
         {sheet === "hava" && <YonetHava />}
       </Sheet>
-      <Sheet open={sheet === "parkur"} onClose={() => (setSheet(""), setPkStep(null))} title="Parkur">
-        <ParkurEdit
-          org={org}
-          pk={b?.parkur}
-          step={pkStep ?? (b?.parkur?.komite ? akisSteps(cleanParkur(b.parkur).type, true).length - 1 : 0)}
-          setStep={setPkStep}
-          onPick={startPick}
-          onDone={() => (setSheet(""), setPkStep(null))}
-          extra={
-            <input
-              className="bzy-in"
-              value={state ?? b?.state ?? ""}
-              maxLength={80}
-              placeholder={tr("Durum")}
-              onChange={(e) => setState(e.target.value)}
-              onBlur={() => saveText("state", state)}
-              aria-label={tr("Parkur durumu")}
-            />
-          }
-        />
-      </Sheet>
-      {pick && (
-        <div className="bzy-pickbar glass" role="dialog" aria-label={`${pick.label}: haritada yerleştir`}>
-          <b>{pick.label}</b>
-          <span>{tr("Haritayı kaydır, nişanı getir")}</span>
-          <div className="bzy-row">
-            <Button variant="secondary" onClick={endPick}>
-              {tr("Vazgeç")}
-            </Button>
-            <Button
-              onClick={() => {
-                const q = mapApi.current?.center();
-                if (q) pick.save(q);
-                endPick();
-              }}
-            >
-              {tr("Buraya koy")}
-            </Button>
-          </div>
-        </div>
-      )}
       <Sheet open={sheet === "ekran"} onClose={() => setSheet("")} title="Ekran">
         <input
           className="bzy-in"
