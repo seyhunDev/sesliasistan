@@ -19,7 +19,7 @@ import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { chooseDur, raceStart, useTimerRun, writeTimer } from "@/features/training/Countdown";
 import { mmss } from "@/lib/raceScore";
 import { Sheet } from "@/components/ui/Sheet";
-import { LIVE_MS, PEN, SEEN_WAIT, SES_MAX_SEC, SHOW, SHOW_DEF, buildCourse, deliveryOf, isFor, KAPAN_UYARI, kanalLeft, kanalStale, membersOf } from "@/lib/bilgi";
+import { LIVE_MS, PEN, SEEN_WAIT, SES_MAX_SEC, SHOW, SHOW_DEF, deliveryOf, isFor, KAPAN_UYARI, kanalLeft, kanalStale, membersOf } from "@/lib/bilgi";
 import { Switch } from "@/features/settings/ui";
 import { MsgList } from "./BilgiMesaj";
 import {
@@ -335,12 +335,6 @@ const IC = {
   ),
   prog: <path d="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M9 3v4M15 3v4" />,
   hava: <path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7" />,
-  parkur: (
-    <>
-      <path d="M6 21V4l10 4-10 4" />
-      <circle cx="18" cy="18" r="2" />
-    </>
-  ),
   ekran: <path d="M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2" />,
   mesaj: <path d="M4 5h16v11H8l-4 4z" />,
   kayit: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
@@ -1041,7 +1035,6 @@ export function BilgiAdmin() {
     if (v != null && v.trim() !== cur) saveBilgi(org, { [k]: v.trim() }).catch(() => toast("Kaydedilemedi"));
   };
 
-  const course = buildCourse(b?.parkur);
   const chBoats = (boats || []).filter((x) => !ch || x.ch === ch);
   // Haritada yalnız açık (son 90 sn'de haber veren) tekneler (Seyhun 2026-11-25): çıkan, uygulamayı kapatan ya da arka plana atanın eski
   // konumu donup kalmaz; listede "Offline" yazar
@@ -1235,7 +1228,7 @@ export function BilgiAdmin() {
   const names = [...new Set([antAd, yaris.data?.race?.name?.slice(0, 30), "Antrenman"].filter(Boolean))];
   return (
     <main className="bzy-app dz dzp" aria-label={tr("Bilgi ekranı yönetimi")} data-open={open && !izK ? "1" : undefined} data-mini={mini ? "1" : undefined}>
-      <TekneMap boats={izK ? iz.boats : liveBoats} tracks={izK ? iz.tracks : null} course={course.has ? course : null} talk={izK ? "" : talk?.dev || ""} full api={mapApi} onPen={izK ? null : unPen} me={!izK} />
+      <TekneMap boats={izK ? iz.boats : liveBoats} tracks={izK ? iz.tracks : null} talk={izK ? "" : talk?.dev || ""} full api={mapApi} onPen={izK ? null : unPen} me={!izK} />
       {izK && <IzPanel k={izK} iz={iz} onClose={() => setIzK(null)} />}
       {!izK && talk && !liveBoats.some((x) => x.id === talk.dev && Number.isFinite(x.lat)) && (
         <div className="bzy-talk" role="status">
