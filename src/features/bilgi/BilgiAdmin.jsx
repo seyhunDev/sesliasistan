@@ -33,7 +33,7 @@ import { t as tr } from "@/lib/i18n";
 import { ParkurEdit } from "./YonetParkur";
 import { useGelenPlay } from "./useGelenPlay";
 import { Ic, clock } from "./yonetOrtak";
-import { sailName, talkSt, LastSent, RecBar, AthSheet, SporcuSheet } from "./YonetKareler";
+import { sailName, talkSt, LastSent, RecBar, sailNo, Satirlar, AthSheet, SporcuSheet } from "./YonetKareler";
 import { rowSt, allSt, Tekneler, SentList, CompassList, sessionsOf } from "./YonetListeler";
 import { KanalInfo, YarisSheets, YonetHava } from "./YonetPencereler";
 import { noSub, LiveSub, PanelClock } from "./YonetSaat";

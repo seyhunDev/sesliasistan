@@ -1,15 +1,65 @@
 "use client";
 
+import { LIVE_MS, PEN, deliveryOf } from "@/lib/bilgi";
+import { t as tr } from "@/lib/i18n";
 import { pad, Ic } from "./yonetOrtak";
 import { Wave } from "./Wave";
-import { t as tr } from "@/lib/i18n";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useState, useEffect } from "react";
 import { setCeza, logEv } from "./bilgiStore";
 import { Sheet } from "@/components/ui/Sheet";
-import { PEN, deliveryOf } from "@/lib/bilgi";
 import { RecPick } from "@/features/raceMedia/RecPick";
 import { Button } from "@/components/ui/Button";
+
+export const sailNo = (m) => String(m?.sail || "").match(/\d+/)?.[0] || (m?.name || "?").slice(0, 3);
+
+// Sade sporcu listesi (Seyhun 2026-12-23, #1961; bileşen o PR'da eksik kalmıştı): canlı nokta, numara, ad, kn ya da ceza, son gönderi durumu, ›.
+// Dokun = sporcu penceresi; basılı tut eskisi gibi (hold).
+export function Satirlar({ list, now, ceza, hot, stOf, hold, onTap, pick = "" }) {
+  const on = list.filter((m) => now - (m.t || 0) < LIVE_MS).length;
+  return (
+    <div className="bzl">
+      <div className="bzl-h">
+        <span>{tr("Sporcular")}</span>
+        <span className="num">{tr("{a}/{b} bağlı", { a: on, b: list.length })}</span>
+      </div>
+      <div className="bzl-g">
+        {list.map((m) => {
+          const off = now - (m.t || 0) >= LIVE_MS;
+          const st = stOf?.(m);
+          const pen = ceza[m.id];
+          return (
+            <button
+              key={m.id}
+              type="button"
+              className="bzl-r"
+              data-on={pick === m.id ? "1" : undefined}
+              data-off={off ? "1" : undefined}
+              data-hot={hot?.key === m.id ? hot.st : undefined}
+              aria-label={`${m.sail || ""} ${m.name || ""}`.trim() || tr("Sporcu")}
+              onPointerDown={hold ? () => hold.on(m.id) : undefined}
+              onPointerUp={hold?.off}
+              onPointerLeave={hold?.off}
+              onPointerCancel={hold?.off}
+              onContextMenu={(e) => e.preventDefault()}
+              onClick={(e) => onTap(e, m)}
+              data-press
+            >
+              <i className="bzl-d" aria-hidden="true" />
+              <b className="num">{sailNo(m)}</b>
+              <span className="bzl-n">{m.name || m.sail || tr("Sporcu")}</span>
+              {pen ? <em>{PEN[pen.k]?.short}</em> : off ? <small>{tr("koptu")}</small> : m.spd != null ? <small>{`${(Math.round(m.spd * 10) / 10).toFixed(1).replace(".", ",")} kn`}</small> : null}
+              {st && <i className="bzl-s" data-k={st.k} aria-label={st.t} />}
+              <span className="bzl-c" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 // Konuşurken üstte kırmızı şerit: kime, süre, Vazgeç (gönderilmeden kapanır). Göndermek için aynı kareye bir daha dokunulur.
 export function RecBar({ ptt, name, now }) {
