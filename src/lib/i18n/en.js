@@ -4294,6 +4294,17 @@ const EN = {
   "Elle çevir": "Turn by hand",
   "Telefonla göster": "Point with phone",
   "Parkur kur (Beta)": "Set course (Beta)",
+  // Kolay parkur kurulumu (2026-12-24)
+  "Sadece start + orsa": "Start + windward only",
+  "Hangi parkur?": "Which course?",
+  "Pusulayı aç": "Open compass",
+  "Orsa ne kadar?": "How long is the beat?",
+  mil: "nm",
+  "Rüzgâra göre önerilen": "Suggested for the wind",
+  "2 numara ne kadar uzakta?": "How far is mark 2?",
+  "1'den": "from 1",
+  "Alt kapı ne kadar geniş?": "How wide is the gate?",
+  Kur: "Set",
 };
 
 export default EN;

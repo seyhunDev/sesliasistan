@@ -3882,6 +3882,8 @@ group("Uzman sayfası: paylaşılan planlar")([
 
 // Parkur kur (lib/parkurKur.js; Seyhun 2026-12-22): botun önünde bekleme, rüzgâra göre hedef, gerçekçi hızla gitme, durdur, yönlendir, bota
 const PKK = await import("@/lib/parkurKur");
+const BG = await import("@/lib/bilgi");
+const buildCourseOf = (p) => BG.buildCourse(p).pts.map((x) => x.k);
 {
   const B = { lat: 39.0712, lon: 26.884 };
   const RC = await import("@/lib/raceCourse");
@@ -3899,6 +3901,10 @@ const PKK = await import("@/lib/parkurKur");
     ["hız değişince", F("yoldaki aynı hedefe yeni hızla devam eder", () => { const k2 = PKK.withSpeed(k1, 6, T0 + 60e3); const a = PKK.samAt(k2, "m1", T0 + 60e3); return k2.spd === 6 && a.st === "yolda" && RC.dist(a.to, PKK.targets(k1).m1) < 1; })],
     ["kayıt", F("kayda giden biçim okununca aynı", () => JSON.stringify(PKK.cleanKur(JSON.parse(JSON.stringify(PKK.kurDoc(k1))))) === JSON.stringify(PKK.cleanKur(k1)))],
     ["sesle", F("parkur kur, yerleştir, durdur, bota al, tek şamandıra, rüzgâr; numara şekle göre", () => { const c = PKK.kurCommand; return c("parkur kur").op === "open" && c("Şamandıraları yerleştir.").cmd === "yerlestir" && c("şamandıraları durdur").cmd === "durdur" && c("şamandıraları bota al").cmd === "bota" && c("1 numaralı şamandırayı durdur").n === "1" && c("şamandıra rüzgarı 320 12 knot").kn === 12 && c("parkur") === null && PKK.keyOf(k0, "3") === "g1" && PKK.keyOf({ type: "ust" }, "4") === "g1" && PKK.keyOf({ type: "ucgen" }, "2") === "m2u"; })],
+    ["sadece start + orsa", F("Seyhun 2026-12-24: yalnız pin ve 1 (antrenman parkuru da)", () => { const k = PKK.cleanKur({ ...k0, type: "start" }); const BC = buildCourseOf({ type: "start", wind: 320, komite: B, orsa: 800 }); return PKK.kurKeys(k).join() === "pin,m1" && Object.keys(PKK.targets(k)).join() === "pin,m1" && BC.join() === "komite,pin,m1"; })],
+    ["2 numara ve kapı", F("trapezde 2 numara 1'den verilen uzaklıkta, kapı verilen genişlikte; verilmezse eski (orsa %60, 40 m)", () => { const T = PKK.targets({ ...k0, reach: 500, gate: 60 }); const D = PKK.targets(k0); return Math.abs(RC.dist(T.m1, T.m2) - 500) < 1 && Math.abs(RC.dist(T.g1, T.g2) - 60) < 1 && Math.abs(RC.dist(D.m1, D.m2) - 480) < 1 && Math.abs(RC.dist(D.g1, D.g2) - 40) < 1; })],
+    ["kolay kurulum adımları", F("şekil, bot, rüzgâr, start, orsa; trapezde 2 numara, iniş çıkışta kapı; antrenmanda sonda şamandıralar", () => PKK.akisSteps("start").join() === "tip,bot,wind,line,orsa" && PKK.akisSteps("trapez").at(-1) === "reach" && PKK.akisSteps("ust", true).slice(-2).join() === "gate,son")],
+    ["sesle ayar", F("şamandıra orsası / start hattı / parkuru; bilgi parkuru start hattı, 2 numara, kapı, sadece start ve orsa", () => { const c = PKK.kurCommand; const b = BG.bilgiCommand; return c("şamandıra orsası 800 metre").patch.orsa === 800 && c("şamandıra start hattı 120 metre").patch.line === 120 && c("şamandıra parkuru sadece start ve orsa").patch.type === "start" && b("bilgi parkuru start hattı 150 metre").patch.line === 150 && b("bilgi parkuru 2 numara 500").patch.reach === 500 && b("bilgi parkuru kapı 50 metre").patch.gate === 50 && b("bilgi parkuru sadece start ve orsa").patch.type === "start"; })],
   ]);
 }
 

@@ -174,6 +174,7 @@ export function YarisYonet() {
             {[
               [`/athletes/races/${race.id}/sonuclar`, "Sonuçlar"],
               [`/athletes/races/${race.id}`, "Yarış sayfası"],
+              ["/parkur", "Parkur kur (Beta)"], // kendi giden şamandıralar (Seyhun 2026-12-24: yarışta; antrenmanda Yönet › Parkur)
             ].map(([h, l]) => (
               <Link key={h} href={h} className="yy-row" data-press>
                 <span className="yy-n">{l}</span>

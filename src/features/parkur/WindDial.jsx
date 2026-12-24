@@ -8,6 +8,7 @@ import { compassReader, angDiff } from "@/lib/compass";
 import { startCompass } from "@/lib/nativeIos";
 import { askCompass } from "@/features/raceMedia/CompassSight";
 import { declination } from "@/lib/bilgi";
+import "./kurAkis.css";
 
 // Rüzgâr yönü pusulası (Seyhun 2026-12-24, örnek https://claude.ai/artifact/DuRj5bkasCNwRteGoKyCWy "Yap"): derece yazmadan.
 // "Rüzgâr nereden esiyor?": pusulayı parmakla çevir (5°), kenardaki K, KD, D… harfine dokun ya da Telefonla göster (telefonun ucunu
@@ -175,7 +176,7 @@ function Body({ start, at, onSave, onClose }) {
 // start: son yön, yoksa hava durumundaki rüzgâr, o da yoksa kuzey; at: konum (manyetik sapma için)
 export function WindDial({ open, start, at, onSave, onClose }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Rüzgâr nereden esiyor?">
+    <Sheet top open={open} onClose={onClose} title="Rüzgâr nereden esiyor?">
       {open && <Body start={snap(start ?? 0)} at={at} onSave={onSave} onClose={onClose} />}
     </Sheet>
   );

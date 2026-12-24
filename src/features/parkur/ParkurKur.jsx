@@ -15,6 +15,7 @@ import { KUR_HIZ, withSpeed, allAt, allCmd, cleanKur, etaText, kurKeys, mText, m
 import { saveKur, useKur } from "./kurStore";
 import { ParkurMap } from "./ParkurMap";
 import { MiniDial, WindDial, windShort } from "./WindDial";
+import { Step } from "./KurAkis";
 import { useWeather } from "@/features/weather/useWeather";
 import { nowOf } from "@/features/weather/weather";
 import "./parkur.css";
@@ -34,37 +35,6 @@ const here = () =>
         )
       : ok(null),
   );
-
-// − değer + (dokunup yazılır)
-function Step({ label, value, unit, step, min, max, onSave }) {
-  const T = useT();
-  const [v, setV] = useState(null);
-  const fix = (x) => Math.min(max, Math.max(min, Math.round(x)));
-  return (
-    <div className="pk-step">
-      <b>{T(label)}</b>
-      <button type="button" className="btn btn-secondary btn-icon" aria-label={T("{n} azalt", { n: T(label) })} onClick={() => onSave(fix((value ?? 0) - step))} data-press>
-        −
-      </button>
-      <input
-        className="num"
-        inputMode="numeric"
-        aria-label={T(label)}
-        placeholder="—"
-        value={v ?? (value == null ? "" : String(value))}
-        onChange={(e) => setV(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-        onBlur={() => {
-          if (v != null && v !== "" && v !== String(value ?? "")) onSave(fix(+v));
-          setV(null);
-        }}
-      />
-      <small>{unit}</small>
-      <button type="button" className="btn btn-secondary btn-icon" aria-label={T("{n} artır", { n: T(label) })} onClick={() => onSave(fix((value ?? 0) + step))} data-press>
-        +
-      </button>
-    </div>
-  );
-}
 
 const ST = { botta: "Botta", yolda: "Yolda", yerinde: "Yerinde", durdu: "Durdu", bos: "—" };
 
@@ -128,7 +98,7 @@ export function ParkurKur() {
     <main className="pk dz dzp" aria-label={T("Parkur kur")}>
       <ParkurMap k={k} sel={sel} picking={!!mode} api={mapApi} onTap={onTap} onSel={(key) => (setSel((x) => (x === key ? "" : key)), setMode(""))} />
       <div className="pk-top">
-        <BackLink href="/bilgi/yonet" className="btn btn-round" aria-label={T("Geri")} data-press>
+        <BackLink href="/yaris" className="btn btn-round" aria-label={T("Geri")} data-press>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
@@ -257,7 +227,7 @@ export function ParkurKur() {
           <div className="pk-chips">
             {PK_TYPES.map(([id, n]) => (
               <Button key={id} size="sm" variant="secondary" aria-pressed={k.type === id} onClick={() => save({ ...k, type: id })}>
-                {n}
+                {T(n)}
               </Button>
             ))}
           </div>

@@ -4,7 +4,7 @@ import { LIVE_MS, SHOW, bilgiCommand } from "@/lib/bilgi";
 import { closeKanal, linkOf, linkUrl, loadTekneler, newLink, openKanal, saveBilgi, sendMsg } from "@/features/bilgi/bilgiStore";
 import { getDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase/clientApp";
-import { allCmd, cleanKur, keyOf, kurName, samCmd } from "@/lib/parkurKur";
+import { allCmd, cleanKur, keyOf, kurName, kurTypeName, samCmd } from "@/lib/parkurKur";
 import { saveKur } from "@/features/parkur/kurStore";
 import { serverNow } from "@/lib/serverClock";
 
@@ -26,7 +26,11 @@ async function kurCmd(ctx, kc, viaVoice) {
   const t = serverNow();
   let next = null;
   let text = "";
-  if (kc.op === "wind") {
+  if (kc.op === "set") {
+    next = { ...k, ...kc.patch };
+    const p = kc.patch;
+    text = p.orsa ? `Şamandıra orsası ${p.orsa} m.` : p.line ? `Start hattı ${p.line} m.` : `Parkur: ${kurTypeName(p.type)}.`;
+  } else if (kc.op === "wind") {
     next = { ...k, wind: { deg: kc.deg, kn: kc.kn ?? k.wind?.kn ?? null } };
     text = `Şamandıra rüzgârı ${kc.deg}°${next.wind.kn != null ? `, ${next.wind.kn} knot` : ""}.`;
   } else if (!k.bot) return (reply("Önce hakem botunun yerini belirle (Parkur kur).", { engine: "local" }, viaVoice), true);
@@ -77,7 +81,7 @@ export async function bilgiCmd(ctx, s, viaVoice) {
       () => false,
     );
     if (!ok) return (reply("Kaydedemedim, tekrar dene.", { fail: true, engine: "local" }, viaVoice), true);
-    done(patch.komite ? "Hakem botunu buraya koydum." : patch.wind != null ? `Parkur rüzgârı ${patch.wind}°.` : patch.type ? "Parkur tipini değiştirdim." : `1 numara ${patch.orsa} m.`, { engine: "local" }, viaVoice);
+    done(patch.komite ? "Hakem botunu buraya koydum." : patch.wind != null ? `Parkur rüzgârı ${patch.wind}°.` : patch.type ? "Parkur tipini değiştirdim." : patch.line ? `Start hattı ${patch.line} m.` : patch.reach ? `2 numara ${patch.reach} m.` : patch.gate ? `Alt kapı ${patch.gate} m.` : `1 numara ${patch.orsa} m.`, { engine: "local" }, viaVoice);
     return true;
   }
   // "bilgi kanalı aç: Antrenman" / "bilgi kanalını kapat" (Yönet › Kanal)

@@ -21,6 +21,13 @@ const KN_MS = 1852 / 3600;
 // Şiddete göre orsa boyu (Seyhun'a önerildi: hafifte kısa, sertte uzun); elle verilirse o
 export const orsaFor = (kn) => (kn == null ? 900 : kn < 6 ? 500 : kn <= 12 ? 800 : 1000);
 export const orsaOf = (k) => k.orsa || orsaFor(k.wind?.kn);
+// Kolay kurulum (Seyhun 2026-12-24, örnek HgcybKsRmo26PECG3woVVa): hazır şekil; "Sadece start + orsa" yalnız pin ve 1.
+// reach: trapezde 1'den 2'ye uzaklık (yoksa orsanın %60'ı), gate: alt kapı genişliği (yoksa 40 m; ikisi de buildCourse'la aynı)
+export const reachOf = (k) => k.reach || Math.round(orsaOf(k) * 0.6);
+export const gateOf = (k) => k.gate || 40;
+// Kolay kurulumun adımları (features/parkur/KurAkis): tail = sonda şamandıralar adımı (antrenman parkuru)
+export const akisSteps = (type, tail = false) => ["tip", "bot", "wind", "line", "orsa", ...(type === "trapez" ? ["reach"] : type === "ust" ? ["gate"] : []), ...(tail ? ["son"] : [])];
+export const kurTypeName = (type) => PK_TYPES.find(([k]) => k === type)?.[1] || type;
 
 const okPt = (p) => (p && Number.isFinite(+p.lat) && Number.isFinite(+p.lon) && Math.abs(+p.lat) <= 90 && Math.abs(+p.lon) <= 180 ? { lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6) } : null);
 const num = (v, lo, hi) => (v === null || v === undefined || v === "" || !Number.isFinite(+v) ? null : Math.min(hi, Math.max(lo, +v)));
@@ -48,6 +55,8 @@ export function cleanKur(d) {
     type,
     line: num(o.line, 20, 1000) ?? 120,
     orsa: num(o.orsa, 100, 5000),
+    reach: num(o.reach, 50, 3000),
+    gate: num(o.gate, 10, 200),
     spd: KUR_HIZ.includes(+o.spd) ? +o.spd : KUR_HIZ_DEF,
     sam,
   };
@@ -61,6 +70,8 @@ export function kurDoc(k) {
     type: k.type,
     line: k.line,
     orsa: k.orsa ?? null,
+    reach: k.reach ?? null,
+    gate: k.gate ?? null,
     spd: k.spd,
     sam: k.sam,
   };
@@ -72,7 +83,7 @@ export const kurName = (key) => PK_NAMES[key] || key;
 // Hedef koordinatlar (rüzgâr ve bot varsa): { pin, m1, … → { lat, lon } }
 export function targets(k) {
   if (!k.bot || !k.wind) return {};
-  const c = buildCourse({ type: k.type, wind: k.wind.deg, komite: k.bot, line: k.line, orsa: orsaOf(k) });
+  const c = buildCourse({ type: k.type, wind: k.wind.deg, komite: k.bot, line: k.line, orsa: orsaOf(k), reach: k.reach, gate: k.gate });
   return Object.fromEntries(c.pts.filter((p) => p.kind !== "komite").map((p) => [p.k, { lat: p.lat, lon: p.lon }]));
 }
 
@@ -153,7 +164,7 @@ export const mText = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace(".", "
 // Söylenen numara → şamandıra (şekle göre: trapezde 3 alt kapı, iniş çıkışta 4 alt kapı, üçgende 2 kanat)
 export function keyOf(k, n) {
   if (n === "pin") return "pin";
-  const by = { trapez: { 1: "m1", 2: "m2", 3: "g1" }, ust: { 1: "m1", 4: "g1" }, ucgen: { 1: "m1", 2: "m2u", 3: "m3" } }[k.type] || {};
+  const by = { start: { 1: "m1" }, trapez: { 1: "m1", 2: "m2", 3: "g1" }, ust: { 1: "m1", 4: "g1" }, ucgen: { 1: "m1", 2: "m2u", 3: "m3" } }[k.type] || {};
   return by[n] || "";
 }
 export function kurCommand(s) {
@@ -164,6 +175,11 @@ export function kurCommand(s) {
   if (/^(?:bütün |tüm )?şamandıraları (?:bota (?:al|getir|döndür)|geri (?:al|getir|topla)|topla)$/.test(t)) return { op: "all", cmd: "bota" };
   const o = /^(pin|\d)(?: numaralı| nolu| numara)? şamandıra(?:yı)? (durdur|hedefine gönder|yerine gönder|bota (?:al|döndür))$/.exec(t);
   if (o) return { op: "one", n: o[1], cmd: o[2] === "durdur" ? "durdur" : o[2].startsWith("bota") ? "bota" : "hedef" };
+  // "şamandıra orsası 800 metre", "şamandıra start hattı 120 metre", "şamandıra parkuru trapez / sadece start ve orsa / iniş çıkış"
+  const ol = /^şamandıra (orsa(?:sı|yı)?|start hattı(?:nı)?) (\d{2,4}) ?(?:m|metre)?(?: yap| olsun)?$/.exec(t);
+  if (ol) return ol[1].startsWith("orsa") ? { op: "set", patch: { orsa: Math.min(5000, Math.max(100, +ol[2])) } } : { op: "set", patch: { line: Math.min(1000, Math.max(20, +ol[2])) } };
+  const sh = /^şamandıra parkuru(?:nu)? (sadece start (?:ve|\+) orsa|start ve orsa|trapez|iniş çıkış|üçgen)(?: yap| olsun)?$/.exec(t);
+  if (sh) return { op: "set", patch: { type: sh[1].includes("orsa") ? "start" : sh[1] === "trapez" ? "trapez" : sh[1] === "üçgen" ? "ucgen" : "ust" } };
   const w = /^şamandıra(?:ların)? rüzg[aâ]r(?:ı)? (\d{1,3})(?: derece)?(?:[, ]+(\d{1,2}(?:[.,]\d)?) ?(?:knot|kn|not))?$/.exec(t);
   if (w && +w[1] <= 360) return { op: "wind", deg: +w[1] % 360, kn: w[2] ? +w[2].replace(",", ".") : null };
   return null;
