@@ -25,8 +25,6 @@ export const orsaOf = (k) => k.orsa || orsaFor(k.wind?.kn);
 // reach: trapezde 1'den 2'ye uzaklık (yoksa orsanın %60'ı), gate: alt kapı genişliği (yoksa 40 m; ikisi de buildCourse'la aynı)
 export const reachOf = (k) => k.reach || Math.round(orsaOf(k) * 0.6);
 export const gateOf = (k) => k.gate || 40;
-// Kolay kurulumun adımları (features/parkur/KurAkis): tail = sonda şamandıralar adımı (antrenman parkuru)
-export const akisSteps = (type, tail = false) => ["tip", "bot", "wind", "line", "orsa", ...(type === "trapez" ? ["reach"] : type === "ust" ? ["gate"] : []), ...(tail ? ["son"] : [])];
 export const kurTypeName = (type) => PK_TYPES.find(([k]) => k === type)?.[1] || type;
 
 const okPt = (p) => (p && Number.isFinite(+p.lat) && Number.isFinite(+p.lon) && Math.abs(+p.lat) <= 90 && Math.abs(+p.lon) <= 180 ? { lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6) } : null);

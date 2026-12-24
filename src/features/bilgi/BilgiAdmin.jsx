@@ -11,7 +11,6 @@ import { bilgiOrg } from "@/lib/kinds";
 import { isVeloraAdmin } from "@/lib/hesapGorunum";
 import { Button } from "@/components/ui/Button";
 import { useWeather } from "@/features/weather/useWeather";
-import { KurAkis, akisSteps } from "@/features/parkur/KurAkis";
 import { nowOf, windName } from "@/features/weather/weather";
 import { BackLink } from "@/components/ui/BackLink";
 import { RecPick } from "@/features/raceMedia/RecPick";
@@ -20,7 +19,7 @@ import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { chooseDur, raceStart, useTimerRun, writeTimer } from "@/features/training/Countdown";
 import { mmss } from "@/lib/raceScore";
 import { Sheet } from "@/components/ui/Sheet";
-import { LIVE_MS, PEN, PK_NAMES, SEEN_WAIT, SES_MAX_SEC, SHOW, SHOW_DEF, buildCourse, cleanParkur, deliveryOf, isFor, fmtPt, KAPAN_UYARI, kanalLeft, kanalStale, markKeys, membersOf, parsePt } from "@/lib/bilgi";
+import { LIVE_MS, PEN, SEEN_WAIT, SES_MAX_SEC, SHOW, SHOW_DEF, buildCourse, deliveryOf, isFor, KAPAN_UYARI, kanalLeft, kanalStale, membersOf } from "@/lib/bilgi";
 import { Switch } from "@/features/settings/ui";
 import { MsgList } from "./BilgiMesaj";
 import {
@@ -309,170 +308,10 @@ function PanelClock({ org, mini = false }) {
 }
 const noSub = () => () => {};
 // Telefonun konumu bir kez ("Konumum": hakem botundaysan ya da şamandıranın yanındaysan)
-const here = () =>
-  new Promise((ok) =>
-    navigator.geolocation
-      ? navigator.geolocation.getCurrentPosition(
-          (p) => ok({ lat: +p.coords.latitude.toFixed(6), lon: +p.coords.longitude.toFixed(6) }),
-          () => ok(null),
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 },
-        )
-      : ok(null),
-  );
-
 // Parkur (Seyhun 2026-11-15): rüzgâr + hakem botu girilince şamandıralar kendiliğinden yerleşir (lib/bilgi buildCourse); her biri elle
 // düzeltilebilir. Adım adım kurma (Seyhun 2026-11-27 örnek 9quvtj9qsA6sx7wBJEodEC "İkisi de"): 1 Rüzgâr, 2 Start hattı, 3 Hakem botu,
 // 4 Pin, 5 Şamandıralar; her adımda tek iş. Konum için üç yol hep aynı: Konumum, Haritada yerleştir (onPick: pencere kapanır, haritanın
 // ortasındaki nişan), Koordinat yaz.
-function PtWays({ label, pt, onSave, onPick, primary }) {
-  const toast = useToast();
-  const [typing, setTyping] = useState(false);
-  const [v, setV] = useState("");
-  const save = (q) => {
-    if (!q) return toast("Koordinat okunamadı");
-    onSave(q);
-    setTyping(false);
-  };
-  return (
-    <div className="bzy-pkways">
-      <button type="button" className={primary ? "on" : ""} onClick={async () => save(await here())} data-press>
-        {tr("Konumum")}
-      </button>
-      <button type="button" onClick={() => onPick(label, pt, save)} data-press>
-        {tr("Haritada yerleştir")}
-      </button>
-      <button type="button" aria-expanded={typing} onClick={() => (setV(fmtPt(pt)), setTyping((x) => !x))} data-press>
-        {tr("Koordinat yaz")}
-      </button>
-      {typing && (
-        <div className="bzy-pkin">
-          <input className="bzy-in num" value={v} inputMode="decimal" placeholder="39.07120, 26.88400" onChange={(e) => setV(e.target.value)} aria-label={`${label} koordinatı`} />
-          <Button onClick={() => save(parsePt(v))}>{tr("Kaydet")}</Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Antrenmanı yönet › Parkur: kolay kurulum (Seyhun 2026-12-24 "antrenman yönetinde kolay parkur kur olacak"; örnek
-// HgcybKsRmo26PECG3woVVa): hazır şekil (Sadece start + orsa, Trapez, İniş çıkış), hakem botu, rüzgâr pusulası, start hattı, orsa,
-// trapezde 2 numara, iniş çıkışta kapı; kaydırınca metre canlı. Son adım: şamandıraları elle düzelt, durum, sıfırla, sil.
-// Kaydırıcı bırakılınca (0,4 sn) yazılır; ekranlar parkuru o an görür.
-const pkOf = (pk) => {
-  const p = cleanParkur(pk);
-  return { type: p.type, bot: p.komite, wind: p.wind == null ? null : { deg: p.wind, kn: null }, line: p.line, orsa: p.orsa, reach: p.reach, gate: p.gate };
-};
-const pkPatch = (d) => ({ type: d.type, komite: d.bot || null, wind: d.wind ? d.wind.deg : null, line: d.line, orsa: d.orsa || 900, reach: d.reach ?? null, gate: d.gate ?? null });
-function ParkurEdit({ org, pk, step, setStep, onPick, onDone, extra }) {
-  const toast = useToast();
-  const { w: wx } = useWeather();
-  const wxDir = nowOf(wx)?.dir ?? null;
-  const ask = useConfirm();
-  const put = (patch) =>
-    saveBilgi(org, { parkur: patch }).then(
-      () => true,
-      () => (toast("Kaydedilemedi"), false),
-    );
-  // Taslak: kaydırırken anında görünür, durunca yazılır; kayıttan yeni hal gelince o geçerli
-  const [mine, setMine] = useState(null);
-  const d = mine && mine.base === pk ? mine.d : pkOf(pk);
-  const wait = useRef(null);
-  useEffect(() => () => wait.current?.(), []);
-  const set = (nd, st) => {
-    setMine({ base: pk, d: nd });
-    if (st !== step) setStep(st);
-    clearTimeout(wait.current?.id);
-    const run = () => ((wait.current = null), put(pkPatch(nd)));
-    const id = setTimeout(run, 400);
-    wait.current = Object.assign(() => (clearTimeout(id), run()), { id });
-  };
-  const p = cleanParkur(pk);
-  const c = buildCourse(pk);
-  const at = (k) => c.pts.find((x) => x.k === k) || null;
-  const [mk, setMk] = useState("");
-  // Sıfırla / sil (Seyhun 2026-11-16): elle düzeltilen şamandıralar tek dokunuşla otomatiğe döner; Parkuru sil bütün parkuru belgeden kaldırır
-  const nManual = markKeys(p.type).filter((k) => p.marks?.[k]).length;
-  const any = !!(pk && (pk.komite || pk.wind != null || Object.values(pk.marks || {}).some(Boolean)));
-  const wipe = () =>
-    ask({
-      title: tr("Parkur silinsin mi?"),
-      text: tr("Hakem botu, rüzgâr ve bütün şamandıra konumları silinir; ekranlarda parkur kaybolur. Yeniden baştan kurabilirsin."),
-      yes: tr("Parkuru sil"),
-      run: () =>
-        saveBilgi(org, { parkur: null }).then(
-          () => (toast("Parkur silindi"), setMine(null), setStep(0)),
-          (e) => {
-            toast("Silinemedi");
-            throw e;
-          },
-        ),
-    });
-  const tail = (
-    <>
-      {c.has ? (
-        <div className="bzy-list bzy-pkmk">
-          {markKeys(p.type).map((k) => {
-            const q = at(k);
-            return (
-              <div key={k} className="bzy-pkr">
-                <button type="button" className="bzy-fr" aria-expanded={mk === k} onClick={() => setMk((x) => (x === k ? "" : k))}>
-                  <b>{tr(PK_NAMES[k])}</b>
-                  <span className={`num${p.marks?.[k] ? "" : " auto"}`}>{q ? fmtPt(q) : "—"}</span>
-                </button>
-                {mk === k && (
-                  <div className="bzy-ptin">
-                    <PtWays label={PK_NAMES[k]} pt={q} onSave={(x) => (put({ marks: { [k]: x } }), setMk(""))} onPick={onPick} />
-                    {p.marks?.[k] && (
-                      <Button variant="secondary" onClick={() => (put({ marks: { [k]: null } }), setMk(""))}>
-                        {tr("Otomatiğe dön")}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <p className="bzy-pksn">{tr("Şamandıralar rüzgâr ve hakem botu girilince yerleşir.")}</p>
-      )}
-      {extra}
-      {(nManual > 0 || any) && (
-        <div className="bzy-row bzy-pkact">
-          {nManual > 0 && (
-            <Button variant="secondary" onClick={() => put({ marks: null }).then((ok) => ok && toast("Şamandıralar otomatiğe döndü"))}>
-              {tr("Şamandıraları sıfırla")}
-            </Button>
-          )}
-          {any && (
-            <Button variant="danger" onClick={wipe}>
-              {tr("Parkuru sil")}
-            </Button>
-          )}
-        </div>
-      )}
-    </>
-  );
-  return (
-    <div className="bzy-pk">
-      <KurAkis
-        d={d}
-        step={step}
-        set={set}
-        wxDir={wxDir}
-        bot={
-          <>
-            <PtWays label={tr("Hakem botu")} pt={d.bot} primary onSave={(q) => set({ ...d, bot: q }, step)} onPick={onPick} />
-            {d.bot && <p className="bzy-pksn num">{fmtPt(d.bot)}</p>}
-          </>
-        }
-        tail={tail}
-        onDone={() => (wait.current?.(), onDone())}
-      />
-    </div>
-  );
-}
-
 // Simgeler (Yönet harita düzeni, Seyhun 2026-11-22 örnek onaylandı): sol araçlar, sağ harita düğmeleri, alt panel
 const IC = {
   back: <path d="M15 5l-7 7 7 7" />,
@@ -997,15 +836,6 @@ export function BilgiAdmin() {
   const [sheet, setSheet] = useState("");
   const [typing, setTyping] = useState(false);
   const mapApi = useRef(null);
-  // Parkur adımı (pencere kapanıp haritada yerleştirince aynı adıma dönülür) ve haritada yerleştirme (nişan haritanın ortasında)
-  const [pkStep, setPkStep] = useState(null);
-  const [pick, setPick] = useState(null);
-  const startPick = (label, pt, save) => {
-    setPick({ label, save });
-    setSheet("");
-    if (pt) mapApi.current?.go(pt);
-  };
-  const endPick = () => (setPick(null), setSheet("parkur"));
   const ask = useConfirm();
   // Canlı'nın Sonuçlar, Gruplar, Program'ı (Seyhun 2026-11-19 örnek onaylandı): o günün yarışı; pencere açıkken 20 sn, kapalıyken 2 dk'da bir
   // Yarış araçları (Sonuçlar, Gruplar, Program) yalnız Seyhun'da; diğer antrenörlerin Yönet'i yalnız antrenman (Seyhun 2026-12-07)
@@ -1355,7 +1185,6 @@ export function BilgiAdmin() {
         ]
       : []),
     ...(antOnTop ? [["ant", tr("Antrenman")]] : []),
-    ["parkur", tr("Parkur")],
     ["ekran", tr("Ekran")],
     ["hava", tr("Hava")],
     ["mesaj", tr("Mesajlar")],
@@ -1406,7 +1235,7 @@ export function BilgiAdmin() {
   const names = [...new Set([antAd, yaris.data?.race?.name?.slice(0, 30), "Antrenman"].filter(Boolean))];
   return (
     <main className="bzy-app dz dzp" aria-label={tr("Bilgi ekranı yönetimi")} data-open={open && !izK ? "1" : undefined} data-mini={mini ? "1" : undefined}>
-      <TekneMap boats={izK ? iz.boats : liveBoats} tracks={izK ? iz.tracks : null} course={course.has ? course : null} talk={izK ? "" : talk?.dev || ""} full api={mapApi} onPen={izK ? null : unPen} me={!izK} pick={!!pick} />
+      <TekneMap boats={izK ? iz.boats : liveBoats} tracks={izK ? iz.tracks : null} course={course.has ? course : null} talk={izK ? "" : talk?.dev || ""} full api={mapApi} onPen={izK ? null : unPen} me={!izK} />
       {izK && <IzPanel k={izK} iz={iz} onClose={() => setIzK(null)} />}
       {!izK && talk && !liveBoats.some((x) => x.id === talk.dev && Number.isFinite(x.lat)) && (
         <div className="bzy-talk" role="status">
@@ -1641,47 +1470,6 @@ export function BilgiAdmin() {
       <Sheet big open={sheet === "hava"} onClose={() => setSheet("")} title="Hava">
         {sheet === "hava" && <YonetHava />}
       </Sheet>
-      <Sheet open={sheet === "parkur"} onClose={() => (setSheet(""), setPkStep(null))} title="Parkur">
-        <ParkurEdit
-          org={org}
-          pk={b?.parkur}
-          step={pkStep ?? (b?.parkur?.komite ? akisSteps(cleanParkur(b.parkur).type, true).length - 1 : 0)}
-          setStep={setPkStep}
-          onPick={startPick}
-          onDone={() => (setSheet(""), setPkStep(null))}
-          extra={
-            <input
-              className="bzy-in"
-              value={state ?? b?.state ?? ""}
-              maxLength={80}
-              placeholder={tr("Durum")}
-              onChange={(e) => setState(e.target.value)}
-              onBlur={() => saveText("state", state)}
-              aria-label={tr("Parkur durumu")}
-            />
-          }
-        />
-      </Sheet>
-      {pick && (
-        <div className="bzy-pickbar glass" role="dialog" aria-label={`${pick.label}: haritada yerleştir`}>
-          <b>{pick.label}</b>
-          <span>{tr("Haritayı kaydır, nişanı getir")}</span>
-          <div className="bzy-row">
-            <Button variant="secondary" onClick={endPick}>
-              {tr("Vazgeç")}
-            </Button>
-            <Button
-              onClick={() => {
-                const q = mapApi.current?.center();
-                if (q) pick.save(q);
-                endPick();
-              }}
-            >
-              {tr("Buraya koy")}
-            </Button>
-          </div>
-        </div>
-      )}
       <Sheet open={sheet === "ekran"} onClose={() => setSheet("")} title="Ekran">
         <input
           className="bzy-in"
