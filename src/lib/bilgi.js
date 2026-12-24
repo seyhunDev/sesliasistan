@@ -2,6 +2,7 @@
 // bas-konuş ses. Veri orgs/{org}/bilgi/ekran (sayaç, parkur, mesaj) ve orgs/{org}/bilgi/ses (son ses kaydı, base64). Saf işler burada.
 
 import { bearing, dest, dist } from "./raceCourse.js";
+import { kurCommand } from "./parkurKur.js";
 
 const S = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
@@ -165,6 +166,9 @@ export const normDeg = (d) => Math.round(((d % 360) + 360) % 360);
 // Asistan: "bilgi ekranına yaz: …" ("sporculara söyle" Mesajlar'daki gruba gider), "bilgi ekranını aç", "bilgi ekranını yönet"
 export function bilgiCommand(s) {
   const t = String(s || "").trim();
+  // Parkur kur sayfası (lib/parkurKur kurCommand): "parkur kur", "şamandıraları yerleştir / durdur", "şamandıra rüzgârı 320 12 knot"
+  const kc = kurCommand(t);
+  if (kc) return { op: "kur", kc };
   const m = /^bilgi ekranına\s+(?:yaz|söyle|mesaj gönder|mesaj yaz|duyur|gönder)\s*[:,]?\s*(.+)$/i.exec(t);
   if (m) return { op: "msg", text: S(m[1].replace(/[.!]+$/, ""), MSG_MAX) };
   // "bilgi ekranında Mustafa'ya yaz: …": yalnız o kişiye (kanaldaki adı ya da yelken no)
