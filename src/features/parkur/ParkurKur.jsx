@@ -15,7 +15,7 @@ import { KUR_HIZ, withSpeed, allAt, allCmd, cleanKur, etaText, kurKeys, mText, m
 import { saveKur, useKur } from "./kurStore";
 import { ParkurMap } from "./ParkurMap";
 import { MiniDial, WindDial, windShort } from "./WindDial";
-import { Step } from "./KurAkis";
+import { Step } from "./Step";
 import { useWeather } from "@/features/weather/useWeather";
 import { nowOf } from "@/features/weather/weather";
 import "./parkur.css";
