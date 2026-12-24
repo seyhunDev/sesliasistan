@@ -3,15 +3,16 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PdfViewer } from "@/components/ui/PdfViewer";
 import { syncClock } from "@/lib/serverClock";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { bilgiOrg } from "@/lib/kinds";
 import { Button } from "@/components/ui/Button";
+import { akisSteps } from "@/features/parkur/KurAkis";
 import { BackLink } from "@/components/ui/BackLink";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { Sheet } from "@/components/ui/Sheet";
-import { LIVE_MS, PEN, SEEN_WAIT, SHOW, SHOW_DEF, buildCourse, deliveryOf, KAPAN_UYARI, kanalLeft, kanalStale, membersOf } from "@/lib/bilgi";
+import { LIVE_MS, PEN, SEEN_WAIT, SHOW, SHOW_DEF, buildCourse, cleanParkur, deliveryOf, KAPAN_UYARI, kanalLeft, kanalStale, membersOf } from "@/lib/bilgi";
 import { Switch } from "@/features/settings/ui";
 import { MsgList } from "./BilgiMesaj";
 import { closeKanal, kanalUntil, arsivKanal, deleteKanal, ensureKanal, loadLog, loadPusula, markLog, reopenKanal, saveBilgi, sendMsg, sendSes, sendSesPart, finishSes, cancelSes, syncLink, useBilgi, useKanallar, useTekneler, setCeza, sendNot, logEv, sesYazi, yaziHata, loadGunKaydi } from "./bilgiStore";
@@ -41,13 +42,11 @@ export { sessionsOf } from "./YonetListeler";
 
 
 
-
 export function BilgiAdmin() {
   const { profile } = useAuth();
   // Bugünün antrenmanından gelindi (Seyhun 2026-11-17 "antrenmanı oradan yöneteceğim"): ?ant=plan id, ?ad=antrenmanın adı.
   // Kanal adı antrenmanın adıyla hazır gelir; soldaki Antrenman düğmesi Yoklama, Günlük ve "Antrenman olarak kaydet" penceresini açar (BilgiAntrenman.jsx)
   const q = useSearchParams();
-  const router = useRouter();
   const ant = (q.get("ant") || "").replace(/[^\w-]/g, "").slice(0, 60);
   const antAd = (q.get("ad") || "").trim().slice(0, 30);
   const toast = useToast();
@@ -428,7 +427,6 @@ export function BilgiAdmin() {
       : []),
     ...(antOnTop ? [["ant", tr("Antrenman")]] : []),
     ["parkur", tr("Parkur")],
-    ["kur", tr("Parkur kur")],
     ["ekran", tr("Ekran")],
     ["hava", tr("Hava")],
     ["mesaj", tr("Mesajlar")],
@@ -474,7 +472,6 @@ export function BilgiAdmin() {
   const antDoc = antBase?.id ? { ...antBase, ...(kanallar?.find((x) => x.id === antBase.id) || {}) } : null;
   const pickTool = (k) => {
     if (k === "rota") return setSheet(""), setIzK(kanal);
-    if (k === "kur") return setSheet(""), router.push("/parkur"); // ayrı sayfa (Seyhun 2026-12-22)
     setSheet(k);
   };
   const names = [...new Set([antAd, yaris.data?.race?.name?.slice(0, 30), "Antrenman"].filter(Boolean))];
@@ -719,7 +716,7 @@ export function BilgiAdmin() {
         <ParkurEdit
           org={org}
           pk={b?.parkur}
-          step={pkStep ?? (b?.parkur?.komite ? 4 : 0)}
+          step={pkStep ?? (b?.parkur?.komite ? akisSteps(cleanParkur(b.parkur).type, true).length - 1 : 0)}
           setStep={setPkStep}
           onPick={startPick}
           onDone={() => (setSheet(""), setPkStep(null))}

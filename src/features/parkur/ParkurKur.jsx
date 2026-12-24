@@ -14,6 +14,10 @@ import { serverNow } from "@/lib/serverClock";
 import { KUR_HIZ, withSpeed, allAt, allCmd, cleanKur, etaText, kurKeys, mText, moving, orsaFor, orsaOf, samCmd } from "@/lib/parkurKur";
 import { saveKur, useKur } from "./kurStore";
 import { ParkurMap } from "./ParkurMap";
+import { MiniDial, WindDial, windShort } from "./WindDial";
+import { Step } from "./KurAkis";
+import { useWeather } from "@/features/weather/useWeather";
+import { nowOf } from "@/features/weather/weather";
 import "./parkur.css";
 
 // Parkur kur sayfası (Seyhun 2026-12-22 "parkur kurma işi ayrı bir sayfada"): hakem botu, rüzgâr yönü ve şiddeti; şamandıralar botun
@@ -32,37 +36,6 @@ const here = () =>
       : ok(null),
   );
 
-// − değer + (dokunup yazılır)
-function Step({ label, value, unit, step, min, max, wrap, onSave }) {
-  const T = useT();
-  const [v, setV] = useState(null);
-  const fix = (x) => (wrap ? ((Math.round(x) % 360) + 360) % 360 : Math.min(max, Math.max(min, Math.round(x))));
-  return (
-    <div className="pk-step">
-      <b>{T(label)}</b>
-      <button type="button" className="btn btn-secondary btn-icon" aria-label={T("{n} azalt", { n: T(label) })} onClick={() => onSave(fix((value ?? 0) - step))} data-press>
-        −
-      </button>
-      <input
-        className="num"
-        inputMode="numeric"
-        aria-label={T(label)}
-        placeholder="—"
-        value={v ?? (value == null ? "" : String(value))}
-        onChange={(e) => setV(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-        onBlur={() => {
-          if (v != null && v !== "" && v !== String(value ?? "")) onSave(fix(+v));
-          setV(null);
-        }}
-      />
-      <small>{unit}</small>
-      <button type="button" className="btn btn-secondary btn-icon" aria-label={T("{n} artır", { n: T(label) })} onClick={() => onSave(fix((value ?? 0) + step))} data-press>
-        +
-      </button>
-    </div>
-  );
-}
-
 const ST = { botta: "Botta", yolda: "Yolda", yerinde: "Yerinde", durdu: "Durdu", bos: "—" };
 
 export function ParkurKur() {
@@ -80,6 +53,9 @@ export function ParkurKur() {
   const [typing, setTyping] = useState(false);
   const [coord, setCoord] = useState("");
   const [more, setMore] = useState(false);
+  const [dial, setDial] = useState(false);
+  const { w } = useWeather();
+  const wxDir = nowOf(w)?.dir ?? null;
   const mapApi = useRef(null);
   // yoldayken liste saniyede bir tazelenir
   const [, tick] = useState(0);
@@ -122,12 +98,14 @@ export function ParkurKur() {
     <main className="pk dz dzp" aria-label={T("Parkur kur")}>
       <ParkurMap k={k} sel={sel} picking={!!mode} api={mapApi} onTap={onTap} onSel={(key) => (setSel((x) => (x === key ? "" : key)), setMode(""))} />
       <div className="pk-top">
-        <BackLink href="/bilgi/yonet" className="btn btn-round" aria-label={T("Geri")} data-press>
+        <BackLink href="/yaris" className="btn btn-round" aria-label={T("Geri")} data-press>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </BackLink>
-        <h1>{T("Parkur kur")}</h1>
+        <h1>
+          {T("Parkur kur")} <span className="pk-beta">Beta</span>
+        </h1>
         <button type="button" className="btn btn-round" aria-label={T("Sığdır")} onClick={() => mapApi.current?.fit()} data-press>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
@@ -186,7 +164,13 @@ export function ParkurKur() {
         </div>
 
         <div className="pk-sec pk-wind">
-          <Step label="Rüzgâr" value={k.wind?.deg ?? null} unit="°" step={5} wrap onSave={(d) => save({ ...k, wind: { deg: d, kn: k.wind?.kn ?? null } })} />
+          <button type="button" className="pk-wbtn" onClick={() => setDial(true)} data-press>
+            <b>{T("Rüzgâr")}</b>
+            <span>
+              <MiniDial deg={k.wind?.deg ?? null} />
+              <span className="num">{k.wind ? `${k.wind.deg}° ${T(windShort(k.wind.deg))}` : "—"}</span>
+            </span>
+          </button>
           <Step label="Şiddet" value={k.wind?.kn ?? null} unit="kn" step={1} min={0} max={60} onSave={(n) => save({ ...k, wind: { deg: k.wind?.deg ?? 0, kn: n } })} />
           <p className="pk-sub">
             {T("Orsa")} {mText(orsaOf(k))}
@@ -236,13 +220,14 @@ export function ParkurKur() {
         </div>
       </section>
 
+      <WindDial open={dial} start={k.wind?.deg ?? wxDir} at={k.bot} onClose={() => setDial(false)} onSave={(d) => save({ ...k, wind: { deg: d, kn: k.wind?.kn ?? null } })} />
       <Sheet open={more} onClose={() => setMore(false)} title="Parkur">
         <div className="pk-more">
           <p className="pk-lbl">{T("Şekil")}</p>
           <div className="pk-chips">
             {PK_TYPES.map(([id, n]) => (
               <Button key={id} size="sm" variant="secondary" aria-pressed={k.type === id} onClick={() => save({ ...k, type: id })}>
-                {n}
+                {T(n)}
               </Button>
             ))}
           </div>

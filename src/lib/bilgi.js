@@ -10,6 +10,7 @@ const S = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 export const COURSES = {
   trapez: { name: "Trapez", marks: [[150, 52], [96, 60], [136, 196], [164, 196]], labels: [["1", 150, 36], ["2", 80, 64], ["3", 150, 182]], path: [[150, 196], [150, 52], [96, 60], [136, 196]] },
   ucgen: { name: "Üçgen", marks: [[150, 52], [76, 130], [150, 200]], labels: [["1", 150, 36], ["2", 60, 134], ["3", 166, 204]], path: [[150, 200], [150, 52], [76, 130], [150, 200]] },
+  start: { name: "Sadece start + orsa", marks: [[150, 52]], labels: [["1", 150, 36]], path: [[150, 200], [150, 52]] },
   ust: { name: "İniş çıkış", marks: [[150, 52], [136, 200], [164, 200]], labels: [["1", 150, 36], ["4", 150, 186]], path: [[150, 200], [150, 52]] },
 };
 export const courseOf = (k) => COURSES[k] || COURSES.trapez;
@@ -189,6 +190,13 @@ export function bilgiCommand(s) {
     if (ty) return { op: "parkur", patch: { type: ty[0] } };
     const o = /^(?:1 numara(?:ya)?|orsa)\s*(\d{2,4})\s*(?:m|metre)?$/.exec(x);
     if (o) return { op: "parkur", patch: { orsa: +o[1] } };
+    if (/^(?:sadece )?start (?:ve|\+) orsa$/.test(x)) return { op: "parkur", patch: { type: "start" } };
+    const l = /^start hattı\s*(\d{2,4})\s*(?:m|metre)?$/.exec(x);
+    if (l) return { op: "parkur", patch: { line: Math.min(1000, Math.max(20, +l[1])) } };
+    const r2 = /^2 numara(?:ya)?\s*(\d{2,4})\s*(?:m|metre)?$/.exec(x);
+    if (r2) return { op: "parkur", patch: { reach: Math.min(3000, Math.max(50, +r2[1])) } };
+    const gk = /^(?:alt )?kapı\s*(\d{2,3})\s*(?:m|metre)?$/.exec(x);
+    if (gk) return { op: "parkur", patch: { gate: Math.min(200, Math.max(10, +gk[1])) } };
   }
   if (/^bilgi ekranını?\s+(?:aç|göster)$/i.test(t)) return { op: "open" };
   if (/^bilgi ekranı(?:nın)?\s+link(?:i|ini)?(?:\s+(?:ver|kopyala|paylaş|gönder|aç|oluştur))?$/i.test(t)) return { op: "link" };
@@ -262,7 +270,8 @@ export function declination(lat = 39.07, lon = 26.89, d = new Date()) {
 // ---- Otomatik parkur (Seyhun 2026-11-15): hakem botu (komite, start hattının sancak ucu) + rüzgâr yönü (estiği yer) girilince
 // şamandıralar yerleşir. Pin: rüzgâra bakarken hattın solu; 1: hattın ortasından rüzgâra "orsa" metre; trapezde 2 apaz (1'den sola
 // geri), 3 alt kapı; iniş çıkışta 4 alt kapı; üçgende 2 yan (kanat), 3 alt. Her şamandıra elle (koordinat) düzeltilebilir (marks).
-export const PK_TYPES = [["trapez", "Trapez"], ["ust", "İniş çıkış"], ["ucgen", "Üçgen"]];
+// start: yalnız start hattı ve 1 (Seyhun 2026-12-24 kolay kurulum "isterse sadece start ve orsa")
+export const PK_TYPES = [["start", "Sadece start + orsa"], ["trapez", "Trapez"], ["ust", "İniş çıkış"], ["ucgen", "Üçgen"]];
 export const PK_NAMES = { pin: "Pin", m1: "1 · Orsa", m2: "2 · Apaz", m2u: "2 · Kanat", m3: "3 · Alt", g1: "Alt kapı (sancak)", g2: "Alt kapı (iskele)" };
 const okPt = (p) => (p && Number.isFinite(+p.lat) && Number.isFinite(+p.lon) && Math.abs(+p.lat) <= 90 && Math.abs(+p.lon) <= 180 ? { lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6) } : null);
 const num = (v, lo, hi, def) => (Number.isFinite(+v) && v !== null && v !== "" ? Math.min(hi, Math.max(lo, Math.round(+v))) : def);
@@ -279,6 +288,8 @@ export function cleanParkur(p) {
     komite: okPt(o.komite),
     line: num(o.line, 20, 1000, 120),
     orsa: num(o.orsa, 100, 5000, 900),
+    reach: num(o.reach, 50, 3000, null), // trapezde 1'den 2'ye (yoksa orsanın %60'ı)
+    gate: num(o.gate, 10, 200, null), // alt kapı genişliği (yoksa 40 m)
     marks,
   };
 }
@@ -301,22 +312,22 @@ export function buildCourse(pk) {
     auto.pin = pin;
     auto.m1 = m1;
     if (p.type === "trapez") {
-      auto.m2 = dest(m1, W - 120, p.orsa * 0.6);
+      auto.m2 = dest(m1, W - 120, p.reach || p.orsa * 0.6);
       const g = dest(mid, W, Math.min(150, p.orsa * 0.15));
-      auto.g1 = dest(g, W + 90, 20);
-      auto.g2 = dest(g, W - 90, 20);
+      auto.g1 = dest(g, W + 90, (p.gate || 40) / 2);
+      auto.g2 = dest(g, W - 90, (p.gate || 40) / 2);
     } else if (p.type === "ust") {
       const g = dest(mid, W, Math.min(150, p.orsa * 0.15));
-      auto.g1 = dest(g, W + 90, 20);
-      auto.g2 = dest(g, W - 90, 20);
-    } else {
+      auto.g1 = dest(g, W + 90, (p.gate || 40) / 2);
+      auto.g2 = dest(g, W - 90, (p.gate || 40) / 2);
+    } else if (p.type !== "start") {
       auto.m2u = dest(dest(mid, W, p.orsa / 2), W - 90, p.orsa / 2);
       auto.m3 = dest(mid, W, Math.min(120, p.orsa * 0.1));
     }
   }
   const at = (k) => p.marks[k] || (auto[k] ? okPt(auto[k]) : null);
   const label = { m1: "1", m2: "2", m2u: "2", m3: "3", g1: p.type === "ust" ? "4" : "3", g2: "" }; // kapının numarası bir kez
-  const keys = p.type === "trapez" ? ["m1", "m2", "g1", "g2"] : p.type === "ust" ? ["m1", "g1", "g2"] : ["m1", "m2u", "m3"];
+  const keys = markKeys(p.type).slice(1);
   const pts = [];
   if (p.komite) pts.push({ k: "komite", n: "", kind: "komite", ...p.komite });
   const pin = at("pin");
@@ -328,7 +339,9 @@ export function buildCourse(pk) {
   return { up: W, type: p.type, pts, has: pts.some((x) => x.kind === "mark") };
 }
 // Parkurda düzeltilebilen şamandıralar (sırayla)
-export const markKeys = (type) => ["pin", ...(type === "trapez" ? ["m1", "m2", "g1", "g2"] : type === "ust" ? ["m1", "g1", "g2"] : ["m1", "m2u", "m3"])];
+export function markKeys(type) {
+  return ["pin", ...(type === "trapez" ? ["m1", "m2", "g1", "g2"] : type === "ust" ? ["m1", "g1", "g2"] : type === "start" ? ["m1"] : ["m1", "m2u", "m3"])];
+}
 
 // Haritada yer: merkeze göre metre (doğu x, kuzey y), "up" derece yukarı gelecek şekilde döndürülür
 export function project(pt, c, up = 0) {

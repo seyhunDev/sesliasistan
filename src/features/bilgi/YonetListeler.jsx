@@ -4,6 +4,9 @@ import { isFor, SEEN_WAIT, LIVE_MS } from "@/lib/bilgi";
 import { t as tr } from "@/lib/i18n";
 import { hhmm, dayName, ago } from "./yonetOrtak";
 
+// Bilgi ekranı yönetimi (yalnız ana hesap): mesaj (ekranda görünür ve sesli okunur), bas-konuş, start sayacı (ortak sayaç), parkur.
+// Bütün sporcular için tek ekran (Seyhun 2026-11-15 "genel yönetimden yönetilebiliyor olsun"; antrenmanda da yarışta da).
+
 // Son gönderinin bu satırdaki durumu: … gidiyor, ✓ iletildi, ✓✓ gördü, görmedi / ulaşmadı
 export function rowSt(last, m, now) {
   if (!last || (last.to && !isFor(last.to.dev, m.id))) return null;
