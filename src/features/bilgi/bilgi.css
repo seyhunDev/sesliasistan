@@ -1319,3 +1319,8 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
   .bzs-pb { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .bzs-pb i, .bzs-t { transition: none; } }
+
+/* Günü başlat: otomatik katılım satırı yüklenirken yer tutar, yazı nabız gibi */
+.bzy-otol0 { animation: bzy-pul 1.2s ease-in-out infinite; }
+@keyframes bzy-pul { 50% { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .bzy-otol0 { animation: none; } }
