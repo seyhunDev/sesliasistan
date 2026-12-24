@@ -41,8 +41,8 @@ enum Bekleyen {
 // openAppWhenRun ile iş uygulamanın içinde çalışır.
 @available(iOS 16.0, *)
 struct BasKonusIntent: AppIntent {
-    static var title: LocalizedStringResource = "Velora'ya söyle"
-    static var description = IntentDescription("Velora açılır ve asistan seni dinler.")
+    static var title: LocalizedStringResource = "Arvoyo'ya söyle"
+    static var description = IntentDescription("Arvoyo açılır ve asistan seni dinler.")
     static var openAppWhenRun: Bool = true
 
     @MainActor

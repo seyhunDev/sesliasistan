@@ -1309,7 +1309,7 @@ function ScTop({ rep, on, grp = "", auto = false, card = null, logo = null, chil
             <button type="button" className="sc-tlogo" aria-label="Geri" onClick={logo.back || undefined} disabled={!logo.back}>
               {/* kendi ekranımda canlı işareti yok (Seyhun 2026-11-06 "benim canlı yayın sekmemde yapmayalım") */}
               <VeloraGlyph size={40} />
-              <small>Velora</small>
+              <small>Arvoyo</small>
             </button>
           ) : null}
           {/* herkese açık ekranda "Canlı" yazısı yok: canlıyken alttaki Velora logosunun dairesi kırmızılaşıp beyazlaşır (sc-vl.live) */}
@@ -3234,7 +3234,7 @@ function Sahne({ data, sel, entry, cs, prog, today, now, mode, seqMode, fsLast, 
         {/* Seyhun 2026-11-06 "Velora'nın alttaki beyaz kısmı yavaşça kırmızılaşıp beyazlaşsın": canlı işareti bu */}
         <span className={`sc-vl${live && sc !== "04" ? " live" : ""}`} {...(live && sc !== "04" ? { role: "img", "aria-label": "Canlı" } : {})}>
           <VeloraGlyph size={40} />
-          <small>Velora</small>
+          <small>Arvoyo</small>
         </span>
       </div>}
       {bar}

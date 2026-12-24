@@ -34,7 +34,7 @@ function Banner({ msg }) {
       <img src="/icons/icon-192.png" alt="" className="mt-0.5 size-8 shrink-0 rounded-[0.5rem]" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2 text-[0.75rem] text-mut">
-          <span className="font-semibold">Velora</span>
+          <span className="font-semibold">Arvoyo</span>
           <span>şimdi</span>
         </div>
         <p className="text-[0.875rem] font-semibold leading-snug">{flatLine(msg)}</p>

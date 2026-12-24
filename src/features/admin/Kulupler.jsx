@@ -458,7 +458,7 @@ function KulupHesap({ k, hesap, degisti }) {
       },
     });
   const kopya = async () => {
-    const t = `${k.name} Velora hesabı açıldı.\nAdres: ${location.origin}/login\nKullanıcı adı: ${h.kullanici}\nŞifre: ${h.sifre}\nGirince Sporcular › Antrenörler'den antrenörlerini ekleyip sporcularını atayabilirsin.`;
+    const t = `${k.name} Arvoyo hesabı açıldı.\nAdres: ${location.origin}/login\nKullanıcı adı: ${h.kullanici}\nŞifre: ${h.sifre}\nGirince Sporcular › Antrenörler'den antrenörlerini ekleyip sporcularını atayabilirsin.`;
     try {
       await navigator.clipboard.writeText(t);
       toast("Giriş bilgileri kopyalandı");

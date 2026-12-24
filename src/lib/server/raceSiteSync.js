@@ -13,7 +13,7 @@ import { yarisBagla } from "./yarisBag.js";
 
 export const RESULTS_URL = `${SITE}/home/results/`;
 export const resultsLegUrl = (n) => `${SITE}/Home/GetResultsLeg?legNumber=${encodeURIComponent(n)}`;
-const UA = { "user-agent": "Mozilla/5.0 (Velora; kulup yaris belgeleri)" };
+const UA = { "user-agent": "Mozilla/5.0 (Arvoyo; kulup yaris belgeleri)" };
 const MAX = 25 * 1024 * 1024;
 const PER_RUN = 25; // bir çalışmada bir yarıştan en çok bu kadar belge (gerisi sonraki çalışmada)
 

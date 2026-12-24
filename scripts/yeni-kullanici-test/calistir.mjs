@@ -148,13 +148,13 @@ try {
   }
   // İlk açılış: tanıtım › Velora'da ayrıca › (kulüp sorusu)
   async function ilkAcilis(p, kulup) {
-    const fr = p.locator('iframe[title="Velora tanıtımı"]');
+    const fr = p.locator('iframe[title="Arvoyo tanıtımı"]');
     await fr.waitFor({ timeout: 30000 }).catch(() => {});
     if (await fr.count()) {
-      const f = p.frameLocator('iframe[title="Velora tanıtımı"]');
+      const f = p.frameLocator('iframe[title="Arvoyo tanıtımı"]');
       await f.locator("#k-sessiz").click({ timeout: 30000 });
       await f.locator("#skip").click();
-      await p.getByRole("dialog", { name: "Velora'da ayrıca" }).getByRole("button", { name: "Başla", exact: true }).click({ timeout: 20000 });
+      await p.getByRole("dialog", { name: "Arvoyo'da ayrıca" }).getByRole("button", { name: "Başla", exact: true }).click({ timeout: 20000 });
     }
     const kg = p.getByRole("dialog", { name: "Kulüp seçimi" });
     await kg.waitFor({ timeout: 45000 }).catch(() => {});
@@ -170,9 +170,9 @@ try {
   }
 
   // 1. Admin: kayıt + havale bilgisi
-  console.log("\n  1. Velora ana hesabı: havale bilgisi");
+  console.log("\n  1. Arvoyo ana hesabı: havale bilgisi");
   const a = await yeni("admin");
-  await kaydol(a, "Velora Admin", VELORA_ADMIN, "Dikili");
+  await kaydol(a, "Arvoyo Admin", VELORA_ADMIN, "Dikili");
   await ilkAcilis(a, "Dikili");
   await a.goto(`${U}/settings/admin/paketler`, { waitUntil: "domcontentloaded" });
   await a.locator("#paket-iban").fill(IBAN, { timeout: 60000 });
@@ -216,7 +216,7 @@ try {
   ok("Ana sayfada Hesaplar para kutusu yok", !/Hesaplar · toplam/.test(ana), ana.slice(0, 200));
   ok("Ana sayfada güncelleme notu yok", !/Güncellendi ·/.test(ana));
   // Velora Sailing kartı 2026-11-28'den beri yalnız günün senaryosunu yazar (SailDay.jsx); kart /sailing'e gider
-  ok("Ana sayfada Yönet ve Velora Sailing kartı var", /YÖNET/i.test(ana) && (await p.locator('a[href^="/sailing"]').count()) > 0, ana.slice(0, 300));
+  ok("Ana sayfada Yönet ve Arvoyo Sailing kartı var", /YÖNET/i.test(ana) && (await p.locator('a[href^="/sailing"]').count()) > 0, ana.slice(0, 300));
 
   // 3. Ayarlar
   console.log("\n  3. Ayarlar");
@@ -358,7 +358,7 @@ try {
   }
 
   // 12. "Velora'ya katıl" formu → Admin › Başvurular. Antrenör de "owner" olduğu için başvuru Velora sahibine gitmeli.
-  console.log("\n  12. Velora'ya katıl formu");
+  console.log("\n  12. Arvoyo'ya katıl formu");
   {
     const r = await fetch(`${U}/api/basvuru`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ rol: "Antrenör", ad: "Ali Veli", tel: "0532", mail: "x@ornek.com", kulup: "Didim Yelken" }) });
     ok("Hatalı telefonla başvuru reddedilir (400)", r.status === 400, r.status);
@@ -503,7 +503,7 @@ try {
     await girisYap(s, kul, sif);
     await s.getByText(/Hoş geldin, Ayşe/).waitFor({ timeout: 30000 }).catch(() => {});
     const sm = await metin(s);
-    ok("Sporcu ana sayfasında Yönet, Hesaplar, Admin yok", !/YÖNET|Hesaplar · toplam|Admin/i.test(sm.replace(/Velora/g, "")), sm.slice(0, 200));
+    ok("Sporcu ana sayfasında Yönet, Hesaplar, Admin yok", !/YÖNET|Hesaplar · toplam|Admin/i.test(sm.replace(/Arvoyo/g, "")), sm.slice(0, 200));
     await s.goto(`${U}/settings/admin`, { waitUntil: "domcontentloaded" });
     await bekle(s, 4000);
     ok("Sporcu Admin sayfasını göremez", !/Başvurular|Selin Rüzgar/.test(await metin(s)));
@@ -595,7 +595,7 @@ try {
         } catch {}
         ok("Veli kendi kullanıcı adıyla girer", vg, v.url());
         // İlk girişte "Velora'da ayrıca" tanıtımı: Başla
-        const tan = v.getByRole("dialog", { name: "Velora'da ayrıca" });
+        const tan = v.getByRole("dialog", { name: "Arvoyo'da ayrıca" });
         await tan.waitFor({ timeout: 20000 }).catch(() => {});
         if (await tan.count()) await tan.getByRole("button", { name: "Başla", exact: true }).click({ timeout: 20000 }).catch(() => {});
         await v.getByText("Yoklama", { exact: true }).first().waitFor({ timeout: 45000 }).catch(() => {});
@@ -603,7 +603,7 @@ try {
         await v.shot("veli-ana");
         const vm = await gorunen(v);
         ok("Veli ana sayfasında Yoklama kutusu var (Yoklamam değil)", /Yoklama/.test(vm) && !/Yoklamam/.test(vm), vm.slice(0, 200));
-        const yasak = vm.replace(/Velora/g, "").match(/YÖNET|Hesaplar · toplam|Admin|Mesajlar/i);
+        const yasak = vm.replace(/Arvoyo/g, "").match(/YÖNET|Hesaplar · toplam|Admin|Mesajlar/i);
         ok("Veli ana sayfasında Yönet, Hesaplar, Admin, Mesajlar yok", !yasak, yasak && vm.slice(Math.max(0, yasak.index - 150), yasak.index + 100));
         const vk = await idToken(loginEmail(vj.member.login), SIFRE);
         ok("Kurallar: veli antrenörün sporcu listesini okuyamaz", (await oku(vk, `orgs/${ta.uid}/athletes`)) === 403);
@@ -619,12 +619,12 @@ try {
     const hazir = async (p) => {
       const son = Date.now() + 60000;
       while (Date.now() < son) {
-        if (await p.locator('iframe[title="Velora tanıtımı"]').count()) {
-          const f = p.frameLocator('iframe[title="Velora tanıtımı"]');
+        if (await p.locator('iframe[title="Arvoyo tanıtımı"]').count()) {
+          const f = p.frameLocator('iframe[title="Arvoyo tanıtımı"]');
           await f.locator("#k-sessiz").click({ timeout: 5000 }).catch(() => {});
           await f.locator("#skip").click({ timeout: 5000 }).catch(() => {});
         }
-        const ay = p.getByRole("dialog", { name: "Velora'da ayrıca" });
+        const ay = p.getByRole("dialog", { name: "Arvoyo'da ayrıca" });
         if (await ay.count()) await ay.getByRole("button", { name: "Başla", exact: true }).click({ timeout: 5000 }).catch(() => {});
         const kg = p.getByRole("dialog", { name: "Kulüp seçimi" });
         if (await kg.count()) await kg.getByRole("button", { name: "Kulüpsüz devam et" }).click({ timeout: 5000 }).catch(() => {});

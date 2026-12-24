@@ -180,7 +180,7 @@ export async function buildAthleteSheet(r, list, fonts, count = list.length, sho
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   pdf.setTitle(`${r.name} bilgi notu`);
-  pdf.setCreator("Velora");
+  pdf.setCreator("Arvoyo");
   const f = { r: await pdf.embedFont(fonts.sans, { subset: true }), b: await pdf.embedFont(fonts.sansB, { subset: true }) };
   const logo = fonts.logo ? await pdf.embedPng(fonts.logo) : null;
 

@@ -54,7 +54,7 @@ export async function photoPerson(ctx, file, said = "", viaVoice = false) {
   if (ph.qr) {
     stop();
     const { velora, ...draft } = ph.qr;
-    return stepPerson(draft, viaVoice, "local", velora ? "Velora kare kodundan okudum. " : "Kare koddaki kişi kartını okudum. ");
+    return stepPerson(draft, viaVoice, "local", velora ? "Arvoyo kare kodundan okudum. " : "Kare koddaki kişi kartını okudum. ");
   }
   if (ph.qrText) {
     stop();
@@ -347,5 +347,5 @@ export function scanCode(ctx, text, viaVoice = false) {
   const qr = parseContactQr(text);
   if (!qr) return reply("Bu kare kodda kişi bilgisi yok.", { engine: "local" }, viaVoice);
   const { velora, ...draft } = qr;
-  stepPerson(draft, viaVoice, "local", velora ? "Velora kare kodundan okudum. " : "Kare koddaki kişi kartını okudum. ");
+  stepPerson(draft, viaVoice, "local", velora ? "Arvoyo kare kodundan okudum. " : "Kare koddaki kişi kartını okudum. ");
 }

@@ -33,7 +33,7 @@ export async function buildPhonePdf({ plans, months, title = "", note = "", real
   pdf.registerFontkit(fontkit);
   const sorted = [...months].sort();
   pdf.setTitle(`Antrenman takvimi ${periodTitle(sorted)}`);
-  pdf.setCreator("Velora");
+  pdf.setCreator("Arvoyo");
   const f = { r: await pdf.embedFont(fonts.sans, { subset: true }), b: await pdf.embedFont(fonts.sansB, { subset: true }) };
   const logo = fonts.logo ? await pdf.embedPng(fonts.logo).catch(() => null) : null;
   const trainings = hide.includes("Antrenman") ? [] : parentTrainings(plans, sorted);

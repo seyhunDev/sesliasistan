@@ -47,7 +47,7 @@ const BOOT_CSS = `
 // amatörce"): logonun halkası ilerleme olur (soluk iz, dolan yeşil yay, etrafında dönen kısa parıltı), altında ne yapıldığı harf
 // harf yazılır. Burada yay en çok %30'a kadar dolar; Sailing çerçevede (app-shell.js SAY, BASE 0.3) "Velora Sailing açılıyor"
 // yazısı ve %30'dan devam eder, "Giriş yapılıyor" → "Hoş geldin, Ad" ile biter. Yazılar ve ölçüler iki kopyada aynı kalmalı.
-const SAY = ["Velora hesabın doğrulanıyor", "Velora Sailing açılıyor"];
+const SAY = ["Arvoyo hesabın doğrulanıyor", "Arvoyo Sailing açılıyor"];
 
 function SailingBoot({ phase }) {
   const arc = useRef(null);
@@ -102,7 +102,7 @@ function SailingBoot({ phase }) {
     };
   }, [phase]);
   return (
-    <div className="sb-boot" role="status" aria-label="Velora Sailing hazırlanıyor">
+    <div className="sb-boot" role="status" aria-label="Arvoyo Sailing hazırlanıyor">
       <style>{BOOT_CSS}</style>
       <div className="sb-mark">
         <svg className="sb-logo" viewBox="18 20 64 64" aria-hidden="true">
@@ -112,7 +112,7 @@ function SailingBoot({ phase }) {
           <path className="sb-v" d="M38.5 40 L50 63 L61.5 40" fill="none" stroke="#f4f6fb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <p className="sb-word sb-up" lang="en" style={{ animationDelay: "1s" }}>
-          Velora Sailing
+          Arvoyo Sailing
         </p>
         <p ref={say} className="sb-say sb-up" aria-live="polite" style={{ animationDelay: "1.1s" }}>
           <span />
@@ -194,7 +194,7 @@ export default function Sailing() {
             <iframe
               ref={frame}
               src={src}
-              title="Velora Sailing"
+              title="Arvoyo Sailing"
               allow="fullscreen; screen-wake-lock; microphone"
               onLoad={() => {
                 sendInsets();

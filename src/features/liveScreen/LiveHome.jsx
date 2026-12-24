@@ -250,7 +250,7 @@ export function LiveHome() {
           <span className="lh-brand">
             <VeloraGlyph size={34} />
             <span className="t">
-              <b>Velora</b>
+              <b>Arvoyo</b>
               <small>Canlı yayın</small>
             </span>
           </span>

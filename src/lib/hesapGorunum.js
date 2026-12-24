@@ -69,7 +69,7 @@ export function homeActions(o) {
       o.athletes && { href: "/athletes/attendance", icon: "checks", label: "Yoklama" },
       o.athletes && !o.side && { href: "/bilgi/yonet", icon: "clock", label: "Antrenmanı yönet" }, // süre, yoklama, günlük (2026-11-23; adı Seyhun 2026-11-25)
       !o.athletes && !o.side && full && o.training && { href: "/training", icon: "clock", label: "Antrenman" },
-      o.side && { href: "/sailing", icon: "anchor", label: "Velora Sailing" }, // sporcu kendi Velora hesabıyla girer (/api/sailing-giris)
+      o.side && { href: "/sailing", icon: "anchor", label: "Arvoyo Sailing" }, // sporcu kendi Velora hesabıyla girer (/api/sailing-giris)
       o.side
         ? { href: "/my-races", icon: "flag", label: "Yarışlarım" } // sporcu yalnız kayıtlı olduğu yarışları görür (Seyhun 2026-11-25)
         : { href: o.races || o.athletes ? "/athletes/races" : "/races", icon: "flag", label: "Yarışlar" }, // kulüpte (sporcu yetkisi) her zaman kulübün listesi (2026-12-07)
@@ -110,7 +110,7 @@ export function homeActions(o) {
 // Tek kısa liste ("Sayfalar"; menüde büyük kutudakiler tekrar çıkmaz). "Diğer" grubu yok (Seyhun 2026-12-07 "diğerleri diye bir alan
 // olmasın, uygun olan menüde gösterilsin"): listede olmayan sayfalar bu hesaplarda menüde görünmez (silinmedi; sonra eklenecek özellik
 // buradaki listeye yazılır). Antrenöre uygun olan Aidatlar listeye alındı; Görevler ana hesabın alt çubuğunda.
-const SAILING = { href: "/sailing", icon: "anchor", label: "Velora Sailing" };
+const SAILING = { href: "/sailing", icon: "anchor", label: "Arvoyo Sailing" };
 function sadeMenu(all, o) {
   const items = all.flatMap((g) => g.items);
   const races = o.races || o.athletes ? "/athletes/races" : "/races";

@@ -50,7 +50,7 @@ export function AppLock() {
   if (!locked) return null;
   return (
     <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-6 bg-deep px-8 text-white">
-      <p className="text-[1.375rem] font-semibold">Velora kilitli</p>
+      <p className="text-[1.375rem] font-semibold">Arvoyo kilitli</p>
       <Button onClick={open}>Face ID ile aç</Button>
     </div>
   );

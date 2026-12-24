@@ -7,7 +7,7 @@ import { LiveScreen } from "@/features/liveScreen/LiveScreen";
 // "Canlı" /canli/<id>'ye gider; bu yol (Next "araya giren yol", (..)canli) onu uygulamanın içinde çizer. Önceden /canli uygulamanın
 // dışında olduğu için açınca bütün uygulama (veri dinleyicileri, sağlayıcılar) kapanıyor, geri dönünce baştan kuruluyordu: takılma ve
 // yeniden okuma. Adres aynı; bağlantıyla ya da yenileyince herkese açık app/canli/[id] açılır. Görünüm onunla aynı (canli/layout.jsx).
-export const metadata = { title: "Canlı yarış · Velora" };
+export const metadata = { title: "Canlı yarış · Arvoyo" };
 
 export default async function Page({ params, searchParams }) {
   const { id } = await params;

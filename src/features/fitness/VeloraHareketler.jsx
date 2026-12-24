@@ -26,7 +26,7 @@ export function VeloraHareketler({ open, onClose, onMine, mineCount = 0 }) {
         <div>
           <button type="button" onClick={() => setSel(null)} className="flex h-10 items-center gap-1 text-[0.9375rem] font-semibold text-acc">
             <Icon name="chev" className="size-4 rotate-180" />
-            {tr("Velora hareketleri")}
+            {tr("Arvoyo hareketleri")}
           </button>
           <h2 className="mt-1 text-[1.5rem] font-semibold leading-tight">{sel.name}</h2>
           <div className="mt-3 space-y-3">
@@ -40,7 +40,7 @@ export function VeloraHareketler({ open, onClose, onMine, mineCount = 0 }) {
         <>
           <div className="grid grid-cols-2 rounded-xl bg-fill p-[3px]">
             <button type="button" aria-pressed="true" className="h-10 rounded-[0.625rem] bg-acc text-[0.9375rem] font-bold text-[#111]">
-              {tr("Velora · {n}", { n: all.length })}
+              {tr("Arvoyo · {n}", { n: all.length })}
             </button>
             <button type="button" aria-pressed="false" onClick={onMine} className="h-10 rounded-[0.625rem] text-[0.9375rem] text-mut">
               {tr("Benim · {n}", { n: mineCount })}

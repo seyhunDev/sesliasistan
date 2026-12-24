@@ -38,7 +38,7 @@ export async function GET(request) {
   const { au, db } = g;
   const odeme = await odemeOf(db);
   if (new URL(request.url).searchParams.get("liste")) {
-    if (!g.admin) return bad("Yalnız Velora ana hesabı.", 403);
+    if (!g.admin) return bad("Yalnız Arvoyo ana hesabı.", 403);
     const snap = await db.collection("users").get();
     const owners = snap.docs.filter((d) => {
       const x = d.data();
@@ -110,7 +110,7 @@ export async function POST(request) {
 export async function PATCH(request) {
   const g = await gate(request);
   if (g.res) return g.res;
-  if (!g.admin) return bad("Yalnız Velora ana hesabı.", 403);
+  if (!g.admin) return bad("Yalnız Arvoyo ana hesabı.", 403);
   const { db, au } = g;
   const body = await request.json().catch(() => ({}));
   const { FieldValue } = await import("firebase-admin/firestore");

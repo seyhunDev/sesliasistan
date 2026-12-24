@@ -287,7 +287,7 @@ export function drawDayCard(s) {
   font(ctx, 24, 600);
   ctx.fillStyle = "rgba(255,255,255,0.35)";
   ctx.textAlign = "right";
-  ctx.fillText("Velora", W - X, H - 40);
+  ctx.fillText("Arvoyo", W - X, H - 40);
   ctx.textAlign = "left";
 
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("Kart çizilemedi"))), "image/png"));

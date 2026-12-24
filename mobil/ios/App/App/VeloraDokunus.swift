@@ -34,7 +34,7 @@ extension VeloraPlugin {
     @objc func unlock(_ call: CAPPluginCall) {
         let ctx = LAContext()
         ctx.localizedFallbackTitle = "Şifreyi gir"
-        ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: call.getString("reason", "Velora'yı aç")) { ok, _ in
+        ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: call.getString("reason", "Arvoyo'yu aç")) { ok, _ in
             call.resolve(["ok": ok])
         }
     }

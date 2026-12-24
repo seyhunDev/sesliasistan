@@ -22,7 +22,7 @@ export const BIG = [
   { href: "/bilgi", label: "Tekne ekranı", sub: "Start · pusula · parkur", cls: "shm-boat" },
   { href: "/fitness", label: "Fitness", sub: "Antrenmanlarım", cls: "shm-fit" },
   { href: "/english", label: "İngilizce", sub: "Kalıplar", cls: "shm-en" },
-  { href: "/sailing", label: "Velora Sailing", sub: "Senaryolar", cls: "shm-sea" },
+  { href: "/sailing", label: "Arvoyo Sailing", sub: "Senaryolar", cls: "shm-sea" },
 ];
 
 // Üst çubuk (Seyhun 2026-11-25 "karman çorman, menü ikonu koyalım; Ekle diğer düğmelerle aynı, sadece artı"): ☰ · tarih · ＋ · zil · profil

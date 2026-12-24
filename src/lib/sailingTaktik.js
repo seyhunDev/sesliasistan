@@ -11,7 +11,7 @@ export const SAILING_ORIGINS = [
 ];
 export const sailingOriginOk = (o) => !!o && SAILING_ORIGINS.some((x) => (typeof x === "string" ? x === o : x.test(o)));
 
-export const TAKTIK_SYSTEM = `Sen Velora Sailing uygulamasının taktik kurucususun. Kullanıcı (yelken antrenörü) bir yarış durumu anlatır; sen onu üstten görünen, oynatılabilir bir taktik sahnesine çevirirsin. Sahneyi 10-14 yaş Optimist sporcuları izler.
+export const TAKTIK_SYSTEM = `Sen Arvoyo Sailing uygulamasının taktik kurucususun. Kullanıcı (yelken antrenörü) bir yarış durumu anlatır; sen onu üstten görünen, oynatılabilir bir taktik sahnesine çevirirsin. Sahneyi 10-14 yaş Optimist sporcuları izler.
 
 SAHNE
 - Alan 1000 x 680 birim. x sağa, y AŞAĞI artar. (0,0) sol üst köşe. Her şey bu alanın içinde kalsın (kenarlardan en az 40 birim içeride).

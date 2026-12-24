@@ -36,7 +36,7 @@ export async function GET(request) {
   const fid = q.get("file");
   if (fid) {
     if (!/^\d{1,9}$/.test(fid)) return bad("Belge yok.");
-    const r = await fetch(fileUrl(fid), { headers: { "user-agent": "Mozilla/5.0 (Velora)" }, signal: AbortSignal.timeout(30000) }).catch(() => null);
+    const r = await fetch(fileUrl(fid), { headers: { "user-agent": "Mozilla/5.0 (Arvoyo)" }, signal: AbortSignal.timeout(30000) }).catch(() => null);
     if (!r?.ok) return bad("Belge siteden alınamadı.", 502);
     const buf = await r.arrayBuffer();
     if (buf.byteLength > 25 * 1024 * 1024) return bad("Belge çok büyük.", 413);

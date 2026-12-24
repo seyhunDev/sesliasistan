@@ -43,15 +43,15 @@ export default function AuthLayout({ children }) {
     <div className="acik auth-acik kg-auth min-h-dvh overflow-hidden">
       <div className="mx-auto max-w-[26.25rem] px-6 pb-10 pt-[calc(env(safe-area-inset-top)+3.5rem)]">
         <div className="mb-8 flex flex-col items-center">
-          <VeloraGlyph size={64} color="#0f0f11" v="#d4ff3a" data-boot-target="" className={pop ? "auth-pop" : ""} />
+          <VeloraGlyph size={64} color="#0b0b0c" data-boot-target="" className={pop ? "auth-pop" : ""} />
           <span className="auth-rise kg-word mt-2.5" style={{ "--d": ".5s" }}>
-            Velora
+            Arvoyo
           </span>
         </div>
         <div className="auth-rise" style={{ "--d": ".6s" }}>
           {sailing && (
             <p className="mb-5 text-center text-[0.9375rem] leading-snug text-[#6d6a62]">
-              {t("Velora Sailing için Velora hesabınla gir ya da ücretsiz kaydol. Sonra kaldığın sayfaya dönersin.")}
+              {t("Arvoyo Sailing için Arvoyo hesabınla gir ya da ücretsiz kaydol. Sonra kaldığın sayfaya dönersin.")}
             </p>
           )}
           {children}

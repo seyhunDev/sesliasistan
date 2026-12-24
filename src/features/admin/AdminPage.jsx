@@ -168,7 +168,7 @@ function Basvurular({ org, list, setList }) {
   const ask = useConfirm();
   const toast = useToast();
   const [acan, setAcan] = useState("");
-  if (!list.length) return <Bos>Henüz başvuru yok. Tanıtımdaki &quot;Velora&apos;ya katıl&quot; formundan gelenler burada görünür.</Bos>;
+  if (!list.length) return <Bos>Henüz başvuru yok. Tanıtımdaki &quot;Arvoyo&apos;ya katıl&quot; formundan gelenler burada görünür.</Bos>;
   const durumYaz = async (b, durum) => {
     setList((l) => l.map((x) => (x.id === b.id ? { ...x, durum } : x)));
     await updateDoc(doc(db, "orgs", org, "basvurular", b.id), { durum }).catch(() => toast?.("Kaydedilemedi"));
@@ -204,7 +204,7 @@ function Basvurular({ org, list, setList }) {
       toast?.(t);
     }
   };
-  const girisMetni = (b) => `Velora hesabın açıldı.\nAdres: ${location.origin}/login\nKullanıcı adı: ${b.hesap.kullanici}\nŞifre: ${b.hesap.sifre}\nGirdikten sonra istersen "Şifremi unuttum" ile kendi şifreni belirleyebilirsin.`;
+  const girisMetni = (b) => `Arvoyo hesabın açıldı.\nAdres: ${location.origin}/login\nKullanıcı adı: ${b.hesap.kullanici}\nŞifre: ${b.hesap.sifre}\nGirdikten sonra istersen "Şifremi unuttum" ile kendi şifreni belirleyebilirsin.`;
   const sil = (b) =>
     ask({
       title: `${b.ad} silinsin mi?`,

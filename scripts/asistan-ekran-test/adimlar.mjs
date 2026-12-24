@@ -720,8 +720,8 @@ async function scenarios3(h) {
     await page.locator("[role=dialog][aria-label='Kare kod okut'] button", { hasText: "Kapat" }).click();
     const card = ["BEGIN:VCARD", "VERSION:3.0", "N:Aydın;Deniz;;;", "FN:Deniz Aydın", "TEL;TYPE=CELL:+905551234567", "TITLE:Antrenör", "X-VELORA:1", "X-VELORA-KIND:staff", "END:VCARD"].join("\r\n");
     await page.evaluate((t) => window.dispatchEvent(new CustomEvent("sa-contact-code", { detail: t })), card);
-    await check(GQ, "Velora kodu okundu", "kişi hazırlanır, kaydetmeden önce sorulur", async () => {
-      const ok = await waitFor(async () => /Velora kare kodundan okudum\. Deniz Aydın, çalışan, antrenör\..*Kaydedeyim mi\?/.test(clean(await convo(page))), 5000);
+    await check(GQ, "Arvoyo kodu okundu", "kişi hazırlanır, kaydetmeden önce sorulur", async () => {
+      const ok = await waitFor(async () => /Arvoyo kare kodundan okudum\. Deniz Aydın, çalışan, antrenör\..*Kaydedeyim mi\?/.test(clean(await convo(page))), 5000);
       return [!!ok, clean(await last(page)).slice(0, 120)];
     });
     await talkAsk(page, "vazgeç");
@@ -756,7 +756,7 @@ async function scenarios3(h) {
     });
     if (await pick.count()) await pick.setInputFiles({ name: "kod.png", mimeType: "image/png", buffer: png });
     await check(GQ, "kare kodun fotoğrafı", "kişi okunur, yapay zekaya gitmez", async () => {
-      const ok = await waitFor(async () => /Velora kare kodundan okudum\. Deniz Aydın/.test(clean(await convo(page))), 8000);
+      const ok = await waitFor(async () => /Arvoyo kare kodundan okudum\. Deniz Aydın/.test(clean(await convo(page))), 8000);
       return [!!ok && aiCalls() === b2, `${clean(await last(page)).slice(0, 90)} · yapay zeka ${aiCalls() - b2} DBG ${clean(await dome(page).innerText()).slice(0, 400)}`];
     });
     await talkAsk(page, "vazgeç");

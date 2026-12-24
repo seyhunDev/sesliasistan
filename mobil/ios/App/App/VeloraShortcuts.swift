@@ -15,7 +15,7 @@ struct VeloraShortcuts: AppShortcutsProvider {
                 "\(.applicationName) sor",
                 "\(.applicationName)'ya bir şey sor",
             ],
-            shortTitle: "Velora'ya sor",
+            shortTitle: "Arvoyo'ya sor",
             systemImageName: "car.fill"
         )
         AppShortcut(
@@ -25,7 +25,7 @@ struct VeloraShortcuts: AppShortcutsProvider {
                 "\(.applicationName)'ya söyle",
                 "\(.applicationName) asistan",
             ],
-            shortTitle: "Velora'ya söyle",
+            shortTitle: "Arvoyo'ya söyle",
             systemImageName: "mic.fill"
         )
     }
@@ -34,7 +34,7 @@ struct VeloraShortcuts: AppShortcutsProvider {
 // Uygulamayı açmadan asistana sorar: istek Apple Watch'unkiyle aynı yoldan sayfaya gider (SaatKoprusu.sor, web: WatchBridge.jsx)
 @available(iOS 16.0, *)
 struct VeloraSorIntent: AppIntent {
-    static var title: LocalizedStringResource = "Velora'ya sor"
+    static var title: LocalizedStringResource = "Arvoyo'ya sor"
     static var description = IntentDescription("Uygulamayı açmadan asistana sorar, cevabı Siri okur. Arabada da çalışır.")
     static var openAppWhenRun: Bool = false
 

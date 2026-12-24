@@ -28,6 +28,6 @@ export async function GET(request) {
     return NextResponse.json(v);
   } catch (err) {
     console.warn("[fitness-ortak]", err?.message?.slice(0, 160));
-    return bad("Velora hareketleri alınamadı.", 502);
+    return bad("Arvoyo hareketleri alınamadı.", 502);
   }
 }

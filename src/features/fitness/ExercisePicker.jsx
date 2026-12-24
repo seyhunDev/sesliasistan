@@ -53,7 +53,7 @@ export function ExercisePicker({ open, onClose, onPick }) {
       {vList.length > 0 && (
         <div className="mt-3 grid grid-cols-2 rounded-xl bg-bg p-[3px]">
           {[
-            ["v", tr("Velora hareketleri")],
+            ["v", tr("Arvoyo hareketleri")],
             ["b", tr("Benim")],
           ].map(([k, l]) => (
             <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`h-10 rounded-[0.625rem] text-[0.875rem] font-semibold ${tab === k ? "bg-acc text-[#111]" : "text-mut"}`}>
