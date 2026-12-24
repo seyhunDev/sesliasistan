@@ -169,3 +169,10 @@ main.sh.kg.dz .sh-badge { background: var(--dz-or); color: #fff; }
 .dz-pl-u button { border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .1); }
 .dz-pl-u button:first-child { border-top: 0; }
 .dz-pl-u span { width: 3.2rem; }
+
+/* Yatay telefon: plan düğmeleri yazısı kadar (Seyhun 2026-12-24 "çok geniş olmasın") */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .dz-focus .dz-btn { align-self: flex-start; padding: 0.8rem 1.6rem; }
+  .dz-focus .dz-btns { display: flex; align-self: flex-start; }
+  .dz-focus .dz-btns .dz-btn { align-self: auto; }
+}
