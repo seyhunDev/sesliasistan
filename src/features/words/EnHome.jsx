@@ -3,7 +3,7 @@
 import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
 import { useEffect } from "react";
-import { allPathStats, chunkById, chunkState, chunkStats, exDone, fillText, patternText, pathStats } from "@/lib/englishChunkStudy";
+import { allPathStats, chunkById, chunkState, chunkStats, exDone, fillText, patternText, pathStats, resumeChunk } from "@/lib/englishChunkStudy";
 import { preloadEn } from "./WordView";
 import { PATHS, SIT_INFO, pathById } from "@/lib/englishPaths";
 import { enHead } from "./fonts";
@@ -64,7 +64,7 @@ function Shell({ title, onBack, children }) {
 // onPath(id): bölümü aç; onResume(c): kaldığın yerden; onAgain(id): bölümü baştan; onWords: eski Kelime/Cümle; onPractice: Pratik
 export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPractice }) {
   const st = chunkStats(deck, today);
-  const last = lastChunk();
+  const last = resumeChunk(deck, lastChunk(), today);
   const rows = allPathStats(deck);
   // Kaldığın kalıbın örnek sesleri açılışta arkada iner (cihazda saklanır; Başla'ya basınca hemen okunur, internetsiz de)
   const lastId = last?.id || "";
@@ -100,7 +100,7 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
           <button type="button" onClick={onPractice} className="en-pr flex items-center gap-3 rounded-[1.25rem] border border-white/8 bg-[linear-gradient(145deg,rgba(212,255,58,.22),rgba(212,255,58,.05))] px-4 py-3.5 text-left active:scale-[.99]">
             <span className="min-w-0 flex-1">
               <small className="block text-[0.7rem] font-bold tracking-[.14em] text-white/60">{tr("PRATİK")}</small>
-              <b className="block truncate font-[family-name:var(--en-font)] text-[1.0625rem] font-extrabold">{st.known + st.study} kalıptan karışık 10 örnek</b>
+              <b className="block truncate font-[family-name:var(--en-font)] text-[1.0625rem] font-extrabold">{st.known + st.study} kalıptan karışık {Math.min(10, 2 * (st.known + st.study))} örnek</b>
             </span>
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#d4ff3a] text-[#0b0b0c]">
               <Icon name="chev" className="size-5" />
@@ -149,7 +149,7 @@ export function PathPage({ pathId, deck, onBack, onTopic, onStart, onAgain }) {
   const s = pathStats(deck, p.id);
   const dot = (c) => {
     const x = chunkState(deck, c.id);
-    return x?.st === "known" ? G : x ? p.color : "";
+    return x?.st === "known" ? G : x ? p.color : exDone(deck, c.id) > 0 ? `${p.color}66` : ""; // yarım kalan soluk
   };
   return (
     <Shell title={p.name.toLocaleUpperCase("tr-TR")} onBack={onBack}>
@@ -176,8 +176,8 @@ export function PathPage({ pathId, deck, onBack, onTopic, onStart, onAgain }) {
           <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3.5">
             {p.topics.map((t) => {
               const l = p.chunks.filter((c) => c.topic === t);
-              const n = l.filter((c) => chunkState(deck, c.id)).length;
-              const full = n === l.length;
+              const n = l.filter((c) => chunkState(deck, c.id) || exDone(deck, c.id) > 0).length;
+              const full = l.every((c) => chunkState(deck, c.id));
               return (
                 <button key={t} type="button" onClick={() => onTopic(t)} className="flex min-h-[6.25rem] flex-col justify-between gap-1 rounded-[1.1rem] p-3.5 text-left md:min-h-[8rem]" style={{ background: full ? `${G}24` : n ? `${p.color}24` : "rgba(255,255,255,.06)" }}>
                   <b className="font-[family-name:var(--en-font)] text-[1.15rem] font-extrabold leading-tight">{t}</b>
