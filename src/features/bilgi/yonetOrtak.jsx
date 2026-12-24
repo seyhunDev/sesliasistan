@@ -42,12 +42,6 @@ const IC = {
   ),
   prog: <path d="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M9 3v4M15 3v4" />,
   hava: <path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7" />,
-  parkur: (
-    <>
-      <path d="M6 21V4l10 4-10 4" />
-      <circle cx="18" cy="18" r="2" />
-    </>
-  ),
   ekran: <path d="M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2" />,
   mesaj: <path d="M4 5h16v11H8l-4 4z" />,
   kayit: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,

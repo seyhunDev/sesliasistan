@@ -10,7 +10,7 @@ import { BackLink } from "@/components/ui/BackLink";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { Sheet } from "@/components/ui/Sheet";
-import { LIVE_MS, PEN, SEEN_WAIT, SHOW, SHOW_DEF, buildCourse, deliveryOf, KAPAN_UYARI, kanalLeft, kanalStale, membersOf } from "@/lib/bilgi";
+import { LIVE_MS, PEN, SEEN_WAIT, SHOW, SHOW_DEF, deliveryOf, KAPAN_UYARI, kanalLeft, kanalStale, membersOf } from "@/lib/bilgi";
 import { Switch } from "@/features/settings/ui";
 import { MsgList } from "./BilgiMesaj";
 import { closeKanal, kanalUntil, arsivKanal, deleteKanal, ensureKanal, loadLog, loadPusula, markLog, reopenKanal, saveBilgi, sendMsg, sendSes, sendSesPart, finishSes, cancelSes, syncLink, useBilgi, useKanallar, useTekneler, setCeza, sendNot, logEv, sesYazi, yaziHata, loadGunKaydi } from "./bilgiStore";
@@ -270,7 +270,6 @@ export function BilgiAdmin() {
     if (v != null && v.trim() !== cur) saveBilgi(org, { [k]: v.trim() }).catch(() => toast("Kaydedilemedi"));
   };
 
-  const course = buildCourse(b?.parkur);
   const chBoats = (boats || []).filter((x) => !ch || x.ch === ch);
   // Haritada yalnız açık (son 90 sn'de haber veren) tekneler (Seyhun 2026-11-25): çıkan, uygulamayı kapatan ya da arka plana atanın eski
   // konumu donup kalmaz; listede "Offline" yazar
@@ -464,7 +463,7 @@ export function BilgiAdmin() {
   const names = [...new Set([antAd, yaris.data?.race?.name?.slice(0, 30), "Antrenman"].filter(Boolean))];
   return (
     <main className="bzy-app dz dzp" aria-label={tr("Bilgi ekranı yönetimi")} data-open={open && !izK ? "1" : undefined} data-mini={mini ? "1" : undefined}>
-      <TekneMap boats={izK ? iz.boats : liveBoats} tracks={izK ? iz.tracks : null} course={course.has ? course : null} talk={izK ? "" : talk?.dev || ""} full api={mapApi} onPen={izK ? null : unPen} me={!izK} />
+      <TekneMap boats={izK ? iz.boats : liveBoats} tracks={izK ? iz.tracks : null} talk={izK ? "" : talk?.dev || ""} full api={mapApi} onPen={izK ? null : unPen} me={!izK} />
       {izK && <IzPanel k={izK} iz={iz} onClose={() => setIzK(null)} />}
       {!izK && talk && !liveBoats.some((x) => x.id === talk.dev && Number.isFinite(x.lat)) && (
         <div className="bzy-talk" role="status">

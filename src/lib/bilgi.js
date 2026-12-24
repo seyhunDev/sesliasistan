@@ -43,8 +43,8 @@ export const toList = (to) => String(to || "").split(",").filter(Boolean);
 export const isFor = (to, dev) => !to || toList(to).includes(dev);
 
 // Start sonrası ekranda ne görünsün (Seyhun 2026-11-15, örnek 5): Yönet'ten aç kapa. Varsayılan pusula + süre + saat
-export const SHOW = [["pusula", "Pusula"], ["ruzgar", "Rüzgâr"], ["parkur", "Harita"], ["sure", "Süre"], ["saat", "Saat"]];
-export const SHOW_DEF = { pusula: true, sure: true, parkur: true, ruzgar: true, saat: true };
+export const SHOW = [["pusula", "Pusula"], ["parkur", "Harita"], ["sure", "Süre"], ["saat", "Saat"]];
+export const SHOW_DEF = { pusula: true, sure: true, parkur: true, saat: true };
 export function cleanShow(v) {
   const o = v && typeof v === "object" ? v : {};
   return Object.fromEntries(SHOW.map(([k]) => [k, typeof o[k] === "boolean" ? o[k] : SHOW_DEF[k]]));
@@ -179,32 +179,13 @@ export function bilgiCommand(s) {
   const k = /^bilgi kanalı(?:nı)?\s+aç\s*[:,]?\s*(.*)$/i.exec(t);
   if (k) return { op: "kanal", name: S(k[1].replace(/[.!]+$/, ""), 30) || "Antrenman" };
   if (/^bilgi kanalını?\s+kapat$/i.test(t)) return { op: "kanalKapat" };
-  // Bilgi parkuru (Yönet › Parkur): "bilgi parkuru rüzgâr 220", "bilgi parkuru hakem botu burada", "bilgi parkuru trapez"
-  const pr = /^bilgi parkur(?:u|unda)?\s+(.+)$/i.exec(t);
-  if (pr) {
-    const x = pr[1].toLocaleLowerCase("tr").replace(/[.!]+$/, "").trim();
-    const w = /^r[uü]zg[aâ]r(?:ı)?\s*(\d{1,3})(?:\s*derece)?$/.exec(x);
-    if (w && +w[1] <= 360) return { op: "parkur", patch: { wind: +w[1] % 360 } };
-    if (/^(hakem botu|komite)(?:\s+(burada|konumum|benim yerim))?$/.test(x)) return { op: "parkurHere" };
-    const ty = PK_TYPES.find(([, n]) => n.toLocaleLowerCase("tr") === x);
-    if (ty) return { op: "parkur", patch: { type: ty[0] } };
-    const o = /^(?:1 numara(?:ya)?|orsa)\s*(\d{2,4})\s*(?:m|metre)?$/.exec(x);
-    if (o) return { op: "parkur", patch: { orsa: +o[1] } };
-    if (/^(?:sadece )?start (?:ve|\+) orsa$/.test(x)) return { op: "parkur", patch: { type: "start" } };
-    const l = /^start hattı\s*(\d{2,4})\s*(?:m|metre)?$/.exec(x);
-    if (l) return { op: "parkur", patch: { line: Math.min(1000, Math.max(20, +l[1])) } };
-    const r2 = /^2 numara(?:ya)?\s*(\d{2,4})\s*(?:m|metre)?$/.exec(x);
-    if (r2) return { op: "parkur", patch: { reach: Math.min(3000, Math.max(50, +r2[1])) } };
-    const gk = /^(?:alt )?kapı\s*(\d{2,3})\s*(?:m|metre)?$/.exec(x);
-    if (gk) return { op: "parkur", patch: { gate: Math.min(200, Math.max(10, +gk[1])) } };
-  }
   if (/^bilgi ekranını?\s+(?:aç|göster)$/i.test(t)) return { op: "open" };
   if (/^bilgi ekranı(?:nın)?\s+link(?:i|ini)?(?:\s+(?:ver|kopyala|paylaş|gönder|aç|oluştur))?$/i.test(t)) return { op: "link" };
   // "bilgi ekranında rüzgârı göster" / "bilgi ekranında saati gizle": start sonrası ekranda aç kapa
-  const g = /^bilgi ekranında\s+(pusula|süre|parkur|rüzg[aâ]r|saat)\S*\s+(göster|gizle|aç|kapat)$/i.exec(t);
+  const g = /^bilgi ekranında\s+(pusula|süre|parkur|harita|saat)\S*\s+(göster|gizle|aç|kapat)$/i.exec(t);
   if (g) {
     const w = g[1].toLocaleLowerCase("tr");
-    const key = w === "süre" ? "sure" : w.startsWith("rüzg") ? "ruzgar" : w;
+    const key = w === "süre" ? "sure" : w === "harita" ? "parkur" : w;
     return { op: "show", key, on: /göster|aç/i.test(g[2]) };
   }
   if (/^bilgi ekranını?\s+yönet(?:imini aç)?$|^bilgi ekranı yönetimini aç$/i.test(t)) return { op: "admin" };

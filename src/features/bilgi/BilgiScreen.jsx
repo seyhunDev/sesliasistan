@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { sunsetHM } from "@/lib/attRemind";
 import { clockOffset, isLive, syncClock } from "@/lib/serverClock";
-import { FRESH_MS, MSG_SHOW_MS, PEN, kanalLive, PEN_BIG_MS, SHOW_DEF, isFor, beepOf, buildCourse, dirName, normDeg, pFlag, screenMode, seqMarks, startView, declination, quatHeading, tiltHeading, windRel } from "@/lib/bilgi";
+import { FRESH_MS, MSG_SHOW_MS, PEN, kanalLive, PEN_BIG_MS, SHOW_DEF, isFor, beepOf, dirName, normDeg, pFlag, screenMode, seqMarks, startView, declination, quatHeading, tiltHeading } from "@/lib/bilgi";
 import { CourseMap } from "./CourseMap";
 import { deviceId, kalipSes, notSes, useNotlar, offPos, readWho, savePusula, saveTekneKim, saveWho, sendGelen, sendIz, sendPos, useBilgi, useBilgiDoc, usePublic, useTekneKim } from "./bilgiStore";
 import { usePtt } from "./usePtt";
@@ -956,43 +956,6 @@ function Tape({ h }) {
   );
 }
 
-// Rüzgâr göstergesi (Seyhun 2026-11-15): halkanın üstü teknenin burnu; mavi ok rüzgârın geldiği yerden içeri. Yanında rüzgâr yönü
-// ve burna göre açısı ("27° iskeleden"). Rüzgâr Yönet › Parkur'da girilir
-function WindDial({ wind, head }) {
-  if (wind == null) return null;
-  const r = windRel(wind, head);
-  return (
-    <div className="bz-wind">
-      <svg viewBox="-50 -50 100 100" aria-hidden="true">
-        <circle r="44" className="bz-wr" />
-        <path d="M0 -44 L0 -35" className="bz-wb" />
-        {r && (
-          <g transform={`rotate(${r.rel})`}>
-            <path d="M0 -47 L0 -13" className="bz-wa" />
-            <path d="M-9 -23 L0 -11 L9 -23" className="bz-wa" />
-          </g>
-        )}
-      </svg>
-      <div className="bz-wt">
-        <b className="num">{wind}°</b>
-        {r && (
-          <span>
-            {r.side ? (
-              <>
-                <em className="num">{r.deg}°</em> {r.side}
-              </>
-            ) : r.rel === 0 ? (
-              tr("tam burundan")
-            ) : (
-              tr("tam kıçtan")
-            )}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
 // Teknenin kendi konumu (ekranda harita için) ve son 10 dk izi (5 sn'de bir nokta). err: konum alınamıyorsa kısa sebep
 // (Seyhun 2026-11-15 Android'de harita/konum boş kaldı: hata sessizce yutuluyordu). Yüksek doğruluk 20 sn'de konum vermezse
 // (içeride GPS tutmaz, Google servisi olmayan telefon) düşük doğrulukla (ağ) da denenir.
@@ -1251,8 +1214,8 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
       <Tape h={hh} />
     </div>
   );
-  const course = buildCourse(b?.parkur);
-  const wind = <WindDial wind={course.up} head={hh} />;
+  // Antrenmanda parkur yok (Seyhun 2026-12-24 "antrenmanda parkurla ilgili hiçbir şey kalmamalı"): haritada şamandıra, rüzgâr oku
+  // (parkurun rüzgârından geliyordu) ve parkur durumu yazısı gösterilmez
   // Harita köşede küçük (Seyhun 2026-11-18 örnek B "pusula ortada büyük, konum ek bilgi"): dokununca tam ekran, tekrar dokununca küçülür
   // Yarışta (Seyhun 2026-12-10 "navigasyonu ve antrenöre konuşu kaldıralım"): pusula, rüzgâr oku, harita ve Konuş kutusu yok;
   // bayraklar, kendi grup süresi, diğer gruplar ve saat kalır
@@ -1263,13 +1226,12 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
   const kocB = koc && Number.isFinite(koc.lat) && now - (koc.t || 0) < 600e3 ? [{ id: "koc", lat: koc.lat, lon: koc.lon, sail: tr("Antrenör") }] : [];
   const map = (
     <div className="bz-rt big" role="button" tabIndex={0} aria-label={tr("Haritayı kapat")} onClick={(e) => !e.target.closest("button") && setPn("")}>
-      <CourseMap course={course} me={pos.me} head={hh} trail={pos.trail} boats={kocB} className="bz-map" note={mapNote} />
+      <CourseMap course={null} me={pos.me} head={hh} trail={pos.trail} boats={kocB} className="bz-map" note={mapNote} />
       <button type="button" className="bz-mx" onClick={() => setPn("")} aria-label={tr("Kapat")} data-press>
         ✕
       </button>
     </div>
   );
-  const csLine = b?.state ? <div className="bz-cs">{b.state}</div> : null;
   const otherGs = myG ? ry.gs.filter((x) => x.g !== myG.g && x.k) : [];
   const others = otherGs.length ? (
     <div className="bz-og">
@@ -1390,8 +1352,6 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
           {/* Start sonrası (Seyhun 2026-11-15): üst yarı büyük pusula (+ rüzgâr), alt yarı harita; en altta solda akan süre, sağda saat */}
           <div className="bz-top">
             {nav && show.pusula && compass}
-            {nav && show.ruzgar && wind}
-            {show.parkur && csLine}
           </div>
           {others}
           {(show.sure || show.saat) && (
@@ -1412,8 +1372,6 @@ export function BilgiScreen({ pub = "", yaris = "" }) {
       {mode === "pre" && (
         <>
           {nav && compass}
-          {nav && wind}
-          {csLine}
           {meLine}
           {sv.phase === "none" && myWait && (
             <div className="bz-tm bz-wt">
