@@ -314,6 +314,8 @@ function NavTab({ href, icon, label, active, badge }) {
         <Icon name={icon} className="size-6" />
         {badge > 0 && <span className="absolute -right-2.5 -top-1.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-rec px-1 text-[0.625rem] font-bold tabular-nums text-white ring-2 ring-[var(--card)]">{badge > 99 ? "99+" : badge}</span>}
       </span>
+      {/* Yan çevrilmiş telefonda sağ şeritte simgenin altında küçük ad (Seyhun 2026-12-24 örnek B); dikeyde gizli */}
+      <span className="atab-l">{T(label)}</span>
     </Link>
   );
 }

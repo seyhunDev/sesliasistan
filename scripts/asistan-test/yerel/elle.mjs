@@ -3880,6 +3880,28 @@ group("Uzman sayfası: paylaşılan planlar")([
   ["yelken ve tatil", F("Optimist antrenmanı yelken, Aile tatili tatil", () => UZ.paylasilanPlanlar(UPL, "s1", { acik: true, turler: ["yelken", "tatil"] }, "2026-11-27").map((p) => p.id).join() === "b,d")],
 ]);
 
+// Parkur kur (lib/parkurKur.js; Seyhun 2026-12-22): botun önünde bekleme, rüzgâra göre hedef, gerçekçi hızla gitme, durdur, yönlendir, bota
+const PKK = await import("@/lib/parkurKur");
+{
+  const B = { lat: 39.0712, lon: 26.884 };
+  const RC = await import("@/lib/raceCourse");
+  const k0 = PKK.cleanKur({ bot: B, wind: { deg: 320, kn: 10 } });
+  const T0 = 1e12;
+  const k1 = { ...k0, sam: PKK.allCmd(k0, "yerlestir", T0) };
+  group("Parkur kur")([
+    ["botta", F("rüzgârsız da şamandıralar botun 25 m önünde, hepsi Botta", () => { const a = PKK.allAt(PKK.cleanKur({ bot: B }), 0); return Object.values(a).every((x) => x.st === "botta" && Math.abs(RC.dist(B, x.pos) - 25) < 1); })],
+    ["şiddet → orsa", F("6 kn altı 500, 6–12 800, üstü 1000 m; elle verilen geçerli", () => PKK.orsaFor(4) === 500 && PKK.orsaFor(10) === 800 && PKK.orsaFor(15) === 1000 && PKK.orsaOf({ ...k0, orsa: 1500 }) === 1500)],
+    ["hedef", F("1 numara start ortasından rüzgâra orsa boyu (800 m), pin hattın solunda 120 m", () => { const T = PKK.targets(k0); const mid = RC.dest(B, 230, 60); return Math.abs(RC.dist(mid, T.m1) - 800) < 2 && Math.abs(RC.bearing(mid, T.m1) - 320) <= 1 && Math.abs(RC.dist(B, T.pin) - 120) < 1; })],
+    ["gerçekçi hız", F("4 knot (2,06 m/sn): 60 sn'de ~123 m gider, yolda; sonunda Yerinde", () => { const a = PKK.samAt(k1, "m1", T0); const b = PKK.samAt(k1, "m1", T0 + 60e3); return a.st === "yolda" && Math.abs(RC.dist(a.pos, b.pos) - 123.5) < 2 && PKK.samAt(k1, "m1", T0 + 3600e3).st === "yerinde"; })],
+    ["hepsini durdur", F("yoldakiler olduğu yerde durur, hedefe uzaklığı yazılır", () => { const k2 = { ...k1, sam: PKK.allCmd(k1, "durdur", T0 + 30e3) }; const a = PKK.samAt(k2, "m1", T0 + 300e3); return a.st === "durdu" && a.off > 500 && !PKK.moving(k2, T0 + 31e3); })],
+    ["yönlendir", F("seçilen şamandıra dokunulan yere gider, varınca Durdu", () => { const p = RC.dest(B, 90, 200); const k2 = { ...k0, sam: PKK.samCmd(k0, "m2", "git", T0, p) }; const a = PKK.samAt(k2, "m2", T0 + 3600e3); return PKK.samAt(k2, "m2", T0 + 1000).st === "yolda" && a.st === "durdu" && RC.dist(a.pos, p) < 1; })],
+    ["bota", F("bota dönen varınca yine Botta", () => { const k2 = { ...k1, sam: PKK.allCmd(k1, "bota", T0 + 60e3) }; return PKK.samAt(k2, "m1", T0 + 61e3).st === "yolda" && PKK.samAt(k2, "m1", T0 + 3600e3).st === "botta"; })],
+    ["hız değişince", F("yoldaki aynı hedefe yeni hızla devam eder", () => { const k2 = PKK.withSpeed(k1, 6, T0 + 60e3); const a = PKK.samAt(k2, "m1", T0 + 60e3); return k2.spd === 6 && a.st === "yolda" && RC.dist(a.to, PKK.targets(k1).m1) < 1; })],
+    ["kayıt", F("kayda giden biçim okununca aynı", () => JSON.stringify(PKK.cleanKur(JSON.parse(JSON.stringify(PKK.kurDoc(k1))))) === JSON.stringify(PKK.cleanKur(k1)))],
+    ["sesle", F("parkur kur, yerleştir, durdur, bota al, tek şamandıra, rüzgâr; numara şekle göre", () => { const c = PKK.kurCommand; return c("parkur kur").op === "open" && c("Şamandıraları yerleştir.").cmd === "yerlestir" && c("şamandıraları durdur").cmd === "durdur" && c("şamandıraları bota al").cmd === "bota" && c("1 numaralı şamandırayı durdur").n === "1" && c("şamandıra rüzgarı 320 12 knot").kn === 12 && c("parkur") === null && PKK.keyOf(k0, "3") === "g1" && PKK.keyOf({ type: "ust" }, "4") === "g1" && PKK.keyOf({ type: "ucgen" }, "2") === "m2u"; })],
+  ]);
+}
+
 // İki dil (lib/i18n; Seyhun 2026-12-17): bölgeye göre dil, sözlük, eksik çeviri taraması
 {
   const I = await import("@/lib/i18n");

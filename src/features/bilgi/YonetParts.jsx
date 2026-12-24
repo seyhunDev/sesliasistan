@@ -126,6 +126,13 @@ export function DayStart({ org, kanal, kanallar, names, onList, onIz, hidden = [
         )}
       </div>
       <div className="bzy-dsc">
+        {/* Sporcular yüklenirken aynı satır yer tutar (Seyhun 2026-12-24 "sonradan gelip satırları kaydırmasın") */}
+        {isToday && sporcular === null && (
+          <div className="bzy-oto" aria-busy="true">
+            <span>{tr("Otomatik katılım")}</span>
+            <em className="bzy-otol0">{tr("Yükleniyor…")}</em>
+          </div>
+        )}
         {isToday && sporcular && sporcular.length > 0 && (
           <button type="button" className="bzy-oto" onClick={() => setOtoOpen(true)} data-press>
             <span>{tr("Otomatik katılım")}</span>

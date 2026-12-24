@@ -4,12 +4,58 @@ import { LIVE_MS, SHOW, bilgiCommand } from "@/lib/bilgi";
 import { closeKanal, linkOf, linkUrl, loadTekneler, newLink, openKanal, saveBilgi, sendMsg } from "@/features/bilgi/bilgiStore";
 import { getDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase/clientApp";
+import { allCmd, cleanKur, keyOf, kurName, samCmd } from "@/lib/parkurKur";
+import { saveKur } from "@/features/parkur/kurStore";
+import { serverNow } from "@/lib/serverClock";
+
+const KUR_DONE = { yerlestir: "Şamandıralar yerlerine gidiyor.", durdur: "Şamandıraları durdurdum.", bota: "Şamandıralar bota dönüyor." };
+async function kurCmd(ctx, kc, viaVoice) {
+  const { profile, router, park, leave, showPage, done, reply, setPhase } = ctx;
+  if (kc.op === "open") {
+    park();
+    router.push("/parkur");
+    leave("Parkur kur sayfasını açtım.", viaVoice);
+    showPage();
+    return true;
+  }
+  setPhase?.("thinking");
+  const org = profile?.orgId;
+  const snap = await getDoc(doc(db, "orgs", org, "bilgi", "kur")).catch(() => null);
+  if (!snap) return (reply("Parkuru okuyamadım, tekrar dene.", { fail: true, engine: "local" }, viaVoice), true);
+  const k = cleanKur(snap.exists() ? snap.data() : {});
+  const t = serverNow();
+  let next = null;
+  let text = "";
+  if (kc.op === "wind") {
+    next = { ...k, wind: { deg: kc.deg, kn: kc.kn ?? k.wind?.kn ?? null } };
+    text = `Şamandıra rüzgârı ${kc.deg}°${next.wind.kn != null ? `, ${next.wind.kn} knot` : ""}.`;
+  } else if (!k.bot) return (reply("Önce hakem botunun yerini belirle (Parkur kur).", { engine: "local" }, viaVoice), true);
+  else if (kc.op === "all") {
+    if (kc.cmd === "yerlestir" && !k.wind) return (reply("Önce rüzgârı söyle: “şamandıra rüzgârı 320 12 knot”.", { engine: "local" }, viaVoice), true);
+    next = { ...k, sam: allCmd(k, kc.cmd, t) };
+    text = KUR_DONE[kc.cmd];
+  } else if (kc.op === "one") {
+    const key = keyOf(k, kc.n);
+    if (!key) return (reply("Bu parkurda o numara yok.", { engine: "local" }, viaVoice), true);
+    next = { ...k, sam: samCmd(k, key, kc.cmd, t) };
+    text = `${kurName(key)}: ${kc.cmd === "durdur" ? "durdu" : kc.cmd === "bota" ? "bota dönüyor" : "hedefine gidiyor"}.`;
+  }
+  const ok = await saveKur(org, cleanKur(next)).then(
+    () => true,
+    () => false,
+  );
+  if (!ok) return (reply("Kaydedemedim, tekrar dene.", { fail: true, engine: "local" }, viaVoice), true);
+  done(text, { engine: "local" }, viaVoice);
+  return true;
+}
 
 export async function bilgiCmd(ctx, s, viaVoice) {
   const { owner, profile, router, park, leave, showPage, done, reply, setPhase } = ctx;
   if (!owner) return undefined;
   const c = bilgiCommand(s);
   if (!c) return undefined;
+  // Parkur kur (elle: /parkur sayfası): sayfayı aç, şamandıraları yerleştir / durdur / bota al, tek şamandıra, rüzgâr
+  if (c.op === "kur") return kurCmd(ctx, c.kc, viaVoice);
   if (c.op === "open" || c.op === "admin") {
     park();
     router.push(c.op === "open" ? "/bilgi" : "/bilgi/yonet");
