@@ -78,3 +78,5 @@
 .pkw-l { cursor: pointer; }
 .pkw-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
 .pkw-note { margin: 0; min-height: 1.25rem; font-size: 0.8125rem; color: var(--mut, rgba(235, 242, 250, .62)); text-align: center; }
+/* Beta (Seyhun 2026-12-24: antrenmanda asıl Parkur kullanılır) */
+.pk-beta { display: inline-block; margin-left: 0.375rem; padding: 0.0625rem 0.4375rem; border-radius: 999px; background: rgba(255, 107, 74, .18); color: #ff8a6a; font-size: 0.6875rem; font-weight: 600; vertical-align: middle; text-shadow: none; }

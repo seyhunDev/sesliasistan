@@ -4293,6 +4293,7 @@ const EN = {
   "Pusulaya izin verilmedi": "Compass permission denied",
   "Elle çevir": "Turn by hand",
   "Telefonla göster": "Point with phone",
+  "Parkur kur (Beta)": "Set course (Beta)",
 };
 
 export default EN;

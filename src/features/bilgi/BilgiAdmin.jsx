@@ -1471,7 +1471,7 @@ export function BilgiAdmin() {
       : []),
     ...(antOnTop ? [["ant", tr("Antrenman")]] : []),
     ["parkur", tr("Parkur")],
-    ["kur", tr("Parkur kur")],
+    ["kur", tr("Parkur kur (Beta)")],
     ["ekran", tr("Ekran")],
     ["hava", tr("Hava")],
     ["mesaj", tr("Mesajlar")],
