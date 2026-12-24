@@ -1642,5 +1642,5 @@ video.loopvid::-webkit-media-controls-overlay-play-button {
   .atabbar-wrap .atalk .atalk-bars i { background: #fff; }
   .atabbar-wrap .atalk[data-state="listening"] { background: #dc2626; }
   body[data-dock] { padding-right: calc(5.5rem + env(safe-area-inset-right, 0px)); }
-  body[data-dock] main { padding-bottom: 1.25rem; }
+  body[data-dock] main { padding-bottom: 1.25rem; padding-right: 1.25rem !important; }
 }
