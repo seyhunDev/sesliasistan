@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
-import { nextChunk, pathStats } from "@/lib/englishChunkStudy";
+import { nextChunk, pathStats, resumeChunk } from "@/lib/englishChunkStudy";
 import { DECK_KEY, cachedDeck } from "@/lib/englishWords";
 import { lastChunk } from "@/features/words/EnHome";
 import { todayStr } from "@/lib/utils/format";
@@ -30,7 +30,7 @@ export function EnKare({ genis = false } = {}) {
     if (raw === null) return null;
     const deck = cachedDeck();
     const last = lastChunk();
-    const c = last && deck?.chunks?.[last.id]?.st !== "known" ? last : nextChunk(deck, { today: todayStr(), path: "kalip" });
+    const c = resumeChunk(deck, last, todayStr()) || nextChunk(deck, { today: todayStr(), path: "kalip" });
     if (!c) return null;
     return { c, fills: (c.fills || []).slice(0, 3), st: pathStats(deck, c.path || "kalip") };
   }, [raw]);
