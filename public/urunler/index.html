@@ -152,6 +152,11 @@ textarea{min-height:84px;resize:vertical}
 .pay input{width:auto;min-height:0}
 
 dialog{border:0;border-radius:24px;padding:28px;max-width:min(420px,92vw);text-align:center}
+#i3d{position:fixed;inset:0;width:100vw;height:100svh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;background:radial-gradient(ellipse at 50% 45%,#2a2a2e 0%,#0b0b0c 70%);color:#fff}
+#i3d canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#i3d h3{position:absolute;top:max(18px,env(safe-area-inset-top));left:22px;font-size:22px;pointer-events:none}
+#i3d [data-close]{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
+#i3d p{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;margin:0;color:rgba(255,255,255,.55);font-size:14px;pointer-events:none}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 dialog h3{font-size:26px}
 dialog p{color:var(--mut);margin-top:10px}
@@ -188,7 +193,7 @@ footer img{height:18px}
     <p class="sub">Konsol, telefon tutucu ve rüzgar ölçer. Arvoyo uygulamasıyla tek bir sistem.</p>
     <div class="ctas">
       <a class="btn lime" href="#satin-al">Satın al</a>
-      <a class="btn ghost" href="#konsol">Daha fazla bilgi</a>
+      <button class="btn ghost" type="button" data-3d="set">3D incele</button>
     </div>
   </div>
   <figure><canvas id="m-hero" aria-label="Arvoyo Kokpit seti, 3D model"></canvas><div class="ph">Model yükleniyor…</div></figure>
@@ -226,7 +231,7 @@ footer img{height:18px}
       <h2>Her şeyin bir yeri var.</h2>
       <p class="sub">Telsiz, bardak ve rüzgar ölçer direği tek gövdede. Dalgada devrilmez, ıslakta kaymaz.</p>
       <p class="price" data-price="konsol"></p>
-      <div class="ctas"><a class="btn dark" href="#satin-al" data-add="konsol">Satın al</a></div>
+      <div class="ctas"><a class="btn dark" href="#satin-al" data-add="konsol">Satın al</a><button class="btn ghost" type="button" data-3d="konsol">3D incele</button></div>
     </div>
     <figure><canvas id="m-konsol" aria-label="Arvoyo Konsol, 3D model"></canvas><div class="ph">Model yükleniyor…</div></figure>
   </div>
@@ -256,7 +261,7 @@ footer img{height:18px}
       <h2>Dalgada bile yerinden oynamaz.</h2>
       <p class="sub">Kilitli kollar, MagSafe şarj ve tek topuzla yatay ya da dikey. Uygulama hep gözünün önünde.</p>
       <p class="price" data-price="tutucu"></p>
-      <div class="ctas"><a class="btn lime" href="#satin-al" data-add="tutucu">Satın al</a></div>
+      <div class="ctas"><a class="btn lime" href="#satin-al" data-add="tutucu">Satın al</a><button class="btn ghost" type="button" data-3d="tutucu">3D incele</button></div>
     </div>
     <figure><canvas id="m-tutucu" aria-label="Arvoyo Telefon tutucu, 3D model"></canvas><div class="ph">Model yükleniyor…</div></figure>
   </div>
@@ -287,7 +292,7 @@ footer img{height:18px}
       <h2>Rüzgarı ölç.<br>Ekip anında görsün.</h2>
       <p class="sub">Kepçeler hızı, yelkovan yönü ölçer. Değerler Arvoyo'ya canlı gelir, sporcular ve antrenörler aynı anda görür.</p>
       <p class="price" data-price="ruzgar"></p>
-      <div class="ctas"><a class="btn dark" href="#satin-al" data-add="ruzgar">Satın al</a></div>
+      <div class="ctas"><a class="btn dark" href="#satin-al" data-add="ruzgar">Satın al</a><button class="btn ghost" type="button" data-3d="ruzgar">3D incele</button></div>
     </div>
     <figure><canvas id="m-ruzgar" aria-label="Arvoyo Rüzgar ölçer, 3D model"></canvas><div class="ph">Model yükleniyor…</div></figure>
   </div>
@@ -317,7 +322,7 @@ footer img{height:18px}
       <h2>Üçü bir arada.<br>Daha uygun.</h2>
       <p class="sub">Konsol, telefon tutucu ve rüzgar ölçer birlikte gelir, kutudan çıktığı gibi birbirine takılır.</p>
       <p class="price" data-price="set"></p>
-      <div class="ctas"><a class="btn dark" href="#satin-al" data-add="set">Seti al</a></div>
+      <div class="ctas"><a class="btn dark" href="#satin-al" data-add="set">Seti al</a><button class="btn ghost" type="button" data-3d="set">3D incele</button></div>
     </div>
     <div class="compare" id="compare"></div>
   </div>
@@ -362,6 +367,7 @@ footer img{height:18px}
   </div>
 </footer>
 
+<dialog id="i3d" aria-label="3D incele"><canvas></canvas><h3></h3><button type="button" data-close aria-label="Kapat">✕</button><p>Sürükle: döndür · İki parmak: yakınlaştır</p></dialog>
 <dialog id="done">
   <h3>Siparişin alındı.</h3>
   <p id="done-text"></p>
@@ -369,7 +375,7 @@ footer img{height:18px}
 </dialog>
 
 <script type="module">
-import { viewer } from '/urunler/model.js';
+import { viewer, inspect } from '/urunler/model.js';
 {
   // Ürünler ve fiyatlar /api/urun-siparis'ten gelir (Admin › Ürün siparişleri'nde girilir). Fiyatı olmayan "Fiyat yakında".
   // Sunucuya ulaşılamazsa (örnek sayfa) örnek fiyatlarla gösterilir ve sipariş gönderilmez.
@@ -502,7 +508,9 @@ import { viewer } from '/urunler/model.js';
     draw();
   });
 
-  viewer(document.getElementById('m-hero'), 't008.json', { dark: true, start: 0.2, spin: 0.7, tilt: 0.3, fit: 1.0 });
+  const M3 = { konsol: ['t005.json', 'Konsol', -0.75], tutucu: ['t002.json', 'Telefon tutucu', 0], ruzgar: ['t006.json', 'Rüzgar ölçer', -0.6], set: ['t008.json', 'Kokpit Seti', 0] };
+  document.querySelectorAll('[data-3d]').forEach(b => b.addEventListener('click', () => { const [f, title, start] = M3[b.dataset['3d']]; inspect(f, { title, start }); }));
+  viewer(document.getElementById('m-hero'), 't008.json', { dark: true, top: true, start: 0, spin: 2, tilt: 0.12, fit: 1.0, wide: 1.2 });
   viewer(document.getElementById('m-konsol'), 't005.json', { start: -0.75, spin: 0.9, tilt: 0.3 });
   viewer(document.getElementById('m-tutucu'), 't002.json', { dark: true, start: -0.45, spin: 0.8, tilt: 0.18, fit: 1.0 });
   viewer(document.getElementById('m-ruzgar'), 't006.json', { start: -0.6, spin: 1.2, tilt: 0.12, fit: 1.05 });
