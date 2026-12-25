@@ -5,6 +5,7 @@ import { RoomEnvironment } from './RoomEnvironment.js';
 import { toCreasedNormals } from './BufferGeometryUtils.js';
 
 const SCREEN = new Set([0x1c2b38, 0x1b2530]); // telefon ekranı parçasının rengi (T008, T009)
+const BODY = 0x26282a; // gövde: siyah (Seyhun 2026-12-25)
 const cache = {};
 
 function load(file) {
@@ -53,7 +54,7 @@ function build(data) {
     for (const c of part.copies) {
       const mat = isScreen
         ? new THREE.MeshBasicMaterial({ map: screenTexture(), side: THREE.DoubleSide })
-        : new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.4, metalness: 0.05 });
+        : (c.color === BODY ? new THREE.MeshStandardMaterial({ color: 0x0e0f11, roughness: 0.32, metalness: 0.1 }) : new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.4, metalness: 0.05 }));
       const m = new THREE.Mesh(g, mat);
       m.matrixAutoUpdate = false;
       m.matrix.fromArray(c.matrix);
@@ -74,7 +75,7 @@ function stage(canvas, dark) {
   const key = new THREE.DirectionalLight(0xffffff, dark ? 3 : 1.4);
   key.position.set(-1, -2, 3);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(dark ? 0xe9ffb0 : 0xffffff, dark ? 1.6 : 0.6);
+  const rim = new THREE.DirectionalLight(0xffffff, dark ? 2.2 : 0.6);
   rim.position.set(2, 3, 1.5);
   scene.add(rim);
   const fill = new THREE.DirectionalLight(0xffffff, dark ? 1.2 : 0.3);

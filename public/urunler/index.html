@@ -195,7 +195,7 @@ footer img{height:18px}
   </div>
 </nav>
 
-<header class="hero spot" id="top">
+<header class="hero" id="top">
   <div class="wrap">
     <p class="eyebrow">Arvoyo Kokpit</p>
     <h1>Denizde her şey<br>elinin altında.</h1>
@@ -213,11 +213,11 @@ footer img{height:18px}
     <div>
       <p class="eyebrow">Arvoyo uygulaması</p>
       <h2>Her şey cebinde.</h2>
-      <p class="sub">Sporcular, antrenmanlar, yarışlar ve canlı rüzgar. Hepsi tek uygulamada, sesle de yönetilir.</p>
+      <p class="sub">Antrenmanı başlat, süreyi herkes aynı anda görsün. Sporcularınla bas konuş.</p>
       <ul>
-        <li>Yarışı başlat, cezayı ver, sonucu gönder</li>
-        <li>Rüzgar ölçerden canlı hız ve yön</li>
-        <li>Sporcu, aidat ve antrenman takibi</li>
+        <li>Antrenmanı yönet: süre, başlat, sporcular bağlı mı</li>
+        <li>Hepsiyle ya da tek sporcuyla bas konuş</li>
+        <li>Sporcu ekranında büyük süre ve pusula</li>
         <li>iPhone, iPad ve Android'de</li>
       </ul>
       <div class="ctas">
@@ -227,8 +227,8 @@ footer img{height:18px}
     </div>
     <div class="phones">
       <div class="phone"><img src="/urunler/ekran-ana.jpg" alt="Arvoyo ana sayfa: rüzgar, bugünkü antrenman, bekleyen işler"></div>
-      <div class="phone"><img src="/urunler/ekran-yonet.jpg" alt="Arvoyo Antrenmanı yönet: süre, başlat, sporcularla konuş"></div>
-      <div class="phone"><img src="/urunler/ekran-sporcu.jpg" alt="Arvoyo sporcu ekranı: antrenmana katıl, hava"></div>
+      <div class="phone"><img src="/urunler/ekran-yonet.jpg" alt="Arvoyo Antrenmanı yönet: geri sayım, bağlı sporcular, Hepsiyle konuş"></div>
+      <div class="phone"><img src="/urunler/ekran-sporcu.jpg" alt="Arvoyo sporcu ekranı: pusula ve geri sayım"></div>
     </div>
   </div>
 </section>
@@ -546,7 +546,7 @@ import { viewer, inspect } from '/urunler/model.js';
   document.querySelectorAll('video[data-src]').forEach(v => vio.observe(v));
   const M3 = { konsol: ['konsol.json', 'Konsol', 0], tutucu: ['t002.json', 'Telefon tutucu', 0], ruzgar: ['t010.json', 'Rüzgar ölçer', -0.6], set: ['konsol.json', 'Kokpit Seti', 0] };
   document.querySelectorAll('[data-3d]').forEach(b => b.addEventListener('click', () => { const [f, title, start] = M3[b.dataset['3d']]; inspect(f, { title, start }); }));
-  viewer(document.getElementById('m-hero'), 'konsol.json', { dark: true, top: true, start: 0, spin: 2, tilt: 0.12, fit: 0.95 });
+  viewer(document.getElementById('m-hero'), 'konsol.json', { dark: true, top: true, start: 0, spin: 2, tilt: 0.12, fit: 0.85 });
   viewer(document.getElementById('m-konsol'), 'konsol.json', { start: -0.5, spin: 0.9, tilt: 0.2, fit: 0.95 });
   viewer(document.getElementById('m-tutucu'), 't002.json', { dark: true, start: -0.45, spin: 0.8, tilt: 0.18, fit: 1.0 });
   viewer(document.getElementById('m-ruzgar'), 't010.json', { start: -0.6, spin: 1.2, tilt: 0.12, fit: 1.0 });
