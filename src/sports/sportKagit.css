@@ -1,6 +1,6 @@
 /* "Hangi spor?" B kâğıt görünüm (Seyhun 2026-12-09): giriş/kayıtla aynı (features/auth/kagit-auth.css) kâğıt zemin, ince yazı, tek yeşil */
 .sp-screen.kg-sp { background: #f4f3ef; color: #26262a; color-scheme: light; }
-.kg-sp .kg-sp-h { margin: 0; font-size: 1.75rem; font-weight: 300; letter-spacing: -.02em; line-height: 1.15; color: #26262a; }
+@layer components { .kg-sp .kg-sp-h { margin: 0; font-size: 1.75rem; font-weight: 300; letter-spacing: -.02em; line-height: 1.15; color: #26262a; } } /* mt-6, text-[2rem] uygulanabilsin */
 .kg-sp .kg-sp-alt { font-size: .9375rem; font-weight: 500; color: #2f6f5e; }
 .kg-sp .sp-opt { color: #26262a; font-weight: 400; background: #fbfaf7; border: 1px solid #e3e0d8; box-shadow: 0 2px 0 #e3e0d8; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .kg-sp .sp-opt:active { box-shadow: 0 0 0 #e3e0d8; }
