@@ -72,7 +72,7 @@ export function WatchBridge() {
       }
       const soru = /\?\s*$/.test(last);
       ctx.current.asked = soru;
-      watchReply(m.id, last ? { metin: last, kaydedildi: !!liveRef.current.saved, soru } : { metin: "Telefondan cevap gelmedi. Velora'yı telefonda açıp yeniden dene.", hata: true });
+      watchReply(m.id, last ? { metin: last, kaydedildi: !!liveRef.current.saved, soru } : { metin: "Telefondan cevap gelmedi. Arvoyo'yu telefonda açıp yeniden dene.", hata: true });
     };
     const go = (m) => {
       if (!m?.id) return;

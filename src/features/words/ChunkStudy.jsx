@@ -18,7 +18,7 @@ import { Altyazi, pillLabel, SpeakPill } from "./Altyazi";
 import { LoopVid } from "./LoopVid";
 import { SayLine } from "./SayLine";
 import { enHead } from "./fonts";
-import { MARK_DISC, MARK_V } from "@/components/ui/AppLogo";
+import { MARK, MARK_BOX } from "@/components/ui/AppLogo";
 import { trOnly as tr } from "@/lib/i18n";
 
 // Kalıp bloklama (Seyhun 2026-11-02: "kalıplarla kelimeleri öğreneceğim… tek tek kelime öğrenmek istemiyorum").
@@ -200,22 +200,15 @@ export function EnLoad() {
     return () => cancelAnimationFrame(raf);
   }, []);
   return (
-    <div role="status" aria-label={tr("Velora English hazırlanıyor")} className={`${enHead.variable} fixed inset-0 z-[55] grid place-items-center bg-[#0b0b0c] text-[#f4f4f5]`}>
+    <div role="status" aria-label={tr("Arvoyo English hazırlanıyor")} className={`${enHead.variable} fixed inset-0 z-[55] grid place-items-center bg-[#0b0b0c] text-[#f4f4f5]`}>
       <div className={`-mt-[8vh] flex flex-col items-center gap-[18px] transition-[opacity,transform] duration-[450ms] ${out ? "scale-[1.06] opacity-0" : ""}`}>
-        <svg viewBox="18 18 64 68" width={92} height={98} aria-hidden="true">
-          <defs>
-            <mask id="enl-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-              <rect width="100" height="100" fill="#fff" />
-              <path d={MARK_V} fill="#000" />
-            </mask>
-          </defs>
-          <circle {...MARK_DISC} transform="rotate(-90 50 52)" className="enl-ring" fill="none" stroke="#d4ff3a" strokeWidth="2.4" />
+        <svg viewBox={MARK_BOX} width={104} height={84.5} aria-hidden="true">
           <g className="enl-disc">
-            <circle {...MARK_DISC} fill="#d4ff3a" mask="url(#enl-cut)" />
+            <path d={MARK} fill="#d4ff3a" fillRule="evenodd" />
           </g>
         </svg>
         <p className="enl-up flex items-baseline gap-2 text-[1.75rem] font-semibold [animation-delay:1s]">
-          Velora <b className="font-[family-name:var(--en-font)] font-extrabold text-[#ffe14d]">English</b>
+          Arvoyo <b className="font-[family-name:var(--en-font)] font-extrabold text-[#ffe14d]">English</b>
         </p>
         <div ref={wave} role="progressbar" aria-label={tr("Sesler hazırlanıyor")} aria-valuemin={0} aria-valuemax={100} className="enl-up flex h-[34px] items-center gap-[3px] [animation-delay:1.2s]">
           {WAVE_SHAPE.map((_, i) => (

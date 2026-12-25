@@ -1,7 +1,7 @@
 export default function manifest() {
     return {
-        name: "Velora",
-        short_name: "Velora",
+        name: "Arvoyo",
+        short_name: "Arvoyo",
         start_url: "/",
         display: "standalone",
         // Uygulama dik kullanılır. Android buna uyar; iPhone ana ekran uygulamasında bunu yok sayar

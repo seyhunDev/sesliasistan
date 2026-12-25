@@ -91,7 +91,7 @@ export function SporcuHome() {
       <DersFold />
       <YoklamaFold parent={parent} />
       {!parent && (
-        <Fold id="sp-uyg-a" defOpen title="Uygulamalar" sum={`Velora Sailing · ${T("İngilizce")}`} wideOpen>
+        <Fold id="sp-uyg-a" defOpen title="Uygulamalar" sum={`Arvoyo Sailing · ${T("İngilizce")}`} wideOpen>
           <div className="kg-apps">
             <SailDay kare />
             <EnKare />

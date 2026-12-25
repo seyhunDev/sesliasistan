@@ -38,7 +38,7 @@ export function SportPick({ onDone, onBack }) {
       <div className="relative mx-auto flex h-full max-w-[26.25rem] flex-col px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+3rem)]">
         {step === "pick" && (
           <div key="pick" className="sp-in flex flex-col">
-            <VeloraGlyph size={56} color="#0f0f11" v="#d4ff3a" className="mx-auto" />
+            <VeloraGlyph size={56} color="#0b0b0c" className="mx-auto" />
             <h1 className="kg-sp-h mt-6 text-center">Hangi spor?</h1>
             <div className="mt-8 space-y-3">
               <button type="button" className="sp-opt sp-main" onClick={() => setStep("sail")}>
@@ -94,7 +94,7 @@ export function SportPick({ onDone, onBack }) {
               </svg>
             </div>
             <p className="sp-word kg-sp-h mt-6 text-[2rem]">
-              Velora <span className="text-[#2f6f5e]">Sailing</span>
+              Arvoyo <span className="text-[#2f6f5e]">Sailing</span>
             </p>
           </div>
         )}

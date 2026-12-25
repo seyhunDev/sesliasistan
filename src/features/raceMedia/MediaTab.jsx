@@ -485,7 +485,7 @@ export function MediaTab({ orgId, race, day, live, ours = [], onChange, file0 = 
         {/* Nerede saklanır (Seyhun 2026-11-01: sayfadaki bilgi kartı yer kaplıyordu ve iPhone uygulamasında yanlış anlaşılıyordu; buraya taşındı) */}
         <p className="mb-4 px-1 text-[0.875rem] leading-snug text-fg2">
           {app
-            ? `Çektiğin video ve fotoğrafın aslı iPhone'un Fotoğraflar'ına kaydedilir. Buluta ${VIDEO_Q[vq].label} kopyası yüklenir, sen silene kadar kalır. ${PHONE_MB} MB'tan büyük video buluta gitmez, yalnız bu telefonda kalır (üstünde Telefonda yazar); istersen izlerken Buluta yükle. Velora'dan silince Fotoğraflar'daki aslı da silinir.`
+            ? `Çektiğin video ve fotoğrafın aslı iPhone'un Fotoğraflar'ına kaydedilir. Buluta ${VIDEO_Q[vq].label} kopyası yüklenir, sen silene kadar kalır. ${PHONE_MB} MB'tan büyük video buluta gitmez, yalnız bu telefonda kalır (üstünde Telefonda yazar); istersen izlerken Buluta yükle. Arvoyo'dan silince Fotoğraflar'daki aslı da silinir.`
             : `Safari'den çekince aslı Fotoğraflar'a kaydedilmez: telefonda 7 gün tutulur, buluta ${VIDEO_Q[vq].label} kopyası yüklenir. Aslını saklamak için 7 gün içinde İndir ile kaydet.`}
         </p>
         <p className="mb-2 px-1 text-[0.9375rem] font-semibold">{tr("Video kalitesi")}</p>

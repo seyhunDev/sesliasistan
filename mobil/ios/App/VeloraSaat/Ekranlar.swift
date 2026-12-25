@@ -44,7 +44,7 @@ struct AnaEkran: View {
             }
             .buttonStyle(.plain)
         }
-        .navigationTitle("Velora")
+        .navigationTitle("Arvoyo")
         .navigationDestination(item: $soru) { s in
             CevapEkrani(ilk: s)
         }
@@ -121,7 +121,7 @@ struct CevapEkrani: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .navigationTitle("Velora")
+        .navigationTitle("Arvoyo")
         .onChange(of: c) { _, yeni in
             if let yeni { WKInterfaceDevice.current().play(yeni.hata == true ? .failure : .success) }
         }
@@ -264,52 +264,46 @@ struct Hap: ButtonStyle {
     }
 }
 
-// Velora logosu (Seyhun 2026-11-03): beyaz dairenin içinden oyulmuş dolu V, üstü açık.
-// Ölçüler src/components/ui/AppLogo.jsx (MARK_DISC, MARK_V) ile aynı; işaret kutusu x 18…82, y 18…86 (64 × 68 birim).
-private struct LogoV: Shape {
+// Arvoyo işareti (Seyhun 2026-12-25): iki yelken. Çizim src/components/ui/AppLogo.jsx MARK ile aynı;
+// işaret kutusu x 2…98, y 11…89 (96 × 78 birim). Her parça x, y, x, y… sırasıyla.
+private let isaretParcalari: [[CGFloat]] = [
+    [6.69, 82.28, 4.48, 83.99, 4.28, 84.23, 4.09, 84.61, 4, 85.02, 4.01, 85.34, 4.05, 85.55, 4.12, 85.75, 4.27, 86.03, 4.54, 86.35, 4.71, 86.47, 4.99, 86.62, 5.29, 86.72, 5.5, 86.74, 36.61, 86.75, 37.02, 86.69, 37.31, 86.59, 37.66, 86.36, 37.93, 86.06, 38.52, 84.93, 39.45, 83.02, 40.34, 81.08, 41.22, 79.07, 42.07, 76.99, 42.89, 74.85, 43.69, 72.64, 44.45, 70.38, 45.2, 68.01, 45.9, 65.6, 46.91, 61.81, 47.54, 59.19, 48.13, 56.51, 48.95, 52.3, 49.46, 49.38, 49.92, 46.4, 50.54, 41.73, 50.9, 38.5, 51.21, 35.2, 51.6, 30.04, 51.8, 26.48, 51.96, 22.82, 52.06, 19.06, 52.11, 14.87, 52.06, 14.45, 51.9, 14.05, 51.71, 13.8, 51.39, 13.52, 51.11, 13.37, 50.7, 13.26, 50.38, 13.26, 50.06, 13.31, 49.77, 13.43, 49.5, 13.6, 49.27, 13.83, 49.04, 14.19, 48.94, 14.49, 48.11, 17.87, 47.19, 21.23, 46.71, 22.9, 45.68, 26.19, 44.57, 29.44, 43.98, 31.06, 42.75, 34.24, 42.1, 35.83, 40.75, 38.95, 39.31, 42.02, 38.55, 43.55, 36.99, 46.54, 35.33, 49.5, 34.46, 50.98, 32.68, 53.85, 31.74, 55.29, 29.82, 58.09, 28.81, 59.49, 26.75, 62.22, 25.68, 63.57, 24.58, 64.92, 22.33, 67.55, 19.97, 70.15, 17.52, 72.67, 16.25, 73.93, 13.65, 76.38, 12.31, 77.58, 10.94, 78.78, 8.14, 81.12],
+    [52.56, 66.1, 52.48, 66.41, 52.47, 66.84, 52.53, 67.16, 52.65, 67.45, 54.36, 70.17, 55.77, 72.49, 57.13, 74.81, 58.43, 77.13, 59.68, 79.45, 60.69, 81.44, 61.66, 83.43, 62.84, 85.97, 63.1, 86.29, 63.52, 86.59, 63.91, 86.72, 64.22, 86.75, 94.39, 86.75, 94.7, 86.72, 94.9, 86.66, 95.28, 86.48, 95.59, 86.21, 95.78, 85.96, 95.87, 85.77, 95.98, 85.37, 95.99, 84.95, 95.89, 84.55, 95.69, 84.18, 92.11, 80.26, 89.61, 77.36, 87.19, 74.38, 84.85, 71.33, 82.58, 68.2, 80.4, 65, 78.28, 61.72, 76.25, 58.37, 74.3, 54.94, 73.05, 52.61, 71.24, 49.04, 70.08, 46.62, 68.95, 44.17, 67.87, 41.68, 66.31, 37.87, 64.84, 33.99, 63.2, 29.24, 63.05, 28.96, 62.78, 28.65, 62.53, 28.46, 62.15, 28.3, 61.84, 28.24, 61.53, 28.24, 61.22, 28.31, 60.93, 28.43, 60.67, 28.61, 60.39, 28.91, 60.23, 29.19, 60.13, 29.48, 60.09, 29.79, 60, 32.22, 59.82, 34.92, 59.67, 36.68, 59.4, 39.27, 59.18, 40.96, 58.82, 43.44, 58.4, 45.87, 57.93, 48.24, 57.42, 50.56, 56.87, 52.82, 56.27, 55.04, 55.64, 57.21, 54.97, 59.35, 54.27, 61.44, 53.54, 63.5],
+]
+
+private struct LogoSekli: Shape {
     func path(in rect: CGRect) -> Path {
-        let o = rect.width / 64
-        func n(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + (x - 18) * o, y: rect.minY + (y - 18) * o) }
+        let o = rect.width / 96
         var p = Path()
-        p.move(to: n(26, 19))
-        p.addLine(to: n(35.6, 19))
-        p.addCurve(to: n(50, 55.8), control1: n(42, 35), control2: n(46, 47.8))
-        p.addLine(to: n(59.6, 19))
-        p.addLine(to: n(74, 19))
-        p.addLine(to: n(56.4, 67))
-        p.addLine(to: n(43.6, 67))
-        p.closeSubpath()
+        for parca in isaretParcalari {
+            // x, y sırayla
+            let noktalar = stride(from: 0, to: parca.count - 1, by: 2).map { i in
+                CGPoint(x: rect.minX + (parca[i] - 2) * o, y: rect.minY + (parca[i + 1] - 11) * o)
+            }
+            p.addLines(noktalar)
+            p.closeSubpath()
+        }
         return p
     }
 }
 
-private struct LogoDaire: Shape {
-    func path(in rect: CGRect) -> Path {
-        let o = rect.width / 64
-        return Path(ellipseIn: CGRect(x: rect.minX + 2 * o, y: rect.minY + 4 * o, width: 60 * o, height: 60 * o))
-    }
-}
-
-// Zeminsiz işaret: daire beyaz, V boşluğundan arkası görünür
+// Zeminsiz işaret: lime
 private struct LogoIsaret: View {
     var boy: CGFloat
     var body: some View {
-        ZStack {
-            LogoDaire().fill(Color(red: 0.831, green: 1.0, blue: 0.227))
-            LogoV().fill(Color.black).blendMode(.destinationOut)
-        }
-        .compositingGroup()
-        .frame(width: boy, height: boy * 68 / 64)
+        LogoSekli()
+            .fill(Color(red: 0.831, green: 1.0, blue: 0.227))
+            .frame(width: boy, height: boy * 78 / 96)
     }
 }
 
-// Saat ana ekranındaki logo: Sahne siyahı (#0f0f11) kürenin içinde limon işaret (canlı logo 2026-11-25)
+// Saat ana ekranındaki logo: siyah (#0b0b0c) kürenin içinde lime Arvoyo işareti (2026-12-25)
 struct LogoKure: View {
     var body: some View {
         GeometryReader { g in
             let w = min(g.size.width, g.size.height)
             ZStack {
-                Circle().fill(Color(red: 0.059, green: 0.059, blue: 0.067))
+                Circle().fill(Color(red: 0.043, green: 0.043, blue: 0.047))
                 Circle().stroke(Color.white.opacity(0.14), lineWidth: 1.5)
                 LogoIsaret(boy: w * 0.56)
             }

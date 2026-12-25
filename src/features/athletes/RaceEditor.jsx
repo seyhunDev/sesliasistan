@@ -498,7 +498,7 @@ export function RaceEditor({ sec = "", uid = "", head = null, title = "", alert 
         `Belgeler: ${DOCS.filter(([k]) => docs.includes(k)).map(([, t]) => t).join(", ")}`,
         `Sporcular (${chosen.length}): ${chosen.map((a) => a.studentName).join(", ")}`,
         "",
-        "Velora ile hazırlandı.",
+        "Arvoyo ile hazırlandı.",
       ].join("\n");
       // Her belge ayrıca tek başına (listede ayrı açılır, paylaşılır)
       const fonts = await loadFonts();

@@ -34,7 +34,7 @@ export async function buildParentPdf({ plans, months, title = "", note = "", rea
   const sorted = [...months].sort();
   const period = periodTitle(sorted);
   pdf.setTitle(`Antrenman takvimi ${period}`);
-  pdf.setCreator("Velora");
+  pdf.setCreator("Arvoyo");
   const f = { r: await pdf.embedFont(fonts.sans, { subset: true }), b: await pdf.embedFont(fonts.sansB, { subset: true }) };
   const logo = fonts.logo ? await pdf.embedPng(fonts.logo).catch(() => null) : null;
   const trainings = hide.includes("Antrenman") ? [] : parentTrainings(plans, sorted);

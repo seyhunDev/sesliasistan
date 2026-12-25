@@ -64,7 +64,7 @@ final class Baglanti: NSObject, ObservableObject, WCSessionDelegate {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in
             guard let self, self.cevaplar[id] == nil, o["tur"] as? String == "sor" else { return }
-            self.cevaplar[id] = TelefonCevabi(metin: "Telefona ulaşılamadı. Velora'yı telefonda açıp yeniden dene.", hata: true)
+            self.cevaplar[id] = TelefonCevabi(metin: "Telefona ulaşılamadı. Arvoyo'yu telefonda açıp yeniden dene.", hata: true)
         }
         return id
     }

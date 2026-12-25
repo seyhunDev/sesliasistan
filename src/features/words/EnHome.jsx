@@ -73,7 +73,7 @@ export function EnHome({ deck, today, onPath, onResume, onAgain, onWords, onPrac
     if (c) preloadEn(c.fills.map((f) => fillText(c, f)));
   }, [lastId]);
   return (
-    <Shell title="VELORA ENGLISH">
+    <Shell title="ARVOYO ENGLISH">
       <div className="relative flex flex-1 flex-col gap-4 py-5 md:gap-6 md:py-8">
         <div>
           <h1 className="text-balance font-[family-name:var(--en-font)] text-[2rem] font-extrabold leading-[1.05] tracking-[-.01em] md:text-[2.75rem]">{tr("Bugün ne çalışalım?")}</h1>

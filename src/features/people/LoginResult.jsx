@@ -13,7 +13,7 @@ export function LoginResult({ name, forName = "", login, password, phone, list, 
   const site = typeof location !== "undefined" ? location.origin : "";
   const copy = (v) => navigator.clipboard?.writeText(v).then(() => toast("Kopyalandı"), () => toast("Kopyalanamadı"));
   const text = list
-    ? [tr("Velora giriş bilgileri"), site, tr("Şifre: {n}", { n: password }), ...list.filter((d) => d.login && !d.error).map((d) => `${d.name}: ${d.login}`)].join("\n")
+    ? [tr("Arvoyo giriş bilgileri"), site, tr("Şifre: {n}", { n: password }), ...list.filter((d) => d.login && !d.error).map((d) => `${d.name}: ${d.login}`)].join("\n")
     : loginMessage({ name, forName, login, password, site });
   const to = !list && waPhone(phone);
   const line = (label, value) => (

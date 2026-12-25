@@ -111,7 +111,7 @@ export async function biometry() {
 // Kilidi aç (Face ID, olmazsa telefon şifresi): true/false
 export async function unlock() {
   try {
-    return !!(await plugin()?.unlock?.({ reason: "Velora'yı aç" }))?.ok;
+    return !!(await plugin()?.unlock?.({ reason: "Arvoyo'yu aç" }))?.ok;
   } catch {
     return false;
   }

@@ -12,7 +12,7 @@ const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 export async function POST(request) {
   const au = await requireUser(request);
   if (!au.ok) return unauthorized(au);
-  if (String(au.email || "").toLowerCase() !== VELORA_ADMIN) return bad("Yalnız Velora ana hesabı.", 403);
+  if (String(au.email || "").toLowerCase() !== VELORA_ADMIN) return bad("Yalnız Arvoyo ana hesabı.", 403);
   const { adminReady, adminDb } = await import("@/lib/server/admin");
   if (!adminReady()) return bad("Sunucu yönetici hesabı yok.", 503);
   const db = adminDb();

@@ -965,7 +965,7 @@ export async function buildRaceDocs(r, athletes, fonts, only = DOCS.map(([k]) =>
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   pdf.setTitle(`${r.name} evrakı`);
-  pdf.setCreator("Velora");
+  pdf.setCreator("Arvoyo");
   const f = {};
   for (const [k, bytes] of Object.entries(fonts)) {
     if (k === "logo") {

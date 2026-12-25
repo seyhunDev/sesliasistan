@@ -47,7 +47,7 @@ final class SaatKoprusu: NSObject, WCSessionDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + sure) { [weak self] in
                 guard let self, let c = self.yerel.removeValue(forKey: id) else { return }
                 self.bekleyen.removeAll { $0 == json }
-                c.resume(returning: #"{"metin":"Velora telefonda kapalı görünüyor. Bir kez açıp yeniden sor.","hata":true}"#)
+                c.resume(returning: #"{"metin":"Arvoyo telefonda kapalı görünüyor. Bir kez açıp yeniden sor.","hata":true}"#)
             }
         }
     }
@@ -70,7 +70,7 @@ final class SaatKoprusu: NSObject, WCSessionDelegate {
             guard let self, self.acik.contains(id) else { return }
             self.bekleyen.removeAll { $0 == json }
             self.acik.remove(id)
-            self.gonder(["cevap": id, "json": #"{"metin":"Telefondan cevap gelmedi. Velora'yı telefonda açıp yeniden dene.","hata":true}"#])
+            self.gonder(["cevap": id, "json": #"{"metin":"Telefondan cevap gelmedi. Arvoyo'yu telefonda açıp yeniden dene.","hata":true}"#])
         }
     }
 

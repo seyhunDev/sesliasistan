@@ -967,8 +967,8 @@ function geoHelp() {
   const ua = navigator.userAgent || "";
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const app = !!window.Capacitor?.isNativePlatform?.();
-  if (app && ios) return tr("iPhone Ayarlar › Velora › Konum › Uygulamayı Kullanırken");
-  if (app) return tr("Telefon Ayarlar › Uygulamalar › Velora › İzinler › Konum › İzin ver");
+  if (app && ios) return tr("iPhone Ayarlar › Arvoyo › Konum › Uygulamayı Kullanırken");
+  if (app) return tr("Telefon Ayarlar › Uygulamalar › Arvoyo › İzinler › Konum › İzin ver");
   if (ios) return tr("iPhone Ayarlar › Gizlilik › Konum Servisleri açık olsun; Safari'de adres çubuğundaki aA › Web Sitesi Ayarları › Konum › İzin Ver");
   return tr("Adres çubuğunun solundaki simge › İzinler › Konum › İzin ver, sonra sayfayı yenile");
 }

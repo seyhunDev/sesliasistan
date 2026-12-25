@@ -22,7 +22,7 @@ export async function buildGunKaydiPdf(g, fonts) {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   pdf.setTitle(`Gün kaydı · ${g.title}`);
-  pdf.setCreator("Velora");
+  pdf.setCreator("Arvoyo");
   const f = { r: await pdf.embedFont(fonts.sans, { subset: true }), b: await pdf.embedFont(fonts.sansB, { subset: true }) };
   const logo = fonts.logo ? await pdf.embedPng(fonts.logo).catch(() => null) : null;
 
@@ -198,7 +198,7 @@ export async function buildGunKaydiPdf(g, fonts) {
   all.forEach((p, i) => {
     page = p;
     hr(H - 30, 0.4);
-    text("Velora · Antrenman gün kaydı", L, H - 18, f.r, 7.5, { color: MUT });
+    text("Arvoyo · Antrenman gün kaydı", L, H - 18, f.r, 7.5, { color: MUT });
     text(`Sayfa ${i + 1} / ${all.length}`, R, H - 18, f.r, 7.5, { align: "right", color: MUT });
   });
   const bytes = await pdf.save();

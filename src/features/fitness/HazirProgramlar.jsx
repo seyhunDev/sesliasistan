@@ -99,7 +99,7 @@ export function HazirProgramlar({ open, onClose, onPick, orgId, mine = [] }) {
   const yayinda = new Set(ortak.published.map((t) => t.id));
   return (
     <Sheet open={open} onClose={onClose} title="Hazır programlar" big>
-      <p className="mb-3 text-[0.875rem] text-mut">{tr("Velora'nın hazırladığı programlar. Seç, saatini ayarla, programına eklensin.")}</p>
+      <p className="mb-3 text-[0.875rem] text-mut">{tr("Arvoyo'nun hazırladığı programlar. Seç, saatini ayarla, programına eklensin.")}</p>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {ortak.hazir.map((t) => (
           <Kart key={t.id} t={t} lib={ortak.lib} onPick={onPick} onDrop={ortak.velora && !TEMPLATES.some((x) => x.id === t.id) ? kaldir : null} />
