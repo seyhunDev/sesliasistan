@@ -1,8 +1,8 @@
-Commit: 730c803 · Yarış detayı sade: tek sayfa, kâğıt başlık, Ekle / çıkar (#1822)
-Zaman: 2026-12-08-0142 (İstanbul)
-Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/47932514595
+Commit: 7263066 · Giriş/kayıt: başlık ile yazı kutusu arasına boşluk (kg-h1 katmanda) (#1974)
+Zaman: 2026-12-25-1619 (İstanbul)
+Çalıştırma: https://github.com/seyhunDev/sesliasistan/actions/runs/51788044848
 
-TAM TEST · 08.12.2026 01:18:32
+TAM TEST · 25.12.2026 15:53:17
 Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 
 1/4 Birim testleri çalışıyor…
@@ -13,7 +13,7 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
     Sesli asistan ekranı (sahte Firebase, yapay zekasız)…
     Asistan: sekme çubuğu, açılış, dinleme, kapanış…
     Çevrimdışı çalışma (internet kesilip açılır)…
-    Çevrimdışı: 28/30 geçti
+    Çevrimdışı: 32/34 geçti
     Yarış sayfası (sporcu seçili, yarış günü)…
     Yarış günü (sporcu seçili)…
     Yarıştan önce (sporcu seçili)…
@@ -21,26 +21,28 @@ Sesli asistan ve uygulama, baştan sona. Gerçek veriye dokunulmaz.
 4/4 Gerçek yapay zeka (küçük örnek, ~16 istek)…
 
 ======================================================================
-SONUÇ: 1282/1315 geçti · 33 kalan · 1427 sn
+SONUÇ: 1284/1319 geçti · 35 kalan · 1593 sn
 ======================================================================
 
 1. BİRİM TESTLERİ: 0/1
   ✗ Birim testleri: 0/1
-      ✗ “4684 test”
+      ✗ “4716 test”
           beklenen: hepsi geçer
-          olan:     4648/4684 geçti
+          olan:     4675/4716 geçti
       ✗ “istem” → - Senin işlerin: Plan / takvime ekleme ("yarın 10'da antrenman ekle"); Tekrarlayan plan ("her salı 16:00 antrenman"); Görev ekleme (birine atama) ("Ali'ye motoru kontrol etmesini hatırlat"); Not alma (yalnız istenince) ("not al: malzeme odası dolu"); Görevi tamamlama ("motor yağı görevini tamamla"); Görevi yeniden açma ("motor yağı görevini yeniden aç"); Notu yapıldı yapma (Arşiv'e gider, silinmez) ya da geri alma ("malzeme odası notu yapıldı"); Planı bitirme (Arşiv'e) ("antrenman planını bitir"); Değiştirme / erteleme ("antrenmanı 11'e al"); Silme ("yarınki toplantıyı sil"); Plan iptali ve haber verme ("yarınki antrenmanı iptal et"); Tek cümlede sıralı işler ("Gökhan'a yarın bakım var diye yaz, takvime ekle ve not al"); Uygulama içi mesaj (kişi ya da grup) ("Ali'ye yaz, yarın 9'da iskelede olsun"); Gruba mesaj (Ekip, Sporcular, kurulan gruplar) ("sporculara söyle antrenman iptal"); WhatsApp mesajı ("Ali'ye WhatsApp'tan yaz, yarın gelsin"); Plan, görev, not, fiş soruları ve özet ("bu hafta neler var"); Hava ve rüzgâr ("yarın rüzgâr kaç knot")
       ✗ “bugünün antrenmanı Yönet'te” → false (beklenen: bugünkü plan Bilgi Yönet (kanal adı, ant), başka gün günlük listesi; Yönet'te Antrenman penceresi, eski sayfa Yönet'e gider (Seyhun 2026-11-17, 2026-11-23))
       ✗ “işlemler: ana hesap” → false (beklenen: 6 grup + en sonda Gizli (Toplantı, Doğum günü, Gemiler, Kameralar, Instagram; Seyhun 2026-11-25), tek Yarışlar, Rüzgâr yerine Hava, Antrenman adı Yönet, tek tip)
       ✗ “yarışta açıldı › geri › geri” → {"races":true,"roll":true,"live":false} (beklenen: Yarışlar, sonra ana sayfa (Sporcular değil); Yoklama da ana sayfaya; Yayın yarışın üstüne açılır)
       ✗ “hazır programın anlatımı” → false (beklenen: her hareketin nasıl yapılır anlatımı var; fotoğrafsızlar çizilir (prova hariç))
       ✗ “Yarışlar geri dönüş” → false (beklenen: liste racesNow ile başlar, yarış 1 dk içindeki listeden açılır)
+      ✗ “sunucu yok” → false (beklenen: hata döner, takılmaz)
       ✗ “tek kutu” → false (beklenen: solda kutu, sağda bas-konuş küresi)
       ✗ “ana sayfada kalır” → false (beklenen: Seyhun 2026-11-25: Kulüp ana sayfada Sahne kokpiti (SahneHome Kokpit; eski HomeSummary listesi silindi), Yemek · Market · Giyim yok)
       ✗ “ortak hava tablosu” → false (beklenen: hava sayfası DayStrip + HourTable, yarış havası HourTable, ikisinde de eski grafik yok; ölçülen geçmiş sütun, plan çizgisi, günlük yağış; harita her yerde Harita düğmesi)
       ✗ “önceki 5 gün” → false (beklenen: Seyhun 2026-11-03: hava sayfasında 'Önceki 5 gün' düğmesi (kapalı başlar) geçmiş 5 günü şeritte açar, saatlik tabloda ölçülen sütunlar; yarış havasında yarıştan 5 gün önce)
       ✗ “rüzgâr yönü derece” → false (beklenen: tüm hava gösterimlerinde yön adı yanında derece (ana sayfa, hava sayfası, yarış havası, rüzgâr haritası, bölge haritası, multimedya Hava, asistan metni))
       ✗ “yarış satırı akşam kalkar” → false (beklenen: Seyhun 2026-10-31: günün yarışları bitince (18:00 ya da son yarıştan 90 dk) ana sayfa satırı kalkar, bu yarışın sayacı çalışıyorsa kalır)
+      ✗ “yarış kısayolu” → false (beklenen: hep görünür (2026-11-25 Ayarlar satırı kalktı); süren yarışta Kulüp'te canlı satır, sıradaki yarış tekrar yazılmaz)
       ✗ “yarışın tek ⋯ menüsü” → false (beklenen: Seyhun 2026-10-30: yarış ve multimedya sayfasında aynı liste (lib/raceMenu.js), Denemeleri sıfırla ve Gün ekle yalnız ⋯ içinde, yarıştan önce yarışın alt çubuğu yok)
       ✗ “yarış günü Saha · Start · Sonuç” → false (beklenen: Seyhun 2026-10-30: yarış günlerinde alt çubukta Yarış yok, yarış sayfası multimedyaya geçer (⋯ bölümü hariç), sayfa evreye göre açılır, Sonuç'ta Özeti paylaş ve Yarın / Dönüş, bizimkilerde dünden fark)
       ✗ “Giyim bir yere gitmez” → HATA: shop is not defined (beklenen: Giyim kartı off, bağlantı yok)
@@ -48,7 +50,9 @@ SONUÇ: 1282/1315 geçti · 33 kalan · 1427 sn
       ✗ “sağ uçta büyük” → false (beklenen: dört sekme solda, küre sağda 4.75rem)
       ✗ “kısa dokunuş sınırı” → false (beklenen: SHORT_MS 200 (tek kelimelik cevap atılmasın, 2026-11-04), AWAY_PX 90)
       ✗ “küre kesilmez” → false (beklenen: sekme çubuğunun üst payı küre taşmasından büyük)
+      ✗ “yükleme animasyonu” → false (beklenen: halka çizilir, daire oturur; ses dalgası indirme ilerledikçe dolar (loadProgress), yüzde, sonunda Hazır)
       ✗ “Resimler listesi” → false (beklenen: ⋯ içinde yalnız ana hesapta Resimler)
+      ✗ “eksik çeviri” → ["bugün: geçen saatler ölçülen"] (beklenen: kodda t("…") / T("…") ile çağrılan her yazının İngilizcesi var)
       ✗ “yayın sıralaması: ilk 5 sabit, kızlar ayrı” → [true,false,true,true] (beklenen: Seyhun 2026-11-04: sol alt grup listesinde ilk 5 sabit, altı sayfa sayfa akar; ortadaki genel sıralama yalnız ilk 10 (Seyhun 2026-11-04 'genel sıralamada ilk 10'); kızlar kendi içinde ayrı sayfa (catsOf/onlyCat, yarış sayfasıyla aynı), listede K işareti; hepsi Junior ise yazılmaz; tablo Canlı rozetinin altında başlar; /api/canli sonuç satırında cinsiyet/kategori)
       ✗ “telefon izleyici şeridi: grubun kamerası, Sıralama, Sonuçlar, Rüzgâr, Parkur; süre boşsa Start bekleniyor” → [true,true,true,true,false] (beklenen: Seyhun 2026-11-05: /canli telefonda izleyici kendisi seçer (gruba bağlı kamera/drone, Sıralama, Sonuçlar, Rüzgâr, Parkur), seçmezse yayın odasının gösterdiği; sayaç yokken boş süre yerine 'Start bekleniyor'; telefonda sıralama tek sütun)
       ✗ “yayından çıkar anında keser: evrenin görüntüsü ve kayıt sırası geri gelmez” → [true,true,false,false,true,true] (beklenen: Seyhun 2026-11-06: Yayından çıkar / Ekrandan kaldır deyince o evrenin atanmış görüntüsü (evreScreen) ve günün kayıtları sırayla (autoOn) devam etmesin; yeni görüntü verilince off kalkar)
@@ -61,10 +65,11 @@ SONUÇ: 1282/1315 geçti · 33 kalan · 1427 sn
       ✗ “yarışta süre rüzgârın üstünde küçük bant” → false,false,false (beklenen: Seyhun 2026-11-03 16:45: yarış başlayınca 'Starttan beri' süresi üst ortadan kalkar, rüzgâr kartının hemen üstünde küçük bant (grup rengi, yarış adı, grup · sınıf); üst orta videoya kalır; yarış adı altta tekrar yazılmaz)
       ✗ “örnek yarış gerçek start videosuyla, parkur ekseni” → [true,true,true,true,true,true,false] (beklenen: Seyhun 2026-11-02: örnekte gerçek video (DEMO_VIDEO); start dizisi video 0:00'dan açılırken sayaç 1:04, start'tan 40 sn sonra video kalkar, dönüşler ve genel sıralama; turuncu bayrak adımı; YouTube bağlantısındaki t= başlama saniyesi gömmeye geçer; parkur ekseni sahnede kesik çizgi + açı, sol bilgide 'Eksen 300° KB' ve rüzgârın eksenden farkı)
       ✗ “bekleme örnek H, tehir: bayrak + sebep, inişe geri sayım” → [false,true,false,true] (beklenen: Seyhun 2026-11-03: videosuz bekleme solda geri sayım + program + rüzgâr, sağ üstte parkur, vitrin dönmez; tehirde iki ekranda AP bayrağı ve sebep, iniş / uyarı işareti saati yok, süre belliyse 'Tehir inişine' geri sayım; Yayın'da inince 1 dk sonra geri sayım seçilebilir)
-      ✗ “eksik yanıt çökertmez” → [true,false] (beklenen: Seyhun 2026-11-02 'reading status': CDN önbelleği soruyla ayrılır (Netlify-Vary), race'siz yanıt veri sayılmaz, plan hep dolu)
+      ✗ “eksik yanıt çökertmez” → [false,false] (beklenen: Seyhun 2026-11-02 'reading status': CDN önbelleği soruyla ayrılır (Netlify-Vary), race'siz yanıt veri sayılmaz, plan hep dolu)
       ✗ “süre yoksa süre alanı gösterilmez” → false,false,false,false (beklenen: Seyhun 2026-11-03 17:19: geri / ileri sayım yokken (—:—, —, geri sayım bitti) start kartında ve yarış bandında boş süre alanı yok; başka bilgi de yoksa kart yok)
       ✗ “takip ve bağlama” → [false,true,true] (beklenen: Seyhun 2026-11-07: Takip'te günün grupları ve program, eski ek talimat soluk; yarış sayfasından Siteden bağla, Siteden'de alınmışı birleştir)
       ✗ “detayda kızlar, genel sonuç, yalnız Yönet” → [true,true,false,true,false] (beklenen: Seyhun 2026-12-04: yarış günü sonuçlarında KIZLAR ve Genel sonuçlar satırı, bitmiş yarışta 'Kızlarda'; üstte Canlı/Ekran yok, Yönet o yarışı açar (?yaris=))
+      ✗ “kulüp yarışları ve herkese açık” → [true,"s1",false,true,true] (beklenen: Seyhun 2026-12-07: yeni yarış gizli, eski açık; listede başkasının açık yarışı (kendi, gizli, bağlı ve aynısı yok); kulüpte TFF yok, takvim satırı yok)
 
 2. ANLAMA: temiz cümleler: 120/121
   ✗ Temiz cümle: Plan / takvim: 7/8
@@ -200,10 +205,10 @@ SONUÇ: 1282/1315 geçti · 33 kalan · 1427 sn
   ✗ Enerji (boşta): 0/2
       ✗ “ana sayfa”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: I:atalkW · değişen: g×14496
+          olan:     stil 74.8/sn · yerleşim 74.8/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×26289, polyline×3900, text×1575, path×75
       ✗ “asistan açık, boşta”
           beklenen: saniyede en çok 3 stil ve yerleşim hesabı
-          olan:     stil 60.4/sn · yerleşim 60.4/sn · süren: I:atalkW · değişen: g×14496
+          olan:     stil 76.8/sn · yerleşim 76.8/sn · süren: I:dzB, SPAN:sp-dn, I:atalkW · değişen: g×25902, polyline×3848, text×1554, path×74
   ✗ Bas konuş: tam ekran açılış: 0/4
       ✗ “düğmeye dokun”
           beklenen: tam ekran bulanık koyu zemin açılır (afull-in, data-theme=dark), alttan pencere yok
@@ -240,7 +245,7 @@ Call log:
  |     at scenarios (/home/runner/work/sesliasistan/sesliasistan/scripts/asistan-ekran-test/adimlar.mjs:166:38) |     at async Module.run (/home/runner/work/sesliasistan/sesliasistan/scripts/asistan-ekran-test/senaryolar.mjs:309:5) |     at async file:///home/runner/work/sesliasistan/sesliasistan/scripts/tam-test/calistir.mjs:110:21
   ✓ Güvenlik: 1/1
 
-3. ÇEVRİMDIŞI: internetsiz kayıt, bağlantı gelince gönderim, üstteki şerit (sahte Firebase): 28/30
+3. ÇEVRİMDIŞI: internetsiz kayıt, bağlantı gelince gönderim, üstteki şerit (sahte Firebase): 32/34
   ✓ Anında açılış: 7/7
   ✓ İnternet varken: 2/2
   ✓ Yavaş bağlantı: 3/3
@@ -257,15 +262,19 @@ Call log:
           beklenen: Limon sunucuda
           olan:     hayır
   ✓ Arkada güncellenince: 2/2
+  ✓ Göz önünde güncellenince: 4/4
 
-3. YARIŞ SAYFASI: sporcu seçili yarış, yarış günü, sekmeler, Multimedya (sahte Firebase): 8/19
-  ✗ Yarış sayfası: 7/14
+3. YARIŞ SAYFASI: sporcu seçili yarış, yarış günü, sekmeler, Multimedya (sahte Firebase): 6/19
+  ✗ Yarış sayfası: 6/14
       ✗ “yarış günü, sporcu seçili”
           beklenen: çökmeden açılır, "Canlı ekran" görünür
           olan:     "Canlı ekran" görünmedi
+      ✗ “yarıştan önce, sporcu seçili”
+          beklenen: çökmeden açılır, "gün kaldı" görünür
+          olan:     "gün kaldı" görünmedi
       ✗ “havada gün düğmeleri”
           beklenen: çökmeden açılır, "gün kaldı" görünür
-          olan:     gün satırı yok
+          olan:     "gün kaldı" görünmedi
       ✗ “bütün sekmeler”
           beklenen: her sekme çökmeden açılır
           olan:     0 sekme açıldı
@@ -281,10 +290,26 @@ Call log:
       ✗ “Sonuç”
           beklenen: açılır
           olan:     hata: locator.click: Timeout 30000ms exceeded.
-      … 1 kalan daha (hepsi sonuç dosyasında)
-  ✗ Asılı bağlantı: 1/2
+      … 2 kalan daha (hepsi sonuç dosyasında)
+  ✗ Asılı bağlantı: 0/2
       ✗ “asılı bağlantıda multimedya”
           beklenen: "Start sayacı" 5 sn içinde görünür (yükleniyor'da kalmaz)
+          olan:     görünmedi: Oluştur
+KAYIT
+Plan
+Tarih ve saat
+Görev
+Yapılacak iş
+Not
+Kısa not
+Doğum günü
+Hatırlat
+KULÜP
+Yoklama
+Bugün kim geldi
+Yarış
+      ✗ “asılı bağlantıda yarıştan önceki sayfa”
+          beklenen: "gün kaldı" 5 sn içinde görünür (yükleniyor'da kalmaz)
           olan:     görünmedi: Oluştur
 KAYIT
 Plan
