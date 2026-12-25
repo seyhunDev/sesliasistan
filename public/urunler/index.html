@@ -261,7 +261,7 @@ footer img{height:18px}
     <div class="head">
       <p class="eyebrow">Konsol</p>
       <h2>Her şeyin bir yeri var.</h2>
-      <p class="sub">Telsiz, bardak ve rüzgar ölçer direği tek gövdede. Dalgada devrilmez, ıslakta kaymaz.</p>
+      <p class="sub">Telsiz, bardak, telefon ve rüzgar ölçer tek gövdede. Dalgada devrilmez, ıslakta kaymaz.</p>
       <p class="price" data-price="konsol"></p>
       <div class="ctas"><a class="btn dark" href="#satin-al" data-add="konsol">Satın al</a><button class="btn ghost" type="button" data-3d="konsol">3D incele</button></div>
     </div>
@@ -334,13 +334,13 @@ footer img{height:18px}
     <div class="feats">
       <div class="feat"><b>Hız ve yön</b><span>Kepçe ve yelkovan, ikisi bir arada.</span></div>
       <div class="feat"><b>Canlı</b><span>Uygulamada saniye saniye, kayıt geçmişiyle.</span></div>
-      <div class="feat"><b>Powerbank ile</b><span>Teknedeki USB'den çalışır, pil derdi yok.</span></div>
+      <div class="feat"><b>Pilli</b><span>Kendi pili var, kablo gerekmez.</span></div>
     </div>
     <div class="how">
       <h3>Nasıl kullanılır</h3>
       <ol>
         <li><div><b>Direğe tak</b><span>Konsolun direğine ya da tekneye, tek cıvatayla.</span></div></li>
-        <li><div><b>Güce bağla</b><span>Kabloyu powerbank'a tak, ölçer kendiliğinden açılır.</span></div></li>
+        <li><div><b>Aç</b><span>Pili şarjlıysa açınca uygulamaya bağlanır.</span></div></li>
         <li><div><b>Burnu göster</b><span>Yelkovanı teknenin burnuna çevir, uygulamada Burun burası'na bas.</span></div></li>
       </ol>
     </div>
@@ -412,7 +412,7 @@ import { viewer, inspect } from '/urunler/model.js';
   // Ürünler ve fiyatlar /api/urun-siparis'ten gelir (Admin › Ürün siparişleri'nde girilir). Fiyatı olmayan "Fiyat yakında".
   // Sunucuya ulaşılamazsa (örnek sayfa) örnek fiyatlarla gösterilir ve sipariş gönderilmez.
   const P = [
-    { id: 'konsol', name: 'Konsol', about: 'Telsiz, bardak ve ölçer direği', img: 'konsol.png', ornek: 2490 },
+    { id: 'konsol', name: 'Konsol', about: 'Telsiz, bardak, telefon ve ölçer', img: 'konsol.png', ornek: 2490 },
     { id: 'tutucu', name: 'Telefon tutucu', about: 'MagSafe şarjlı, kilitli', img: 'tutucu.png', ornek: 1690 },
     { id: 'ruzgar', name: 'Rüzgar ölçer', about: 'Hız ve yön, uygulamaya canlı', img: 'ruzgar.png', ornek: 3490 },
     { id: 'set', name: 'Kokpit Seti', about: 'Üçü bir arada', img: 'set.png', ornek: 6990 }
@@ -545,12 +545,12 @@ import { viewer, inspect } from '/urunler/model.js';
     if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
   }), { rootMargin: '200px' });
   document.querySelectorAll('video[data-src]').forEach(v => vio.observe(v));
-  const M3 = { konsol: ['t005.json', 'Konsol', -0.75], tutucu: ['t002.json', 'Telefon tutucu', 0], ruzgar: ['t006.json', 'Rüzgar ölçer', -0.6], set: ['t009.json', 'Kokpit Seti', 0] };
+  const M3 = { konsol: ['konsol.json', 'Konsol', 0], tutucu: ['t002.json', 'Telefon tutucu', 0], ruzgar: ['t010.json', 'Rüzgar ölçer', -0.6], set: ['konsol.json', 'Kokpit Seti', 0] };
   document.querySelectorAll('[data-3d]').forEach(b => b.addEventListener('click', () => { const [f, title, start] = M3[b.dataset['3d']]; inspect(f, { title, start }); }));
-  viewer(document.getElementById('m-hero'), 't009.json', { dark: true, top: true, start: 0, spin: 2, tilt: 0.12, fit: 0.85, wide: 1.1 });
-  viewer(document.getElementById('m-konsol'), 't005.json', { start: -0.75, spin: 0.9, tilt: 0.3 });
+  viewer(document.getElementById('m-hero'), 'konsol.json', { dark: true, top: true, start: 0, spin: 2, tilt: 0.12, fit: 0.95 });
+  viewer(document.getElementById('m-konsol'), 'konsol.json', { start: -0.5, spin: 0.9, tilt: 0.2, fit: 0.95 });
   viewer(document.getElementById('m-tutucu'), 't002.json', { dark: true, start: -0.45, spin: 0.8, tilt: 0.18, fit: 1.0 });
-  viewer(document.getElementById('m-ruzgar'), 't006.json', { start: -0.6, spin: 1.2, tilt: 0.12, fit: 1.05 });
+  viewer(document.getElementById('m-ruzgar'), 't010.json', { start: -0.6, spin: 1.2, tilt: 0.12, fit: 1.0 });
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
