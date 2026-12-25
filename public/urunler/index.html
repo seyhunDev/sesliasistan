@@ -116,7 +116,8 @@ figure.on .ph{opacity:0;pointer-events:none}
 .app.sail .sub{color:#a1a1a6}
 .app.sail li::before{background:var(--lime)}
 .app.sail .phone{box-shadow:0 30px 60px rgba(0,0,0,.6),inset 0 0 0 2px #3a3a3d}
-@media(min-width:821px){.app.sail .grid>div:first-child{order:2}.app.sail .phone{width:min(190px,13.5vw)}}
+@media(max-width:820px){.app.sail .phone{width:min(170px,40vw)}}
+@media(min-width:821px){.app.sail .grid>div:first-child{order:2}.app.sail .phone{width:min(220px,17vw)}}
 
 @media(max-width:820px){.app .grid{grid-template-columns:minmax(0,1fr);gap:20px}.app ul{display:none}.app .sub{margin-top:10px}.app .ctas{margin-top:14px}.phones{gap:12px}.phone{width:min(150px,26vw);border-radius:26px;padding:6px}.phone img,.phone video{border-radius:21px}.phone:nth-child(2){transform:translateY(20px)}}
 
@@ -237,11 +238,10 @@ footer img{height:18px}
     <div>
       <p class="eyebrow">Arvoyo Sailing</p>
       <h2>Denize çıkmadan antrenman.</h2>
-      <p class="sub">Yelken simülatörü. Hazır taktikleri izle, tekneni sür, kendi taktiğini çiz.</p>
+      <p class="sub">Hazır senaryoları izle, kendi taktiğini kur.</p>
       <ul>
-        <li>Start, tramola ve şamandıra dönüşleri adım adım</li>
-        <li>Tekneyi sür, 3D arkadan izle</li>
-        <li>Kendi taktiğini çiz, sporcularınla paylaş</li>
+        <li>Start, kural ve taktik senaryoları adım adım</li>
+        <li>Tekneleri yerleştir, rüzgarı ayarla, oynat</li>
         <li>Arvoyo hesabınla tek dokunuşla açılır</li>
       </ul>
       <div class="ctas">
@@ -249,9 +249,8 @@ footer img{height:18px}
       </div>
     </div>
     <div class="phones">
-      <div class="phone"><video data-src="/urunler/sailing-taktik.mp4" muted loop playsinline preload="none" aria-label="Arvoyo Sailing: hazır taktik"></video></div>
-      <div class="phone"><video data-src="/urunler/sailing-sur.mp4" muted loop playsinline preload="none" aria-label="Arvoyo Sailing: tekneni sür"></video></div>
-      <div class="phone"><video data-src="/urunler/sailing-cizim.mp4" muted loop playsinline preload="none" aria-label="Arvoyo Sailing: taktik çiz"></video></div>
+      <div class="phone"><video data-src="/urunler/sailing-senaryo.mp4" muted loop playsinline preload="none" aria-label="Arvoyo Sailing: senaryo izle"></video></div>
+      <div class="phone"><video data-src="/urunler/sailing-taktik.mp4" muted loop playsinline preload="none" aria-label="Arvoyo Sailing: taktik oluştur"></video></div>
     </div>
   </div>
 </section>
