@@ -15,11 +15,15 @@ html:has(.kg-auth), body:has(.kg-auth) { background: #f4f3ef !important; }
 .kg-auth .btn-text { color: var(--acc); }
 
 /* Başlıklar ince ve büyük; logonun altındaki ad da ince */
-.kg-word { font-size: 1.625rem; font-weight: 300; letter-spacing: -.02em; line-height: 1; color: var(--fg); }
-.kg-h1 { margin: 0; font-size: 1.75rem; font-weight: 300; letter-spacing: -.02em; line-height: 1.15; color: var(--fg); }
-.kg-sub { margin: .5rem 0 0; font-size: .9375rem; line-height: 1.5; color: #6d6a62; }
-.kg-alt { color: var(--mut); font-size: .875rem; text-align: center; }
-.kg-alt a { color: var(--acc); font-weight: 500; }
+/* Katmanda (components): sayfadaki Tailwind boşluk/boyut sınıfları (mb-4, mt-6, text-[2.25rem]) üstüne yazabilsin.
+   Katmansızken "margin: 0" mb-4'ü eziyordu: Giriş yap başlığı yazı kutusuna yapışıktı (Seyhun 2026-12-25). */
+@layer components {
+  .kg-word { font-size: 1.625rem; font-weight: 300; letter-spacing: -.02em; line-height: 1; color: var(--fg); }
+  .kg-h1 { margin: 0; font-size: 1.75rem; font-weight: 300; letter-spacing: -.02em; line-height: 1.15; color: var(--fg); }
+  .kg-sub { margin: .5rem 0 0; font-size: .9375rem; line-height: 1.5; color: #6d6a62; }
+  .kg-alt { color: var(--mut); font-size: .875rem; text-align: center; }
+  .kg-alt a { color: var(--acc); font-weight: 500; }
+}
 
 /* Yazı kutuları: açık kâğıt, ince çizgi, odakta yeşil */
 .kg-auth .auth-in { height: 3.125rem; border-radius: .75rem; font-size: 1rem; font-weight: 400; color: var(--fg); background: var(--card); border: 1px solid var(--line); }
