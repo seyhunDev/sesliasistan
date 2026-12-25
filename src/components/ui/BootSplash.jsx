@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { bootShown, kickBoot, onBoot } from "@/lib/boot";
-import { MARK_DISC, MARK_V } from "@/components/ui/AppLogo";
+import { MARK, MARK_BOX } from "@/components/ui/AppLogo";
+
+// İşaretin iki parçası (sol ve sağ yelken): açılışta sırayla yükselir
+const [SAIL_L, SAIL_R] = MARK.split(" M").map((d, i) => (i ? `M${d}` : d));
 
 const OUT = 560; // çekilme animasyonu (globals.css › .boot[data-phase=out])
 const FLY = 720; // giriş ekranında logonun yerine uçuşu (globals.css › .boot[data-fly])
@@ -20,8 +23,7 @@ function flyTo() {
   if (!a.width || !b.width) return false;
   const dx = b.left + b.width / 2 - (a.left + a.width / 2);
   const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-  // çizim alanı logonun etrafında halka için boşluklu (96 birim; logo 64 birim): ölçek logonun kendi genişliğine göre
-  logo.style.setProperty("--fly", `translate(${dx}px, ${dy}px) scale(${b.width / (a.width * (64 / 96))})`);
+  logo.style.setProperty("--fly", `translate(${dx}px, ${dy}px) scale(${b.width / a.width})`);
   document.documentElement.dataset.bootFly = "";
   return true;
 }
@@ -32,8 +34,8 @@ function setRoot(v) {
 }
 
 // Uygulamanın tek açılış ekranı: sunucu çiziminde de var (ilk karede boş ekran yok), yükleme aşamaları boyunca
-// aynı kalır. Koyu lacivert zemin, ortada Velora logosu (2026-11-03): beyaz daire büyüyerek gelir, V yukarıdan inip
-// daireyi oyar; yükleme sürerken daire hafifçe nefes alır. Bitince büyür, ekran solarken sayfa altından belirir; asistan kubbesi o an yükselir.
+// aynı kalır. Kâğıt zemin, ortada Arvoyo işareti (2026-12-25): iki yelken sırayla aşağıdan yükselir; yükleme sürerken
+// işaret hafifçe nefes alır. Bitince büyür, ekran solarken sayfa altından belirir; asistan kubbesi o an yükselir.
 export function BootSplash() {
   const [phase, setPhase] = useState("on"); // on | out | off
   const [fly, setFly] = useState(false);
@@ -85,22 +87,14 @@ export function BootSplash() {
     <div className="boot" data-phase={phase} data-fly={fly || undefined} role="status" aria-label="Yükleniyor" aria-hidden={phase === "out" || undefined}>
       <div className="boot-bg" />
       <div className="boot-mark">
-        {/* Velora logosu (public/brand/velora-glyph.svg ile aynı çizim): daire gelir, V inip daireyi oyar */}
-        <svg className="boot-logo" viewBox="2 2 96 100" aria-hidden="true">
-          <defs>
-            <mask id="boot-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="104">
-              <rect width="100" height="104" fill="#fff" />
-              <path className="boot-v" d={MARK_V} fill="#000" />
-            </mask>
-          </defs>
-          {/* Canlı logo (2026-11-25): V oyuğundan limon görünür */}
-          <circle className="boot-disc boot-under" {...MARK_DISC} fill="#d4ff3a" />
-          <g mask="url(#boot-cut)">
-            <circle className="boot-disc-glow" {...MARK_DISC} fill="#3d7bff" />
-            <circle className="boot-disc" {...MARK_DISC} fill="#fff" />
+        {/* Arvoyo işareti (public/brand/velora-glyph.svg ile aynı çizim): sol ve sağ yelken sırayla yükselir */}
+        <svg className="boot-logo" viewBox={MARK_BOX} aria-hidden="true">
+          <g className="boot-disc">
+            <path className="boot-sail" d={SAIL_L} />
+            <path className="boot-sail boot-sail2" d={SAIL_R} />
           </g>
         </svg>
-        <p className="boot-word">Velora</p>
+        <p className="boot-word">Arvoyo</p>
         <p className="boot-sub">Hazırlanıyor</p>
       </div>
     </div>

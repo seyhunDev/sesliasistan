@@ -57,7 +57,7 @@ export default function Sanal() {
         <iframe
           ref={frame}
           src={src}
-          title="Velora Sanal"
+          title="Arvoyo Sanal"
           allow="fullscreen"
           onLoad={() => setReady(true)}
           className={`absolute inset-0 size-full border-0 transition-opacity duration-200 ${ready ? "opacity-100" : "opacity-0"}`}

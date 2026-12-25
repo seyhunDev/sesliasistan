@@ -88,7 +88,7 @@ export default function AppLayout({ children }) {
     return (
       <div className="mx-auto grid min-h-dvh max-w-[26.25rem] content-center gap-4 px-5">
         <h1 className="text-xl font-bold">Kurye hesabı</h1>
-        <p className="text-sm text-mut">Bu hesapla Velora Food uygulamasından giriş yap.</p>
+        <p className="text-sm text-mut">Bu hesapla Arvoyo Food uygulamasından giriş yap.</p>
         <Button variant="ghost" onClick={() => logout()}>Çıkış yap</Button>
       </div>
     );

@@ -409,7 +409,7 @@ extension VeloraPlugin {
     @objc func galleryPick(_ call: CAPPluginCall) {
         Task { @MainActor in
             let durum = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
-            guard durum == .authorized || durum == .limited else { return call.reject("Fotoğraflar'a erişim izni yok. Ayarlar › Velora › Fotoğraflar") }
+            guard durum == .authorized || durum == .limited else { return call.reject("Fotoğraflar'a erişim izni yok. Ayarlar › Arvoyo › Fotoğraflar") }
             guard let vc = self.bridge?.viewController else { return call.reject("Seçici açılamadı") }
             var c = PHPickerConfiguration(photoLibrary: .shared())
             c.filter = .videos

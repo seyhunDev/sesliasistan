@@ -84,9 +84,9 @@ function IzinSorusu({ onSec }) {
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="kullanim-baslik">
       <div className="w-full max-w-[26rem] rounded-t-[1.5rem] border-t border-[#2c2c31] bg-[#141416] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2.5 text-white sm:rounded-[1.5rem] sm:border">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#3a3a40]" />
-        <h2 id="kullanim-baslik" className="sahne-t text-[2rem] [text-wrap:balance]">Velora&apos;yı birlikte geliştirelim</h2>
+        <h2 id="kullanim-baslik" className="sahne-t text-[2rem] [text-wrap:balance]">Arvoyo&apos;yu birlikte geliştirelim</h2>
         <p className="mt-3 text-[0.9375rem] leading-snug text-[#e4e4e7]">
-          Uygulamayı hangi sayfada ne kadar kullandığını kaydetmek istiyoruz. Bu kayıtlar yalnız Velora&apos;yı daha iyi yapmak için kullanılır, kimseyle paylaşılmaz.
+          Uygulamayı hangi sayfada ne kadar kullandığını kaydetmek istiyoruz. Bu kayıtlar yalnız Arvoyo&apos;yu daha iyi yapmak için kullanılır, kimseyle paylaşılmaz.
         </p>
         <div className="mt-4 rounded-2xl border border-[#26262b] bg-[#17171a] px-4 py-3">
           <p className="text-[0.75rem] font-bold tracking-[0.06em] text-[#d4ff3a]">KAYDEDİLEN</p>

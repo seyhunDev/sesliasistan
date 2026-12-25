@@ -143,13 +143,24 @@ export function chunkStats(deck, today) {
 export const chunkTopics = (deck, path = "kalip") =>
   (path === "kalip" ? CHUNK_TOPICS : pathById(path).topics).map((topic) => {
     const l = ofTopic(topic, path);
-    return { topic, done: l.filter((c) => chunkState(deck, c.id)).length, known: l.filter((c) => chunkState(deck, c.id)?.st === "known").length, total: l.length };
+    return { topic, done: l.filter((c) => chunkState(deck, c.id) || exDone(deck, c.id) > 0).length, known: l.filter((c) => chunkState(deck, c.id)?.st === "known").length, total: l.length };
   });
-// Bölüm ilerlemesi (açılış): done = en az bir kez çalışılan, known = öğrenilen, total; complete = hepsi çalışıldı
+// Bölüm ilerlemesi (açılış): done = başlanan (en az bir örneği söylenmiş ya da Hatırla'sı bitmiş), finished = Hatırla'sı biten,
+// known = öğrenilen, total; complete = hepsinin Hatırla'sı bitti. Seyhun 2026-12-24 "ilerlemede hata": önceden yalnız Hatırla'sı
+// biten sayılıyordu, örneklerini söylediği kalıp çubukta hiç görünmüyordu.
 export function pathStats(deck, path) {
   const l = pathById(path).chunks;
-  const done = l.filter((c) => chunkState(deck, c.id)).length;
-  return { done, known: l.filter((c) => chunkState(deck, c.id)?.st === "known").length, total: l.length, complete: done === l.length };
+  const finished = l.filter((c) => chunkState(deck, c.id)).length;
+  const done = l.filter((c) => chunkState(deck, c.id) || exDone(deck, c.id) > 0).length;
+  return { done, finished, known: l.filter((c) => chunkState(deck, c.id)?.st === "known").length, total: l.length, complete: finished === l.length };
+}
+// Kaldığın yer: son açılan kalıp yarım kaldıysa (örnekleri sürüyor) ya da tekrarı bugün geldiyse o; bitmişse (öğrenildi ya da tekrarı
+// ileride) aynı bölümün sıradaki kalıbı. Önceden biten kalıp "Kaldığın yer"de kalıyor, basınca baştan açılıyordu.
+export function resumeChunk(deck, last, today) {
+  if (!last) return null;
+  const s = chunkState(deck, last.id);
+  if (!s || exDone(deck, last.id) > 0 || (s.st === "study" && s.due <= today)) return last;
+  return nextChunk(deck, { today, path: last.path }) || null;
 }
 export const allPathStats = (deck) => PATHS.map((p) => ({ path: p, ...pathStats(deck, p.id) }));
 export const studyChunkRows = (deck) =>

@@ -42,7 +42,7 @@ export function TanitimLinkRow() {
   const share = async () => {
     if (!navigator.share) return copy();
     try {
-      await navigator.share({ title: "Velora", url: TANITIM_URL });
+      await navigator.share({ title: "Arvoyo", url: TANITIM_URL });
     } catch {}
   };
   return (

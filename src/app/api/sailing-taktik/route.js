@@ -32,7 +32,7 @@ async function handle(request) {
   const h = cors(request);
   const bad = (error, status = 400) => NextResponse.json({ error }, { status, headers: h });
   const au = await requireUser(request);
-  if (!au.ok) return bad(au.error || "Velora hesabınla giriş yapıp tekrar dene.", au.status || 401);
+  if (!au.ok) return bad(au.error || "Arvoyo hesabınla giriş yapıp tekrar dene.", au.status || 401);
   let body;
   try {
     body = await request.json();

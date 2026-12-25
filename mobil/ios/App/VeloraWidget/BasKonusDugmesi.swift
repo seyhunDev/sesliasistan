@@ -8,10 +8,10 @@ struct BasKonusDugmesi: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.seyhunyildiz.sesliasistan.baskonus") {
             ControlWidgetButton(action: BasKonusIntent()) {
-                Label("Velora'ya söyle", systemImage: "mic.fill")
+                Label("Arvoyo'ya söyle", systemImage: "mic.fill")
             }
         }
-        .displayName("Velora'ya söyle")
-        .description("Velora açılır ve asistan seni dinler.")
+        .displayName("Arvoyo'ya söyle")
+        .description("Arvoyo açılır ve asistan seni dinler.")
     }
 }

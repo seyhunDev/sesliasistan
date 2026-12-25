@@ -173,7 +173,7 @@ public class VeloraPlugin: CAPPlugin, CAPBridgedPlugin {
         let items: [AlarmIstek] = (call.getArray("items") ?? []).compactMap { v in
             guard let o = v as? JSObject, let key = o["key"] as? String, let at = (o["at"] as? NSNumber)?.doubleValue else { return nil }
             let date = Date(timeIntervalSince1970: at / 1000)
-            return date > now ? AlarmIstek(id: AlarmIstek.uuid(key), at: date, title: (o["title"] as? String) ?? "Velora") : nil
+            return date > now ? AlarmIstek(id: AlarmIstek.uuid(key), at: date, title: (o["title"] as? String) ?? "Arvoyo") : nil
         }
         Task {
             var kind = "notification"

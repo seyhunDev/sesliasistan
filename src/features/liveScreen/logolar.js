@@ -2,7 +2,7 @@
 // Yeni logo eklemek: dosyayı public/canli/logolar/ içine koy, buraya { ad, img } satırı ekle. Gerçek marka logosu yalnız izinle eklenir.
 // velora: true → Velora işareti (çizimden, dosya gerekmez). duz: true → logo yuvarlak kırpılmaz (dik/uzun logolar).
 export const LOGOLAR = [
-  { ad: "Velora", velora: true },
+  { ad: "Arvoyo", velora: true },
   { ad: "Dikili Yelken Spor Kulübü", img: "/club-logo.png" },
   { ad: "Türkiye Yelken Federasyonu", img: "/forms/tyf-logo.png", duz: true },
 ];

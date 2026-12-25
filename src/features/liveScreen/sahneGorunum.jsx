@@ -561,7 +561,7 @@ export function Sahne({ data, sel, entry, cs, prog, today, now, mode, seqMode, f
         {/* Seyhun 2026-11-06 "Velora'nın alttaki beyaz kısmı yavaşça kırmızılaşıp beyazlaşsın": canlı işareti bu */}
         <span className={`sc-vl${live && sc !== "04" ? " live" : ""}`} {...(live && sc !== "04" ? { role: "img", "aria-label": "Canlı" } : {})}>
           <VeloraGlyph size={40} />
-          <small>Velora</small>
+          <small>Arvoyo</small>
         </span>
       </div>}
       {bar}

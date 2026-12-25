@@ -12,7 +12,7 @@ class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 0.043, green: 0.102, blue: 0.2, alpha: 1)
-        yazi.text = "Velora'ya gönderiliyor…"
+        yazi.text = "Arvoyo'ya gönderiliyor…"
         yazi.textColor = .white
         yazi.font = .systemFont(ofSize: 17, weight: .semibold)
         yazi.textAlignment = .center
@@ -75,7 +75,7 @@ class ShareViewController: UIViewController {
             return
         }
         let acildi = velorayiAc()
-        if !acildi { yazi.text = "Gönderildi. Velora'yı açınca seni bekliyor olacak." }
+        if !acildi { yazi.text = "Gönderildi. Arvoyo'yu açınca seni bekliyor olacak." }
         DispatchQueue.main.asyncAfter(deadline: .now() + (acildi ? 0.5 : 1.8)) { [weak self] in self?.kapat() }
     }
 

@@ -18,9 +18,9 @@ const inter = Inter({ subsets: ["latin", "latin-ext"], display: "swap", variable
 const num = Space_Grotesk({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], display: "swap", variable: "--font-num" });
 
 export const metadata = {
-    title: "Velora",
-    applicationName: "Velora",
-    appleWebApp: { capable: true, title: "Velora", statusBarStyle: "black-translucent" },
+    title: "Arvoyo",
+    applicationName: "Arvoyo",
+    appleWebApp: { capable: true, title: "Arvoyo", statusBarStyle: "black-translucent" },
     formatDetection: { telephone: false },
 };
 

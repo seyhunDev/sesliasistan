@@ -69,7 +69,7 @@ export function IosBridge() {
       const res = await syncAlarms(items);
       if (!res) return;
       if (res.count < 0) {
-        if (!sessionStorage.getItem("sa-alarm-izin")) toast("Alarm izni yok: Settings › Apps › Velora › Alarms");
+        if (!sessionStorage.getItem("sa-alarm-izin")) toast("Alarm izni yok: Settings › Apps › Arvoyo › Alarms");
         sessionStorage.setItem("sa-alarm-izin", "1");
         return;
       }

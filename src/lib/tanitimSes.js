@@ -5,14 +5,14 @@
 import { createHash } from "node:crypto";
 
 export const TANITIM_SES = {
-  "giris": "Velora. Denizde, kıyıda ve yarışta.",
-  "son": "Sezona hazır mısın? Velora'ya hemen katıl.",
+  "giris": "Arvoyo. Denizde, kıyıda ve yarışta.",
+  "son": "Sezona hazır mısın? Arvoyo'ya hemen katıl.",
   "yonet-1": "Antrenmanı denizden yönet: konuş, ceza ver, kalıp gönder.",
   "etiket-1": "Videoyu çek, sporcu ve manevrayla etiketle.",
   "simulator-1": "Denize çıkmadan taktik çalış.",
   "ana-1": "Günün işi tek kartta; antrenmanı buradan başlat.",
   "katil-1": "Antrenman başlayınca sporcu tek dokunuşla katılır.",
-  "yaris2-1": "Yarışı ekle; evrak ve takvim Velora'da.",
+  "yaris2-1": "Yarışı ekle; evrak ve takvim Arvoyo'da.",
 };
 export const TANITIM_SES_STIL = { voice: "Aoede", style: "anlatim" };
 // Cümlenin özeti (ses + stil + metin): dosya adı ve "metin değişti mi" denetimi

@@ -140,7 +140,7 @@ export function ScTop({ rep, on, grp = "", auto = false, card = null, logo = nul
             <button type="button" className="sc-tlogo" aria-label="Geri" onClick={logo.back || undefined} disabled={!logo.back}>
               {/* kendi ekranımda canlı işareti yok (Seyhun 2026-11-06 "benim canlı yayın sekmemde yapmayalım") */}
               <VeloraGlyph size={40} />
-              <small>Velora</small>
+              <small>Arvoyo</small>
             </button>
           ) : null}
           {/* herkese açık ekranda "Canlı" yazısı yok: canlıyken alttaki Velora logosunun dairesi kırmızılaşıp beyazlaşır (sc-vl.live) */}

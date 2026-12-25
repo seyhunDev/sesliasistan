@@ -526,8 +526,8 @@ export function FitnessHome() {
     <>
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Fitness">
         {tab === "ath" && <MenuRow icon="cal" title="Gün gün" sub="Sporcuların günlük antrenmanı" onClick={() => (setMenuOpen(false), setDayDate(today), setDayOpen(true))} />}
-        <MenuRow icon="dumbbell" title="Hazır programlar" sub="Velora'nın hazırladığı programlar" onClick={() => (setMenuOpen(false), setHazirOpen(true))} />
-        <MenuRow icon="video" title="Hareketler" sub={ortak.velora ? (libCount.n ? tr("{n} hareket · {m} videolu", { n: libCount.n, m: libCount.v }) : tr("Fotoğraf ve videolar")) : tr("Velora hareketleri ve seninkiler")} onClick={() => (setMenuOpen(false), ortak.velora ? setLibOpen(true) : setVeloraOpen(true))} />
+        <MenuRow icon="dumbbell" title="Hazır programlar" sub="Arvoyo'nun hazırladığı programlar" onClick={() => (setMenuOpen(false), setHazirOpen(true))} />
+        <MenuRow icon="video" title="Hareketler" sub={ortak.velora ? (libCount.n ? tr("{n} hareket · {m} videolu", { n: libCount.n, m: libCount.v }) : tr("Fotoğraf ve videolar")) : tr("Arvoyo hareketleri ve seninkiler")} onClick={() => (setMenuOpen(false), ortak.velora ? setLibOpen(true) : setVeloraOpen(true))} />
         <MenuRow icon="user" title="Profilim" sub="Boy, kilo, seviye" onClick={() => (setMenuOpen(false), setProfOpen(true))} />
         {(list?.length > 0 || all.length > 0 || fitOthers.length > 0) && (
           <button

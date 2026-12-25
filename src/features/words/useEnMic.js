@@ -34,7 +34,7 @@ const NOVOICE = "Sesini duyamadım. Konuş'a bas ve söyle.";
 const typeOf = () => ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported?.(t)) || "";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ask = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-const DENIED = "Mikrofon izni yok. iPhone: Ayarlar › Velora (ya da Safari) › Mikrofon.";
+const DENIED = "Mikrofon izni yok. iPhone: Ayarlar › Arvoyo (ya da Safari) › Mikrofon.";
 const DEAD = "Mikrofondan ses gelmiyor. Sayfayı kapatıp yeniden aç.";
 
 // levelRef: sayfanın ses halkası öğesi; onLong: 30 sn dolunca çağrılır (sayfa kaydı gönderir); onFail(yazı): mikrofon açılamadı

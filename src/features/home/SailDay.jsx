@@ -141,7 +141,7 @@ export function SailDay({ kare = false } = {}) {
   if (kare)
     return (
       <div className="kg-app">
-        <Link href="/sailing" className="kg-art kg-art-sail" aria-label="Velora Sailing">
+        <Link href="/sailing" className="kg-art kg-art-sail" aria-label="Arvoyo Sailing">
           <span ref={box} className="kg-thumb" aria-hidden="true" />
         </Link>
         <button type="button" className="kg-other" onClick={other} disabled={!scn} aria-label={T("Başka senaryo")}>
@@ -150,7 +150,7 @@ export function SailDay({ kare = false } = {}) {
           </svg>
         </button>
         <Link href="/sailing" className="kg-app-t">
-          <b>Velora Sailing</b>
+          <b>Arvoyo Sailing</b>
           <small>{scn ? scnTitle(scn.title) : "\u00a0"}</small>
         </Link>
       </div>

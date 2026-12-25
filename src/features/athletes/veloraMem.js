@@ -24,7 +24,7 @@ const denied = (text) => Object.assign(new Error(text), { code: "velora-denied" 
 export async function memReady() {
   await mainAuth.authStateReady();
   const me = mainAuth.currentUser;
-  if (!me) throw denied("Önce Velora'ya giriş yap.");
+  if (!me) throw denied("Önce Arvoyo'ya giriş yap.");
   if (EMU) return me.uid;
   const a = memAuth();
   if (a.currentUser?.uid === me.uid) return me.uid;

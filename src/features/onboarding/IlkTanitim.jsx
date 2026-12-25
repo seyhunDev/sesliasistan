@@ -66,8 +66,8 @@ export function IlkTanitim({ profile, kim, onDone }) {
 
   if (adim === "tanitim") {
     return (
-      <div className="fixed inset-0 z-[80] bg-[#09090a]" role="dialog" aria-modal="true" aria-label="Velora tanıtımı">
-        <iframe src="/tanitim/kisa?app=1" title="Velora tanıtımı" className="block h-full w-full border-0" allow="autoplay" />
+      <div className="fixed inset-0 z-[80] bg-[#09090a]" role="dialog" aria-modal="true" aria-label="Arvoyo tanıtımı">
+        <iframe src="/tanitim/kisa?app=1" title="Arvoyo tanıtımı" className="block h-full w-full border-0" allow="autoplay" />
       </div>
     );
   }
@@ -75,9 +75,9 @@ export function IlkTanitim({ profile, kim, onDone }) {
   const list = ozellikler(kim);
   const gruplar = [HER_GUN, KULUP].map((g) => [g, list.filter((x) => x[3] === g)]).filter(([, l]) => l.length);
   return (
-    <div className="kg-ilk fixed inset-0 z-[80] flex flex-col" role="dialog" aria-modal="true" aria-label="Velora'da ayrıca">
+    <div className="kg-ilk fixed inset-0 z-[80] flex flex-col" role="dialog" aria-modal="true" aria-label="Arvoyo'da ayrıca">
       <div className="mx-auto flex min-h-0 w-full max-w-[27.5rem] flex-1 flex-col px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))] md:max-w-[52rem]">
-        <h1 className="kg-h1 fade-in shrink-0">Velora&apos;da ayrıca</h1>
+        <h1 className="kg-h1 fade-in shrink-0">Arvoyo&apos;da ayrıca</h1>
         <div className="-mx-6 mt-2 min-h-0 flex-1 overflow-y-auto px-6 md:grid md:grid-cols-2 md:gap-x-10">
           {gruplar.map(([g, l]) => (
             <div key={g}>
