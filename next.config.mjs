@@ -33,6 +33,8 @@ const nextConfig = {
       { source: "/tanitim", destination: "/tanitim/index.html" },
       { source: "/tanitim/simulator", destination: "/tanitim/simulator/index.html" },
       { source: "/tanitim/kisa", destination: "/tanitim/kisa/index.html" },
+      // Ürün tanıtımı ve sipariş (Seyhun 2026-12-25): konsol, telefon tutucu, rüzgar ölçer; 3D modeller. Form /api/urun-siparis.
+      { source: "/urunler", destination: "/urunler/index.html" },
     ];
   },
   async headers() {

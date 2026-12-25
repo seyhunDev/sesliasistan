@@ -3932,3 +3932,17 @@ const buildCourseOf = (p) => BG.buildCourse(p).pts.map((x) => x.k);
     ["eksik çeviri", { desc: "kodda t(\"…\") / T(\"…\") ile çağrılan her yazının İngilizcesi var", fn: () => eksik, ok: (r) => r.length === 0 }],
   ]);
 }
+// Ürün siparişi (lib/urunSiparis; Seyhun 2026-12-25): fiyat Admin'den, tutar sunucuda, fiyatsız ürün satılmaz
+const US = await import("@/lib/urunSiparis");
+{
+  const iyi = { ad: "Elif Kaya", tel: "532 418 27 90", il: "İzmir", ilce: "Dikili", adres: "Cumhuriyet Mah. Deniz Sok. No 4", odeme: "havale", sepet: { konsol: 1, tutucu: 2 } };
+  const F2 = { konsol: 2490, tutucu: 1690 };
+  group("Ürün siparişi")([
+    ["katalog", F("fiyatı olmayan 'yakında' (null); hiç fiyat yoksa sipariş kapalı", () => { const a = US.katalogOf({}); const b = US.katalogOf({ konsol: "2490", set: 0 }); return !a.acik && a.urunler.every((u) => u.fiyat === null) && b.acik && b.urunler.find((u) => u.id === "konsol").fiyat === 2490 && b.urunler.find((u) => u.id === "set").fiyat === null; })],
+    ["tutar sunucuda", F("tarayıcının fiyatına bakılmaz: 2490 + 2×1690 = 5870; +90 ile kaydedilir", () => { const r = US.siparisTemizle({ ...iyi, fiyat: 1 }, F2); return r.ok && r.veri.toplam === 5870 && r.veri.tel === "+905324182790" && r.veri.kalemler.length === 2; })],
+    ["satışta olmayan", F("fiyatı olmayan ürün sepette ise hata", () => !US.siparisTemizle({ ...iyi, sepet: { ruzgar: 1 } }, F2).ok)],
+    ["boş sepet ve eksik adres", F("sepet boş ya da adres kısa ise hata", () => !!US.siparisTemizle({ ...iyi, sepet: {} }, F2).hatalar.sepet && !!US.siparisTemizle({ ...iyi, adres: "Dikili" }, F2).hatalar.adres)],
+    ["adet sınırı", F("en çok 20", () => US.siparisTemizle({ ...iyi, sepet: { konsol: 99 } }, F2).veri.kalemler[0].adet === 20)],
+    ["kod", F("ARV- ve 6 karakter, 0/O/1/I yok", () => /^ARV-[2-9A-HJ-NP-Z]{6}$/.test(US.kodUret()))],
+  ]);
+}
