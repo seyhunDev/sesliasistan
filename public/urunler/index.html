@@ -14,7 +14,7 @@
 <style>
 :root{--lime:#d4ff3a;--ink:#1d1d1f;--mut:#6e6e73;--soft:#f5f5f7;--black:#000;--line:#d2d2d7;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-snap-type:y proximity}
+html{scroll-behavior:smooth}
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.47 Inter,-apple-system,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 img{max-width:100%}
@@ -48,7 +48,7 @@ figure.on .ph{opacity:0;pointer-events:none}
 .hint{font-size:13px;color:var(--mut);text-align:center;margin-top:6px}
 
 /* Her bölüm bir ekran (Seyhun: açıldığı cihazın yüksekliği ve genişliği, renkler karışmasın) */
-.hero,.band{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;scroll-snap-align:start;padding:calc(48px + clamp(14px,3vh,40px)) 0 clamp(14px,3vh,40px)}
+.hero,.band{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:calc(48px + clamp(14px,3vh,40px)) 0 clamp(14px,3vh,40px)}
 .hero>.wrap,.band>.wrap{width:100%}
 .hero,.band.fill{justify-content:flex-start}
 .hero>figure{width:100%}
@@ -545,9 +545,9 @@ import { viewer, inspect } from '/urunler/model.js';
     if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
   }), { rootMargin: '200px' });
   document.querySelectorAll('video[data-src]').forEach(v => vio.observe(v));
-  const M3 = { konsol: ['t005.json', 'Konsol', -0.75], tutucu: ['t002.json', 'Telefon tutucu', 0], ruzgar: ['t006.json', 'Rüzgar ölçer', -0.6], set: ['t008.json', 'Kokpit Seti', 0] };
+  const M3 = { konsol: ['t005.json', 'Konsol', -0.75], tutucu: ['t002.json', 'Telefon tutucu', 0], ruzgar: ['t006.json', 'Rüzgar ölçer', -0.6], set: ['t009.json', 'Kokpit Seti', 0] };
   document.querySelectorAll('[data-3d]').forEach(b => b.addEventListener('click', () => { const [f, title, start] = M3[b.dataset['3d']]; inspect(f, { title, start }); }));
-  viewer(document.getElementById('m-hero'), 't008.json', { dark: true, top: true, start: 0, spin: 2, tilt: 0.12, fit: 1.0, wide: 1.2 });
+  viewer(document.getElementById('m-hero'), 't009.json', { dark: true, top: true, start: 0, spin: 2, tilt: 0.12, fit: 0.85, wide: 1.1 });
   viewer(document.getElementById('m-konsol'), 't005.json', { start: -0.75, spin: 0.9, tilt: 0.3 });
   viewer(document.getElementById('m-tutucu'), 't002.json', { dark: true, start: -0.45, spin: 0.8, tilt: 0.18, fit: 1.0 });
   viewer(document.getElementById('m-ruzgar'), 't006.json', { start: -0.6, spin: 1.2, tilt: 0.12, fit: 1.05 });

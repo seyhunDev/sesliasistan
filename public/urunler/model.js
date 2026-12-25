@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from './RoomEnvironment.js';
 import { toCreasedNormals } from './BufferGeometryUtils.js';
 
-const SCREEN = 0x1c2b38; // telefon ekranı parçasının rengi
+const SCREEN = new Set([0x1c2b38, 0x1b2530]); // telefon ekranı parçasının rengi (T008, T009)
 const cache = {};
 
 function load(file) {
@@ -37,7 +37,7 @@ function build(data) {
   const group = new THREE.Group();
   for (const part of data) {
     let g = decode(part);
-    const isScreen = part.copies.some(c => c.color === SCREEN);
+    const isScreen = part.copies.some(c => SCREEN.has(c.color));
     if (isScreen) {
       g.computeBoundingBox();
       const b = g.boundingBox, p = g.attributes.position, uv = new Float32Array(p.count * 2);
@@ -53,7 +53,7 @@ function build(data) {
     for (const c of part.copies) {
       const mat = isScreen
         ? new THREE.MeshBasicMaterial({ map: screenTexture(), side: THREE.DoubleSide })
-        : new THREE.MeshPhysicalMaterial({ color: c.color, roughness: 0.42, metalness: 0.05, clearcoat: 0.35, clearcoatRoughness: 0.4 });
+        : new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.4, metalness: 0.05 });
       const m = new THREE.Mesh(g, mat);
       m.matrixAutoUpdate = false;
       m.matrix.fromArray(c.matrix);
@@ -171,7 +171,7 @@ export function viewer(canvas, file, opt = {}) {
 
   function size() {
     const r = canvas.getBoundingClientRect();
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / Math.max(r.height, 1);
