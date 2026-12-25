@@ -32,6 +32,23 @@ service cloud.firestore {
                     // Kulüp hesabının kulübü sabit (başka kulübün sporcu listesine geçemez)
                     && (resource.data.get("kulupHesap", null) == null || request.resource.data.get("clubId", null) == resource.data.get("clubId", null));
       allow delete: if false;
+
+      // Rüzgâr ölçerler (T006, 2026-12-25): cihazın gizli anahtarı ve kayıtları; yalnız hesabın sahibi okur ve yazar
+      match /ruzgarCihaz/{dev} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid && dev.matches('^[0-9a-f]{12}$')
+                              && request.resource.data.keys().hasOnly(['ad', 'anahtar', 'at'])
+                              && request.resource.data.ad is string && request.resource.data.ad.size() <= 40
+                              && request.resource.data.anahtar.matches('^[0-9a-f]{32}$');
+        match /iz/{t0} {
+          allow read, delete: if request.auth != null && request.auth.uid == uid;
+          allow create, update: if request.auth != null && request.auth.uid == uid
+                                && request.resource.data.keys().hasOnly(['t0', 's', 'v', 'g', 'd'])
+                                && request.resource.data.t0 is number
+                                && request.resource.data.s.size() <= 360 && request.resource.data.v.size() <= 360
+                                && request.resource.data.g.size() <= 360 && request.resource.data.d.size() <= 360;
+        }
+      }
     }
 
     function signedIn() { return request.auth != null; }

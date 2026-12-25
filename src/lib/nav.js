@@ -31,6 +31,7 @@ export const PAGES = {
   raceManage: { path: "/yaris", label: "Yarış Yönet (gruplar, start, bayraklar, cezalar)", need: "owner" }, // yalnız yarışı yöneten hesap (sayfa denetler) // ana hesap ya da antrenör
   weather: { path: "/weather", label: "Hava durumu" },
   wind: { path: "/wind", label: "Rüzgâr haritası" },
+  windMeter: { path: "/ruzgar", label: "Rüzgâr ölçer (kendi cihazından canlı rüzgâr, Bluetooth)" },
   sea: { path: "/sea", label: "Deniz trafiği (gemiler, Sahil Güvenlik, acil)" },
   cams: { path: "/cams", label: "Kameralar (halka açık canlı kameralar)" },
   dues: { path: "/dues", label: "Aidatlar", need: "athletes" },
@@ -73,6 +74,7 @@ const GROUP = [
 
 // Sıra önemli: özel olan önce ("yoklamam" > "yoklama", "doğum günü" > "gün")
 const TARGETS = [
+  ["windMeter", /(^|\s)(rüzg[aâ]r ölçer\S*|ruzgar olcer\S*)(?=\s|$)/],
   ["wind", /(^|\s)(rüzg[aâ]r harita\S*|ruzgar harita\S*|windy\S*)(?=\s|$)/],
   ["weather", /(^|\s)(hava durumu\S*)(?=\s|$)/],
   ["sea", /(^|\s)(deniz trafi\S*|gemi trafi\S*|gemiler\S*|gemi haritas\S*)(?=\s|$)/],

@@ -83,6 +83,7 @@ export function homeActions(o) {
     ]],
     ["Hava ve deniz", [
       { href: "/weather", icon: "wind", label: "Hava" }, // bölge haritası rüzgârı da gösterir (eski Rüzgâr düğmesi)
+      o.admin && { href: "/ruzgar", icon: "anchor", label: "Rüzgâr ölçer" }, // T006, Bluetooth (2026-12-25); cihaz satılınca herkese açılacak, sayfa herkeste çalışır
       !o.side && full && { href: "/sea", icon: "map", label: "Gemiler", hid: true }, // gemiler canlı, Sahil Güvenlik, acil (Seyhun 2026-10-23)
       !o.side && full && { href: "/cams", icon: "video", label: "Kameralar", hid: true }, // halka açık canlı kameralar, Windy (Seyhun 2026-10-23)
     ]],

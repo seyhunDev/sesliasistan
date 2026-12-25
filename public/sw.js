@@ -3,7 +3,7 @@
 const VERSION = "sa-v18";
 const PAGES_CACHE = `${VERSION}-pages`;
 const STATIC_CACHE = `${VERSION}-static`;
-const PAGES = ["/", "/plans", "/tasks", "/notes", "/receipts", "/calendar", "/schedule", "/staff", "/login"];
+const PAGES = ["/", "/plans", "/tasks", "/notes", "/receipts", "/calendar", "/schedule", "/staff", "/ruzgar", "/login"];
 const CACHE_ON = !new URL(self.location).searchParams.has("dev");
 const NAV_TIMEOUT = 4000; // kayıtlı kopyası olmayan sayfada ağ bu sürede cevap vermezse çevrimdışı yazısı
 

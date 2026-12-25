@@ -1,0 +1,31 @@
+/* Rüzgâr ölçer sayfası (/ruzgar): deniz sayfası dili (deniz-sayfa.css); kadran, üç değer, gün grafiği */
+html main.rz.iph { grid-template-columns: minmax(0, 1fr); align-content: start; max-width: 34rem; margin-inline: auto; }
+@media (min-width: 900px) { html main.rz.iph { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); max-width: 64rem; align-items: start; } main.rz .rz-ilk { grid-column: 1 / -1; } }
+.rz-ust { position: relative; display: grid; justify-items: center; gap: .75rem; }
+.rz-ay { position: absolute; top: .75rem; right: .75rem; }
+.rz-du { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.25rem; padding: 0 3rem; font-size: .9375rem; color: var(--warn); text-align: center; }
+.rz-du i { width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: currentColor; }
+.rz-du[data-canli] { color: var(--ok); }
+.rz-kad { position: relative; width: min(100%, 21rem); aspect-ratio: 1; transition: opacity .3s; }
+.rz-kad svg { width: 100%; height: 100%; }
+[data-eski] { opacity: .45; }
+.rz-cem { fill: rgba(255, 255, 255, .04); stroke: rgba(255, 255, 255, .14); }
+.rz-tk { stroke: rgba(255, 255, 255, .25); } .rz-tk-b { stroke: rgba(255, 255, 255, .7); stroke-width: 2; }
+.rz-tekne { fill: rgba(255, 255, 255, .05); stroke: rgba(255, 255, 255, .28); stroke-width: 1.5; }
+.rz-ort { stroke: #fff; stroke-width: 4; stroke-linecap: round; }
+.rz-ok { fill: var(--acc); transition: transform .9s linear; }
+.rz-kn { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; padding-top: .5rem; }
+.rz-kn b { font-size: 3.75rem; font-weight: 300; line-height: 1; letter-spacing: -.03em; }
+.rz-kn small { font-size: .9375rem; color: var(--mut); } .rz-kn span { margin-top: .35rem; min-height: 1.5rem; font-size: 1rem; }
+.rz-uy { font-size: .875rem; color: var(--warn); }
+.rz-uc { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin: 0; text-align: center; }
+.rz-uc dt { font-size: .8125rem; color: var(--mut); } .rz-uc dd { margin: .15rem 0 0; font-size: 1.625rem; font-weight: 300; }
+.rz-gun { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
+.rz-gun b { font-weight: 500; } .rz-gun button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; } .rz-gun button:disabled { opacity: .25; }
+.rz-oz { display: flex; flex-wrap: wrap; gap: .25rem 1rem; min-height: 1.5rem; margin-bottom: .5rem; font-size: .875rem; color: var(--mut); } .rz-oz b { color: var(--fg); font-weight: 500; }
+.rz-gr { display: block; touch-action: pan-y; } .rz-gr text { font-size: 11px; fill: var(--mut); }
+.rz-iz { stroke: rgba(255, 255, 255, .1); } .rz-dol { fill: rgba(143, 193, 255, .16); } .rz-ci { fill: none; stroke: #8fc1ff; stroke-width: 2; stroke-linejoin: round; }
+.rz-ha { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1; } .rz-se { stroke: rgba(255, 255, 255, .6); }
+.rz-bos { padding: 2.5rem 0; text-align: center; color: var(--mut); }
+.rz-ilk { display: grid; justify-items: center; gap: .75rem; padding-block: 3rem; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .rz-ok, .rz-kad { transition: none; } }

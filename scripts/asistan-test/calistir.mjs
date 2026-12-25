@@ -7,6 +7,7 @@
 //     bildirim ana hesap, çalışan, sporcu, veli, aile bildirimleri (sahte sunucuyla)                         (npm run test:bildirim)
 //     yemek    yemek siparişi: örnek restoranlar, sepet, adres seçimi, cümleden istek, öneri                (npm run test:yemek)
 //     market   market: ana sayfadaki açık market siparişi (stok, iptal; gerisi Velora Sanal'da)                         (npm run test:market)
+//     ruzgar   rüzgâr ölçer: Bluetooth paketleri, cihaz ekleme, kayıt aktarma, yazılım yükleme (sahte cihazla)               (npm run test:ruzgar)
 //   --yz ile: gerçek yapay zekaya da sorar (anahtar .env.local'dan; ~20 istek kotadan düşer)                         (npm run test:yz)
 //   --ayrinti: geçen testleri de tek tek yazar
 // Sonuç ekrana ve ~/Downloads/yerel-test-<tarih>.txt dosyasına yazılır (bu dosyayı sohbete yükleyebilirsin).
@@ -44,6 +45,7 @@ const AREAS = {
   bildirim: { title: "BİLDİRİM (hesaplara göre)", files: ["bildirim"] },
   yemek: { title: "YEMEK (sepet, adres, öneri)", files: ["yemek"] },
   market: { title: "MARKET SİPARİŞİ (ana sayfa kartı)", files: ["market"] },
+  ruzgar: { title: "RÜZGÂR ÖLÇER (Bluetooth)", files: ["ruzgar"] },
 };
 const asked = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const bad = asked.filter((a) => !AREAS[a]);
