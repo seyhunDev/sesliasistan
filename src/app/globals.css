@@ -92,22 +92,8 @@ html[data-theme="dark"] .bg-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, .04
 
 /* GÖZ YORMAYAN SAYFA (.calm): daha yumuşak yazı ve zemin, eşit genişlikte rakamlar. Ana sayfada başladı;
    başka sayfaya geçirmek için <main>'e calm sınıfı, kartlara ui.jsx CALM, başlıklara SectionHead yeter. */
-.calm {
-  --bg: #f5f3ee; --card: #fbfaf7; --fg: #2f3236; --fg2: #55595f; --mut: #878a90; --line: #e6e3dc;
-  --acc: #2563eb; --accbg: #e8effe; --warn: #a8742a; --warnbg: #f6eedf;
-  color: var(--fg); line-height: 1.5; letter-spacing: -.005em; font-feature-settings: "tnum";
-}
-html[data-theme="dark"] .calm {
-  --bg: #16181a; --card: #1d2023; --fg: #dcdbd6; --fg2: #b3b4b1; --mut: #8b8f94; --line: #2b2f33;
-  --acc: #7aa3ff; --accbg: #16264a; --warn: #d0a25e; --warnbg: #2e281f;
-}
-html[data-theme="dark"] .calm .bg-card { box-shadow: none; }
 /* GRUPLU ANA SAYFA (.calm.grouped; Seyhun 2026-10-17: "2'deki gibi"): iPhone ayarlar düzeni, açık gri zemin, çerçevesiz beyaz kartlar,
    küçük büyük harfli bölüm başlıkları; bugün kırmızı (--red). Kulüp kartı içte .calm ile eski sakin görünümde kalır (HomeSummary). */
-.calm.grouped { --bg: #f2f2f7; --card: #ffffff; --fg: #1c1c1e; --fg2: #3c3c43; --mut: #8e8e93; --line: #dcdce1; --red: #ff3b30; }
-html[data-theme="dark"] .calm.grouped { --bg: #111214; --card: #1d1f22; --fg: #e4e4e2; --fg2: #bdbdbb; --mut: #8e8e93; --line: #2e3135; --red: #ff5a50; }
-body:has(main.grouped) { background: #f2f2f7; }
-html[data-theme="dark"] body:has(main.grouped) { background: #111214; }
 
 html {
   height: 100%;
@@ -537,10 +523,6 @@ html[data-nav="none"]::view-transition-new(.vt-in) { animation: none; }
 @keyframes waitin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 /* Kubbedeki yazı kutusu (mesajlaşma uygulamaları gibi): buzlu cam hap; dinlerken kenarı küreyle aynı renge döner */
 /* Küçük ses ışığı (kutunun içinde): dalga çubukları ince, hale dar; boyu hiç değişmez */
-.vlight.vl-sm { transform: none; }
-.vlight.vl-sm .vl-halo { inset: -18%; }
-.vlight.vl-sm .vl-wave { gap: 2.5px; }
-.vlight.vl-sm .vl-wave i { width: 2.5px; }
 
 /* AÇILIŞ EKRANI (BootSplash, lib/boot.js): tek katman, yükleme aşamaları boyunca yerinde durur.
    Koyu lacivert zemin (ana ekran simgesiyle aynı #0b1a33; açık ve koyu modda aynı), ortada Velora logosu (daire içinde V),
@@ -769,13 +751,6 @@ html[data-theme="dark"] .tone-fit { --tbg: #33261b; --tfg: #e0a46c; }
 html[data-theme="dark"] .tone-gen { --tbg: #26292c; --tfg: #8b8f94; }
 html[data-theme="dark"] .tone-hol { --tbg: #3a2224; --tfg: #ff8a8a; }
 /* Lacivert bölümde tonlar yarı saydam (zeminle bütün), yazısı açık */
-.navy .tone-st { --tbg: rgba(95, 191, 150, .16); --tfg: #8fd8bb; }
-.navy .tone-sp { --tbg: rgba(110, 160, 230, .17); --tfg: #9cc2f0; }
-.navy .tone-ve { --tbg: rgba(180, 140, 230, .18); --tfg: #cfb2ef; }
-.navy .tone-fa { --tbg: rgba(220, 160, 110, .16); --tfg: #e6bc96; }
-.navy .tone-fit { --tbg: rgba(240, 150, 70, .17); --tfg: #f2b07a; }
-.navy .tone-gen { --tbg: rgba(255, 255, 255, .08); --tfg: #b4b7d0; }
-.navy .tone-hol { --tbg: rgba(255, 107, 107, .16); --tfg: #ff9a9a; }
 .tone-chip { background: var(--tbg); color: var(--tfg); }
 .tone-bar { background: var(--tfg); }
 .tone-fg { color: var(--tfg); }
@@ -910,26 +885,7 @@ html:has(.auth-acik), body:has(.auth-acik) { background: #f5f5f7 !important; }
 /* AÇIK TEMA (Seyhun 2026-11-22 "Apple beyazı… beyaz, gri, koyu gri tonları; sade, gözü yormayan"; örnek ana-sayfa/sade-2026-11/acik-ana-sayfa.html).
    Yeni tasarımın temeli: sayfanın <main>'ine "acik" sınıfı verilir, içindeki kartlar ve ortak düğmeler kendiliğinden uyar. Zemin #f5f5f7, kartlar beyaz
    (gölge yerine çok ince çerçeve), yazı koyu gri, tek vurgu mavi. Rüzgâr rakamları koyu, yalnız 18 kn ve üstü kehribar. Sayfa açıkken sol menü ve alt çubuk da açık */
-.acik {
-  color-scheme: light;
-  --bg: #f5f5f7; --card: #fff; --fg: #1d1d1f; --fg2: #3a3a3c; --mut: #6e6e73; --mut2: #aeaeb2; --line: #e5e5ea; --fill: #eeeef2;
-  --acc: #2563eb; --acc2: #2563eb; --on-acc: #fff; --accbg: #e8effe; --rec: #e5484d; --ok: #2f8a57; --warn: #b7791f; --warnbg: #f6eedf;
-  --wx-strong: #1d1d1f; --wx-t2: #3a3a3c; --wx-t3: #6e6e73; --wx-mut: #6e6e73; --wx-faint: #aeaeb2; --wx-line: #e5e5ea; --wx-line2: #d1d1d6; --wx-acc: #2563eb;
-  --wx-fc: #3a3a3c; --wx-area: rgba(60, 60, 67, .13); --wx-gust: #aeaeb2; --wx-obs: #2563eb; --wx-axis: #aeaeb2; --wx-grid: #eeeef2;
-  --wx-rain: #2563eb; --wx-raint: #2563eb; --wx-raindot: #2563eb; --wx-mm: #2563eb;
-  --wc0: #aeaeb2; --wc1: #6e6e73; --wc2: #3a3a3c; --wc3: #1d1d1f; --wc4: #b7791f;
-  --sky-sun: #e0a019; --sky-sun2: #d9a43a; --sky-cloud: #8e8e93; --sky-rain: #2563eb; --sky-storm: #6e5bd0; --sky-snow: #7fa6d6;
-  color: var(--fg);
-  background: var(--bg);
-}
 html:has(main.acik), body:has(main.acik) { background: #f5f5f7 !important; }
-html .acik .tone-st { --tbg: #e1eee8; --tfg: #2f7360; }
-html .acik .tone-sp { --tbg: #e2ebf4; --tfg: #3b6590; }
-html .acik .tone-ve { --tbg: #efe7f3; --tfg: #7a5a8c; }
-html .acik .tone-fa { --tbg: #f5e8de; --tfg: #8f5f3e; }
-html .acik .tone-fit { --tbg: #fbeadb; --tfg: #a65f20; }
-html .acik .tone-gen { --tbg: #eceae5; --tfg: #8a8e94; }
-html .acik .tone-hol { --tbg: #fbe4e4; --tfg: #c23a3d; }
 /* Sol menü ve alt sekme çubuğu lacivert (Seyhun 2026-11-13, örnek solmenu.html): her sayfada aynı */
 /* Sol menü ve alt çubuk her sayfada tek koyu Sahne (örnek menu-zil-sahne.html, 2026-11-25): seçili satır/sekme limon.
    Telefonda açık (main.acik) sayfalar alt çubukta şimdilik kendi açık rengini korur. */
@@ -939,12 +895,7 @@ html .acik .tone-hol { --tbg: #fbe4e4; --tfg: #c23a3d; }
 .atabbar a[aria-current="page"] { color: #d4ff3a; }
 .acenter { background: #0b0b0c; box-shadow: 0 -1px 0 #1f1f22; }
 .sidenav { --sn-fg: #d4d4d8; --sn-on: #d4ff3a; --sn-on-bg: rgba(212, 255, 58, .12); --sn-bar: #d4ff3a; --sn-hover: rgba(255, 255, 255, .04); --sn-line: #1f1f22; --sn-logo: #d4ff3a; }
-body:has(main.acik) .atabbar { --tk-fg: #26262a; --tk-bg: #fbfaf7; --card: #fbfbfd; --line: #e5e5ea; background: rgba(251, 251, 253, .94); box-shadow: 0 -1px 0 #e5e5ea; }
-body:has(main.acik) .atabbar a { color: #6e6e73; }
-body:has(main.acik) .atabbar a[aria-current="page"] { color: #1d1d1f; }
-body:has(main.acik) .acenter { background: #fbfbfd; box-shadow: 0 -1px 0 #e5e5ea; }
 .navy :is(.bg-amber-50, .bg-amber-100) { background-color: rgba(245, 158, 11, .14); }
-.navy .bg-emerald-100 { background-color: rgba(16, 185, 129, .16); }
 .navy :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900) { color: #fbbf5c; }
 .navy :is(.text-rose-600, .text-rose-700, .text-red-600) { color: #fb8a9a; }
 /* Asistan kapanınca sekme çubuğu alttan kayarak gelir (TabBar rise) */
@@ -985,7 +936,6 @@ html:has(.fit-dark), body:has(.fit-dark) { background: #0b0b0c !important; }
 
 /* Bölüm başlığı (ListHead): açık sayfalarda normal harf */
 .lh { text-transform: uppercase; }
-.acik .lh { text-transform: none; letter-spacing: 0; font-size: 0.875rem; font-weight: 650; color: var(--fg2); }
 
 /* SOLDA KOKPİT, SAĞDA İÇERİK (split; Mac ve yatay iPad, sol menü ≥64rem): sayfanın lacivert üstü (ilk section.ck) solda ekran yüksekliğinde
    sabit sütun olur (başlık, özet, ana düğmeler); açık zemindeki gövde (.bg-bg) sağda kalan bütün genişliği alır ve bölümleri sütunlara
@@ -1172,15 +1122,7 @@ main.rzc .ck .rz-seg-b[aria-pressed="true"] { background: #fff; color: #0b1a33; 
    saydam (.rzt), koyu yazı, satırlar beyaz kartta (rz-list), bilgi şeridi beyaz kart. Yarışlar listesi 2026-11-26'dan beri Sahne
    (features/athletes/raceListSahne.css). Yarış detayı (rzd): üst satırda geri · Ekran · Yönet · Canlı · ⋯; yatay iPad'de
    solda başlık ve Şimdi, sağda sekmeler (split). */
-main.rz.rzc.acik { color: var(--fg); }
-main.rz.rzc.acik > .bg-bg, main.rz.rzc.acik .rzc-body { background: transparent; }
-main.rz.rzc.acik .rzc-body { margin-top: 0; padding-top: .25rem; border-radius: 0; }
-main.rz.rzc.acik .rz-list { border-color: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, .04); }
-main.rz.rzc.acik [data-pagebar] { background: linear-gradient(to top, var(--bg) 60%, transparent); }
 /* Canlı mavi, Ekran / Yönet gri (ortak düğme görünümü) */
-main.acik .rz-live { height: 2.25rem; padding: 0 .875rem 0 .75rem; background: var(--acc); color: #fff; box-shadow: 0 1px 2px rgba(37, 99, 235, .3); border-radius: .75rem; }
-main.acik .rz-live i { width: .5rem; height: .5rem; background: #fff; box-shadow: none; }
-main.acik .rz-pill { height: 2.25rem; padding: 0 .75rem; border: 0; border-radius: .75rem; background: var(--fill); color: var(--fg); }
 /* Takip sütunları (geniş ekranda Sporcularımız tam genişlik, altı yan yana) */
 main.rzd .track-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); column-gap: 1.5rem; align-items: start; }
 @media (min-width: 48rem) {
@@ -1190,8 +1132,6 @@ main.rzd .track-cols { display: grid; grid-template-columns: repeat(auto-fit, mi
 @media (min-width: 64rem) {
   body[data-side] main.rzd.split > .rzc-body { padding-top: calc(1.25rem + env(safe-area-inset-top)); }
 }
-main.rz.rzc.acik .tracking-\[\.08em\] { letter-spacing: 0; text-transform: none; font-size: .875rem; font-weight: 600; color: var(--mut); }
-main.acik .rz-res-h { margin: 0 .5rem .5rem; font-size: .875rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--mut); }
 /* "+ Yarış" penceresi ve yeni yarış sayfası (RaceAddSheet, .ra-*): renkler tema değişkenlerinden */
 .ra-h { margin: 1rem 0 .25rem; font-size: .75rem; font-weight: 600; letter-spacing: .1em; color: var(--mut); }
 .ra-r { display: flex; align-items: center; gap: .75rem; padding: .6875rem 0; border-bottom: 1px solid var(--line); }
@@ -1421,24 +1361,8 @@ main.iph {
 
 /* ===== AÇIK ANA SAYFA (main.iph.acik; Seyhun 2026-11-22, örnek ana-sayfa/sade-2026-11/acik-ana-sayfa.html): Apple beyazı zemin, beyaz kartlar,
    gri tonlar, tek vurgu mavi (ölçülen rüzgâr, ana düğme). Renkler .acik değişkenlerinden; burada yalnız lacivertte farklı olan zemin/çerçeveler ===== */
-main.iph.acik { background: var(--bg); }
-.acik .iph-pn { background: var(--card); border-color: transparent; box-shadow: 0 1px 0 rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .03); }
-.acik .iph-wx { background: var(--card); }
-.acik .iph-pt { text-transform: none; letter-spacing: 0; font-size: 0.8125rem; }
 .iph-pt .btn { text-transform: none; letter-spacing: 0; }
-.acik .iph-me { background: var(--fill); border-color: transparent; }
-.acik .iph-live i { background: var(--acc); box-shadow: 0 0 0 3px rgba(37, 99, 235, .16); }
-.acik .iph-rain { color: var(--fg2); font-weight: 500; }
-.acik .iph-rain em { background: none; color: var(--acc); padding: 0; font-size: inherit; font-weight: 700; }
-.acik .iph-cl { background: #8e8e93; opacity: .07; }
-.acik .iph-day { background: var(--card); border-color: var(--line); }
-.acik .iph-day[aria-pressed="true"] { background: var(--card); border-color: var(--fg); box-shadow: inset 0 0 0 0.5px var(--fg); }
-.acik .iph-day[data-past] { background: var(--fill); border-color: transparent; }
-.acik .iph-tag { color: var(--fg2); background: var(--fill); }
 /* Hava sayfası ve Yönet › Hava açık (2026-11-22): bölge haritasının alt şeridi ve "Şu an" yağmur satırı açık temada */
-.acik { --rg-bg: var(--card); --rg-fg: var(--fg); --rg-mut: var(--mut); --rg-track: var(--line); --rg-play: var(--acc); --rg-on-play: #fff; --nr: var(--warn); --nr-on: #fff; }
-.acik .ck-range::-webkit-slider-thumb { box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 1px 4px rgba(0, 0, 0, .25); }
-.acik .ck-range::-moz-range-thumb { box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 1px 4px rgba(0, 0, 0, .25); }
 
 /* Spor seçimi (src/sports, 2026-11-12): gece denizi arka planı, Sailing / Diğer, Yakında, tekne animasyonu */
 .sp-screen { background: #0b1a33; }
@@ -1561,7 +1485,6 @@ main.iph.acik { background: var(--bg); }
 }
 .sahne .btn { --btn-gray: #26262b; --btn-fg: #f4f4f5; }
 .sahne :is(.btn-primary, .btn-secondary[aria-pressed="true"]) { --btn-bg: #d4ff3a; --btn-fg: #111; }
-.sahne .btn-text { --btn-fg: #d4ff3a; }
 .sahne :is(.bg-bg, .bg-card) { background-color: #1f1f22; }
 .sahne :is(.bg-white) { background-color: #1f1f22; color: #f4f4f5; }
 .sahne :is(input, select, textarea) { color: #f4f4f5; }
@@ -1579,7 +1502,6 @@ main.sahne-pg, body:has(main.sahne-pg) {
 }
 html:has(main.sahne-pg), body:has(main.sahne-pg) { background: #0b0b0c !important; }
 main.sahne-pg { background: #0b0b0c; color: #fff; }
-body:has(main.sahne-pg) .btn { --btn-gray: #1f1f22; }
 main.sahne-pg .ck { background: transparent; color: #fff; }
 main.sahne-pg .ck .btn-text { color: #d4ff3a; }
 main.sahne-pg .ck .ring-bg, main.sahne-pg .ck .btn-round .ring-bg { --tw-ring-color: #0b0b0c; }
@@ -1587,7 +1509,6 @@ main.sahne-pg .ck-plan { background: #17171a; box-shadow: none; border: 1px soli
 .sahne-t { font-family: var(--lv-font-c), var(--font-num), system-ui, sans-serif; font-weight: 800; text-transform: uppercase; line-height: .9; letter-spacing: .01em; }
 /* Sahne sayfada seçili süzgeç hapı (eski beyaz) limon; sohbette benim balonum kartlardan ayrılsın */
 main.sahne-pg :is([aria-pressed="true"], [aria-selected="true"]).bg-white { background: #d4ff3a; border-color: #d4ff3a; color: #111; }
-main.sahne-pg.chat-view .bg-deep { background-color: #2e2e33; }
 
 /* İngilizce cümlenin sonundaki ses çizgileri (SayLine): dururken soluk, okunurken dalgalanır */
 @keyframes snd { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
