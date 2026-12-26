@@ -20,6 +20,7 @@ import AlarmKit
 // - pushReady: bildirimler kurulu mu (AppDelegate, Firebase)
 // - compassStart / compassStop: kameranın baktığı pusula yönü ("compass" olayı; Parkur › Pusula), aşağıda Pusula
 // - badge: simgedeki sayı (zildeki okunmamışlar); 0 olunca bildirim merkezindeki Velora bildirimleri de kalkar
+// - geoStart / geoStop: sayfanın konumu (navigator.geolocation yerine, src/lib/nativeGeo.js), aşağıda Konum
 // - sharedTake: Paylaş › Velora ile gelen dosyalar (WhatsApp'taki sonuç PDF'i, fotoğraf), alınınca silinir (Ortak/PaylasilanDosyalar.swift)
 // - watch olayı / watchTake, watchReply, watchState: Apple Watch'tan asistana iş ve tek sayaç (VeloraSaatKoprusu.swift)
 @objc(VeloraPlugin)
@@ -49,6 +50,8 @@ public class VeloraPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "compassStart", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "compassStop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sharedTake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "geoStart", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "geoStop", returnType: CAPPluginReturnPromise),
     ]
 
     override public func load() {
@@ -137,6 +140,25 @@ public class VeloraPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func compassStop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             Pusula.shared.dur()
+            call.resolve()
+        }
+    }
+
+    // Konum: { id, high } ile izleme başlar, "geo" olayı { lat, lon, acc, … } ya da { err } verir; geoStop { id } (id yoksa hepsi)
+    @objc func geoStart(_ call: CAPPluginCall) {
+        let id = call.getString("id") ?? ""
+        let high = call.getBool("high") ?? false
+        DispatchQueue.main.async {
+            Konum.shared.gonder = { [weak self] veri in self?.notifyListeners("geo", data: veri) }
+            Konum.shared.basla(id, high)
+            call.resolve()
+        }
+    }
+
+    @objc func geoStop(_ call: CAPPluginCall) {
+        let id = call.getString("id")
+        DispatchQueue.main.async {
+            Konum.shared.dur(id)
             call.resolve()
         }
     }
@@ -362,4 +384,75 @@ final class Pusula: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManagerShouldDisplayHeadingCalibration(_ manager: CLLocationManager) -> Bool { true }
+}
+
+// Konum (Seyhun 2026-12-22 "antrenmanı her açtığımda konum izni soruyor"): WKWebView'da sayfanın navigator.geolocation'ı
+// canlı sitenin adresiyle her açılışta yeniden izin sorar (WebKit bu izni uygulamada saklamaz). Konum burada telefonun
+// kendisinden alınır: izin bir kez sorulur (Ayarlar › Velora › Konum), sonra hiç sorulmaz. Web tarafı src/lib/nativeGeo.js.
+final class Konum: NSObject, CLLocationManagerDelegate {
+    static let shared = Konum()
+    private let yonetici = CLLocationManager()
+    private var izleyen: [String: Bool] = [:]
+    var gonder: (([String: Any]) -> Void)?
+
+    override init() {
+        super.init()
+        yonetici.delegate = self
+    }
+
+    func basla(_ id: String, _ high: Bool) {
+        izleyen[id] = high
+        switch yonetici.authorizationStatus {
+        case .notDetermined: yonetici.requestWhenInUseAuthorization()
+        case .denied, .restricted: hata(1, "Konum izni verilmedi")
+        default: calistir()
+        }
+    }
+
+    func dur(_ id: String?) {
+        if let id { izleyen[id] = nil } else { izleyen.removeAll() }
+        if izleyen.isEmpty { yonetici.stopUpdatingLocation() } else { calistir() }
+    }
+
+    private func calistir() {
+        guard !izleyen.isEmpty else { return }
+        yonetici.desiredAccuracy = izleyen.values.contains(true) ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
+        yonetici.distanceFilter = kCLDistanceFilterNone
+        yonetici.startUpdatingLocation()
+        if let l = yonetici.location, Date().timeIntervalSince(l.timestamp) < 30 { yolla(l) }
+    }
+
+    private func hata(_ kod: Int, _ metin: String) {
+        gonder?(["err": kod, "msg": metin])
+    }
+
+    private func yolla(_ l: CLLocation) {
+        var v: [String: Any] = [
+            "lat": l.coordinate.latitude, "lon": l.coordinate.longitude, "acc": l.horizontalAccuracy,
+            "t": l.timestamp.timeIntervalSince1970 * 1000,
+        ]
+        if l.verticalAccuracy >= 0 { v["alt"] = l.altitude; v["altAcc"] = l.verticalAccuracy }
+        if l.speed >= 0 { v["spd"] = l.speed }
+        if l.course >= 0 { v["hdg"] = l.course }
+        gonder?(v)
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard !izleyen.isEmpty else { return }
+        switch manager.authorizationStatus {
+        case .notDetermined: break
+        case .denied, .restricted: hata(1, "Konum izni verilmedi")
+        default: calistir()
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        if let l = locations.last { yolla(l) }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        let kod = (error as? CLError)?.code
+        if kod == .locationUnknown { return }
+        hata(kod == .denied ? 1 : 2, kod == .denied ? "Konum izni verilmedi" : "Konum bulunamadı")
+    }
 }
