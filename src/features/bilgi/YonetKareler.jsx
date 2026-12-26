@@ -128,7 +128,7 @@ export function AthSheet({ org, m, cur, ctx, ptt, now, onClose, onSent }) {
   return (
     <Sheet open={!!m} onClose={close} title={m ? [sailNo(m), nm2(m)].filter(Boolean).join(" · ") : ""}>
       {m && (
-        <div className="bzs">
+        <div className="bza">
           {cd ? (
             <>
               <div className="bzs-big" data-k={cd.v || "off"} aria-live="assertive">
