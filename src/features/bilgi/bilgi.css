@@ -1029,6 +1029,8 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
   .bzy-app:not([data-mini]) .bzy-pnl { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 0.95fr); column-gap: 0.625rem; row-gap: 0; }
   .bzy-app:not([data-mini]) .bzy-pnl > * { grid-column: 1 / -1; min-width: 0; }
   .bzy-app:not([data-mini]) :is(.bzy-tabs, .bzk-rec) { grid-column: 1 / -1; grid-row: 2; align-self: end; margin: 0.5rem 0 0; padding: 0; gap: 0.375rem; background: none; border-radius: 0; }
+  /* Konuşma şeridi yatayda da kendi zemini ve iç boşluğuyla (Seyhun 2026-12-26 "yazılar kenarlara yapışıyor") */
+  .bzy-app:not([data-mini]) .bzk-rec { align-self: stretch; padding: 0.25rem 0.25rem 0.25rem 0.875rem; background: var(--k-redbg, #f6e4e2); border-radius: 1.25rem; }
   .bzy-app:not([data-mini]) .bzy-seg3 { padding: 0.25rem; border-radius: 1rem; }
   .bzy-app:not([data-mini]) .bzy-seg3 button { height: 3.25rem; padding: 0 0.25rem; border-radius: 0.75rem; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bzy-app:not([data-mini]) .bzy-tbi, .bzy-app:not([data-mini]) .bzy-tabs .bzy-sqb { width: 3.25rem; height: 3.25rem; border-radius: 1rem; }
@@ -1119,7 +1121,8 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 .bzk-k[data-on] small { color: #5b6472; }
 .bzy-app .bzk-k[data-on] { background: #fff; }
 
-.bzs { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.25rem; }
+/* Sporcu penceresi (Konuş · Ceza · Sarı bayrak); süre kutusu .bzs'den ayrı (2026-12-26: aynı adı paylaşınca yatayda/kısa ekranda ızgaraya dönüp kırmızı kutu daralıyordu) */
+.bza { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.25rem; }
 .bzs-b { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: 3.75rem; padding: 0 1rem; border: 1px solid var(--k-line, rgba(255, 255, 255, .14)); border-radius: 1rem; background: rgba(var(--k-card-rgb, 255, 255, 255), .08); color: inherit; font-size: 1.125rem; font-weight: 600; text-align: left; }
 .bzs-b > span { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .bzs-b small { font-size: 0.8125rem; font-weight: 500; opacity: .7; }
@@ -1127,9 +1130,9 @@ html:has(.bz-go), body:has(.bz-go), html:has(main.bz), body:has(main.bz), html:h
 .bzs-sw { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 0.375rem; background: #ff5a3c; }
 .bzs-sw[data-k="sb"] { background: #ffd60a; }
 .bzs-b[data-k="fd"] .bzs-sw, .bzs-sw[data-k="fd"] { background: #ff8a3c; }
-.bzs-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-height: 11rem; border-radius: 1.25rem; background: #ff5a3c; color: #fff; text-align: center; }
-.bzs-big b { font-size: 5.5rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.bzs-big span { font-size: 1.125rem; font-weight: 600; }
+.bzs-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-height: 11rem; padding: 1rem 1.25rem; border-radius: 1.25rem; background: #ff5a3c; color: #fff; text-align: center; }
+.bzs-big b { font-size: clamp(3.5rem, 18vmin, 5.5rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.bzs-big span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.125rem; font-weight: 600; }
 .bzs-big[data-k="sb"] { background: #ffd60a; color: #0b1424; }
 .bzs-big[data-k="rec"] { background: #dc2626; }
 .bzs-big[data-k="off"] { background: #5b6472; }
