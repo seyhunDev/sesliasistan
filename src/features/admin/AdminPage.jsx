@@ -105,6 +105,7 @@ export function AdminPage() {
             <UzmanlarRow org={org} />
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Açılış" sub="Herkese açmadan önce" href="/settings/admin/acilis" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Paketler" href="/settings/admin/paketler" />}
+            {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Ürün siparişleri" href="/settings/admin/siparisler" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Kulüpler" href="/settings/admin/kulupler" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="Kullanıcılar" href="/settings/admin/kullanicilar" />}
             {String(profile?.email || "").toLowerCase() === VELORA_ADMIN && <Row title="TYF listesi" href="/settings/admin/tyf" />}
